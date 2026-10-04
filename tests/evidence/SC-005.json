@@ -115,6 +115,42 @@
         "pending": 0
       },
       "note": "Rerun after the step fixture's directory ranges were corrected to the leaves' extrema, required by the new in-context range checks."
+    },
+    {
+      "result": "passed",
+      "revision": "e7c377cb9d91bd3bdbe2b275b171145710cf7891",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-005",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/format/cases.json": "466831795738858e990403a500fcd58b9ae527b160886c9118f20ba3cc69058b",
+        "testdata/fixtures/format/decoded-size-understated.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/duplicate-document-id.cbor.gz": "e4e50d4b69c9f16c2e61f7dd0b33ec9ea0b4e24a6c12ffb31765566dc8facfc0",
+        "testdata/fixtures/format/fragment.cbor.gz": "12c8f43f95fca5539a134aa252c8ea5df7ade1034e85b56a8d5e8f1f2780f8cf",
+        "testdata/fixtures/format/incorrect-digest.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/integer-overflow.cbor.gz": "3017ca9d9c0a6b75ce081eca5e710376dcfb457d65f5fe385135a21c743d7215",
+        "testdata/fixtures/format/invalid-text-span.cbor.gz": "c327b9989a50ffe8b5de0d21104f36f445852a23fc65706039d20702c3113f7a",
+        "testdata/fixtures/format/postings-pt.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/truncated.cbor.gz": "f224337e47b089b72d6312fc8d77a689e95dbbf196995e0ecf14d80a8c8ed452",
+        "testdata/fixtures/format/unsupported-major.cbor.gz": "478fce884c366d14cc31f2acc12544c3ccada0c811f6d4e28d9a68fcaec83684"
+      },
+      "assertions": {
+        "A-SC005-001": "passed",
+        "A-SC005-002": "passed",
+        "A-SC005-003": "passed"
+      },
+      "steps": {
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
     }
   ]
 }
