@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/fxamacker/cbor/v2"
 )
@@ -175,6 +176,10 @@ func Encode(r Record) ([]byte, Descriptor, error) {
 	if len(raw) > MaxDecodedSize {
 		return nil, Descriptor{}, fail(CodeSize, "decoded size %d exceeds %d", len(raw), MaxDecodedSize)
 	}
+	// Apply the reader's structural limits and UTF-8 rules to emitted bytes.
+	if _, err := walkEncoding(raw, 0, 0, true); err != nil {
+		return nil, Descriptor{}, err
+	}
 	var buf bytes.Buffer
 	zw, err := gzip.NewWriterLevel(&buf, compressionMode)
 	if err != nil {
@@ -214,6 +219,9 @@ func Decode(d Descriptor, stored []byte, r Record) error {
 		return err
 	}
 	if err := checkTypes(raw); err != nil {
+		return err
+	}
+	if known, err := decodeTyped(raw, d, r); known {
 		return err
 	}
 	var env envelope
@@ -338,6 +346,10 @@ func checkTypes(raw []byte) error {
 var simpleNames = map[byte]string{0xf4: "false", 0xf5: "true", 0xf6: "null", 0xf7: "undefined"}
 
 func walk(raw []byte, at, depth int) (int, error) {
+	return walkEncoding(raw, at, depth, false)
+}
+
+func walkEncoding(raw []byte, at, depth int, validateText bool) (int, error) {
 	if depth > maxNesting {
 		return 0, fail(CodeMalformed, "nesting deeper than %d", maxNesting)
 	}
@@ -378,6 +390,9 @@ func walk(raw []byte, at, depth int) (int, error) {
 		if n > uint64(len(raw)-next) {
 			return 0, fail(CodeTruncated, "text at byte %d", at)
 		}
+		if validateText && !utf8.Valid(raw[next:next+int(n)]) {
+			return 0, fail(CodeMalformed, "invalid UTF-8 text at byte %d", at)
+		}
 		return next + int(n), nil
 	case 4:
 		if n > maxArrayLength {
@@ -385,7 +400,7 @@ func walk(raw []byte, at, depth int) (int, error) {
 		}
 		var err error
 		for i := uint64(0); i < n; i++ {
-			if next, err = walk(raw, next, depth+1); err != nil {
+			if next, err = walkEncoding(raw, next, depth+1, validateText); err != nil {
 				return 0, err
 			}
 		}
