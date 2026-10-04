@@ -1,0 +1,28 @@
+# Contributing
+
+Read [docs/SPEC.md](docs/SPEC.md) before changing contracts or code. The project contains a scaffold and planning seeds; [AGENTS.md](AGENTS.md) contains agent workflow instructions.
+
+## A complete change
+
+1. Refine the numbered requirement and its concrete acceptance criteria.
+2. Add reviewed Gherkin and independent fixture expectations.
+3. Bind a driver and record a meaningful failing behavioural assertion.
+4. Implement the behaviour with focused tests.
+5. Run the same assertion green; record revision-linked evidence and update traceability.
+
+Run `make check` for the current scaffold. `make verify` is the release gate and deliberately fails while acceptance suites are missing. A green unit suite is useful but does not satisfy unimplemented search scenarios. The seed checker only recognises scenario headers and tags; use a real Gherkin runner for executable acceptance.
+
+Keep externally hosted application tests outside the standalone release gate. Public fixtures must be small, synthetic or appropriately licensed. Do not regenerate goldens merely to clear a test failure; review the semantic change, upstream version and licence first.
+
+Use the Make targets, Go 1.27.1 or newer compatible patched release, `gofmt` and focused commits. Keep a clean checkout when capturing final evidence. Retain output under an ignored `.artifacts/` directory while working; check in compact reviewed evidence descriptions or publish CI artefacts with hashes and retention appropriate to the claim.
+
+## Review checklist
+
+- Requirement, scenario, driver and assertion IDs agree.
+- Error and recovery cases are tested.
+- Native/browser shared semantics have independent expected results.
+- Undefined, skipped and pending acceptance steps cannot pass release verification.
+- Documentation says what ran and what remains untested.
+- Dependencies, generated code and fixtures include licence/provenance records.
+- No secrets, private content, external replacement paths or generated databases are tracked.
+- `git diff --check` passes; the commit describes one coherent change.

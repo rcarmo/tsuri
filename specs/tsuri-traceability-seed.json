@@ -1,0 +1,434 @@
+{
+  "schema": "tsuri-traceability-seed-v1",
+  "status": "planning-only",
+  "date": "2026-10-04",
+  "note": "Planning seeds only; no executable acceptance steps or passing evidence. The external consumer profile is excluded from standalone release gates. Refine requirement groups into focused requirements before implementation.",
+  "requirements": [
+    {
+      "id": "TSURI-001",
+      "title": "Standalone and pure-Go operation",
+      "status": "planned",
+      "scenarios": [
+        "SC-001",
+        "SC-014",
+        "SC-019",
+        "SC-020"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-002",
+      "title": "Extraction and eligibility",
+      "status": "planned",
+      "scenarios": [
+        "SC-002",
+        "SC-014"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-003",
+      "title": "Tokenisation and stemming",
+      "status": "planned",
+      "scenarios": [
+        "SC-003",
+        "SC-021"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-004",
+      "title": "Positions and excerpts",
+      "status": "planned",
+      "scenarios": [
+        "SC-004",
+        "SC-021"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-005",
+      "title": "Codec and versioning",
+      "status": "planned",
+      "scenarios": [
+        "SC-005",
+        "SC-022"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-006",
+      "title": "Segmented remote loading",
+      "status": "planned",
+      "scenarios": [
+        "SC-006"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-007",
+      "title": "Incremental updates",
+      "status": "planned",
+      "scenarios": [
+        "SC-007",
+        "SC-008",
+        "SC-011",
+        "SC-020"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-008",
+      "title": "Live-only deletion",
+      "status": "planned",
+      "scenarios": [
+        "SC-009",
+        "SC-010"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-009",
+      "title": "Ranking filters and sorts",
+      "status": "planned",
+      "scenarios": [
+        "SC-009",
+        "SC-011",
+        "SC-021"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-010",
+      "title": "Publication and recovery",
+      "status": "planned",
+      "scenarios": [
+        "SC-010",
+        "SC-012",
+        "SC-013",
+        "SC-018",
+        "SC-019",
+        "SC-020",
+        "SC-022"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-011",
+      "title": "External consumer integration",
+      "status": "planned",
+      "scenarios": [
+        "SC-015"
+      ],
+      "profile": "consumer-external"
+    },
+    {
+      "id": "TSURI-012",
+      "title": "Runtime and performance choice",
+      "status": "planned",
+      "scenarios": [
+        "SC-016"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-013",
+      "title": "Safety and privacy",
+      "status": "planned",
+      "scenarios": [
+        "SC-004",
+        "SC-014"
+      ],
+      "profile": "tsuri-standalone"
+    },
+    {
+      "id": "TSURI-014",
+      "title": "Traceability and releases",
+      "status": "planned",
+      "scenarios": [
+        "SC-001",
+        "SC-017"
+      ],
+      "profile": "tsuri-standalone"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "SC-001",
+      "title": "A public checkout builds and searches an example without private dependencies",
+      "requirements": [
+        "TSURI-001",
+        "TSURI-014"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-002",
+      "title": "HTML extraction excludes ignored content while preserving visible text",
+      "requirements": [
+        "TSURI-002"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-003",
+      "title": "Native and browser analysis meet the pinned language contract",
+      "requirements": [
+        "TSURI-003"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-004",
+      "title": "Highlight spans survive Unicode and compound-token expansion",
+      "requirements": [
+        "TSURI-004",
+        "TSURI-013"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-005",
+      "title": "Malformed public objects fail before partial search results are accepted",
+      "requirements": [
+        "TSURI-005"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-006",
+      "title": "A prefix query loads matching ranges and only requested fragments",
+      "requirements": [
+        "TSURI-006"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-007",
+      "title": "An edit removes old terms and reuses unaffected segments",
+      "requirements": [
+        "TSURI-007"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-008",
+      "title": "A build with unchanged search content does not publish a new head",
+      "requirements": [
+        "TSURI-007"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-009",
+      "title": "Removing a document omits deleted segments rather than publishing tombstones",
+      "requirements": [
+        "TSURI-008",
+        "TSURI-009"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-010",
+      "title": "Retained snapshots remain usable until their documented expiry",
+      "requirements": [
+        "TSURI-008",
+        "TSURI-010"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-011",
+      "title": "Incremental output agrees with a full logical rebuild",
+      "requirements": [
+        "TSURI-007",
+        "TSURI-009"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-012",
+      "title": "An upload failure cannot expose a manifest with missing objects",
+      "requirements": [
+        "TSURI-010"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-013",
+      "title": "An uncertain head write is reconciled without overwriting a newer publisher",
+      "requirements": [
+        "TSURI-010"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-014",
+      "title": "An incomplete directory scan does not delete unseen documents",
+      "requirements": [
+        "TSURI-001",
+        "TSURI-002",
+        "TSURI-013"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-016",
+      "title": "The browser runtime choice is supported by measured evidence",
+      "requirements": [
+        "TSURI-012"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-017",
+      "title": "Release verification rejects unimplemented acceptance claims",
+      "requirements": [
+        "TSURI-014"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-018",
+      "title": "A visible but unverified candidate blocks subsequent publication",
+      "requirements": [
+        "TSURI-010"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-019",
+      "title": "A complete export works on an empty static host",
+      "requirements": [
+        "TSURI-001",
+        "TSURI-010"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-020",
+      "title": "A generic Go consumer integrates without application-specific dependencies",
+      "requirements": [
+        "TSURI-001",
+        "TSURI-007",
+        "TSURI-010"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-021",
+      "title": "Surface and stem collisions preserve the declared query semantics",
+      "requirements": [
+        "TSURI-003",
+        "TSURI-004",
+        "TSURI-009"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-022",
+      "title": "The bootstrap chooses a compatible client before decoding its manifest",
+      "requirements": [
+        "TSURI-005",
+        "TSURI-010"
+      ],
+      "feature": "specs/features/tsuri-acceptance.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-015",
+      "title": "An external consumer supplies changed records while Tsuri remains independently usable",
+      "requirements": [
+        "TSURI-011"
+      ],
+      "feature": "specs/external/consumer-integration.feature",
+      "profile": "consumer-external",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    }
+  ]
+}

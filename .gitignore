@@ -1,0 +1,16 @@
+/bin/
+/dist/
+/.artifacts/
+/.cache/
+/coverage.out
+/node_modules/
+/web/node_modules/
+*.test
+*.prof
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*
+!.env.example
+.DS_Store

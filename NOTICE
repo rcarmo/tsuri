@@ -1,0 +1,17 @@
+Tsuri
+Copyright (c) 2026 Rui Carmo
+SPDX-License-Identifier: MIT
+
+The initial scaffold contains original project documentation, planning fixtures
+and development-only validation code. It includes no adapted Pagefind or
+Snowball implementation code.
+
+Reference source: Pagefind v1.5.2
+https://github.com/Pagefind/pagefind/tree/bf17396721be637cc67c8ed7ead1dc7b8ac43d96
+Pagefind is an algorithm/design reference. Tsuri requires no Pagefind index
+interoperability, upstream runtime or Rust build.
+
+Before adapting third-party code, include its exact copyright/licence notice
+and record the pinned source and local files. Record Snowball algorithm inputs,
+generator/runtime versions, dictionaries and their licences with generated code.
+Do not assume all dependencies or dictionaries use the repository's MIT licence.
