@@ -361,6 +361,12 @@ func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint3
 					return err
 				}
 			}
+		case *format.FragmentRefs:
+			for i := range r.Docs {
+				if err := walk(format.Descriptor{Kind: format.KindFragment, Digest: r.Digests[i], StoredSize: r.StoredSizes[i], DecodedSize: r.DecodedSizes[i]}); err != nil {
+					return err
+				}
+			}
 		case *format.DocValues:
 			for _, v := range r.Docs {
 				if err := walk(format.Descriptor{Kind: format.KindFragment, Digest: v.Fragment, StoredSize: v.FragStored, DecodedSize: v.FragSize}); err != nil {
@@ -370,12 +376,28 @@ func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint3
 		}
 		return nil
 	}
-	if err := walk(m.Documents); err != nil {
-		return err
+	if m.Schema != format.ColumnManifestSchema {
+		if err := walk(m.Documents); err != nil {
+			return err
+		}
 	}
 	for _, l := range m.Languages {
-		if err := walk(l.Postings); err != nil {
-			return err
+		if l.QueryValues != nil {
+			for _, d := range []format.Descriptor{*l.QueryValues, *l.FragmentRefs} {
+				if err := walk(d); err != nil {
+					return err
+				}
+			}
+			for _, d := range l.SortValues {
+				if err := walk(d); err != nil {
+					return err
+				}
+			}
+		}
+		if l.Postings != (format.Descriptor{}) {
+			if err := walk(l.Postings); err != nil {
+				return err
+			}
 		}
 		if l.Filters != nil {
 			if err := walk(*l.Filters); err != nil {
@@ -431,13 +453,47 @@ func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]b
 	if docsRoot != m.Documents {
 		return bad("candidate documents root does not match the manifest")
 	}
-	if len(postings) != len(m.Languages) {
+	columns := m.Schema == format.ColumnManifestSchema
+	if columns != (c.QueryValues != nil) {
+		return bad("candidate metadata layout does not match the manifest schema")
+	}
+	query, refs, sorts, err := build.CheckColumns(c)
+	if err != nil {
+		return bad("candidate columns: %v", err)
+	}
+	if columns && (len(query) != len(m.Languages) || len(refs) != len(m.Languages)) {
+		return bad("candidate column profiles do not match the manifest")
+	}
+	if !columns && len(postings) != len(m.Languages) {
 		return bad("candidate has %d profiles, the manifest %d", len(postings), len(m.Languages))
+	}
+	for profile := range postings {
+		if _, ok := m.Language(profile); !ok {
+			return bad("candidate postings profile %s is absent from the manifest", profile)
+		}
+	}
+	for profile := range sorts {
+		if _, ok := m.Language(profile); !ok {
+			return bad("candidate sorts profile %s is absent from the manifest", profile)
+		}
 	}
 	nfilters := 0
 	for _, l := range m.Languages {
-		if root, ok := postings[l.Profile]; !ok || root != l.Postings {
+		if root, ok := postings[l.Profile]; (!columns && !ok) || root != l.Postings {
 			return bad("candidate postings root for %s does not match the manifest", l.Profile)
+		}
+		if columns {
+			if l.QueryValues == nil || l.FragmentRefs == nil || query[l.Profile] != *l.QueryValues || refs[l.Profile] != *l.FragmentRefs {
+				return bad("candidate column roots for %s do not match the manifest", l.Profile)
+			}
+			if len(sorts[l.Profile]) != len(l.SortValues) {
+				return bad("candidate sort roots for %s do not match the manifest", l.Profile)
+			}
+			for field, root := range sorts[l.Profile] {
+				if got, ok := l.SortValues[field]; !ok || got != root {
+					return bad("candidate sort root for %s/%s does not match the manifest", l.Profile, field)
+				}
+			}
 		}
 		root, ok := filters[l.Profile]
 		if ok != (l.Filters != nil) || (ok && root != *l.Filters) {
@@ -472,6 +528,9 @@ func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]b
 		x.docs++
 		x.words += uint64(d.Analysis.WordCount)
 		byProfile[d.Analysis.Profile] = x
+	}
+	if columns && len(byProfile) != len(m.Languages) {
+		return bad("candidate live profiles do not match the manifest")
 	}
 	for _, l := range m.Languages {
 		if x := byProfile[l.Profile]; x.docs != l.Documents || x.words != l.TotalWords {

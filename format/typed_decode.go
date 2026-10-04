@@ -100,7 +100,7 @@ func (c *typedCursor) integers() []uint32 {
 // The bool is false for caller-defined Record implementations.
 func decodeTyped(raw []byte, d Descriptor, r Record) (bool, error) {
 	switch r.(type) {
-	case *PostingsLeaf, *Directory, *DocValues, *Fragment, *FilterLeaf:
+	case *PostingsLeaf, *Directory, *DocValues, *Fragment, *FilterLeaf, *QueryValues, *FragmentRefs, *SortValues:
 	default:
 		return false, nil
 	}
@@ -133,6 +133,12 @@ func decodeTyped(raw []byte, d Descriptor, r Record) (bool, error) {
 		*v = c.readFragment()
 	case *FilterLeaf:
 		*v = c.readFilterLeaf()
+	case *QueryValues:
+		*v = c.readQueryValues()
+	case *FragmentRefs:
+		*v = c.readFragmentRefs()
+	case *SortValues:
+		*v = c.readSortValues()
 	}
 	if c.err != nil {
 		return true, c.err
@@ -457,5 +463,43 @@ func (c *typedCursor) readFilterMembership() (v FilterMembership) {
 	v.Field = c.text()
 	v.Value = c.text()
 	v.Docs = c.integers()
+	return
+}
+
+func (c *typedCursor) readQueryValues() (v QueryValues) {
+	c.array(4)
+	if c.err != nil {
+		return
+	}
+	v.Profile = c.text()
+	v.Docs = c.integers()
+	v.URLs = c.strings()
+	v.WordCounts = c.integers()
+	return
+}
+
+func (c *typedCursor) readFragmentRefs() (v FragmentRefs) {
+	c.array(5)
+	if c.err != nil {
+		return
+	}
+	v.Profile = c.text()
+	v.Docs = c.integers()
+	v.Digests = c.strings()
+	v.StoredSizes = c.integers()
+	v.DecodedSizes = c.integers()
+	return
+}
+
+func (c *typedCursor) readSortValues() (v SortValues) {
+	c.array(5)
+	if c.err != nil {
+		return
+	}
+	v.Profile = c.text()
+	v.Field = c.text()
+	v.Type = uint8(c.unsigned(8))
+	v.Docs = c.integers()
+	v.Values = c.strings()
 	return
 }

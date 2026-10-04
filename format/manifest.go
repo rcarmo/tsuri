@@ -10,8 +10,9 @@ import (
 
 // Manifest and head schema names.
 const (
-	ManifestSchema = "tsuri-manifest-v1"
-	HeadSchema     = "tsuri-head-v1"
+	ManifestSchema       = "tsuri-manifest-v1"
+	ColumnManifestSchema = "tsuri-manifest-v2"
+	HeadSchema           = "tsuri-head-v1"
 
 	MaxHeadSize     = 4 << 10
 	MaxManifestSize = 1 << 20
@@ -55,7 +56,10 @@ type LanguageRoot struct {
 	Postings   Descriptor `json:"postings"`
 	// Filters is the filter directory root, absent when the profile has
 	// no filter memberships (TSURI-009.20).
-	Filters *Descriptor `json:"filters,omitempty"`
+	Filters      *Descriptor           `json:"filters,omitempty"`
+	QueryValues  *Descriptor           `json:"query_values,omitempty"`
+	FragmentRefs *Descriptor           `json:"fragment_refs,omitempty"`
+	SortValues   map[string]Descriptor `json:"sort_values,omitempty"`
 }
 
 // Head points to the current manifest.
@@ -76,7 +80,7 @@ type FileRef struct {
 
 // Validate checks the manifest's own fields and descriptor syntax.
 func (m *Manifest) Validate() error {
-	if m.Schema != ManifestSchema {
+	if m.Schema != ManifestSchema && m.Schema != ColumnManifestSchema {
 		return fail(CodeUnsupportedSchema, "manifest schema %q", m.Schema)
 	}
 	if m.Format.Major != Major {
@@ -85,7 +89,12 @@ func (m *Manifest) Validate() error {
 	if m.Analyser == "" || m.Ranking == "" || m.Lineage == "" {
 		return fail(CodeInvalid, "manifest without analyser, ranking or lineage")
 	}
-	if err := checkDescriptor(m.Documents, KindDirectory); err != nil {
+	columns := m.Schema == ColumnManifestSchema
+	if columns {
+		if m.Documents != (Descriptor{}) || len(m.Languages) == 0 {
+			return fail(CodeInvalid, "column manifest has legacy documents or no profiles")
+		}
+	} else if err := checkDescriptor(m.Documents, KindDirectory); err != nil {
 		return err
 	}
 	for i, l := range m.Languages {
@@ -95,8 +104,30 @@ func (m *Manifest) Validate() error {
 		if l.Documents == 0 {
 			return fail(CodeInvalid, "language %q without documents", l.Profile)
 		}
-		if err := checkDescriptor(l.Postings, KindDirectory); err != nil {
-			return err
+		if !columns || l.Postings != (Descriptor{}) {
+			if err := checkDescriptor(l.Postings, KindDirectory); err != nil {
+				return err
+			}
+		}
+		if columns {
+			if l.QueryValues == nil || l.FragmentRefs == nil {
+				return fail(CodeInvalid, "profile %q lacks query or reference roots", l.Profile)
+			}
+			for _, d := range []Descriptor{*l.QueryValues, *l.FragmentRefs} {
+				if err := checkDescriptor(d, KindDirectory); err != nil {
+					return err
+				}
+			}
+			for field, d := range l.SortValues {
+				if !FieldText(field) || m.Sorts[field] == "" {
+					return fail(CodeInvalid, "undeclared sort %q", field)
+				}
+				if err := checkDescriptor(d, KindDirectory); err != nil {
+					return err
+				}
+			}
+		} else if l.QueryValues != nil || l.FragmentRefs != nil || len(l.SortValues) != 0 {
+			return fail(CodeInvalid, "legacy manifest has column roots")
 		}
 		if l.Filters != nil {
 			if err := checkDescriptor(*l.Filters, KindDirectory); err != nil {

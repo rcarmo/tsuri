@@ -54,7 +54,7 @@ func TestTypedBoundaries(t *testing.T) {
 	}{
 		{"short record", append(bytes.Clone(prefix), 0x80), CodeMalformed},
 		{"long record", append(append(append(bytes.Clone(prefix), 0x89, 0), tail...), 0), CodeMalformed},
-		{"wide array", append(append(append(bytes.Clone(prefix), 0x98, 8, 0), tail...)), CodeNonCanonical},
+		{"wide array", append(append(bytes.Clone(prefix), 0x98, 8, 0), tail...), CodeNonCanonical},
 		{"wide text", append(append(bytes.Clone(prefix), 0x88, 0, 0x78, 1, 'u'), tail[2:]...), CodeNonCanonical},
 		{"invalid UTF8", append(append(bytes.Clone(prefix), 0x88, 0, 0x61, 255), tail[2:]...), CodeMalformed},
 	} {

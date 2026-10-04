@@ -136,10 +136,11 @@ func TestCachedObjectWithConflictingKind(t *testing.T) {
 	g := open(t, generation(t))
 	proot := g.get(g.en().Postings).(*format.Directory)
 	boat := g.entry(proot, "boat").Descriptor()
-	droot := g.get(g.m.Documents).(*format.Directory)
+	droot := g.get(*g.en().QueryValues).(*format.Directory)
 	// The document-values entry for document 3 reuses the postings leaf.
-	setDescriptor(g.entry(droot, index.DocKey(3)), format.Descriptor{Kind: format.KindDocValues, Digest: boat.Digest, StoredSize: boat.StoredSize, DecodedSize: boat.DecodedSize})
-	g.m.Documents = g.put(droot)
+	setDescriptor(g.entry(droot, index.DocKey(3)), format.Descriptor{Kind: format.KindQueryValues, Digest: boat.Digest, StoredSize: boat.StoredSize, DecodedSize: boat.DecodedSize})
+	root := g.put(droot)
+	g.en().QueryValues = &root
 	e, err := Open(context.Background(), &MapFetcher{Files: g.commit()})
 	if err != nil {
 		t.Fatal(err)
@@ -195,17 +196,18 @@ func TestIncompatibleLeafIsNotCached(t *testing.T) {
 
 func TestInconsistentDocValuesAreNotCached(t *testing.T) {
 	g := open(t, generation(t))
-	droot := g.get(g.m.Documents).(*format.Directory)
+	droot := g.get(*g.en().QueryValues).(*format.Directory)
 	e := g.entry(droot, index.DocKey(3))
-	leaf := g.get(e.Descriptor()).(*format.DocValues)
-	for i := range leaf.Docs {
-		if leaf.Docs[i].DocID == 3 {
-			leaf.Docs[i].WordCount++
+	leaf := g.get(e.Descriptor()).(*format.QueryValues)
+	for i, id := range format.ColumnIDs(leaf.Docs) {
+		if id == 3 {
+			leaf.WordCounts[i]++
 		}
 	}
 	bad := g.put(leaf)
 	setDescriptor(e, bad)
-	g.m.Documents = g.put(droot)
+	root := g.put(droot)
+	g.en().QueryValues = &root
 	f := &MapFetcher{Files: g.commit()}
 	eng, err := Open(context.Background(), f)
 	if err != nil {
@@ -246,15 +248,16 @@ func TestVerifyRejectsTamperedStructure(t *testing.T) {
 	})
 	t.Run("document key syntax", func(t *testing.T) {
 		g := open(t, generation(t))
-		droot := g.get(g.m.Documents).(*format.Directory)
-		droot.Entries[0].Low += "a"
-		g.m.Documents = g.put(droot)
+		droot := g.get(*g.en().QueryValues).(*format.Directory)
+		droot.Entries[0].Low = "0000000000a"
+		root := g.put(droot)
+		g.en().QueryValues = &root
 		verifyFails(t, "short document key", g.commit())
 	})
 	t.Run("role", func(t *testing.T) {
 		g := open(t, generation(t))
 		proot := g.get(g.en().Postings).(*format.Directory)
-		droot := g.get(g.m.Documents).(*format.Directory)
+		droot := g.get(*g.en().QueryValues).(*format.Directory)
 		e := g.entry(proot, "boat")
 		e.Kind, e.Digest, e.StoredSize, e.DecodedSize = droot.Entries[0].Kind, droot.Entries[0].Digest, droot.Entries[0].StoredSize, droot.Entries[0].DecodedSize
 		g.en().Postings = g.put(proot)

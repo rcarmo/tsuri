@@ -77,7 +77,7 @@ func Build(docs []Document, opt Options) (*Output, error) {
 	sort.Slice(docs, func(i, j int) bool { return docs[i].ID < docs[j].ID })
 	urls := map[string]bool{}
 	byProfile := map[string][]Analysed{}
-	var values []format.DocValue
+	values := map[string][]format.DocValue{}
 	for i, d := range docs {
 		if i > 0 && docs[i-1].ID == d.ID {
 			return nil, fmt.Errorf("index: duplicate document ID %d", d.ID)
@@ -102,19 +102,15 @@ func Build(docs []Document, opt Options) (*Output, error) {
 		if err != nil {
 			return nil, fmt.Errorf("index: fragment of document %d: %w", d.ID, err)
 		}
-		values = append(values, format.DocValue{
+		values[a.Profile] = append(values[a.Profile], format.DocValue{
 			DocID: d.ID, Language: a.Profile, URL: d.URL, WordCount: a.WordCount,
 			Fragment: fd.Digest, FragStored: fd.StoredSize, FragSize: fd.DecodedSize,
 		})
 	}
 
 	m := &format.Manifest{
-		Schema: format.ManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor},
+		Schema: format.ColumnManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor},
 		Analyser: analysis.AnalyserVersion, Ranking: RankingVersion, Lineage: opt.Lineage, Revision: opt.Revision,
-	}
-	var err error
-	if m.Documents, err = b.docValues(values); err != nil {
-		return nil, err
 	}
 	profiles := make([]string, 0, len(byProfile))
 	for p := range byProfile {
@@ -122,18 +118,22 @@ func Build(docs []Document, opt Options) (*Output, error) {
 	}
 	sort.Strings(profiles)
 	for _, p := range profiles {
-		if !hasTerms(byProfile[p]) {
-			continue // nothing in this profile can match
-		}
-		root, err := b.postings(byProfile[p])
+		q, refs, err := b.columns(p, values[p])
 		if err != nil {
-			return nil, fmt.Errorf("index: profile %s: %w", p, err)
+			return nil, fmt.Errorf("index: profile %s columns: %w", p, err)
+		}
+		var root format.Descriptor
+		if hasTerms(byProfile[p]) {
+			root, err = b.postings(byProfile[p])
+			if err != nil {
+				return nil, fmt.Errorf("index: profile %s: %w", p, err)
+			}
 		}
 		var words uint64
 		for _, a := range byProfile[p] {
 			words += uint64(a.Analysis.WordCount)
 		}
-		m.Languages = append(m.Languages, format.LanguageRoot{Profile: p, Documents: uint32(len(byProfile[p])), TotalWords: words, Postings: root})
+		m.Languages = append(m.Languages, format.LanguageRoot{Profile: p, Documents: uint32(len(byProfile[p])), TotalWords: words, Postings: root, QueryValues: &q, FragmentRefs: &refs})
 	}
 	if err := m.Validate(); err != nil {
 		return nil, err
@@ -193,19 +193,6 @@ func (b *builder) directory(entries []format.DirEntry) (format.Descriptor, error
 
 // DocKey writes a document ID as a directory range key.
 func DocKey(id uint32) string { return fmt.Sprintf("%010d", id) }
-
-func (b *builder) docValues(values []format.DocValue) (format.Descriptor, error) {
-	var entries []format.DirEntry
-	for i := 0; i < len(values); i += b.opt.DocsPerLeaf {
-		leaf := values[i:min(i+b.opt.DocsPerLeaf, len(values))]
-		e, err := b.entry(DocKey(leaf[0].DocID), DocKey(leaf[len(leaf)-1].DocID), &format.DocValues{Docs: leaf})
-		if err != nil {
-			return format.Descriptor{}, fmt.Errorf("index: document values: %w", err)
-		}
-		entries = append(entries, e)
-	}
-	return b.directory(entries)
-}
 
 func (b *builder) postings(docs []Analysed) (format.Descriptor, error) {
 	terms, err := Postings(docs)

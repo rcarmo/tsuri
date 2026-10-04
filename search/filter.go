@@ -73,6 +73,9 @@ func (e *Engine) Query(ctx context.Context, r Request) (resp Response, err error
 	} else if results, err = fs.selected(ctx, r.Filters); err != nil {
 		return resp, err
 	}
+	if err := e.loadSort(ctx, results, r.Profile, r.Sort); err != nil {
+		return resp, err
+	}
 	if err := e.order(results, r.Sort); err != nil {
 		return resp, err
 	}
@@ -280,7 +283,7 @@ func (f *filterSets) selected(ctx context.Context, filters []Filter) ([]Result, 
 		if !pass {
 			continue
 		}
-		v, err := f.e.docValue(ctx, id)
+		v, err := f.e.queryValue(ctx, f.lang.Profile, id)
 		if err != nil {
 			return nil, err
 		}

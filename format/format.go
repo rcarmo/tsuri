@@ -41,14 +41,17 @@ type Kind uint8
 
 // Object kinds.
 const (
-	KindPostings  Kind = 1
-	KindDirectory Kind = 2
-	KindDocValues Kind = 3
-	KindFragment  Kind = 4
-	KindFilters   Kind = 5
+	KindPostings     Kind = 1
+	KindDirectory    Kind = 2
+	KindDocValues    Kind = 3
+	KindFragment     Kind = 4
+	KindFilters      Kind = 5
+	KindQueryValues  Kind = 6
+	KindFragmentRefs Kind = 7
+	KindSortValues   Kind = 8
 )
 
-func (k Kind) valid() bool { return k >= KindPostings && k <= KindFilters }
+func (k Kind) valid() bool { return k >= KindPostings && k <= KindSortValues }
 
 // Descriptor names a stored object and the limits its reader enforces.
 type Descriptor struct {
@@ -312,6 +315,12 @@ func NewRecord(k Kind) Record {
 		return &FilterLeaf{}
 	case KindFragment:
 		return &Fragment{}
+	case KindQueryValues:
+		return &QueryValues{}
+	case KindFragmentRefs:
+		return &FragmentRefs{}
+	case KindSortValues:
+		return &SortValues{}
 	}
 	return nil
 }

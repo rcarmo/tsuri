@@ -490,7 +490,7 @@ func (d *Directory) Validate() error {
 		return fail(CodeInvalid, "directory without entries")
 	}
 	for i, e := range d.Entries {
-		if e.Low > e.High || !e.Kind.valid() || e.Kind == KindFragment || !isDigest(e.Digest) {
+		if e.Low > e.High || !directoryKind(e.Kind) || !isDigest(e.Digest) {
 			return fail(CodeInvalid, "directory entry %d", i)
 		}
 		if e.StoredSize == 0 || e.StoredSize > MaxStoredSize || e.DecodedSize == 0 || e.DecodedSize > MaxDecodedSize {

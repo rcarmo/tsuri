@@ -1,0 +1,92 @@
+package index
+
+import (
+	"fmt"
+	"sort"
+
+	"gitea.local/rcarmo/tsuri/format"
+)
+
+// columns partitions each profile by fixed logical document-ID buckets.
+func (b *builder) columns(profile string, values []format.DocValue) (format.Descriptor, format.Descriptor, error) {
+	query, refs := map[uint32]format.DirEntry{}, map[uint32]format.DirEntry{}
+	for i := 0; i < len(values); {
+		bucket := uint32(uint64(values[i].DocID) / uint64(b.opt.DocsPerLeaf))
+		end := i + 1
+		for end < len(values) && uint32(uint64(values[end].DocID)/uint64(b.opt.DocsPerLeaf)) == bucket {
+			end++
+		}
+		leaf := values[i:end]
+		q := &format.QueryValues{Profile: profile}
+		r := &format.FragmentRefs{Profile: profile}
+		var prev uint32
+		for _, v := range leaf {
+			delta := v.DocID - prev
+			prev = v.DocID
+			q.Docs = append(q.Docs, delta)
+			q.URLs = append(q.URLs, v.URL)
+			q.WordCounts = append(q.WordCounts, v.WordCount)
+			r.Docs = append(r.Docs, delta)
+			r.Digests = append(r.Digests, v.Fragment)
+			r.StoredSizes = append(r.StoredSizes, v.FragStored)
+			r.DecodedSizes = append(r.DecodedSizes, v.FragSize)
+		}
+		low, high := DocKey(leaf[0].DocID), DocKey(leaf[len(leaf)-1].DocID)
+		var err error
+		if query[bucket], err = b.entry(low, high, q); err != nil {
+			return format.Descriptor{}, format.Descriptor{}, err
+		}
+		if refs[bucket], err = b.entry(low, high, r); err != nil {
+			return format.Descriptor{}, format.Descriptor{}, err
+		}
+		i = end
+	}
+	q, err := b.columnDirectory(query)
+	if err != nil {
+		return q, format.Descriptor{}, err
+	}
+	r, err := b.columnDirectory(refs)
+	return q, r, err
+}
+
+func columnBucketKeys(nodes map[uint32]format.DirEntry) []uint32 {
+	keys := make([]uint32, 0, len(nodes))
+	for k := range nodes {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+	return keys
+}
+
+// columnDirectory groups occupied logical buckets, without allocating gaps.
+// A uint32 bucket needs at most 32 directory levels with fanout two.
+func (b *builder) columnDirectory(nodes map[uint32]format.DirEntry) (format.Descriptor, error) {
+	if len(nodes) == 0 {
+		return format.Descriptor{}, fmt.Errorf("index: empty column tree")
+	}
+	fan := uint64(b.opt.Fanout)
+	for {
+		keys := columnBucketKeys(nodes)
+		if uint64(keys[len(keys)-1]) < fan {
+			entries := make([]format.DirEntry, 0, len(keys))
+			for _, k := range keys {
+				entries = append(entries, nodes[k])
+			}
+			return b.put(&format.Directory{Entries: entries})
+		}
+		groups := map[uint32][]format.DirEntry{}
+		for _, k := range keys {
+			parent := uint32(uint64(k) / fan)
+			groups[parent] = append(groups[parent], nodes[k])
+		}
+		parents := map[uint32]format.DirEntry{}
+		for k, entries := range groups {
+			e, err := b.entry(entries[0].Low, entries[len(entries)-1].High, &format.Directory{Entries: entries})
+			if err != nil {
+				return format.Descriptor{}, err
+			}
+			parents[k] = e
+		}
+		nodes = parents
+	}
+}

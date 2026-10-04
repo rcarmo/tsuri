@@ -515,6 +515,7 @@ type loadingWorld struct {
 	first     uint32
 	searched  []string
 	dataReqs  []string
+	wantData  []string
 	repeated  []string
 	statsDiff int
 }
@@ -587,6 +588,13 @@ func (w *loadingWorld) threeResults() error {
 		w.required = append(w.required, "GET /"+p)
 	}
 	sort.Strings(w.required)
+	if _, err := e.Fragment(context.Background(), results[0]); err != nil {
+		return err
+	}
+	for _, p := range rec.take() {
+		w.wantData = append(w.wantData, "GET /"+p)
+	}
+	sort.Strings(w.wantData)
 	return nil
 }
 
@@ -680,11 +688,12 @@ func (w *loadingWorld) oneFragment() error {
 	if err := w.ready("A-SC006-004"); err != nil {
 		return err
 	}
-	d, ok := w.pub.Docs[w.first]
+	_, ok := w.pub.Docs[w.first]
 	if !ok {
 		return fmt.Errorf("A-SC006-004 first result %d is not a live document", w.first)
 	}
-	want := []string{"GET /" + d.Fragment.Path()}
+	want := w.wantData
+	sort.Strings(w.dataReqs)
 	if !reflect.DeepEqual(w.dataReqs, want) {
 		return mismatch("A-SC006-004 requests of data()", want, w.dataReqs)
 	}

@@ -286,21 +286,20 @@ func fieldPage(t *testing.T, key, lang, body string) Change {
 	return Change{Upsert: &Upsert{SourceKey: key, URL: "/" + key, Extraction: e}}
 }
 
-// A profile's filter tree exists only beside its postings tree, and is
-// rebuilt whole when the postings tree appears or disappears.
-func TestFilterTreeFollowsPostings(t *testing.T) {
+// Live profiles retain filters even when they have no searchable tokens.
+func TestFilterTreeIncludesTermlessProfiles(t *testing.T) {
 	s := &site{st: state.New("f", state.Options{LeafBytes: 1, Fanout: 3}), files: map[string][]byte{}}
 	s.apply(t, []Change{upsert(t, "a", "en", []string{"heron"}), fieldPage(t, "img", "pt", `<img data-tsuri-filter="tag:photo" src="x.png">`)})
-	if s.st.Filters["pt"] != nil || s.st.FilterBounds["pt"] != nil {
-		t.Fatalf("pt has no postings but a filter tree: %v", s.st.Filters["pt"])
+	if len(s.st.Filters["pt"]) != 1 {
+		t.Fatalf("termless pt lost photo filter: %v", s.st.Filters["pt"])
 	}
 	s.apply(t, []Change{fieldPage(t, "b", "pt", `<p data-tsuri-filter="tag:river">Rio</p>`)})
 	if got := len(s.st.Filters["pt"]); got != 2 {
 		t.Fatalf("pt filter leaves after postings appear: %d, want photo and river", got)
 	}
 	s.apply(t, []Change{{Remove: "b"}})
-	if s.st.Filters != nil {
-		t.Fatalf("filter tree without postings: %v", s.st.Filters)
+	if len(s.st.Filters["pt"]) != 1 {
+		t.Fatalf("termless pt lost filter after removing last postings: %v", s.st.Filters)
 	}
 	if err := CheckPostings(s.st, func(string) bool { return true }); err != nil {
 		t.Fatal(err)

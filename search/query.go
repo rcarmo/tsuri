@@ -287,6 +287,9 @@ func (m *matcher) units(ctx context.Context, c clause) ([]hits, error) {
 // prefixTerms returns every term whose key starts with prefix, loading
 // only leaves whose range intersects those keys (TSURI-009.6).
 func (e *Engine) prefixTerms(ctx context.Context, lang format.LanguageRoot, prefix string) ([]*format.TermPostings, error) {
+	if lang.Postings == (format.Descriptor{}) {
+		return nil, nil
+	}
 	t := tree{leaf: format.KindPostings, profile: lang.Profile}
 	intersects := func(en format.DirEntry) bool {
 		return en.High >= prefix && (en.Low < prefix || strings.HasPrefix(en.Low, prefix))

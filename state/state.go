@@ -68,6 +68,12 @@ type State struct {
 	Postings map[string]map[string]format.DirEntry `json:"postings"`
 	// DocValues maps bucket number to its leaf.
 	DocValues map[uint32]format.DirEntry `json:"doc_values"`
+	// QueryValues and FragmentRefs map profile and fixed ID bucket to leaves.
+	// They are absent in retained v1 snapshots.
+	QueryValues  map[string]map[uint32]format.DirEntry `json:"query_values,omitempty"`
+	FragmentRefs map[string]map[uint32]format.DirEntry `json:"fragment_refs,omitempty"`
+	// SortValues maps profile, field and fixed ID bucket to sparse leaves.
+	SortValues map[string]map[string]map[uint32]format.DirEntry `json:"sort_values,omitempty"`
 	// FilterBounds lists each profile's filter range lower bounds and
 	// Filters maps each profile's lower bound to its filter leaf.
 	FilterBounds map[string][]string                   `json:"filter_bounds,omitempty"`
@@ -162,6 +168,9 @@ func (s *State) Validate() error {
 			return fail(CodeCorrupt, "URL %q is live twice", d.URL)
 		}
 		urls[d.URL] = true
+	}
+	if err := s.checkColumns(); err != nil {
+		return err
 	}
 	if err := checkTree("postings", s.Bounds, s.Postings); err != nil {
 		return err

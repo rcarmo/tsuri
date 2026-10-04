@@ -47,7 +47,8 @@ func loadingGeneration(t *testing.T) (map[string][]byte, map[uint32]string) {
 	eng.begin()
 	for _, res := range rs {
 		id := res.DocID
-		_, d, err := eng.route(context.Background(), eng.manifest.Documents, index.DocKey(id), tree{leaf: format.KindDocValues})
+		lang, _ := eng.manifest.Language("en")
+		_, d, err := eng.route(context.Background(), *lang.QueryValues, index.DocKey(id), tree{leaf: format.KindQueryValues, profile: "en"})
 		if err != nil {
 			t.Fatal(err)
 		}

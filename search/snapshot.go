@@ -14,6 +14,11 @@ const CodeStaleResult format.Code = "stale_result"
 
 // Options configures a reader.
 type Options struct {
+	// CacheBytes bounds accounted retained and pending decoded objects together.
+	// Zero uses DefaultCacheBytes; a negative value disables retention.
+	// Query references, verification maps and decoder working memory can outlive
+	// eviction and are outside this bound.
+	CacheBytes int64
 	// SnapshotLifetime is how long a pinned generation is used before the
 	// head is read again; zero never expires.
 	SnapshotLifetime time.Duration
@@ -29,6 +34,7 @@ func OpenWith(ctx context.Context, f Fetcher, opt Options) (*Engine, error) {
 		return nil, err
 	}
 	e.opt = opt
+	e.resetCache()
 	e.opened = e.now()
 	return e, nil
 }
@@ -62,7 +68,8 @@ func (e *Engine) refresh(ctx context.Context) error {
 		if err := format.CheckHeadClient(head, n.manifest); err != nil {
 			return wrap("head.json", err)
 		}
-		e.manifest, e.cache = n.manifest, n.cache
+		e.manifest = n.manifest
+		e.resetCache()
 	} else if err := format.CheckHeadClient(head, e.manifest); err != nil {
 		return wrap("head.json", err)
 	}

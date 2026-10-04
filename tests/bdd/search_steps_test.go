@@ -423,11 +423,30 @@ func (w *indexWorld) reachable() error {
 			for _, v := range r.Docs {
 				walk(format.Descriptor{Kind: format.KindFragment, Digest: v.Fragment, StoredSize: v.FragStored, DecodedSize: v.FragSize})
 			}
+		case *format.FragmentRefs:
+			for i, digest := range r.Digests {
+				walk(format.Descriptor{Kind: format.KindFragment, Digest: digest, StoredSize: r.StoredSizes[i], DecodedSize: r.DecodedSizes[i]})
+			}
 		}
 	}
-	walk(w.out.Manifest.Documents)
+	if w.out.Manifest.Schema == format.ColumnManifestSchema {
+		for _, l := range w.out.Manifest.Languages {
+			walk(*l.QueryValues)
+			walk(*l.FragmentRefs)
+			for _, d := range l.SortValues {
+				walk(d)
+			}
+		}
+	} else {
+		walk(w.out.Manifest.Documents)
+	}
 	for _, l := range w.out.Manifest.Languages {
-		walk(l.Postings)
+		if l.Postings != (format.Descriptor{}) {
+			walk(l.Postings)
+		}
+		if l.Filters != nil {
+			walk(*l.Filters)
+		}
 	}
 	return nil
 }
@@ -503,7 +522,7 @@ func (w *indexWorld) segmented(query, profile string) error {
 	}
 	got := w.count(w.fetcher.Requests)
 	if got[format.KindPostings] != 1 || total[format.KindPostings] < 2 ||
-		got[format.KindDocValues] != 1 || total[format.KindDocValues] < 2 || got[format.KindFragment] != 0 {
+		got[format.KindQueryValues] != 1 || total[format.KindQueryValues] < 2 || got[format.KindFragment] != 0 || got[format.KindFragmentRefs] != 0 || got[format.KindSortValues] != 0 {
 		return fmt.Errorf("A-SC026-004 fetched %v of %v: %v", got, total, w.fetcher.Requests)
 	}
 	return nil
@@ -515,7 +534,8 @@ func (w *indexWorld) dataFetchesFragment() error {
 	if err != nil {
 		return fmt.Errorf("A-SC026-005 %w", err)
 	}
-	if len(w.fetcher.Requests) != 1 || w.kinds[w.fetcher.Requests[0]] != format.KindFragment || f.URL != w.results[0].URL {
+	counts := w.count(w.fetcher.Requests)
+	if counts[format.KindFragment] != 1 || counts[format.KindFragmentRefs] != 1 || counts[format.KindPostings] != 0 || counts[format.KindQueryValues] != 0 || counts[format.KindSortValues] != 0 || f.URL != w.results[0].URL {
 		return fmt.Errorf("A-SC026-005 fetched %v for %s", w.fetcher.Requests, w.results[0].URL)
 	}
 	return nil
@@ -531,12 +551,12 @@ func initializeSearchSteps(ctx *godog.ScenarioContext, root string) {
 
 	w := &indexWorld{root: root}
 	ctx.Step(`^the index fixture corpus "([^"]+)"$`, w.corpus)
-	ctx.Step(`^I build it twice with one term per postings leaf and two documents per document-values leaf$`, w.buildTwice)
+	ctx.Step(`^I build it twice with one term per postings leaf and two document IDs per query-value bucket$`, w.buildTwice)
 	ctx.Step(`^both builds have identical files and head$`, w.identical)
 	ctx.Step(`^every file reachable from the head exists with its declared digest and no other file is written$`, w.reachable)
 	ctx.Step(`^the reviewed queries in "([^"]+)" return the reviewed URLs, positions and scores$`, w.reviewedQueries)
-	ctx.Step(`^searching "([^"]+)" in "([^"]+)" fetches one postings leaf, one document-values leaf and no fragment$`, w.segmented)
-	ctx.Step(`^requesting the first result's data fetches only its fragment$`, w.dataFetchesFragment)
+	ctx.Step(`^searching "([^"]+)" in "([^"]+)" fetches one postings leaf, one query-value leaf and no fragment reference, fragment or sort leaf$`, w.segmented)
+	ctx.Step(`^requesting the first result's data fetches only its reference path and fragment$`, w.dataFetchesFragment)
 }
 
 func sha256Hex(b []byte) string {

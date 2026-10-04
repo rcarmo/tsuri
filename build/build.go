@@ -47,6 +47,9 @@ type Upload struct {
 
 // Counters report the work of one Prepare.
 type Counters struct {
+	// CorpusScans and CorpusRecordsRead report full live-record derivation passes.
+	CorpusScans        int   `json:"corpus_scans"`
+	CorpusRecordsRead  int   `json:"corpus_records_read"`
 	DocumentsAnalysed  int   `json:"documents_analysed"`
 	DocumentsSkipped   int   `json:"documents_skipped"`
 	RecordsRead        int   `json:"records_read"`
@@ -371,7 +374,7 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 	if _, err := SortTypes(p.cand.Docs); err != nil {
 		return nil, err
 	}
-	if len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 && len(dirtyFilters) == 0 && slices.Equal(p.client, st.Client) {
+	if len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 && len(dirtyFilters) == 0 && st.QueryValues != nil && slices.Equal(p.client, st.Client) {
 		p.plan.Unchanged = true
 		p.plan.Manifest = st.Manifest
 		return p.plan, nil
@@ -390,9 +393,14 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 			return nil, fmt.Errorf("build: profile %s: %w", pr, err)
 		}
 	}
-	// Filter trees exist only beside a postings tree; a profile that gains
-	// or loses its postings tree has its filter tree rebuilt whole.
+	// Migration materialises filters previously hidden by an empty
+	// vocabulary, including profiles untouched by this batch.
 	full := map[string]bool{}
+	if st.QueryValues == nil {
+		for _, d := range p.cand.Docs {
+			full[d.Analysis.Profile] = true
+		}
+	}
 	for _, m := range []map[string]map[string]format.DirEntry{st.Postings, p.cand.Postings} {
 		for pr := range m {
 			if (len(st.Postings[pr]) > 0) != (len(p.cand.Postings[pr]) > 0) {
@@ -415,15 +423,8 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 			return nil, fmt.Errorf("build: profile %s filters: %w", pr, err)
 		}
 	}
-	buckets := make([]uint32, 0, len(dirtyBuckets))
-	for b := range dirtyBuckets {
-		buckets = append(buckets, b)
-	}
-	sort.Slice(buckets, func(i, j int) bool { return buckets[i] < buckets[j] })
-	for _, b := range buckets {
-		if err := p.docValues(b); err != nil {
-			return nil, err
-		}
+	if err := p.columns(); err != nil {
+		return nil, err
 	}
 	if err := p.manifest(); err != nil {
 		return nil, err
@@ -523,12 +524,9 @@ func SortTypes(docs map[uint32]*state.Doc) (map[string]string, error) {
 }
 
 // filterMembers maps each filter key of profile's live documents to their
-// ascending IDs. A profile without a postings tree has none.
+// ascending IDs, including profiles without searchable tokens.
 func filterMembers(st *state.State, profile string) map[string][]uint32 {
 	members := map[string][]uint32{}
-	if len(st.Postings[profile]) == 0 {
-		return members
-	}
 	for id, d := range st.Docs {
 		if d.Analysis.Profile != profile {
 			continue
@@ -661,7 +659,7 @@ func (p *preparer) postings(profile string, dirty map[string]bool) error {
 // filters rebuilds every filter range of profile that contains a dirty
 // filter key (TSURI-007.7a).
 func (p *preparer) filters(profile string, dirty map[string]bool, full bool) error {
-	if len(p.cand.Postings[profile]) == 0 || full {
+	if full {
 		delete(p.cand.Filters, profile)
 		delete(p.cand.FilterBounds, profile)
 		dirty = map[string]bool{"": true}
@@ -839,31 +837,18 @@ func (p *preparer) directory(entries []format.DirEntry) (format.Descriptor, erro
 func (p *preparer) manifest() error {
 	c := p.cand
 	m := &format.Manifest{
-		Schema: format.ManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor},
+		Schema: format.ColumnManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor},
 		Analyser: analysis.AnalyserVersion, Ranking: index.RankingVersion, Lineage: c.Lineage, Revision: c.Revision + 1,
 	}
 	inventory := map[string]uint32{}
 	add := func(d format.Descriptor) { inventory[d.Path()] = d.StoredSize }
 
-	var buckets []uint32
-	for b := range c.DocValues {
-		buckets = append(buckets, b)
-	}
-	sort.Slice(buckets, func(i, j int) bool { return buckets[i] < buckets[j] })
-	var docEntries []format.DirEntry
-	for _, b := range buckets {
-		docEntries = append(docEntries, c.DocValues[b])
-		add(c.DocValues[b].Descriptor())
-	}
 	var err error
-	if m.Documents, err = p.directory(docEntries); err != nil {
-		return err
-	}
 	for _, d := range c.Docs {
 		add(d.Fragment)
 	}
 	var profiles []string
-	for pr := range c.Postings {
+	for pr := range c.QueryValues {
 		profiles = append(profiles, pr)
 	}
 	sort.Strings(profiles)
@@ -878,9 +863,13 @@ func (p *preparer) manifest() error {
 			entries = append(entries, c.Postings[pr][b])
 			add(c.Postings[pr][b].Descriptor())
 		}
-		root, err := p.directory(entries)
-		if err != nil {
-			return err
+		var root format.Descriptor
+		if len(entries) > 0 {
+			var err error
+			root, err = p.directory(entries)
+			if err != nil {
+				return err
+			}
 		}
 		var docs uint32
 		var words uint64
@@ -891,6 +880,25 @@ func (p *preparer) manifest() error {
 			}
 		}
 		lr := format.LanguageRoot{Profile: pr, Documents: docs, TotalWords: words, Postings: root}
+		q, err := p.columnDirectory(c.QueryValues[pr])
+		if err != nil {
+			return err
+		}
+		r, err := p.columnDirectory(c.FragmentRefs[pr])
+		if err != nil {
+			return err
+		}
+		lr.QueryValues, lr.FragmentRefs = &q, &r
+		if len(c.SortValues[pr]) > 0 {
+			lr.SortValues = map[string]format.Descriptor{}
+			for _, field := range sortedKeys(c.SortValues[pr]) {
+				d, err := p.columnDirectory(c.SortValues[pr][field])
+				if err != nil {
+					return err
+				}
+				lr.SortValues[field] = d
+			}
+		}
 		if fm := c.Filters[pr]; len(fm) > 0 {
 			var es []format.DirEntry
 			for _, b := range sortedKeys(fm) {
@@ -916,7 +924,13 @@ func (p *preparer) manifest() error {
 	// reachable; collect them by walking from the roots.
 	var walk func(d format.Descriptor) error
 	walk = func(d format.Descriptor) error {
+		if d == (format.Descriptor{}) {
+			return nil
+		}
 		add(d)
+		if d.Kind != format.KindDirectory {
+			return nil
+		}
 		b, ok := p.encoded[d.Path()]
 		if !ok {
 			return nil // reused from the parent
@@ -926,10 +940,8 @@ func (p *preparer) manifest() error {
 			return err
 		}
 		for _, e := range r.(*format.Directory).Entries {
-			if e.Kind == format.KindDirectory {
-				if err := walk(e.Descriptor()); err != nil {
-					return err
-				}
+			if err := walk(e.Descriptor()); err != nil {
+				return err
 			}
 		}
 		return nil
@@ -940,6 +952,16 @@ func (p *preparer) manifest() error {
 	for _, l := range m.Languages {
 		if err := walk(l.Postings); err != nil {
 			return err
+		}
+		for _, d := range []format.Descriptor{*l.QueryValues, *l.FragmentRefs} {
+			if err := walk(d); err != nil {
+				return err
+			}
+		}
+		for _, d := range l.SortValues {
+			if err := walk(d); err != nil {
+				return err
+			}
 		}
 		if l.Filters != nil {
 			if err := walk(*l.Filters); err != nil {
@@ -1026,45 +1048,51 @@ func Check(st *state.State) (docs format.Descriptor, postings, filters map[strin
 		return docs, nil, nil, &Error{CodeInvalidState, err}
 	}
 	p := &preparer{cand: st.Clone(), plan: &Plan{}, encoded: map[string][]byte{}}
-	n := uint32(st.Options.DocsPerLeaf)
-	buckets := map[uint32]bool{}
-	for id, d := range st.Docs {
-		u := &Upsert{SourceKey: d.SourceKey, URL: d.URL, Title: d.Title, Extraction: d.Extraction}
-		if d.Fingerprint != Fingerprint(*u) {
-			return docs, nil, nil, bad("document %d fingerprint", id)
-		}
-		_, frag, err := format.Encode(fragment(id, u))
-		if err != nil || frag != d.Fragment {
-			return docs, nil, nil, bad("document %d fragment does not match its record: %v", id, err)
-		}
-		buckets[id/n] = true
-	}
-	if len(buckets) != len(st.DocValues) {
-		return docs, nil, nil, bad("%d document-values leaves for %d buckets", len(st.DocValues), len(buckets))
-	}
-	for b := range buckets {
-		want, ok := st.DocValues[b]
-		if !ok {
-			return docs, nil, nil, bad("bucket %d has no document-values leaf", b)
-		}
-		if err := p.docValues(b); err != nil {
+	if st.QueryValues != nil {
+		if _, _, _, err := CheckColumns(st); err != nil {
 			return docs, nil, nil, err
 		}
-		if p.cand.DocValues[b] != want {
-			return docs, nil, nil, bad("bucket %d leaf does not match its documents", b)
+	} else {
+		n := uint32(st.Options.DocsPerLeaf)
+		buckets := map[uint32]bool{}
+		for id, d := range st.Docs {
+			u := &Upsert{SourceKey: d.SourceKey, URL: d.URL, Title: d.Title, Extraction: d.Extraction}
+			if d.Fingerprint != Fingerprint(*u) {
+				return docs, nil, nil, bad("document %d fingerprint", id)
+			}
+			_, frag, err := format.Encode(fragment(id, u))
+			if err != nil || frag != d.Fragment {
+				return docs, nil, nil, bad("document %d fragment does not match its record: %v", id, err)
+			}
+			buckets[id/n] = true
 		}
-	}
-	var entries []format.DirEntry
-	keys := make([]uint32, 0, len(st.DocValues))
-	for b := range st.DocValues {
-		keys = append(keys, b)
-	}
-	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
-	for _, b := range keys {
-		entries = append(entries, st.DocValues[b])
-	}
-	if docs, err = p.directory(entries); err != nil {
-		return docs, nil, nil, err
+		if len(buckets) != len(st.DocValues) {
+			return docs, nil, nil, bad("%d document-values leaves for %d buckets", len(st.DocValues), len(buckets))
+		}
+		for b := range buckets {
+			want, ok := st.DocValues[b]
+			if !ok {
+				return docs, nil, nil, bad("bucket %d has no document-values leaf", b)
+			}
+			if err := p.docValues(b); err != nil {
+				return docs, nil, nil, err
+			}
+			if p.cand.DocValues[b] != want {
+				return docs, nil, nil, bad("bucket %d leaf does not match its documents", b)
+			}
+		}
+		var entries []format.DirEntry
+		keys := make([]uint32, 0, len(st.DocValues))
+		for b := range st.DocValues {
+			keys = append(keys, b)
+		}
+		sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+		for _, b := range keys {
+			entries = append(entries, st.DocValues[b])
+		}
+		if docs, err = p.directory(entries); err != nil {
+			return docs, nil, nil, err
+		}
 	}
 	postings = map[string]format.Descriptor{}
 	for pr, m := range st.Postings {
@@ -1086,7 +1114,7 @@ func Check(st *state.State) (docs format.Descriptor, postings, filters map[strin
 	}
 	filters = map[string]format.Descriptor{}
 	for pr, m := range st.Filters {
-		if len(st.Postings[pr]) == 0 {
+		if st.QueryValues == nil && len(st.Postings[pr]) == 0 {
 			return docs, nil, nil, bad("profile %s has filters but no postings", pr)
 		}
 		var es []format.DirEntry
@@ -1096,6 +1124,9 @@ func Check(st *state.State) (docs format.Descriptor, postings, filters map[strin
 		if filters[pr], err = p.directory(es); err != nil {
 			return docs, nil, nil, err
 		}
+	}
+	if err := p.checkEncodedInventory(); err != nil {
+		return docs, nil, nil, err
 	}
 	return docs, postings, filters, nil
 }

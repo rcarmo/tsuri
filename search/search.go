@@ -138,18 +138,23 @@ func inconsistent(p, msg string, args ...any) error {
 }
 
 type cached struct {
-	desc format.Descriptor
-	rec  format.Record
+	desc         format.Descriptor
+	rec          format.Record
+	bytes        int64
+	older, newer *cached
+	pending      bool
 }
 
 // Engine reads one generation. It is not safe for concurrent use.
 type Engine struct {
-	fetcher  Fetcher
-	head     format.Head
-	manifest *format.Manifest
-	cache    map[string]cached
+	fetcher        Fetcher
+	head           format.Head
+	manifest       *format.Manifest
+	cache          map[string]*cached
+	cacheBytes     int64
+	oldest, newest *cached
 	// pending holds objects first loaded by the current request.
-	pending map[string]cached
+	pending map[string]*cached
 	// opt and opened control snapshot expiry (TSURI-008.7).
 	opt    Options
 	opened time.Time
@@ -201,59 +206,70 @@ func OpenManifest(ctx context.Context, f Fetcher, ref format.FileRef) (*Engine, 
 	if m.Ranking != index.RankingVersion {
 		return nil, &Error{Path: head.Manifest.Path, Code: CodeIncompatibleRanking, Err: fmt.Errorf("ranking %s, reader %s", m.Ranking, index.RankingVersion)}
 	}
-	return &Engine{fetcher: f, head: head, manifest: m, cache: map[string]cached{}}, nil
+	return &Engine{fetcher: f, head: head, manifest: m, cache: map[string]*cached{}}, nil
 }
 
 // Manifest returns the verified manifest.
 func (e *Engine) Manifest() *format.Manifest { return e.manifest }
 
-// Cached reports whether an object with digest has been accepted.
+// Cached reports whether a resident object with digest has been accepted.
 func (e *Engine) Cached(digest string) bool { _, ok := e.cache[digest]; return ok }
 
-// begin starts a request; end commits its objects only when err is nil.
-func (e *Engine) begin() { e.pending = map[string]cached{} }
+// begin starts a request; end accepts its remaining objects only on success.
+func (e *Engine) begin() { e.pending = map[string]*cached{} }
 
 func (e *Engine) end(err error) {
-	if err == nil {
-		for k, v := range e.pending {
-			e.cache[k] = v
+	for k, c := range e.pending {
+		if err != nil {
+			e.removeCached(c)
+		} else {
+			c.pending = false
+			e.cache[k] = c
 		}
 	}
 	e.pending = nil
 }
 
-// load fetches and decodes d, or reuses an object with the same full
-// descriptor, and then applies check in the referencing context.
+// load checks every referencing context, including cache hits. Evicted objects
+// are fetched and digest-validated again. Oversized objects are never retained.
 func (e *Engine) load(ctx context.Context, d format.Descriptor, check func(format.Record) error) (format.Record, error) {
 	p := d.Path()
+	if err := ctx.Err(); err != nil {
+		return nil, wrap(p, err)
+	}
 	c, ok := e.cache[d.Digest]
 	if !ok {
 		c, ok = e.pending[d.Digest]
 	}
 	if ok && c.desc != d {
-		return nil, &Error{Path: p, Code: format.CodeDescriptor, Err: fmt.Errorf("reference kind %d size %d/%d conflicts with loaded kind %d size %d/%d",
-			d.Kind, d.StoredSize, d.DecodedSize, c.desc.Kind, c.desc.StoredSize, c.desc.DecodedSize)}
+		return nil, &Error{Path: p, Code: format.CodeDescriptor, Err: fmt.Errorf("reference kind %d size %d/%d conflicts with loaded kind %d size %d/%d", d.Kind, d.StoredSize, d.DecodedSize, c.desc.Kind, c.desc.StoredSize, c.desc.DecodedSize)}
 	}
 	if !ok {
 		b, err := e.fetcher.Fetch(ctx, p, int64(d.StoredSize))
 		if err != nil {
 			return nil, wrap(p, err)
 		}
+		if err := ctx.Err(); err != nil {
+			return nil, wrap(p, err)
+		}
 		r, err := format.DecodeRecord(d, b)
 		if err != nil {
 			return nil, wrap(p, err)
 		}
-		c = cached{desc: d, rec: r}
+		c = &cached{desc: d, rec: r}
 	}
 	if check != nil {
 		if err := check(c.rec); err != nil {
 			return nil, wrap(p, err)
 		}
 	}
-	if e.pending != nil {
-		if _, done := e.cache[d.Digest]; !done {
-			e.pending[d.Digest] = c
-		}
+	if err := ctx.Err(); err != nil {
+		return nil, wrap(p, err)
+	}
+	if ok {
+		e.touchCached(c)
+	} else if e.pending != nil {
+		e.retainPending(c)
 	}
 	return c.rec, nil
 }
@@ -261,10 +277,13 @@ func (e *Engine) load(ctx context.Context, d format.Descriptor, check func(forma
 // tree describes the context of a directory tree.
 type tree struct {
 	leaf    format.Kind
-	profile string // postings and filter trees only
+	profile string
+	field   string // sort-column field
 }
 
-func (t tree) docs() bool { return t.leaf == format.KindDocValues }
+func (t tree) docs() bool {
+	return t.leaf == format.KindDocValues || t.leaf == format.KindQueryValues || t.leaf == format.KindFragmentRefs || t.leaf == format.KindSortValues
+}
 
 func isDocKey(s string) bool {
 	if len(s) != 10 {
@@ -324,6 +343,15 @@ func (e *Engine) checkLeaf(t tree, en format.DirEntry) func(format.Record) error
 				return fmt.Errorf("%w: filter leaf outside a filter tree", errInconsistent)
 			}
 			first, last = leaf.Memberships[0].Key(), leaf.Memberships[len(leaf.Memberships)-1].Key()
+		case *format.QueryValues, *format.FragmentRefs, *format.SortValues:
+			if r.Kind() != t.leaf {
+				return fmt.Errorf("%w: wrong column kind", errInconsistent)
+			}
+			var err error
+			first, last, err = e.checkColumn(t, r)
+			if err != nil {
+				return err
+			}
 		default:
 			return fmt.Errorf("%w: unexpected leaf record", errInconsistent)
 		}
@@ -342,8 +370,8 @@ func (e *Engine) route(ctx context.Context, root format.Descriptor, key string, 
 	d := root
 	var parent *format.DirEntry
 	for depth := 0; ; depth++ {
-		if depth > 16 {
-			return nil, d, inconsistent(d.Path(), "directory deeper than 16 levels")
+		if depth > 32 {
+			return nil, d, inconsistent(d.Path(), "directory deeper than 32 levels")
 		}
 		r, err := e.load(ctx, d, e.checkDir(t, parent))
 		if err != nil {
@@ -371,6 +399,8 @@ type Result struct {
 	Score     float64
 	Positions []uint32
 	fragment  format.Descriptor
+	profile   string
+	wordCount uint32
 	sorts     []format.SortField
 	// generation is the digest of the manifest that produced the result.
 	generation string
@@ -413,7 +443,7 @@ func (e *Engine) matchWords(ctx context.Context, lang format.LanguageRoot, claus
 	}
 	sort.Slice(results, func(i, j int) bool { return results[i].DocID < results[j].DocID })
 	for i := range results {
-		v, err := e.docValue(ctx, results[i].DocID)
+		v, err := e.queryValue(ctx, lang.Profile, results[i].DocID)
 		if err != nil {
 			return nil, err
 		}
@@ -426,12 +456,16 @@ func (e *Engine) matchWords(ctx context.Context, lang format.LanguageRoot, claus
 }
 
 func (r *Result) setValues(v format.DocValue) {
+	r.profile, r.wordCount = v.Language, v.WordCount
 	r.URL = v.URL
 	r.fragment = format.Descriptor{Kind: format.KindFragment, Digest: v.Fragment, StoredSize: v.FragStored, DecodedSize: v.FragSize}
 	r.sorts = v.Sorts
 }
 
 func (e *Engine) term(ctx context.Context, lang format.LanguageRoot, key string) (*format.TermPostings, error) {
+	if lang.Postings == (format.Descriptor{}) {
+		return nil, nil
+	}
 	r, _, err := e.route(ctx, lang.Postings, key, tree{leaf: format.KindPostings, profile: lang.Profile})
 	if err != nil || r == nil {
 		return nil, err
@@ -474,10 +508,19 @@ func (e *Engine) Fragment(ctx context.Context, r Result) (f *format.Fragment, er
 		}
 		e.end(err)
 	}()
+	if e.manifest.Schema == format.ColumnManifestSchema {
+		r.fragment, err = e.fragmentRef(ctx, r.profile, r.DocID)
+		if err != nil {
+			return nil, err
+		}
+	}
 	rec, err := e.load(ctx, r.fragment, func(rec format.Record) error {
 		f, ok := rec.(*format.Fragment)
 		if !ok {
 			return fmt.Errorf("%w: expected a fragment", errInconsistent)
+		}
+		if e.manifest.Schema == format.ColumnManifestSchema && len(f.Spans) != int(r.wordCount) {
+			return fmt.Errorf("%w: fragment word count", errInconsistent)
 		}
 		if f.DocID != r.DocID || f.URL != r.URL {
 			return fmt.Errorf("%w: fragment of document %d at %q, want %d at %q", errInconsistent, f.DocID, f.URL, r.DocID, r.URL)
@@ -531,6 +574,9 @@ func sortedSet(m map[string]bool) []string {
 }
 
 func (e *Engine) verify(ctx context.Context) (paths []string, err error) {
+	if e.manifest.Schema == format.ColumnManifestSchema {
+		return e.verifyColumns(ctx)
+	}
 	e.begin()
 	defer func() { e.end(err) }()
 	paths = []string{"head.json", e.head.Manifest.Path}
