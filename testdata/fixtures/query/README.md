@@ -23,4 +23,8 @@ Reasoning for the cases that are not obvious:
 - Q13: only the second `Café` is followed by `culture`.
 - Q16: an unterminated quote ends with the query. Q17: a lone `*` has no terms. Q18: an empty phrase is dropped. Q19: `*` inside quotes has no effect.
 - Q20 `alemã`: `alema.html` matches primary key `alema`; `alem.html` matches only through the query's variant key `alem`, which halves its factor. Q21 `além`: `alem.html` matches key `alem` directly; `alema.html` only through its document variant term, so it ranks second.
+- Q23 `alemã*`: the prefix `alema` is five runes. `alema.html` matches exactly (factor 1). `alem.html` matches only as Q20 does, through the variant key (factor 1/2): its surface `além` folds to `alem`, which does not start with `alema`, so the inverse-prefix rule adds nothing. Same order as Q20.
+- Q24 and Q25: a repeated plain word is one more AND condition on the same word. As a phrase, `run run` needs `run` at two consecutive positions; `Running` (0) and `run` (5) are not consecutive.
+- Q26: a lone combining mark gives no term (TSURI-003.5) and is dropped, leaving `run`.
+- Q27: `runn*` matches `Running` in `run.html` only; `run` matches both of its occurrences. `runner.html` has no exact `run`.
 - Unordered results are compared as sets; listed order is by URL.

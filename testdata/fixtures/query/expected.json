@@ -23,6 +23,11 @@
     {"id": "Q19", "profile": "en", "query": "\"run*\"", "results": ["/run.html"], "highlights": {"/run.html": ["Running", "run"]}},
     {"id": "Q20", "profile": "pt", "query": "alemã", "results": ["/alema.html", "/alem.html"], "ordered": true, "highlights": {"/alema.html": ["alemã"], "/alem.html": ["além"]}},
     {"id": "Q21", "profile": "pt", "query": "além", "results": ["/alem.html", "/alema.html"], "ordered": true},
-    {"id": "Q22", "profile": "pt", "query": "alem*", "results": ["/alem.html", "/alema.html"]}
+    {"id": "Q22", "profile": "pt", "query": "alem*", "results": ["/alem.html", "/alema.html"]},
+    {"id": "Q23", "profile": "pt", "query": "alemã*", "results": ["/alema.html", "/alem.html"], "ordered": true, "highlights": {"/alema.html": ["alemã"], "/alem.html": ["além"]}},
+    {"id": "Q24", "profile": "en", "query": "run run", "results": ["/run.html"], "highlights": {"/run.html": ["Running", "run"]}},
+    {"id": "Q25", "profile": "en", "query": "\"run run\"", "results": []},
+    {"id": "Q26", "profile": "en", "query": "\u0301 run", "results": ["/run.html"]},
+    {"id": "Q27", "profile": "en", "query": "runn* run", "results": ["/run.html"], "highlights": {"/run.html": ["Running", "run"]}}
   ]
 }

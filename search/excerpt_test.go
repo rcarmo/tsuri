@@ -35,6 +35,20 @@ func TestExcerptUnicodeOffsets(t *testing.T) {
 	}
 }
 
+func TestExcerptTrimsPunctuation(t *testing.T) {
+	// Reviewed: the display tokens are `"Olá,"` and `(run).`; highlights
+	// cover `Olá` (bytes 1–5, UTF-16 1–4) and `run` (bytes 9–12, UTF-16 8–11).
+	f := &format.Fragment{URL: "/p", Text: `"Olá," (run).`, Spans: []format.Span{{Start: 0, End: 7}, {Start: 8, End: 14}}}
+	x := MakeExcerpt(f, []uint32{0, 1}, 30)
+	want := Excerpt{Text: `"Olá," (run).`, First: 0, Last: 2, Bytes: []Range{{1, 5}, {9, 12}}, UTF16: []Range{{1, 4}, {8, 11}}}
+	if !reflect.DeepEqual(x, want) {
+		t.Fatalf("got %+v", x)
+	}
+	if got := x.Highlights(); !reflect.DeepEqual(got, []string{"Olá", "run"}) {
+		t.Fatalf("highlights %q", got)
+	}
+}
+
 func TestExcerptWindow(t *testing.T) {
 	f := tokens(10)
 	cases := []struct {
@@ -73,5 +87,63 @@ func TestSubResults(t *testing.T) {
 	}
 	if got := SubResults(f, []uint32{0, 1}, 3); len(got) != 0 {
 		t.Fatalf("positions before the first heading gave %+v", got)
+	}
+}
+
+// TestExcerptWindowMatchesExhaustiveSearch compares the window choice with
+// the definition in TSURI-009.12: the earliest start holding the most
+// distinct positions.
+func TestExcerptWindowMatchesExhaustiveSearch(t *testing.T) {
+	seed := uint32(1)
+	next := func(n uint32) uint32 { seed = seed*1664525 + 1013904223; return (seed >> 8) % n }
+	for trial := 0; trial < 2000; trial++ {
+		n := 1 + next(40)
+		w := 1 + int(next(12))
+		var ps []uint32
+		for k := next(8); k > 0; k-- {
+			ps = append(ps, next(n+3)) // some positions fall outside
+		}
+		f := tokens(int(n))
+		got := MakeExcerpt(f, ps, w)
+		want := uint32(0)
+		if int(n) > w {
+			best := -1
+			for s := uint32(0); s+uint32(w) <= n; s++ {
+				seen := map[uint32]bool{}
+				for _, p := range ps {
+					if p >= s && p < s+uint32(w) {
+						seen[p] = true
+					}
+				}
+				if len(seen) > best {
+					best, want = len(seen), s
+				}
+			}
+		}
+		if got.First != want {
+			t.Fatalf("n=%d w=%d ps=%v: start %d, want %d", n, w, ps, got.First, want)
+		}
+	}
+}
+
+// TestMalformedFragments checks that excerpt helpers fail safe instead of
+// panicking on fragments that fail validation.
+func TestMalformedFragments(t *testing.T) {
+	cases := map[string]*format.Fragment{
+		"nil":           nil,
+		"span past end": {URL: "/p", Text: "ab", Spans: []format.Span{{Start: 0, End: 9}}},
+		"unordered":     {URL: "/p", Text: "ab cd", Spans: []format.Span{{Start: 3, End: 5}, {Start: 0, End: 2}}},
+		"splits rune":   {URL: "/p", Text: "é", Spans: []format.Span{{Start: 0, End: 1}}},
+		"empty span":    {URL: "/p", Text: "ab", Spans: []format.Span{{Start: 1, End: 1}}},
+		"anchor past spans": {URL: "/p", Text: "ab", Spans: []format.Span{{Start: 0, End: 2}},
+			Anchors: []format.FragmentAnchor{{ID: "h", Element: "h2", Start: 5, End: 9}}},
+	}
+	for name, f := range cases {
+		if x := MakeExcerpt(f, []uint32{0, 5}, 3); !reflect.DeepEqual(x, Excerpt{}) {
+			t.Errorf("%s: excerpt %+v", name, x)
+		}
+		if subs := SubResults(f, []uint32{0, 5}, 3); subs != nil {
+			t.Errorf("%s: sub-results %+v", name, subs)
+		}
 	}
 }

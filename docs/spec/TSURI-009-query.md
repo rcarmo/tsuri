@@ -15,7 +15,7 @@ This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native quer
 
 | ID | Requirement | Owner |
 |---|---|---|
-| TSURI-009.5 | The *prefix* of a prefix word is the fold (TSURI-003.4) of its first surface. A prefix word matches a document position that holds a term whose key starts with the prefix, or whose key is a proper prefix of the prefix and whose folded surface starts with the prefix. It also matches what the same word matches as an exact plain word. | Tsuri |
+| TSURI-009.5 | The *prefix* of a prefix word is the fold (TSURI-003.4) of its first surface. A prefix word matches a document position that holds a term whose key starts with the prefix, or whose key is a proper prefix of the prefix and whose folded surface starts with the prefix. It also matches what the same word matches as an exact plain word. A prefix word whose prefix is empty is an exact plain word. | Tsuri |
 | TSURI-009.6 | The reader loads every postings leaf whose range intersects the keys that start with the prefix, plus the leaves holding each proper prefix of the prefix that is at least one character long (inverse-prefix lookup). It loads no other postings leaf. | Tsuri |
 | TSURI-009.7 | An occurrence that the exact word matches has factor 1. Any other matched occurrence has factor `p / s`, where `p` is the rune length of the prefix and `s` the rune length of the occurrence's folded surface when it starts with the prefix, or of its key otherwise. | Tsuri |
 
@@ -30,15 +30,15 @@ This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native quer
 
 | ID | Requirement | Owner |
 |---|---|---|
-| TSURI-009.10 | Each plain word, prefix word and phrase word is scored with the BM25 formula of TSURI-006 (k1 = 1.2, b = 0.75). Its document frequency counts the distinct documents it matches. At each matched position one occurrence counts: a non-variant one before a variant one, then the greatest weight × factor. An occurrence matched only through a variant key (TSURI-003.4a), whether the query term or the document term is the variant, has its factor halved; this prefers the spelling the user typed. Term frequency is the sum of weight × factor / 24 over counted occurrences. | Tsuri |
+| TSURI-009.10 | Each plain word, prefix word and phrase word is scored with the BM25 formula of TSURI-006 (k1 = 1.2, b = 0.75). Its document frequency counts the distinct documents it matches. At each matched position one occurrence counts: a non-variant one before a variant one, then the greatest weight × factor. An occurrence matched only through a variant key (TSURI-003.4a), whether the query term or the document term is the variant, has its factor halved; this prefers the spelling the user typed. Term frequency is the sum of weight × factor / 24 over counted occurrences. Every postings entry for a document must give the same word count; otherwise the query fails with `inconsistent`. | Tsuri |
 | TSURI-009.11 | Equal scores are ordered by URL, as in TSURI-006. `Result.Positions` lists every counted position in ascending order. | Tsuri |
 
 ## Excerpts and sub-results
 
 | ID | Requirement | Owner |
 |---|---|---|
-| TSURI-009.12 | `search.MakeExcerpt(fragment, positions, window)` selects `window` consecutive display tokens (default 30). With no positions inside the fragment it starts at token 0. Otherwise it starts where the window holds the most distinct positions, earliest on a tie, and never past `n − window`. A fragment of at most `window` tokens is used whole. | Tsuri |
-| TSURI-009.13 | The excerpt text is the fragment text from the first selected span's start to the last selected span's end, with `…` (U+2026) before it when tokens precede the window and after it when tokens follow. Each position in the window is highlighted once, as a range over its span. | Tsuri |
+| TSURI-009.12 | `search.MakeExcerpt(fragment, positions, window)` selects `window` consecutive display tokens (default 30). With no positions inside the fragment it starts at token 0. Otherwise it starts where the window holds the most distinct positions, earliest on a tie, and never past `n − window`. A fragment of at most `window` tokens is used whole. A fragment that fails validation (TSURI-005) gives an empty excerpt and no sub-results. | Tsuri |
+| TSURI-009.13 | The excerpt text is the fragment text from the first selected span's start to the last selected span's end, with `…` (U+2026) before it when tokens precede the window and after it when tokens follow. Each position in the window is highlighted once, as a range over its span without leading and trailing characters that are not letters, numbers or marks; when none remain, the whole span. | Tsuri |
 | TSURI-009.14 | Highlights are returned twice: as UTF-8 byte offsets and as UTF-16 code-unit offsets into the excerpt text. Clients slice JavaScript strings only with the UTF-16 ranges. Text is plain: callers render it as text or escape it. | Tsuri |
 | TSURI-009.15 | A heading anchor is an anchor whose element is `h1`–`h6`. Its section runs from its start position to the next heading anchor's start, or to the end. `search.SubResults(fragment, positions, window)` returns one sub-result per section holding a position, in document order: anchor ID, heading text, URL with `#` and the anchor ID, and an excerpt chosen as in TSURI-009.12 within the section. Positions before the first heading anchor produce no sub-result. | Tsuri |
 

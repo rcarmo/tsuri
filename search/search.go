@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"math"
 	"os"
 	"path"
 	"path/filepath"
@@ -364,78 +363,21 @@ func (e *Engine) Search(ctx context.Context, query, profile string) (results []R
 	if !ok {
 		return nil, nil
 	}
-	words := analysis.AnalyseQuery(query, profile)
-	if len(words) == 0 {
+	clauses := parseQuery(query, profile)
+	if len(clauses) == 0 {
 		return nil, nil
 	}
-	terms := map[string]*format.TermPostings{}
-	for _, w := range words {
-		for _, t := range w.Terms {
-			if t.Kind == analysis.KindCompound {
-				continue
-			}
-			if _, done := terms[t.Key]; done {
-				continue
-			}
-			tp, err := e.term(ctx, lang, t.Key)
-			if err != nil {
-				return nil, err
-			}
-			terms[t.Key] = tp
+	m := &matcher{e: e, lang: lang, words: map[uint32]uint32{}, terms: map[string]*format.TermPostings{}}
+	var units []hits
+	for _, c := range clauses {
+		u, err := m.units(ctx, c)
+		if err != nil {
+			return nil, err
 		}
+		units = append(units, u...)
 	}
-
-	type docScore struct {
-		score     float64
-		positions map[uint32]bool
-		words     int
-	}
-	docs := map[uint32]*docScore{}
-	wordCount := map[uint32]uint32{}
-	avg := float64(lang.TotalWords) / float64(lang.Documents)
-	for _, w := range words {
-		var occ []format.Occurrence
-		seenKey := map[string]bool{}
-		for _, t := range w.Terms {
-			if t.Kind == analysis.KindCompound || seenKey[t.Key] || terms[t.Key] == nil {
-				continue
-			}
-			seenKey[t.Key] = true
-			tp := terms[t.Key]
-			occ = append(occ, tp.Occurrences()...)
-			var id uint32
-			for _, d := range tp.Docs {
-				id += d.DocDelta
-				wordCount[id] = d.WordCount
-			}
-		}
-		tf := map[uint32]float64{}
-		pos := map[uint32][]uint32{}
-		for _, o := range format.Distinct(occ) {
-			tf[o.DocID] += float64(o.Weight) / BodyWeight
-			pos[o.DocID] = append(pos[o.DocID], o.Position)
-		}
-		n := float64(len(tf))
-		idf := math.Log(1 + (float64(lang.Documents)-n+0.5)/(n+0.5))
-		for id, f := range tf {
-			ds := docs[id]
-			if ds == nil {
-				ds = &docScore{positions: map[uint32]bool{}}
-				docs[id] = ds
-			}
-			norm := K1 * (1 - B + B*float64(wordCount[id])/avg)
-			ds.score += idf * f * (K1 + 1) / (f + norm)
-			ds.words++
-			for _, p := range pos[id] {
-				ds.positions[p] = true
-			}
-		}
-	}
-
-	for id, ds := range docs {
-		if ds.words != len(words) {
-			continue
-		}
+	wordCount := m.words
+	for id, ds := range rank(units, lang, wordCount) {
 		r := Result{DocID: id, Score: ds.score}
 		for p := range ds.positions {
 			r.Positions = append(r.Positions, p)
