@@ -2,7 +2,7 @@
 
 Tsuri (釣り, “fishing”) is a Go static-search project under development. Its library and CLI will generate segmented indexes for a browser client served from static or blob hosting. Sashimi, an internal project powering taoofmac.com, is an intended consumer. Tsuri builds, tests and releases independently.
 
-**Status:** Initial design. Product APIs and acceptance suites are not implemented; development tooling is separate.
+**Status:** Indexing, incremental publication, CLI and browser implementations exist with executable acceptance suites. The [Pagefind architecture audit](decisions/pagefind-architecture-audit.md) identifies unmet requirements and repairs in progress. Passing earlier scenarios does not establish completion of those requirements.
 
 Detailed requirements, profiles and wire-format contracts belong in [docs/spec/](spec/) and remain traceable to this specification.
 
@@ -248,7 +248,7 @@ Only browser-facing search assets are public. Do not upload the private state da
 
 ## 9. Library contract and layout
 
-Proposed API responsibilities; signatures are not implemented:
+API responsibilities (concrete signatures belong to their package documentation):
 
 - `AnalyseDocument` / `AnalyseQuery`: versioned linguistic contract and token/position data.
 - `Prepare(ctx, state, changeSet, objectSink)`: apply explicit upserts/removals to a candidate snapshot and produce changed files plus a publication plan; no remote I/O or published-state promotion.

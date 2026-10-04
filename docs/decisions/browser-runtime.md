@@ -2,6 +2,8 @@
 
 Status: **proposed**. Nothing here is ratified; SC-016 stays red until `browser-benchmark.json` is agreed and `browser-budgets.json` is ratified.
 
+The [architecture audit](pagefind-architecture-audit.md) supersedes runtime attribution in this assessment. These are historical baseline measurements. Shared query loading and decoding costs must be repaired and remeasured before selecting a different runtime.
+
 ## Candidate
 
 The TinyGo build of the native `search` and `analysis` packages (`client/core`), in a dedicated worker, with JavaScript fetching (TSURI-012.5).
