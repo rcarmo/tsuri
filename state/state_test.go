@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"gitea.local/rcarmo/tsuri/format"
 )
@@ -40,6 +41,10 @@ func journal(phase string, rev uint64, parent, cand string) *Journal {
 	j := &Journal{Phase: phase, Lineage: "t", Revision: rev, Candidate: ref(cand), CandTag: HeadTag(headOf(cand))}
 	if parent != "" {
 		j.Parent, j.ParentTag = ref(parent), HeadTag(headOf(parent))
+	}
+	if phase == PhaseVerified {
+		t := time.Date(2026, 1, 1, 0, 0, int(rev), 0, time.UTC)
+		j.VerifiedAt = &t
 	}
 	return j
 }

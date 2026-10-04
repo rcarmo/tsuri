@@ -3,15 +3,26 @@ package publish
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"sort"
 	"time"
 
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/internal/dirlock"
 	"gitea.local/rcarmo/tsuri/state"
 )
 
-// CodeInvalidRetention reports a retention window that does not exceed the
-// client snapshot lifetime plus cache grace (TSURI-008.5).
-const CodeInvalidRetention format.Code = "invalid_retention"
+// Garbage-collection failure codes (TSURI-008.5, TSURI-008.6).
+const (
+	// CodeInvalidRetention reports a retention window that does not
+	// exceed the client snapshot lifetime plus cache grace.
+	CodeInvalidRetention format.Code = "invalid_retention"
+	// CodeDelete reports a host that cannot delete or a failed deletion.
+	CodeDelete format.Code = "delete"
+)
 
 // Deleter is a host that can delete public files. Deleting a missing file
 // succeeds.
@@ -40,18 +51,183 @@ type GCPlan struct {
 	Expired  []uint64 `json:"expired"`
 }
 
-// PlanGC computes a garbage-collection plan from the private history. It
-// performs no remote I/O and changes nothing.
+// inProgress returns the journal's parent manifest, if a publication is
+// in progress, and the paths of the published state, the journal's
+// candidate manifest and any stored candidate, which are always kept.
+func inProgress(store state.DirStore) (*format.FileRef, []string, error) {
+	var parent *format.FileRef
+	var paths []string
+	j, err := store.Journal()
+	if err != nil {
+		return nil, nil, err
+	}
+	if j != nil {
+		paths = append(paths, j.Candidate.Path)
+		if j.Parent != (format.FileRef{}) {
+			p := j.Parent
+			parent = &p
+		}
+	}
+	for _, load := range []func() (*state.State, error){store.Candidate, func() (*state.State, error) {
+		s, ok, err := store.Published()
+		if err == nil && !ok {
+			err = os.ErrNotExist
+		}
+		return s, err
+	}} {
+		s, err := load()
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, nil, err
+		}
+		paths = append(paths, s.Manifest.Path)
+		for p := range s.Inventory {
+			paths = append(paths, p)
+		}
+	}
+	return parent, paths, nil
+}
+
+// keep returns every path reachable from the generations for which
+// retained holds, from the published state and from a publication in
+// progress.
+func keep(store state.DirStore, h *state.History, retained func(state.Generation, *format.FileRef) bool) (map[string]bool, *format.FileRef, error) {
+	parent, always, err := inProgress(store)
+	if err != nil {
+		return nil, nil, err
+	}
+	out := map[string]bool{"head.json": true}
+	for _, p := range always {
+		out[p] = true
+	}
+	for _, g := range h.Generations {
+		if retained(g, parent) {
+			for _, p := range g.Paths {
+				out[p] = true
+			}
+		}
+	}
+	return out, parent, nil
+}
+
+// PlanGC computes a garbage-collection plan from the private history
+// (TSURI-008.5). It performs no remote I/O and changes nothing.
 func PlanGC(store state.DirStore, opt GCOptions) (*GCPlan, error) {
-	return nil, errors.New("not implemented")
+	// Compare without adding, which could overflow.
+	if opt.Retention <= 0 || opt.SnapshotLifetime < 0 || opt.CacheGrace < 0 || opt.SnapshotLifetime >= opt.Retention || opt.CacheGrace >= opt.Retention-opt.SnapshotLifetime {
+		return nil, fail(CodeInvalidRetention, fmt.Errorf("retention %v must exceed snapshot lifetime %v plus cache grace %v", opt.Retention, opt.SnapshotLifetime, opt.CacheGrace))
+	}
+	if opt.Now.IsZero() {
+		return nil, fail(CodeInvalidRetention, errors.New("no current time"))
+	}
+	unlock, err := store.Lock()
+	if err != nil {
+		return nil, err
+	}
+	defer unlock()
+	h, stored, err := store.ReconciledHistory()
+	if err != nil {
+		return nil, err
+	}
+	cutoff := opt.Now.Add(-opt.Retention)
+	retained := func(g state.Generation, parent *format.FileRef) bool {
+		return g.SupersededAt == nil || g.SupersededAt.After(cutoff) || slices.Contains(opt.Retain, g.Manifest) || (parent != nil && *parent == g.Manifest)
+	}
+	kept, parent, err := keep(store, h, retained)
+	if err != nil {
+		return nil, err
+	}
+	plan := &GCPlan{History: stored, Delete: []string{}, Retained: []uint64{}, Expired: []uint64{}}
+	del := map[string]bool{}
+	for _, g := range h.Generations {
+		if retained(g, parent) {
+			plan.Retained = append(plan.Retained, g.Revision)
+			continue
+		}
+		plan.Expired = append(plan.Expired, g.Revision)
+		for _, p := range g.Paths {
+			if !kept[p] {
+				del[p] = true
+			}
+		}
+	}
+	for p := range del {
+		plan.Delete = append(plan.Delete, p)
+	}
+	sort.Strings(plan.Delete)
+	return plan, nil
 }
 
-// CollectGarbage executes plan on host.
+// CollectGarbage executes plan on host (TSURI-008.6). It fails with
+// conflict when the history changed since the plan or a planned path is
+// reachable again, and removes the expired generations from the history
+// only after every deletion succeeded.
 func CollectGarbage(ctx context.Context, store state.DirStore, host Host, plan *GCPlan) error {
-	return errors.New("not implemented")
+	d, ok := host.(Deleter)
+	if !ok {
+		return fail(CodeDelete, errors.New("the host cannot delete files"))
+	}
+	unlock, err := store.Lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	h, stored, err := store.ReconciledHistory()
+	if err != nil {
+		return err
+	}
+	if stored != plan.History {
+		return fail(CodeConflict, errors.New("the history changed since the plan"))
+	}
+	expired := map[uint64]bool{}
+	for _, r := range plan.Expired {
+		expired[r] = true
+	}
+	if cur := h.Current(); cur != nil && expired[cur.Revision] {
+		return fail(CodeConflict, fmt.Errorf("the plan expires the current revision %d", cur.Revision))
+	}
+	kept, _, err := keep(store, h, func(g state.Generation, parent *format.FileRef) bool {
+		return !expired[g.Revision] || (parent != nil && *parent == g.Manifest)
+	})
+	if err != nil {
+		return err
+	}
+	for _, p := range plan.Delete {
+		if kept[p] {
+			return fail(CodeConflict, fmt.Errorf("%s is reachable from a retained generation", p))
+		}
+	}
+	for _, p := range plan.Delete {
+		if err := d.Delete(ctx, p); err != nil {
+			return fail(CodeDelete, fmt.Errorf("%s: %w", p, err))
+		}
+	}
+	gens := h.Generations[:0]
+	for _, g := range h.Generations {
+		if !expired[g.Revision] {
+			gens = append(gens, g)
+		}
+	}
+	h.Generations = gens
+	return store.SaveHistory(h)
 }
 
-// Delete implements Deleter.
+// Delete implements Deleter. The head cannot be deleted this way.
 func (h *LocalHost) Delete(_ context.Context, p string) error {
-	return errors.New("not implemented")
+	full, err := h.full(p)
+	if err != nil {
+		return err
+	}
+	if p == "head.json" {
+		return errors.New("the head is removed only by SwapHead")
+	}
+	if err := os.Remove(full); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	return dirlock.SyncDir(filepath.Dir(full))
 }

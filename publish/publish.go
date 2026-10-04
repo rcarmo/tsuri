@@ -541,6 +541,13 @@ type Report struct {
 	Retries  int      `json:"head_retries"`
 }
 
+func (o Options) now() time.Time {
+	if o.Now != nil {
+		return o.Now().UTC()
+	}
+	return time.Now().UTC()
+}
+
 // Publish publishes plan to host. On success the journal is verified and
 // the caller commits the receipt with store.Commit.
 func Publish(ctx context.Context, store state.DirStore, host Host, plan *build.Plan, src build.ObjectSource, opt Options) (state.Receipt, *Report, error) {
@@ -660,6 +667,7 @@ func Publish(ctx context.Context, store state.DirStore, host Host, plan *build.P
 
 func conflict(store state.DirStore, j *state.Journal, err error) error {
 	j.Phase = state.PhaseConflict
+	j.VerifiedAt = nil
 	j.Note = err.Error()
 	if serr := store.SaveJournal(j); serr != nil {
 		return serr
@@ -718,11 +726,13 @@ func verify(ctx context.Context, store state.DirStore, host Host, j *state.Journ
 		}
 	}
 	j.Phase = state.PhaseVerified
+	t := opt.now()
+	j.VerifiedAt = &t
 	if err := store.SaveJournal(j); err != nil {
 		return none, rep, err
 	}
 	rep.Phases = append(rep.Phases, state.PhaseVerified)
-	return state.Receipt{Lineage: j.Lineage, Revision: j.Revision, Parent: j.Parent, Candidate: j.Candidate, Verified: true}, rep, nil
+	return state.Receipt{Lineage: j.Lineage, Revision: j.Revision, Parent: j.Parent, Candidate: j.Candidate, Verified: true, VerifiedAt: *j.VerifiedAt}, rep, nil
 }
 
 // Recover finishes a publication whose head is visible but unverified.
@@ -751,7 +761,7 @@ func Recover(ctx context.Context, store state.DirStore, host Host, opt Options) 
 	}
 	if settled {
 		rep.Phases = append(rep.Phases, "recover: already committed")
-		return state.Receipt{Lineage: j.Lineage, Revision: j.Revision, Parent: j.Parent, Candidate: j.Candidate, Verified: true}, rep, nil
+		return state.Receipt{Lineage: j.Lineage, Revision: j.Revision, Parent: j.Parent, Candidate: j.Candidate, Verified: true, VerifiedAt: *j.VerifiedAt}, rep, nil
 	}
 	c, err := store.Candidate()
 	if err != nil {
@@ -809,7 +819,12 @@ func Rollback(ctx context.Context, store state.DirStore, host Host) error {
 		return fail(CodeUpload, err)
 	}
 	if tag == j.ParentTag {
-		return store.ClearJournal() // the candidate never became visible
+		// The candidate never became visible. A commit interrupted after
+		// recording the candidate in the history is undone there too.
+		if err := store.ReconcileHistory(); err != nil {
+			return err
+		}
+		return store.ClearJournal()
 	}
 	pub, ok, err := store.Published()
 	if err != nil {
@@ -827,6 +842,9 @@ func Rollback(ctx context.Context, store state.DirStore, host Host) error {
 			return conflict(store, j, errors.New("the head is no longer the candidate"))
 		}
 		return fail(CodeUpload, err)
+	}
+	if err := store.ReconcileHistory(); err != nil {
+		return err
 	}
 	return store.ClearJournal()
 }

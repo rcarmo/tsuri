@@ -14,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"time"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
@@ -321,6 +322,8 @@ type Journal struct {
 	Candidate format.FileRef `json:"candidate"`
 	CandTag   string         `json:"candidate_etag"`
 	Note      string         `json:"note,omitempty"`
+	// VerifiedAt is set when the phase becomes verified (TSURI-008.4).
+	VerifiedAt *time.Time `json:"verified_at,omitempty"`
 }
 
 // Blocking reports whether the journal blocks new publication.
@@ -362,6 +365,9 @@ func (j *Journal) Validate() error {
 	if j.Parent == j.Candidate || j.ParentTag == j.CandTag {
 		return fail(CodeCorrupt, "journal parent equals its candidate")
 	}
+	if (j.Phase == PhaseVerified) != (j.VerifiedAt != nil) {
+		return fail(CodeCorrupt, "journal phase %s and verification time disagree", j.Phase)
+	}
 	return nil
 }
 
@@ -373,6 +379,8 @@ type Receipt struct {
 	Candidate format.FileRef `json:"candidate"`
 	Verified  bool           `json:"verified"`
 	DryRun    bool           `json:"dry_run"`
+	// VerifiedAt is the journal's verification time.
+	VerifiedAt time.Time `json:"verified_at"`
 }
 
 // DirStore keeps state files in a private directory.
@@ -597,6 +605,21 @@ func (d DirStore) Commit(r Receipt) error {
 	}
 	if parent != r.Parent {
 		return fail(CodeInvalidReceipt, "receipt parent %s is not the published %s", r.Parent.Digest, parent.Digest)
+	}
+	h, err := d.History()
+	if err != nil {
+		return err
+	}
+	var pub *State
+	if ok {
+		pub = p
+	}
+	if changed, err := h.record(pub, c, *j.VerifiedAt); err != nil {
+		return err
+	} else if changed {
+		if err := d.SaveHistory(h); err != nil {
+			return err
+		}
 	}
 	if err := os.Rename(d.path("candidate.json.gz"), d.path("published.json.gz")); err != nil {
 		return err

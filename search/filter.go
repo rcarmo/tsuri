@@ -47,6 +47,9 @@ type Response struct {
 // no words and at least one non-empty Any or All, returns the documents
 // that pass the filters with score 0; negation alone selects nothing.
 func (e *Engine) Query(ctx context.Context, r Request) (resp Response, err error) {
+	if err := e.refresh(ctx); err != nil {
+		return Response{}, err
+	}
 	e.begin()
 	defer func() {
 		if err != nil {
@@ -84,6 +87,9 @@ func (e *Engine) Query(ctx context.Context, r Request) (resp Response, err error
 	if err := e.order(results, r.Sort); err != nil {
 		return resp, err
 	}
+	for i := range results {
+		results[i].generation = e.head.Manifest.Digest
+	}
 	if len(results) > 0 {
 		resp.Results = results
 	}
@@ -104,6 +110,9 @@ func (e *Engine) Query(ctx context.Context, r Request) (resp Response, err error
 // FilterValues gives each filter field and value of a profile with its
 // count over all live documents of the profile (TSURI-009.22).
 func (e *Engine) FilterValues(ctx context.Context, profile string) (counts map[string]map[string]int, err error) {
+	if err := e.refresh(ctx); err != nil {
+		return nil, err
+	}
 	e.begin()
 	defer func() {
 		if err != nil {

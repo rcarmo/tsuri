@@ -11,6 +11,7 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
+	"time"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
@@ -147,17 +148,16 @@ type Engine struct {
 	cache    map[string]cached
 	// pending holds objects first loaded by the current request.
 	pending map[string]cached
+	// opt and opened control snapshot expiry (TSURI-008.7).
+	opt    Options
+	opened time.Time
 }
 
 // Open reads and verifies head.json and its manifest.
 func Open(ctx context.Context, f Fetcher) (*Engine, error) {
-	hb, err := f.Fetch(ctx, "head.json", format.MaxHeadSize)
+	head, err := readHead(ctx, f)
 	if err != nil {
-		return nil, wrap("head.json", err)
-	}
-	head, err := format.DecodeHead(hb)
-	if err != nil {
-		return nil, wrap("head.json", err)
+		return nil, err
 	}
 	e, err := OpenManifest(ctx, f, head.Manifest)
 	if err != nil {
@@ -165,6 +165,18 @@ func Open(ctx context.Context, f Fetcher) (*Engine, error) {
 	}
 	e.head = head
 	return e, nil
+}
+
+func readHead(ctx context.Context, f Fetcher) (format.Head, error) {
+	hb, err := f.Fetch(ctx, "head.json", format.MaxHeadSize)
+	if err != nil {
+		return format.Head{}, wrap("head.json", err)
+	}
+	head, err := format.DecodeHead(hb)
+	if err != nil {
+		return format.Head{}, wrap("head.json", err)
+	}
+	return head, nil
 }
 
 // OpenManifest reads and verifies the manifest ref names, without a head.
@@ -355,6 +367,8 @@ type Result struct {
 	Positions []uint32
 	fragment  format.Descriptor
 	sorts     []format.SortField
+	// generation is the digest of the manifest that produced the result.
+	generation string
 }
 
 // Search runs a text query without filters, sort or facets.
@@ -435,6 +449,12 @@ func (e *Engine) docValue(ctx context.Context, id uint32) (format.DocValue, erro
 
 // Fragment loads a result's fragment.
 func (e *Engine) Fragment(ctx context.Context, r Result) (f *format.Fragment, err error) {
+	if err := e.refresh(ctx); err != nil {
+		return nil, err
+	}
+	if err := e.current(r); err != nil {
+		return nil, err
+	}
 	e.begin()
 	defer func() {
 		if err != nil {
