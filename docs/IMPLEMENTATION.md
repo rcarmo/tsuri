@@ -1,6 +1,6 @@
 # Implementation sequence
 
-The initial repository contains a specification, 21 standalone scenario seeds, one external scenario, and a seed-integrity checker with unit tests. Product APIs, CLI commands, index schemas and browser code are not implemented. The planned signatures and sizing/performance values in [SPEC.md](SPEC.md) need refinement before use.
+Status: the native Go library implements extraction, analysis, the public format, index build and query, incremental builds with private state and head-last publication, live-only deletion with retention and garbage collection, and filters and sorts ([docs/spec](spec/README.md): TSURI-002, 003, 005, 006, 007, 008, 009). Scenarios with red/green evidence are listed in `tests/evidence`. Not yet implemented: the CLI and directory scanning (TSURI-001, 013), the browser client and bootstrap (TSURI-003/004 browser parity, 006 browser loading, 010 bootstrap, 012), the release verifier (TSURI-014) and the external consumer contract (TSURI-011). The sizing and performance values in [SPEC.md](SPEC.md) remain proposals.
 
 ## First slice
 
@@ -28,7 +28,7 @@ Use the Go version declared in `go.mod`. Pin browser tooling and record runtime 
 - Versioned format, occurrence semantics and compression/codec settings.
 - Private transactional state backend; Cgo-free SQLite is a proposal, not a chosen dependency.
 - Exact Snowball `.sbl` algorithm provenance and supported-language matrix.
-- Browser runtime after measured standard-Go/TinyGo/TypeScript comparison; targets in the spec remain proposed until ratified.
+- Browser runtime: build the WASM client with TinyGo (Rui, 4 October 2026), measured against the TSURI-012 budgets for SC-016; targets in the spec remain proposed until ratified.
 - Verified tagged module retrieval from the forge, including TLS/discovery; no external `replace` paths.
 
 External integration uses a standalone tagged release. Consumers own adapter tests and integration evidence.
