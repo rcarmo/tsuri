@@ -98,6 +98,109 @@
         "undefined": 0,
         "pending": 0
       }
+    },
+    {
+      "result": "failed",
+      "revision": "fb762e5b89ac4e13fc7f2d620505c86f877bd4eb",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-025",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/format/cases.json": "55cde7ba6679fc08114dd7ec6a1abbea224837b58b1b624736d29d8907d71b93",
+        "testdata/fixtures/format/decoded-size-understated.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/directory.cbor.gz": "c2cd75c33baf9571bf2c4a32adcb2a8ae253dda01f0c85f17a8be2f1c17862a4",
+        "testdata/fixtures/format/doc-values.cbor.gz": "abdeb9a873f6a30481f0a24bf83dc4cf57b4d28fb7e0d2517a5341a6a0f1a1d9",
+        "testdata/fixtures/format/duplicate-document-id.cbor.gz": "26c629194ffc03bed8025a8e9b012933763fbb670a3ef066cff22337370b7784",
+        "testdata/fixtures/format/empty-doc-values.cbor.gz": "fb51495e64ae4b8ca9f17d2a55436bbecff84ccb362175d9d350bff9549e5a3c",
+        "testdata/fixtures/format/fragment-empty.cbor.gz": "eef64f4144dd0641bdd7e1bbd3912b550e6e404c3922a312db1e8c08f8d78143",
+        "testdata/fixtures/format/fragment.cbor.gz": "80f32ce97918bcfe3c8737f3bfa7bdd02f7bb52d89321b60d838d603927c4f06",
+        "testdata/fixtures/format/incorrect-digest.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/integer-overflow.cbor.gz": "3017ca9d9c0a6b75ce081eca5e710376dcfb457d65f5fe385135a21c743d7215",
+        "testdata/fixtures/format/invalid-text-span.cbor.gz": "b2e279ad02e6e760a2b690e25817c1bcb29dbc67f66a4ea8d70f18aa0db03cad",
+        "testdata/fixtures/format/kind-mismatch.cbor.gz": "c2cd75c33baf9571bf2c4a32adcb2a8ae253dda01f0c85f17a8be2f1c17862a4",
+        "testdata/fixtures/format/non-canonical-integer.cbor.gz": "348645bd42c54aaaca4e006c9be258df8302ac6b3b5d03dbe602229212cb8450",
+        "testdata/fixtures/format/null-doc-values.cbor.gz": "5586df5d9df2b6ceb89f7e00648c33c6a5e8adec993db3ec8e188ae72cfa27e5",
+        "testdata/fixtures/format/null-fragment-anchors.cbor.gz": "f21042659378c07a59dc5758bf247d5f666d95f52e4c25ed28a8ea0bdb448f6c",
+        "testdata/fixtures/format/null-term-surfaces.cbor.gz": "1a025537d8a073d5425c5c94bf647f556f10f5dbd349f22609cda168bf213ca3",
+        "testdata/fixtures/format/postings-analyser-v0.cbor.gz": "306d832ccf03e9e717f4fef272090c7f460b6bfb4ffd0bf8ee44b56a848eed0a",
+        "testdata/fixtures/format/postings-pt.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/trailing-gzip-data.cbor.gz": "6a66f7f37d6940443664f951574d8fc78efe070d33585c1c4bd4d9007136dec5",
+        "testdata/fixtures/format/truncated.cbor.gz": "f224337e47b089b72d6312fc8d77a689e95dbbf196995e0ecf14d80a8c8ed452",
+        "testdata/fixtures/format/unordered-keys.cbor.gz": "f3d7cbdb5dc2d6025ee662333f4eb76142c4c62e7248c900f8422b1dc229bf82",
+        "testdata/fixtures/format/unsupported-major.cbor.gz": "478fce884c366d14cc31f2acc12544c3ccada0c811f6d4e28d9a68fcaec83684",
+        "tools/format-golden/gen.ts": "85f65183a033bcd5c1badb4c8aa009b363c943e1b0ff01eb9b55593a54d3c810"
+      },
+      "assertions": {
+        "A-SC025-001": "passed",
+        "A-SC025-002": "passed",
+        "A-SC025-003": "failed",
+        "A-SC025-004": "skipped",
+        "A-SC025-005": "skipped"
+      },
+      "steps": {
+        "passed": 8,
+        "failed": 1,
+        "skipped": 2,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "Encoding runsRunning postings failed: position 0 occurs in two runs. The null and empty defect goldens were not reached."
+    },
+    {
+      "result": "passed",
+      "revision": "30cfed4b47196bcf527fcf2c1c8d08f2e25774b6",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-025",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/format/cases.json": "55cde7ba6679fc08114dd7ec6a1abbea224837b58b1b624736d29d8907d71b93",
+        "testdata/fixtures/format/decoded-size-understated.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/directory.cbor.gz": "c2cd75c33baf9571bf2c4a32adcb2a8ae253dda01f0c85f17a8be2f1c17862a4",
+        "testdata/fixtures/format/doc-values.cbor.gz": "abdeb9a873f6a30481f0a24bf83dc4cf57b4d28fb7e0d2517a5341a6a0f1a1d9",
+        "testdata/fixtures/format/duplicate-document-id.cbor.gz": "26c629194ffc03bed8025a8e9b012933763fbb670a3ef066cff22337370b7784",
+        "testdata/fixtures/format/empty-doc-values.cbor.gz": "fb51495e64ae4b8ca9f17d2a55436bbecff84ccb362175d9d350bff9549e5a3c",
+        "testdata/fixtures/format/fragment-empty.cbor.gz": "eef64f4144dd0641bdd7e1bbd3912b550e6e404c3922a312db1e8c08f8d78143",
+        "testdata/fixtures/format/fragment.cbor.gz": "80f32ce97918bcfe3c8737f3bfa7bdd02f7bb52d89321b60d838d603927c4f06",
+        "testdata/fixtures/format/incorrect-digest.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/integer-overflow.cbor.gz": "3017ca9d9c0a6b75ce081eca5e710376dcfb457d65f5fe385135a21c743d7215",
+        "testdata/fixtures/format/invalid-text-span.cbor.gz": "b2e279ad02e6e760a2b690e25817c1bcb29dbc67f66a4ea8d70f18aa0db03cad",
+        "testdata/fixtures/format/kind-mismatch.cbor.gz": "c2cd75c33baf9571bf2c4a32adcb2a8ae253dda01f0c85f17a8be2f1c17862a4",
+        "testdata/fixtures/format/non-canonical-integer.cbor.gz": "348645bd42c54aaaca4e006c9be258df8302ac6b3b5d03dbe602229212cb8450",
+        "testdata/fixtures/format/null-doc-values.cbor.gz": "5586df5d9df2b6ceb89f7e00648c33c6a5e8adec993db3ec8e188ae72cfa27e5",
+        "testdata/fixtures/format/null-fragment-anchors.cbor.gz": "f21042659378c07a59dc5758bf247d5f666d95f52e4c25ed28a8ea0bdb448f6c",
+        "testdata/fixtures/format/null-term-surfaces.cbor.gz": "1a025537d8a073d5425c5c94bf647f556f10f5dbd349f22609cda168bf213ca3",
+        "testdata/fixtures/format/postings-analyser-v0.cbor.gz": "306d832ccf03e9e717f4fef272090c7f460b6bfb4ffd0bf8ee44b56a848eed0a",
+        "testdata/fixtures/format/postings-pt.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/trailing-gzip-data.cbor.gz": "6a66f7f37d6940443664f951574d8fc78efe070d33585c1c4bd4d9007136dec5",
+        "testdata/fixtures/format/truncated.cbor.gz": "f224337e47b089b72d6312fc8d77a689e95dbbf196995e0ecf14d80a8c8ed452",
+        "testdata/fixtures/format/unordered-keys.cbor.gz": "f3d7cbdb5dc2d6025ee662333f4eb76142c4c62e7248c900f8422b1dc229bf82",
+        "testdata/fixtures/format/unsupported-major.cbor.gz": "478fce884c366d14cc31f2acc12544c3ccada0c811f6d4e28d9a68fcaec83684",
+        "tools/format-golden/gen.ts": "85f65183a033bcd5c1badb4c8aa009b363c943e1b0ff01eb9b55593a54d3c810"
+      },
+      "assertions": {
+        "A-SC025-001": "passed",
+        "A-SC025-002": "passed",
+        "A-SC025-003": "passed",
+        "A-SC025-004": "passed",
+        "A-SC025-005": "passed"
+      },
+      "steps": {
+        "passed": 11,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
     }
   ]
 }
