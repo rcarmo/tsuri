@@ -1,0 +1,54 @@
+{
+  "schema": "tsuri-filter-fixtures-v1",
+  "profile": "en",
+  "pages": ["gull", "heron", "kite", "reed", "tide"],
+  "fields": {
+    "gull": {"filters": {"tag": ["birds"]}, "sorts": {"date": {"type": "string", "value": "2024-01-15"}}},
+    "heron": {"meta": {"title": "Heron"}, "filters": {"season": ["spring"], "tag": ["birds", "water"]}, "sorts": {"date": {"type": "string", "value": "2024-03-01"}, "rank": {"type": "number", "value": "3"}}},
+    "kite": {"filters": {"season": ["summer"], "tag": ["birds"]}, "sorts": {"date": {"type": "string", "value": "2022-06-30"}, "rank": {"type": "number", "value": "-1"}}},
+    "reed": {"filters": {"season": ["spring"], "tag": ["plants"]}, "sorts": {"rank": {"type": "number", "value": "3"}}},
+    "tide": {"meta": {"image": "/tide.png"}, "filters": {"season": ["winter"], "tag": ["water"]}, "sorts": {"date": {"type": "string", "value": "2023-11-20"}, "rank": {"type": "number", "value": "10"}}}
+  },
+  "requests": [
+    {"id": "R01", "text": "marsh", "results": ["/heron.html", "/reed.html", "/tide.html"]},
+    {"id": "R02", "text": "marsh", "filters": [{"field": "tag", "any": ["birds"]}], "results": ["/heron.html"]},
+    {"id": "R03", "text": "marsh", "filters": [{"field": "tag", "any": ["birds", "plants"]}], "results": ["/heron.html", "/reed.html"]},
+    {"id": "R04", "text": "marsh", "filters": [{"field": "tag", "all": ["birds", "water"]}], "results": ["/heron.html"]},
+    {"id": "R05", "text": "marsh", "filters": [{"field": "tag", "none": ["water"]}], "results": ["/reed.html"]},
+    {"id": "R06", "text": "", "filters": [{"field": "season", "any": ["spring"]}], "results": ["/heron.html", "/reed.html"], "ordered": true,
+     "facets": {"season": {"spring": 2, "summer": 0, "winter": 0}, "tag": {"birds": 1, "plants": 1, "water": 1}}},
+    {"id": "R07", "text": "", "filters": [{"field": "tag", "none": ["water"]}], "results": []},
+    {"id": "R08", "text": "", "results": []},
+    {"id": "R09", "text": "*", "filters": [{"field": "tag", "any": ["birds"]}], "results": ["/gull.html", "/heron.html", "/kite.html"], "ordered": true},
+    {"id": "R10", "text": "", "filters": [{"field": "tag", "any": ["birds", "water", "plants"]}], "sort": {"field": "rank"},
+     "results": ["/kite.html", "/heron.html", "/reed.html", "/tide.html", "/gull.html"], "ordered": true},
+    {"id": "R11", "text": "", "filters": [{"field": "tag", "any": ["birds", "water", "plants"]}], "sort": {"field": "rank", "descending": true},
+     "results": ["/tide.html", "/heron.html", "/reed.html", "/kite.html", "/gull.html"], "ordered": true},
+    {"id": "R12", "text": "", "filters": [{"field": "tag", "any": ["birds", "water", "plants"]}], "sort": {"field": "date"},
+     "results": ["/kite.html", "/tide.html", "/gull.html", "/heron.html", "/reed.html"], "ordered": true},
+    {"id": "R13", "text": "marsh", "sort": {"field": "date", "descending": true}, "results": ["/heron.html", "/tide.html", "/reed.html"], "ordered": true},
+    {"id": "R14", "text": "marsh", "filters": [{"field": "colour", "none": ["red"]}], "results": ["/heron.html", "/reed.html", "/tide.html"]},
+    {"id": "R15", "text": "marsh", "filters": [{"field": "tag", "any": ["fish"]}], "results": []},
+    {"id": "R16", "text": "marsh", "filters": [{"field": "tag", "any": ["birds"]}, {"field": "season", "any": ["winter"]}], "results": []},
+    {"id": "R17", "text": "marsh", "sort": {"field": "weight"}, "results": ["/heron.html", "/reed.html", "/tide.html"], "ordered": true},
+    {"id": "R18", "text": "", "filters": [{"field": "tag", "all": ["birds"]}, {"field": "season", "none": ["summer"]}], "results": ["/gull.html", "/heron.html"], "ordered": true},
+    {"id": "R19", "text": "marsh", "results": ["/heron.html", "/reed.html", "/tide.html"],
+     "facets": {"season": {"spring": 2, "summer": 0, "winter": 1}, "tag": {"birds": 1, "plants": 1, "water": 2}}}
+  ],
+  "filter_values": {"season": {"spring": 2, "summer": 1, "winter": 1}, "tag": {"birds": 3, "plants": 1, "water": 2}},
+  "update": {"upsert": {"tide": "tide-v2.html"}, "remove": ["kite"]},
+  "after": {
+    "requests": [
+      {"id": "P01", "text": "", "filters": [{"field": "tag", "any": ["water"]}], "results": ["/heron.html"]},
+      {"id": "P02", "text": "", "filters": [{"field": "tag", "any": ["birds"]}], "results": ["/gull.html", "/heron.html"], "ordered": true},
+      {"id": "P03", "text": "", "filters": [{"field": "tag", "any": ["birds", "water", "plants"]}], "sort": {"field": "rank"},
+       "results": ["/tide.html", "/heron.html", "/reed.html", "/gull.html"], "ordered": true},
+      {"id": "P04", "text": "marsh", "filters": [{"field": "season", "none": ["winter"]}], "results": ["/heron.html", "/reed.html", "/tide.html"]},
+      {"id": "P05", "text": "", "filters": [{"field": "season", "any": ["summer"]}], "results": []},
+      {"id": "P06", "text": "marsh", "results": ["/heron.html", "/reed.html", "/tide.html"],
+       "facets": {"season": {"autumn": 1, "spring": 2}, "tag": {"birds": 1, "plants": 2, "water": 1}}}
+    ],
+    "filter_values": {"season": {"autumn": 1, "spring": 2}, "tag": {"birds": 2, "plants": 2, "water": 1}}
+  },
+  "conflict": {"upsert": {"gull": "gull-conflict.html"}, "code": "sort_type_conflict"}
+}

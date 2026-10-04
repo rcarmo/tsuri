@@ -67,6 +67,10 @@ type State struct {
 	Postings map[string]map[string]format.DirEntry `json:"postings"`
 	// DocValues maps bucket number to its leaf.
 	DocValues map[uint32]format.DirEntry `json:"doc_values"`
+	// FilterBounds lists each profile's filter range lower bounds and
+	// Filters maps each profile's lower bound to its filter leaf.
+	FilterBounds map[string][]string                   `json:"filter_bounds,omitempty"`
+	Filters      map[string]map[string]format.DirEntry `json:"filters,omitempty"`
 	// Inventory maps every path of the current generation to its size.
 	Inventory map[string]uint32 `json:"inventory"`
 	Head      []byte            `json:"head,omitempty"`

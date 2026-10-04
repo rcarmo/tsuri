@@ -23,7 +23,8 @@
       "scenarios": [
         "SC-002",
         "SC-014",
-        "SC-023"
+        "SC-023",
+        "SC-027"
       ],
       "profile": "tsuri-standalone"
     },
@@ -78,7 +79,8 @@
         "SC-007",
         "SC-008",
         "SC-011",
-        "SC-020"
+        "SC-020",
+        "SC-027"
       ],
       "profile": "tsuri-standalone"
     },
@@ -100,7 +102,8 @@
         "SC-009",
         "SC-011",
         "SC-021",
-        "SC-026"
+        "SC-026",
+        "SC-027"
       ],
       "profile": "tsuri-standalone"
     },
@@ -481,6 +484,20 @@
         "TSURI-009"
       ],
       "feature": "specs/features/index.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-027",
+      "title": "Filters, negation, facets and typed sorts follow reviewed expectations across updates",
+      "requirements": [
+        "TSURI-002",
+        "TSURI-007",
+        "TSURI-009"
+      ],
+      "feature": "specs/features/query.feature",
       "profile": "tsuri-standalone",
       "status": "specified-not-implemented",
       "executable_test": null,

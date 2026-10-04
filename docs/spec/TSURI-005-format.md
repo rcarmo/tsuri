@@ -28,7 +28,8 @@ Each record is a CBOR array. Strings are UTF-8 text; integers are unsigned and f
 | Postings leaf | 1 | `[analyser, profile, [term…]]` |
 | Directory | 2 | `[[entry…]]` |
 | Document values | 3 | `[[document…]]` |
-| Fragment | 4 | `[doc_id, url, title, text, [span…], [anchor…]]` |
+| Fragment | 4 | `[doc_id, url, title, text, [span…], [anchor…], [meta…], [filter…]]` |
+| Filter leaf | 5 | `[[membership…]]` |
 
 Postings:
 
@@ -37,14 +38,19 @@ Postings:
 - `run` is `[weight u8, flags u8, surface u32, [position…]]`. `surface` indexes the term's surfaces. A posting has at least one run and a run at least one position. Runs are ordered by weight, flags and surface, with no two equal. The first position is absolute, later ones are positive differences. Every position is below `word_count`. Different runs may contain the same position; because runs differ and positions within a run increase, no complete occurrence can appear twice.
 - `flags` bits 0–1 are the origin (0 body, 1 heading, 2 attribute), bits 2–3 the kind (0 word, 1 compound, 2 emoji) and bit 4 the variant flag. Other bits are zero.
 
-A directory has at least one entry. Directory `entry` is `[low, high, kind, digest, stored_size u32, decoded_size u32]`. It covers the inclusive range from `low` to `high`; ranges are ascending and do not overlap. `kind` is 1, 2 or 3. Postings ranges use keys; document-value ranges use document IDs written as ten decimal digits.
+A filter leaf has at least one membership. `membership` is `[field, value, [doc_delta…]]`, with at least one document; the first delta is a document ID, later ones positive differences whose sum fits in 32 bits. Memberships are unique and in ascending order of their filter keys.
 
-Document values hold at least one document. `document` is `[doc_id u32, language, url, word_count u32, fragment_digest, fragment_stored_size u32, fragment_decoded_size u32]`, in ascending, unique `doc_id` order.
+Field names, metadata keys and values, filter values and sort values are non-empty and contain no U+0000 (TSURI-009.16).
+
+A directory has at least one entry. Directory `entry` is `[low, high, kind, digest, stored_size u32, decoded_size u32]`. It covers the inclusive range from `low` to `high`; ranges are ascending and do not overlap. `kind` is 1, 2, 3 or 5. Postings ranges use keys; filter ranges use filter keys `field U+0000 value`; document-value ranges use document IDs written as ten decimal digits.
+
+Document values hold at least one document. `document` is `[doc_id u32, language, url, word_count u32, fragment_digest, fragment_stored_size u32, fragment_decoded_size u32, [sort…]]`, in ascending, unique `doc_id` order. `sort` is `[field, type u8, value]` with type 0 for a number, written as canonical number text (TSURI-009.17), or 1 for a string; fields are unique and in ascending byte order.
 
 Fragment:
 
 - `title` and `text` may be empty, and `spans` and `anchors` may be empty arrays.
 - `span` is `[start u32, end u32]`, a display token's UTF-8 byte range in `text` with `end` exclusive. Spans are non-empty, in order, do not overlap, lie within `text` and start and end on character boundaries.
+- `meta` is `[key, value]`, with unique keys in ascending byte order. `filter` is `[field, [value…]]`, with unique fields in ascending byte order and at least one value; values are unique and in ascending byte order.
 - `anchor` is `[id, element, text, start u32, end u32]`, an element with an `id` covering display-token positions from `start` to `end` (exclusive). IDs are non-empty and unique; `end` is at most the number of spans.
 
 ## Failure codes

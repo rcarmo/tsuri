@@ -45,7 +45,28 @@ type Extraction struct {
 	DisplayText string   `json:"display_text"`
 	Tokens      []Token  `json:"tokens"`
 	Anchors     []Anchor `json:"anchors"`
+	// Fields holds metadata, filters and sorts (TSURI-002.12, TSURI-009.16).
+	Fields *Fields `json:"fields,omitempty"`
 }
+
+// Fields are a document's metadata, filters and sort values.
+type Fields struct {
+	Meta    map[string]string    `json:"meta,omitempty"`
+	Filters map[string][]string  `json:"filters,omitempty"`
+	Sorts   map[string]SortValue `json:"sorts,omitempty"`
+}
+
+// SortValue is a typed sort value (TSURI-009.17).
+type SortValue struct {
+	Type  string `json:"type"`
+	Value string `json:"value"`
+}
+
+// Sort value types.
+const (
+	SortNumber = "number"
+	SortString = "string"
+)
 
 // Token is one display token: a space-delimited run of DisplayText that
 // contains at least one letter, number, mark or other symbol. Start and End

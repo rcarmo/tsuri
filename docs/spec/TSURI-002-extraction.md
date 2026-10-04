@@ -29,6 +29,10 @@ Each `data-tsuri-<name>` attribute below has a `data-pagefind-<name>` alias. Whe
 | TSURI-002.9 | Every element with a non-empty `id` inside a content root is an anchor, with white space removed from the id. `text` is the element's display text. `start_position` is the position of the first token that starts inside it; `end_position` is that of the first token starting after it. An element without tokens has equal start and end. | source-derived, extended |
 | TSURI-002.10 | `language` is the lower-cased `lang` attribute of `<html>`, or `unknown` when it is absent or empty. | source-derived |
 | TSURI-002.11 | Input larger than 8 MiB returns `ErrDocumentTooLarge` before parsing. | Tsuri |
+| TSURI-002.12 | `data-tsuri-meta`, `data-tsuri-filter` and `data-tsuri-sort` give `Extraction.Fields` metadata, filters and sorts. They are read on every element in the document, inside or outside a content root and inside ignored elements. The value is `name` or `name:value`, split at the first colon, with both parts trimmed of Unicode `White_Space`. Without a colon the value is the element's text: its descendant text with TSURI-002.3 white-space rules and TSURI-002.4 boundaries, excluding the TSURI-002.2 element list but not `data-tsuri-ignore` elements. | source-derived, extended |
+| TSURI-002.13 | An empty name or value, or one containing U+0000, makes the attribute contribute nothing. Filter values for one field accumulate as a set. For metadata and sorts the first element in document order with a non-empty value wins. | Tsuri |
+| TSURI-002.14 | A sort value is a number when it matches `-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?` and is finite as a double; it is then stored in canonical number text (TSURI-009.17). Otherwise it is a string. | Tsuri |
+| TSURI-002.15 | Without a `title` metadata value, `Fields.Meta["title"]` is not set; the consumer's title applies. | Tsuri |
 
 ## Differences from the reference design
 
@@ -38,11 +42,13 @@ Each `data-tsuri-<name>` attribute below has a `data-pagefind-<name>` alias. Whe
 - Anchors have an exclusive end position and an element name.
 - Tokens of punctuation alone, such as `&`, take no position, so a phrase can span them. The reference counts them as words.
 - U+2060 and U+FEFF are removed as well as U+200B.
+- One field per `meta`, `filter` or `sort` attribute; the reference's comma-separated lists and `[attribute]` forms are not supported. Sort types are inferred per value and must agree across live documents (TSURI-009.17); the reference sorts a field numerically only when every value parses as a number.
 
 ## Acceptance
 
 | Scenario | Fixture | Expected result |
 |---|---|---|
+| `SC-027` | [filters/*.html](../../testdata/fixtures/filters/) | [filters/expected.json](../../testdata/fixtures/filters/expected.json) (`fields`) |
 | `SC-023` | [inline-ignore.html](../../testdata/fixtures/extraction/inline-ignore.html) | [inline-ignore.expected.json](../../testdata/fixtures/extraction/inline-ignore.expected.json) |
 
 The expected vector was written by hand from the rules above. Unit tests in `analysis/extract_test.go` cover the rules the fixture omits.

@@ -134,6 +134,7 @@ const (
 	CodeInvalidState      format.Code = "invalid_state"
 	CodeRevisionExhausted format.Code = "revision_exhausted"
 	CodeEmptyGeneration   format.Code = "empty_generation"
+	CodeSortTypeConflict  format.Code = "sort_type_conflict"
 )
 
 // Error is a build failure with a code.

@@ -20,20 +20,21 @@ Package `index` writes a generation. Package `search` reads one through a `Fetch
 | TSURI-006.10 | A query loads only the objects it needs: for each query key, the directory path to the leaf whose range contains it; then the document-value leaves of matching documents. Fragments load only when a result's data is requested. | Tsuri |
 | TSURI-006.11 | Each object is decoded with `format.DecodeRecord` and then checked in the context that referenced it (TSURI-006.13). Objects first loaded by a request are cached, under their full descriptor (kind, digest, stored and decoded size), only when the whole request succeeds; after any failure they are discarded and fetched again by a later request. A reference whose descriptor differs from a cached object with the same digest fails with `descriptor` and is never served from the cache. Cached objects are checked again in each new context. | Tsuri |
 | TSURI-006.12 | Any fetch, decoding or consistency failure ends the request with a `search.Error` naming the path and code, and no results or fragment. A missing directory range, key or language is not a failure: it matches nothing. | Tsuri |
-| TSURI-006.13 | Each object is checked in context when loaded. A directory in the postings tree holds only directories and postings leaves, and one in the document tree only directories and document-value leaves. A child directory's first `low` and last `high` equal its parent entry's range. A postings leaf's first and last keys equal its entry's range, and it names the manifest's analyser and its language root's profile. A document-value leaf's first and last IDs, written as ten digits, equal its entry's range; document-tree ranges must be ten decimal digits. A fragment's document and URL equal its document values. A document value's profile and word count must equal those in the postings that matched it. Failures are `inconsistent`, `incompatible_analyser` or `descriptor`. | Tsuri |
-| TSURI-006.14 | `search.Verify` loads the whole generation with the checks of TSURI-006.13, and also requires each language root's document count and total words to equal its document values, every postings word count to equal the document's value, and every postings document to have values in that profile. | Tsuri |
+| TSURI-006.13 | Each object is checked in context when loaded. A directory in the postings tree holds only directories and postings leaves, and one in the document tree only directories and document-value leaves. A child directory's first `low` and last `high` equal its parent entry's range. A postings leaf's first and last keys equal its entry's range, and it names the manifest's analyser and its language root's profile. A document-value leaf's first and last IDs, written as ten digits, equal its entry's range; document-tree ranges must be ten decimal digits. A fragment's document and URL equal its document values. A document value's profile and word count must equal those in the postings that matched it. Failures are `inconsistent`, `incompatible_analyser` or `descriptor`. A filter leaf's first and last filter keys equal its entry's range. | Tsuri |
+| TSURI-006.14 | `search.Verify` loads the whole generation with the checks of TSURI-006.13, and also requires each language root's document count and total words to equal its document values, every postings word count to equal the document's value, and every postings document to have values in that profile. A filter tree holds only directories and filter leaves; each membership's documents have values in that profile, and the fragment of each document lists exactly the filter values whose memberships hold it. Every document's sort fields have the manifest's types, and every manifest sort field is used by a document. | Tsuri |
 
 ## Manifest
 
 ```json
-{"schema":"tsuri-manifest-v1","format":{"major":1,"minor":0},"analyser":"tsuri-analysis-v1","ranking":"tsuri-ranking-v1","lineage":"…","revision":1,"languages":[{"profile":"en","documents":4,"total_words":10,"postings":{"kind":2,"digest":"…","stored_size":…,"decoded_size":…}}],"documents":{"kind":2,…}}
+{"schema":"tsuri-manifest-v1","format":{"major":1,"minor":0},"analyser":"tsuri-analysis-v1","ranking":"tsuri-ranking-v1","lineage":"…","revision":1,"languages":[{"profile":"en","documents":4,"total_words":10,"postings":{"kind":2,"digest":"…","stored_size":…,"decoded_size":…},"filters":{"kind":2,…}}],"documents":{"kind":2,…},"sorts":{"date":"string","rank":"number"}}
 ```
 
 | Field | Meaning |
 |---|---|
 | `lineage` | Caller-supplied index lineage name |
 | `revision` | Caller-supplied search-content revision |
-| `languages` | One entry per analysis profile, in profile order: live document count, total display tokens and postings directory root |
+| `languages` | One entry per analysis profile, in profile order: live document count, total display tokens, postings directory root and, when any of its documents has a filter, filter directory root (TSURI-009.20) |
+| `sorts` | Each live sort field and its type (TSURI-009.17); omitted when there are none |
 | `documents` | Document-values directory root |
 
 ## Ranking: `tsuri-ranking-v1`

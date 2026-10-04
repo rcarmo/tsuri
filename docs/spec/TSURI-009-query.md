@@ -1,4 +1,4 @@
-# TSURI-009 query syntax, phrases, prefixes and excerpts
+# TSURI-009 query syntax, phrases, prefixes, excerpts, filters and sorts
 
 This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native query engine (package `search`): query syntax, quoted phrases, prefix queries, their ranking under `tsuri-ranking-v1`, and plain excerpts with highlight ranges and heading sub-results (TSURI-004). Metadata fields, filters and sorts are specified separately. It extends [TSURI-006](TSURI-006-index.md), whose exact-word rules are unchanged. `tsuri-ranking-v1` is pre-release; it is frozen at the first tagged release.
 
@@ -8,7 +8,7 @@ This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native quer
 |---|---|---|
 | TSURI-009.1 | A query is split on Unicode `White_Space`. A double quote (U+0022) toggles phrase mode and also separates words; an unterminated phrase ends with the query. Words inside one pair of quotes form a *phrase*; other words are *plain*. | Tsuri |
 | TSURI-009.2 | A plain word ending in one or more `*` is a *prefix word*; the asterisks are removed. Inside a phrase, `*` is removed and has no effect. | Tsuri |
-| TSURI-009.3 | Each word is analysed by `AnalyseQuery` rules (TSURI-003.9). Words with no terms are dropped. A phrase with one remaining word is an exact plain word; a phrase with none is dropped. A query with no remaining words returns no results. | Tsuri |
+| TSURI-009.3 | Each word is analysed by `AnalyseQuery` rules (TSURI-003.9). Words with no terms are dropped. A phrase with one remaining word is an exact plain word; a phrase with none is dropped. A query with no remaining words returns no results, except for filter-only requests (TSURI-009.19). | Tsuri |
 | TSURI-009.4 | Results must match every plain word, prefix word and phrase (AND). | Tsuri |
 
 ## Prefix words
@@ -42,10 +42,26 @@ This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native quer
 | TSURI-009.14 | Highlights are returned twice: as UTF-8 byte offsets and as UTF-16 code-unit offsets into the excerpt text. Clients slice JavaScript strings only with the UTF-16 ranges. Text is plain: callers render it as text or escape it. | Tsuri |
 | TSURI-009.15 | A heading anchor is an anchor whose element is `h1`–`h6`. Its section runs from its start position to the next heading anchor's start, or to the end. `search.SubResults(fragment, positions, window)` returns one sub-result per section holding a position, in document order: anchor ID, heading text, URL with `#` and the anchor ID, and an excerpt chosen as in TSURI-009.12 within the section. Positions before the first heading anchor produce no sub-result. | Tsuri |
 
+## Filters and sorts
+
+`search.Request{Text, Profile, Filters, Sort, Facets}` is passed to `Engine.Query`, which returns `Response{Results, Facets}`. `Engine.Search(ctx, text, profile)` is `Query` with only text and profile.
+
+| ID | Requirement | Basis |
+|---|---|---|
+| TSURI-009.16 | A document's fields are its metadata (`key → value`), filters (`field → set of values`) and sorts (`field → typed value`), taken from `Extraction.Fields` (TSURI-002.12). Field names and values are non-empty UTF-8 without U+0000. Metadata and filters are stored in the fragment; sort values in the document values. Fields are covered by the search fingerprint. | Tsuri |
+| TSURI-009.17 | A sort value has type `number` or `string`. A number is held as the canonical text of a finite IEEE 754 double: Go `strconv.FormatFloat(v, 'g', -1, 64)`, with `-0` written as `0`. While any live document has a sort field, every document's value for it must have the same type; an update that gives a field a second type fails with `sort_type_conflict` and builds nothing. A field's type is free again once no live document has it. The manifest lists each live sort field and its type. | Tsuri |
+| TSURI-009.18 | `Filter{Field, Any, All, None}` selects documents whose values for `Field` include at least one of `Any` (when `Any` is non-empty), every value of `All`, and none of `None`. A request's filters all apply (AND). An unknown field or value is a value no document has. | source-derived |
+| TSURI-009.19 | With words, filters remove documents from the matches; scores and positions are unchanged. With no remaining words (TSURI-009.3) and at least one non-empty `Any` or `All`, the results are the documents that pass the filters, with score 0 and no positions. With no remaining words and no `Any` or `All`, there are no results: negation alone never selects the whole index. | Tsuri |
+| TSURI-009.20 | Filter memberships are stored per language profile in filter leaves, keyed `field U+0000 value` and routed by a directory like postings. A filtered query loads only the leaves of the keys its filters name. | Tsuri |
+| TSURI-009.21 | `Sort{Field, Descending}` orders results by the field's value: numbers numerically, strings by UTF-8 bytes, ascending unless `Descending`. Documents without the field follow all documents with it, in either direction. Equal values, and documents without the field, are ordered by URL ascending. Without a sort, TSURI-009.11 applies. | Tsuri, from SPEC §6 |
+| TSURI-009.22 | When `Facets` is true, `Response.Facets` gives, for every filter field and value in the profile, the number of results that have it, including zero counts. This loads every filter leaf of the profile. `Engine.FilterValues(ctx, profile)` gives each field and value with its count over all live documents of the profile. | source-derived |
+| TSURI-009.23 | A document removed or changed by an update contributes nothing to the new generation's filter leaves, facet counts, negated filters or sort order (TSURI-008). | Tsuri |
+
 ## Acceptance
 
 | Scenario | Check |
 |---|---|
+| SC-027 | A reviewed corpus with metadata, filters and number and string sorts gives the reviewed results for any/all/none filters with and without words, filter-only and negation-only requests, sorts in both directions with missing values, facet and whole-profile counts, and loads only the named filter leaves. After an update that edits one page's filters and sorts and removes another, results, counts and order equal the reviewed post-update expectations and those of a full rebuild. A second sort type for a live field fails with `sort_type_conflict`. |
 | SC-021 | A reviewed corpus of surface/stem collisions, diacritic variants and compound parts gives the reviewed documents for exact, prefix and quoted queries, the reviewed phrase eligibility, exact matches ranked above prefix-only matches, and highlights on the reviewed surfaces. |
 
 Excerpt and sub-result selection, ellipses and UTF-16 offsets are also covered by unit tests with reviewed expectations; browser rendering is SC-004.

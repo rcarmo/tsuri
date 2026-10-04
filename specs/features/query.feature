@@ -1,0 +1,18 @@
+Feature: TSURI-009 filters, negation, facets and typed sorts
+
+  Builds a generation from HTML pages with metadata, filter and sort
+  attributes (TSURI-002.12–002.15) and queries it with the native search
+  engine (docs/spec/TSURI-009-query.md, filters and sorts).
+
+  @TSURI-002 @TSURI-007 @TSURI-009 @SC-027 @filters @native
+  Scenario: Filters, negation, facets and typed sorts follow reviewed expectations across updates
+    Given the filter fixture pages in "testdata/fixtures/filters"
+    When I extract them and build a generation with one filter key per leaf
+    Then each page's fields equal the reviewed fields in "testdata/fixtures/filters/expected.json"
+    And the reviewed requests return the reviewed URLs in the reviewed order
+    And the reviewed facet and whole-profile counts are returned
+    And a request filtering on "tag" "birds" loads only that filter key's leaf
+    When I apply the reviewed update and rebuild incrementally
+    Then the reviewed post-update requests and counts are returned
+    And every reviewed request returns the same results as a full rebuild of the updated pages
+    And giving a live number sort field a string value fails with "sort_type_conflict"
