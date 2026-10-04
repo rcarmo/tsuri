@@ -5,7 +5,6 @@ package bdd
 import (
 	"fmt"
 	"os"
-	"testing"
 )
 
 // checkWorkerQueue exercises the shipped worker dispatcher with a delayed core.
@@ -63,15 +62,18 @@ w.postMessage({id: 5, op: 'release', args: []});
 	return nil
 }
 
-func (w *loadingWorld) serialWorker() error { return checkWorkerQueue(w.page) }
-
-func TestBrowserWorkerQueue(t *testing.T) {
-	p, err := openPage("data:text/html,<title>Worker queue</title>")
-	if err != nil {
-		t.Fatal(err)
+func (w *loadingWorld) serialWorker() error {
+	if err := w.ready("A-SC006-006"); err != nil {
+		return err
 	}
-	defer p.close()
-	if err := checkWorkerQueue(p); err != nil {
-		t.Fatal(err)
+	if err := checkWorkerQueue(w.page); err != nil {
+		return fmt.Errorf("A-SC006-006: %w", err)
 	}
+	// Exercise the real WASM bridge too, including overlapping lazy reads.
+	return w.page.eval(`Promise.all([
+	  ...found.results.map(r => r.data()),
+	  tsuri.search('fish*', {profile: 'en'})
+	]).then(values => {
+	  if (values.length !== 4 || values[3].results.length !== 3) throw new Error('A-SC006-006: concurrent WASM results');
+	})`, nil)
 }
