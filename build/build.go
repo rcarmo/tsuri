@@ -129,6 +129,31 @@ func Metadata(p string) (contentType, cacheControl string) {
 	}
 }
 
+// Failure codes.
+const (
+	CodeInvalidState      format.Code = "invalid_state"
+	CodeRevisionExhausted format.Code = "revision_exhausted"
+	CodeEmptyGeneration   format.Code = "empty_generation"
+)
+
+// Error is a build failure with a code.
+type Error struct {
+	Code format.Code
+	Err  error
+}
+
+func (e *Error) Error() string { return fmt.Sprintf("build: %s: %v", e.Code, e.Err) }
+func (e *Error) Unwrap() error { return e.Err }
+
+// CodeOf returns the code of a build error, or "".
+func CodeOf(err error) format.Code {
+	var be *Error
+	if errors.As(err, &be) {
+		return be.Code
+	}
+	return ""
+}
+
 // Fingerprint returns a record's search fingerprint.
 func Fingerprint(u Upsert) string {
 	b, err := json.Marshal(struct {
@@ -190,6 +215,12 @@ func PrepareStore(ctx context.Context, store state.DirStore, lineage string, opt
 func Prepare(ctx context.Context, st *state.State, changes []Change, sink ObjectSink) (*Plan, error) {
 	p := &preparer{cand: st.Clone(), parent: st, sink: sink, encoded: map[string][]byte{}}
 	p.cand.Options = Defaults(p.cand.Options)
+	if err := p.cand.Validate(); err != nil {
+		return nil, &Error{CodeInvalidState, err}
+	}
+	if st.Revision == math.MaxUint64 {
+		return nil, &Error{CodeRevisionExhausted, fmt.Errorf("lineage %s is at the last revision; start a new lineage", st.Lineage)}
+	}
 	p.plan = &Plan{Lineage: st.Lineage, Revision: st.Revision, Parent: st.Manifest, ParentHead: st.Head}
 
 	final := map[string]Change{}
@@ -292,7 +323,7 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 		return p.plan, nil
 	}
 	if len(p.cand.Docs) == 0 {
-		return nil, errors.New("build: a generation needs at least one live document")
+		return nil, &Error{CodeEmptyGeneration, errors.New("a generation needs at least one live document; remove the search output to retire the index")}
 	}
 
 	profiles := make([]string, 0, len(dirtyKeys))
@@ -661,5 +692,161 @@ func (p *preparer) manifest() error {
 	p.plan.Revision = m.Revision
 	p.plan.Manifest = ref
 	p.plan.Head = head
+	return nil
+}
+
+// Check verifies that st's documents, fragments and document-values leaves
+// agree, and recomputes the generation's roots from its leaf entries
+// without staging anything. Publication compares the roots with the
+// public manifest.
+func Check(st *state.State) (docs format.Descriptor, postings map[string]format.Descriptor, err error) {
+	bad := func(f string, args ...any) error { return &Error{CodeInvalidState, fmt.Errorf(f, args...)} }
+	if err := st.Validate(); err != nil {
+		return docs, nil, &Error{CodeInvalidState, err}
+	}
+	p := &preparer{cand: st.Clone(), plan: &Plan{}, encoded: map[string][]byte{}}
+	n := uint32(st.Options.DocsPerLeaf)
+	buckets := map[uint32]bool{}
+	for id, d := range st.Docs {
+		u := &Upsert{SourceKey: d.SourceKey, URL: d.URL, Title: d.Title, Extraction: d.Extraction}
+		if d.Fingerprint != Fingerprint(*u) {
+			return docs, nil, bad("document %d fingerprint", id)
+		}
+		_, frag, err := format.Encode(fragment(id, u))
+		if err != nil || frag != d.Fragment {
+			return docs, nil, bad("document %d fragment does not match its record: %v", id, err)
+		}
+		buckets[id/n] = true
+	}
+	if len(buckets) != len(st.DocValues) {
+		return docs, nil, bad("%d document-values leaves for %d buckets", len(st.DocValues), len(buckets))
+	}
+	for b := range buckets {
+		want, ok := st.DocValues[b]
+		if !ok {
+			return docs, nil, bad("bucket %d has no document-values leaf", b)
+		}
+		if err := p.docValues(b); err != nil {
+			return docs, nil, err
+		}
+		if p.cand.DocValues[b] != want {
+			return docs, nil, bad("bucket %d leaf does not match its documents", b)
+		}
+	}
+	var entries []format.DirEntry
+	keys := make([]uint32, 0, len(st.DocValues))
+	for b := range st.DocValues {
+		keys = append(keys, b)
+	}
+	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+	for _, b := range keys {
+		entries = append(entries, st.DocValues[b])
+	}
+	if docs, err = p.directory(entries); err != nil {
+		return docs, nil, err
+	}
+	postings = map[string]format.Descriptor{}
+	for pr, m := range st.Postings {
+		var bounds []string
+		for b := range m {
+			bounds = append(bounds, b)
+		}
+		sort.Strings(bounds)
+		var es []format.DirEntry
+		for _, b := range bounds {
+			es = append(es, m[b])
+		}
+		if postings[pr], err = p.directory(es); err != nil {
+			return docs, nil, err
+		}
+	}
+	return docs, postings, nil
+}
+
+// CheckPostings verifies st's postings leaves against its documents'
+// analyses: a range has a leaf exactly when live keys fall in it, and each
+// leaf whose path satisfies rebuilt is re-encoded from the analyses and
+// must equal its entry. Leaves taken unchanged from a verified parent may
+// be skipped.
+func CheckPostings(st *state.State, rebuilt func(path string) bool) error {
+	bad := func(f string, args ...any) error { return &Error{CodeInvalidState, fmt.Errorf(f, args...)} }
+	p := &preparer{cand: st.Clone(), plan: &Plan{}, encoded: map[string][]byte{}}
+	profiles := map[string]bool{}
+	for _, d := range st.Docs {
+		profiles[d.Analysis.Profile] = true
+	}
+	for pr := range st.Postings {
+		profiles[pr] = true
+	}
+	for pr := range profiles {
+		members := map[string][]uint32{}
+		for id, d := range st.Docs {
+			if d.Analysis.Profile != pr {
+				continue
+			}
+			seen := map[string]bool{}
+			for _, t := range d.Analysis.Terms {
+				if !seen[t.Key] {
+					seen[t.Key] = true
+					members[t.Key] = append(members[t.Key], id)
+				}
+			}
+		}
+		keys := make([]string, 0, len(members))
+		for k := range members {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		bounds := st.Bounds[pr]
+		if len(keys) > 0 && len(bounds) == 0 {
+			return bad("profile %s has terms but no bounds", pr)
+		}
+		for i, b := range bounds {
+			lo := sort.SearchStrings(keys, b)
+			hi := len(keys)
+			if i+1 < len(bounds) {
+				hi = sort.SearchStrings(keys, bounds[i+1])
+			}
+			e, ok := st.Postings[pr][b]
+			if ok != (hi > lo) {
+				return bad("profile %s range %q: leaf present %v with %d keys", pr, b, ok, hi-lo)
+			}
+			if !ok || !rebuilt(e.Descriptor().Path()) {
+				continue
+			}
+			want := map[string]bool{}
+			docSet := map[uint32]bool{}
+			for _, k := range keys[lo:hi] {
+				want[k] = true
+				for _, id := range members[k] {
+					docSet[id] = true
+				}
+			}
+			var docs []index.Analysed
+			for id := range docSet {
+				a := st.Docs[id].Analysis
+				var terms []analysis.Term
+				for _, t := range a.Terms {
+					if want[t.Key] {
+						terms = append(terms, t)
+					}
+				}
+				a.Terms = terms
+				docs = append(docs, index.Analysed{ID: id, Analysis: a})
+			}
+			terms, err := index.Postings(docs)
+			if err != nil {
+				return bad("profile %s range %q: %v", pr, b, err)
+			}
+			a := docs[0].Analysis
+			d, err := p.encode(&format.PostingsLeaf{Analyser: a.Version, Profile: a.Profile, Terms: terms})
+			if err != nil {
+				return bad("profile %s range %q: %v", pr, b, err)
+			}
+			if entry(terms[0].Key, terms[len(terms)-1].Key, d) != e {
+				return bad("profile %s range %q leaf does not match the analyses", pr, b)
+			}
+		}
+	}
 	return nil
 }

@@ -7,17 +7,20 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
-	"sync"
 
+	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/internal/dirlock"
 	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
 )
@@ -60,24 +63,21 @@ func fail(code format.Code, err error) error { return &Error{Code: code, Err: er
 var ErrPrecondition = errors.New("head precondition failed")
 
 // Host is a static host. Any SwapHead error other than ErrPrecondition is
-// treated as uncertain.
+// treated as uncertain. SwapHead must be linearisable: once it has
+// returned and a later ReadHead shows the old head, the swap never takes
+// effect.
 type Host interface {
 	Put(ctx context.Context, path string, body []byte, contentType, cacheControl string) error
 	Get(ctx context.Context, path string, limit int64) ([]byte, error)
 	// ReadHead returns the head and its tag; a missing head has tag "".
 	ReadHead(ctx context.Context) (body []byte, tag string, err error)
-	// SwapHead replaces the head only when its tag is ifTag.
+	// SwapHead replaces the head only when its tag is ifTag. A nil body
+	// removes the head.
 	SwapHead(ctx context.Context, ifTag string, body []byte) error
 }
 
 // Tag returns the tag of head bytes, "" for none.
-func Tag(head []byte) string {
-	if head == nil {
-		return ""
-	}
-	sum := sha256.Sum256(head)
-	return hex.EncodeToString(sum[:])
-}
+func Tag(head []byte) string { return state.HeadTag(head) }
 
 // fetcher adapts a Host to search.Fetcher.
 type fetcher struct{ host Host }
@@ -89,11 +89,11 @@ func (f fetcher) Fetch(ctx context.Context, p string, limit int64) ([]byte, erro
 // Fetcher returns a search.Fetcher reading from host.
 func Fetcher(host Host) search.Fetcher { return fetcher{host: host} }
 
-// LocalHost publishes into a directory. Its head swap is guarded by a
-// process-wide lock and is safe for one publishing process.
+// LocalHost publishes into a directory. Its head swap holds a lock shared
+// by every LocalHost in the process for the same resolved directory, and an
+// exclusive advisory lock on the directory where the platform supports it.
 type LocalHost struct {
 	Dir string
-	mu  sync.Mutex
 }
 
 func (h *LocalHost) full(p string) (string, error) {
@@ -104,7 +104,7 @@ func (h *LocalHost) full(p string) (string, error) {
 }
 
 func writeAtomic(full string, body []byte) error {
-	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+	if err := dirlock.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		return err
 	}
 	f, err := os.CreateTemp(filepath.Dir(full), ".tsuri-*.tmp")
@@ -128,16 +128,45 @@ func writeAtomic(full string, body []byte) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp, full)
+	if err := os.Rename(tmp, full); err != nil {
+		return err
+	}
+	return dirlock.SyncDir(filepath.Dir(full))
 }
 
 // OutputDir returns the public output directory.
 func (h *LocalHost) OutputDir() string { return h.Dir }
 
-// inside reports whether dir is out or below it.
+// resolve returns p made absolute with symbolic links evaluated. Missing
+// trailing components are appended to their deepest existing ancestor.
+func resolve(p string) (string, error) {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return "", err
+	}
+	cur, rest := abs, ""
+	for {
+		r, err := filepath.EvalSymlinks(cur)
+		if err == nil {
+			return filepath.Join(r, rest), nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return abs, nil
+		}
+		rest = filepath.Join(filepath.Base(cur), rest)
+		cur = parent
+	}
+}
+
+// inside reports whether dir, after resolving symbolic links, is out or
+// below it. It fails closed.
 func inside(dir, out string) bool {
-	d, err1 := filepath.Abs(dir)
-	o, err2 := filepath.Abs(out)
+	d, err1 := resolve(dir)
+	o, err2 := resolve(out)
 	if err1 != nil || err2 != nil {
 		return true
 	}
@@ -188,8 +217,11 @@ func (h *LocalHost) ReadHead(ctx context.Context) ([]byte, string, error) {
 
 // SwapHead implements Host.
 func (h *LocalHost) SwapHead(ctx context.Context, ifTag string, body []byte) error {
-	h.mu.Lock()
-	defer h.mu.Unlock()
+	unlock, err := dirlock.Lock(h.Dir)
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	_, tag, err := h.ReadHead(ctx)
 	if err != nil {
 		return err
@@ -198,6 +230,12 @@ func (h *LocalHost) SwapHead(ctx context.Context, ifTag string, body []byte) err
 		return ErrPrecondition
 	}
 	full, _ := h.full("head.json")
+	if body == nil {
+		if err := os.Remove(full); err != nil {
+			return err
+		}
+		return dirlock.SyncDir(h.Dir)
+	}
 	return writeAtomic(full, body)
 }
 
@@ -270,6 +308,12 @@ func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint3
 	if err != nil {
 		return bad("manifest: %v", err)
 	}
+	if m.Lineage != plan.Lineage || m.Revision != plan.Revision {
+		return bad("manifest is %s revision %d, plan %s revision %d", m.Lineage, m.Revision, plan.Lineage, plan.Revision)
+	}
+	if err := checkCandidate(plan, m, uploads, parent); err != nil {
+		return err
+	}
 	reached := 0
 	var walk func(d format.Descriptor) error
 	walk = func(d format.Descriptor) error {
@@ -316,6 +360,141 @@ func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint3
 	return nil
 }
 
+// checkCandidate checks that the private candidate state describes the
+// public generation of the plan.
+func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]byte, parent map[string]uint32) error {
+	bad := func(format string, args ...any) error { return fail(CodeInvalidPlan, fmt.Errorf(format, args...)) }
+	c := plan.Candidate
+	if c == nil {
+		return bad("plan has no candidate state")
+	}
+	if err := c.Validate(); err != nil {
+		return bad("candidate state: %v", err)
+	}
+	if c.Lineage != plan.Lineage || c.Revision != plan.Revision || c.Manifest != plan.Manifest || !bytes.Equal(c.Head, plan.Head) {
+		return bad("candidate state is %s revision %d, plan %s revision %d", c.Lineage, c.Revision, plan.Lineage, plan.Revision)
+	}
+	want := map[string]uint32{}
+	for p, b := range uploads {
+		want[p] = uint32(len(b))
+	}
+	for _, p := range plan.Reused {
+		want[p] = parent[p]
+	}
+	if len(want) != len(c.Inventory) {
+		return bad("candidate inventory has %d paths, the plan %d", len(c.Inventory), len(want))
+	}
+	for p, size := range c.Inventory {
+		if w, ok := want[p]; !ok || w != size {
+			return bad("candidate inventory path %s is neither uploaded nor reused at that size", p)
+		}
+	}
+	docsRoot, postings, err := build.Check(c)
+	if err != nil {
+		return bad("candidate state: %v", err)
+	}
+	if err := build.CheckPostings(c, func(p string) bool { _, ok := uploads[p]; return ok }); err != nil {
+		return bad("candidate postings: %v", err)
+	}
+	if docsRoot != m.Documents {
+		return bad("candidate documents root does not match the manifest")
+	}
+	if len(postings) != len(m.Languages) {
+		return bad("candidate has %d profiles, the manifest %d", len(postings), len(m.Languages))
+	}
+	for _, l := range m.Languages {
+		if root, ok := postings[l.Profile]; !ok || root != l.Postings {
+			return bad("candidate postings root for %s does not match the manifest", l.Profile)
+		}
+	}
+	type counts struct {
+		docs  uint32
+		words uint64
+	}
+	byProfile := map[string]counts{}
+	for _, d := range c.Docs {
+		x := byProfile[d.Analysis.Profile]
+		x.docs++
+		x.words += uint64(d.Analysis.WordCount)
+		byProfile[d.Analysis.Profile] = x
+	}
+	for _, l := range m.Languages {
+		if x := byProfile[l.Profile]; x.docs != l.Documents || x.words != l.TotalWords {
+			return bad("profile %s: manifest has %d documents and %d words, candidate state %d and %d", l.Profile, l.Documents, l.TotalWords, x.docs, x.words)
+		}
+	}
+	return nil
+}
+
+// checkAnalyses re-analyses every candidate document that differs from
+// the published one and requires the stored analysis to match.
+func checkAnalyses(c, pub *state.State) error {
+	for id, d := range c.Docs {
+		got, err := json.Marshal(d)
+		if err != nil {
+			return err
+		}
+		if pub != nil {
+			if old, ok := pub.Docs[id]; ok {
+				if was, err := json.Marshal(old); err == nil && bytes.Equal(was, got) {
+					continue
+				}
+			}
+		}
+		want, err := json.Marshal(analysis.AnalyseDocument(d.Extraction))
+		if err != nil {
+			return err
+		}
+		have, err := json.Marshal(d.Analysis)
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(want, have) {
+			return fail(CodeInvalidPlan, fmt.Errorf("candidate document %d analysis does not match its extraction", id))
+		}
+	}
+	return nil
+}
+
+// checkLineage checks that the plan follows the published generation.
+func checkLineage(plan *build.Plan, pub *state.State, ok bool) error {
+	if !ok {
+		if plan.Revision != 1 {
+			return fail(CodeInvalidPlan, fmt.Errorf("a first publication has revision %d", plan.Revision))
+		}
+		return nil
+	}
+	if pub.Lineage != plan.Lineage || pub.Revision == math.MaxUint64 || plan.Revision != pub.Revision+1 {
+		return fail(CodeInvalidPlan, fmt.Errorf("plan %s revision %d does not follow published %s revision %d", plan.Lineage, plan.Revision, pub.Lineage, pub.Revision))
+	}
+	// The ID registry only grows: no key is dropped or remapped, and the
+	// allocation cursor never moves back.
+	c := plan.Candidate
+	if c == nil {
+		return fail(CodeInvalidPlan, errors.New("plan has no candidate state"))
+	}
+	for k, id := range pub.IDs {
+		if got, ok := c.IDs[k]; !ok || got != id {
+			return fail(CodeInvalidPlan, fmt.Errorf("candidate drops or remaps source key %q", k))
+		}
+	}
+	if c.NextID < pub.NextID || (pub.Exhausted && !c.Exhausted) || c.Options != pub.Options {
+		return fail(CodeInvalidPlan, errors.New("candidate ID allocation or options move back from the published state"))
+	}
+	return nil
+}
+
+// checkPrivate refuses a private store equal to or inside a local host's
+// public output, after resolving symbolic links.
+func checkPrivate(store state.DirStore, host Host) error {
+	if lh, isLocal := host.(interface{ OutputDir() string }); isLocal {
+		if inside(store.Dir, lh.OutputDir()) {
+			return fail(CodeInvalidPlan, fmt.Errorf("private state %s is inside the public output %s", store.Dir, lh.OutputDir()))
+		}
+	}
+	return nil
+}
+
 // Options control Publish and Recover.
 type Options struct {
 	DryRun bool
@@ -335,17 +514,26 @@ type Report struct {
 func Publish(ctx context.Context, store state.DirStore, host Host, plan *build.Plan, src build.ObjectSource, opt Options) (state.Receipt, *Report, error) {
 	rep := &Report{}
 	var none state.Receipt
+	if err := checkPrivate(store, host); err != nil {
+		return none, rep, err
+	}
+	// A dry run only reads; a publication holds the store lock throughout.
+	if !opt.DryRun {
+		unlock, err := store.Lock()
+		if err != nil {
+			return none, rep, err
+		}
+		defer unlock()
+		if _, err := store.Settle(); err != nil {
+			return none, rep, err
+		}
+	}
 	j, err := store.Journal()
 	if err != nil {
 		return none, rep, err
 	}
 	if j.Blocking() {
 		return none, rep, fail(CodeBlocked, fmt.Errorf("revision %d is %s", j.Revision, j.Phase))
-	}
-	if lh, isLocal := host.(interface{ OutputDir() string }); isLocal {
-		if inside(store.Dir, lh.OutputDir()) {
-			return none, rep, fail(CodeInvalidPlan, fmt.Errorf("private state %s is inside the public output %s", store.Dir, lh.OutputDir()))
-		}
 	}
 	pub, ok, err := store.Published()
 	if err != nil {
@@ -360,7 +548,13 @@ func Publish(ctx context.Context, store state.DirStore, host Host, plan *build.P
 	if plan.Parent != parentRef || !bytes.Equal(plan.ParentHead, parentHead) {
 		return none, rep, fail(CodeInvalidPlan, fmt.Errorf("plan parent %s is not the published %s", plan.Parent.Digest, parentRef.Digest))
 	}
+	if err := checkLineage(plan, pub, ok); err != nil {
+		return none, rep, err
+	}
 	if err := CheckPlan(plan, src, parentInv); err != nil {
+		return none, rep, err
+	}
+	if err := checkAnalyses(plan.Candidate, pub); err != nil {
 		return none, rep, err
 	}
 	rep.Phases = append(rep.Phases, "checked")
@@ -372,9 +566,6 @@ func Publish(ctx context.Context, store state.DirStore, host Host, plan *build.P
 		}
 		rep.Phases = append(rep.Phases, "dry-run: upload objects", "dry-run: upload manifest", "dry-run: switch head", "dry-run: verify")
 		return receipt, rep, nil
-	}
-	if plan.Candidate == nil {
-		return none, rep, fail(CodeInvalidPlan, errors.New("plan has no candidate state"))
 	}
 	if err := store.SaveCandidate(plan.Candidate); err != nil {
 		return none, rep, err
@@ -417,6 +608,13 @@ func Publish(ctx context.Context, store state.DirStore, host Host, plan *build.P
 	}
 	rep.Phases = append(rep.Phases, state.PhaseObjectsVerified)
 
+	// Record the swap intent durably: from here the head may change, so
+	// the journal blocks until the outcome is known.
+	j.Phase = state.PhaseSwapPending
+	if err := store.SaveJournal(j); err != nil {
+		return none, rep, err
+	}
+	rep.Phases = append(rep.Phases, state.PhaseSwapPending)
 	if err := swap(ctx, store, host, j, plan.Head, rep); err != nil {
 		return none, rep, err
 	}
@@ -500,6 +698,14 @@ func verify(ctx context.Context, store state.DirStore, host Host, j *state.Journ
 // stored candidate can be prepared and published again.
 func Recover(ctx context.Context, store state.DirStore, host Host, opt Options) (state.Receipt, *Report, error) {
 	rep := &Report{}
+	if err := checkPrivate(store, host); err != nil {
+		return state.Receipt{}, rep, err
+	}
+	unlock, err := store.Lock()
+	if err != nil {
+		return state.Receipt{}, rep, err
+	}
+	defer unlock()
 	j, err := store.Journal()
 	if err != nil {
 		return state.Receipt{}, rep, err
@@ -507,8 +713,20 @@ func Recover(ctx context.Context, store state.DirStore, host Host, opt Options) 
 	if j == nil {
 		return state.Receipt{}, rep, fail(CodeNoRecovery, errors.New("no publication in progress"))
 	}
-	if _, err := store.Candidate(); err != nil {
+	settled, err := store.Settle()
+	if err != nil {
+		return state.Receipt{}, rep, err
+	}
+	if settled {
+		rep.Phases = append(rep.Phases, "recover: already committed")
+		return state.Receipt{Lineage: j.Lineage, Revision: j.Revision, Parent: j.Parent, Candidate: j.Candidate, Verified: true}, rep, nil
+	}
+	c, err := store.Candidate()
+	if err != nil {
 		return state.Receipt{}, rep, fail(CodeNoRecovery, fmt.Errorf("candidate state is lost; reconcile the remote head and rebuild: %w", err))
+	}
+	if c.Manifest != j.Candidate || c.Lineage != j.Lineage || c.Revision != j.Revision || Tag(c.Head) != j.CandTag {
+		return state.Receipt{}, rep, fail(CodeNoRecovery, errors.New("stored candidate state is not the journal's candidate; reconcile the remote head and rebuild"))
 	}
 	_, tag, err := host.ReadHead(ctx)
 	if err != nil {
@@ -532,6 +750,14 @@ func Recover(ctx context.Context, store state.DirStore, host Host, opt Options) 
 // the journal's candidate, then clears the journal. It does not restore
 // site pages.
 func Rollback(ctx context.Context, store state.DirStore, host Host) error {
+	if err := checkPrivate(store, host); err != nil {
+		return err
+	}
+	unlock, err := store.Lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
 	j, err := store.Journal()
 	if err != nil {
 		return err
@@ -539,14 +765,32 @@ func Rollback(ctx context.Context, store state.DirStore, host Host) error {
 	if j == nil {
 		return fail(CodeNoRecovery, errors.New("no publication in progress"))
 	}
+	settled, err := store.Settle()
+	if err != nil {
+		return err
+	}
+	if settled {
+		return fail(CodeNoRecovery, errors.New("the publication was already committed; publish a new revision instead"))
+	}
+	_, tag, err := host.ReadHead(ctx)
+	if err != nil {
+		return fail(CodeUpload, err)
+	}
+	if tag == j.ParentTag {
+		return store.ClearJournal() // the candidate never became visible
+	}
 	pub, ok, err := store.Published()
 	if err != nil {
 		return err
 	}
-	if !ok || Tag(pub.Head) != j.ParentTag {
+	var parentHead []byte // nil removes the head of a first publication
+	if ok {
+		parentHead = pub.Head
+	}
+	if Tag(parentHead) != j.ParentTag {
 		return fail(CodeConflict, errors.New("the retained parent head is unavailable"))
 	}
-	if err := host.SwapHead(ctx, j.CandTag, pub.Head); err != nil {
+	if err := host.SwapHead(ctx, j.CandTag, parentHead); err != nil {
 		if errors.Is(err, ErrPrecondition) {
 			return conflict(store, j, errors.New("the head is no longer the candidate"))
 		}

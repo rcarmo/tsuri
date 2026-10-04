@@ -217,3 +217,60 @@ func TestIDExhaustion(t *testing.T) {
 		t.Fatal("allocated past the last ID")
 	}
 }
+
+func TestPrepareRejectsInvalidState(t *testing.T) {
+	ctx := context.Background()
+	base := newSite(state.Options{})
+	base.apply(t, []Change{upsert(t, "a", "en", []string{"heron", "tide"}), upsert(t, "b", "en", []string{"gull"})})
+	cases := map[string]func(s *state.State){
+		"bounds without empty key": func(s *state.State) { s.Bounds["en"] = []string{"z"} },
+		"docs per leaf 2^32":       func(s *state.State) { s.Options.DocsPerLeaf = 1 << 32 },
+		"fanout past limit":        func(s *state.State) { s.Options.Fanout = state.MaxFanout + 1 },
+		"no live documents":        func(s *state.State) { s.Docs = map[uint32]*state.Doc{} },
+	}
+	for name, mutate := range cases {
+		s := base.st.Clone()
+		mutate(s)
+		if _, err := Prepare(ctx, s, []Change{upsert(t, "c", "en", []string{"zebra"})}, MemorySink{}); CodeOf(err) != CodeInvalidState {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	last := base.st.Clone()
+	last.Revision = math.MaxUint64
+	if _, err := Prepare(ctx, last, []Change{upsert(t, "c", "en", []string{"pier"})}, MemorySink{}); CodeOf(err) != CodeRevisionExhausted {
+		t.Errorf("last revision: %v", err)
+	}
+	if _, err := Prepare(ctx, base.st, []Change{{Remove: "a"}, {Remove: "b"}}, MemorySink{}); CodeOf(err) != CodeEmptyGeneration {
+		t.Errorf("removing every document: %v", err)
+	}
+}
+
+func TestCheckPostingsBindsAnalyses(t *testing.T) {
+	s := newSite(state.Options{LeafBytes: 40, Fanout: 2})
+	s.apply(t, []Change{upsert(t, "a", "en", []string{"heron", "tide", "gull"}), upsert(t, "b", "en", []string{"marsh", "reeds"})})
+	all := func(string) bool { return true }
+	if err := CheckPostings(s.st, all); err != nil {
+		t.Fatalf("consistent state: %v", err)
+	}
+	if _, _, err := Check(s.st); err != nil {
+		t.Fatalf("consistent state: %v", err)
+	}
+	tampered := s.st.Clone()
+	for _, d := range tampered.Docs {
+		d.Analysis.Terms[0].Weight++
+		break
+	}
+	if err := CheckPostings(tampered, all); CodeOf(err) != CodeInvalidState {
+		t.Fatalf("analysis disagreeing with postings: %v", err)
+	}
+	missing := s.st.Clone()
+	for pr, m := range missing.Postings {
+		for b := range m {
+			delete(missing.Postings[pr], b)
+			break
+		}
+	}
+	if err := CheckPostings(missing, func(string) bool { return false }); CodeOf(err) != CodeInvalidState {
+		t.Fatalf("range without its leaf: %v", err)
+	}
+}

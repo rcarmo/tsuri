@@ -4,16 +4,20 @@ package state
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"sort"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/internal/dirlock"
 )
 
 // Schema names the state layout.
@@ -85,11 +89,95 @@ func (s *State) Clone() *State {
 	if err != nil {
 		panic(err)
 	}
-	c, err := Unmarshal(b)
+	c, err := decode(b)
 	if err != nil {
 		panic(err)
 	}
 	return c
+}
+
+// Option limits.
+const (
+	MaxLeafBytes   = format.MaxDecodedSize
+	MaxDocsPerLeaf = 1 << 16
+	MaxFanout      = 4096
+)
+
+// Validate checks the structural invariants of a state.
+func (s *State) Validate() error {
+	if s.Schema != Schema {
+		return fail(CodeCorrupt, "schema %q", s.Schema)
+	}
+	if s.Analyser != analysis.AnalyserVersion {
+		return fail(CodeCorrupt, "analyser %s, need a full rebuild into a new lineage for %s", s.Analyser, analysis.AnalyserVersion)
+	}
+	if s.Lineage == "" {
+		return fail(CodeCorrupt, "empty lineage")
+	}
+	if s.IDs == nil || s.Docs == nil || s.Bounds == nil || s.Postings == nil || s.DocValues == nil || s.Inventory == nil {
+		return fail(CodeCorrupt, "missing maps")
+	}
+	o := s.Options
+	if o.LeafBytes < 1 || o.LeafBytes > MaxLeafBytes || o.DocsPerLeaf < 1 || o.DocsPerLeaf > MaxDocsPerLeaf || o.Fanout < 2 || o.Fanout > MaxFanout {
+		return fail(CodeCorrupt, "options %+v outside leaf bytes 1..%d, documents per leaf 1..%d, fanout 2..%d", o, MaxLeafBytes, MaxDocsPerLeaf, MaxFanout)
+	}
+	if (s.Revision == 0) != (s.Manifest == format.FileRef{}) || (s.Revision == 0) != (len(s.Head) == 0) {
+		return fail(CodeCorrupt, "revision %d is inconsistent with its manifest and head", s.Revision)
+	}
+	if s.Revision == 0 && (len(s.Docs) > 0 || len(s.Inventory) > 0 || len(s.Postings) > 0 || len(s.DocValues) > 0) {
+		return fail(CodeCorrupt, "an unpublished state holds a generation")
+	}
+	if s.Revision > 0 && len(s.Docs) == 0 {
+		return fail(CodeCorrupt, "revision %d has no live documents", s.Revision)
+	}
+	ids := map[uint32]string{}
+	for k, id := range s.IDs {
+		if k == "" || (!s.Exhausted && id >= s.NextID) {
+			return fail(CodeCorrupt, "source key %q has ID %d at next ID %d", k, id, s.NextID)
+		}
+		if other, dup := ids[id]; dup {
+			return fail(CodeCorrupt, "source keys %q and %q share ID %d", other, k, id)
+		}
+		ids[id] = k
+	}
+	if s.Exhausted && s.NextID != math.MaxUint32 {
+		return fail(CodeCorrupt, "IDs exhausted at next ID %d", s.NextID)
+	}
+	urls := map[string]bool{}
+	for id, d := range s.Docs {
+		if d == nil {
+			return fail(CodeCorrupt, "document %d is nil", id)
+		}
+		if reg, ok := s.IDs[d.SourceKey]; !ok || reg != id || d.ID != id || d.SourceKey == "" || d.URL == "" {
+			return fail(CodeCorrupt, "document %d is inconsistent with the registry", id)
+		}
+		if urls[d.URL] {
+			return fail(CodeCorrupt, "URL %q is live twice", d.URL)
+		}
+		urls[d.URL] = true
+	}
+	for pr, bs := range s.Bounds {
+		if len(bs) == 0 || bs[0] != "" {
+			return fail(CodeCorrupt, "profile %s bounds do not start with the empty key", pr)
+		}
+		for i := 1; i < len(bs); i++ {
+			if bs[i] <= bs[i-1] {
+				return fail(CodeCorrupt, "profile %s bounds are not strictly ascending", pr)
+			}
+		}
+	}
+	for pr, m := range s.Postings {
+		bs, ok := s.Bounds[pr]
+		if !ok {
+			return fail(CodeCorrupt, "profile %s has postings but no bounds", pr)
+		}
+		for b := range m {
+			if i := sort.SearchStrings(bs, b); i == len(bs) || bs[i] != b {
+				return fail(CodeCorrupt, "profile %s postings at %q is not a bound", pr, b)
+			}
+		}
+	}
+	return nil
 }
 
 // Range returns the lower bound of the range containing key.
@@ -128,6 +216,25 @@ func fail(code format.Code, msg string, args ...any) error {
 	return &Error{Code: code, Err: fmt.Errorf(msg, args...)}
 }
 
+// Size limits for stored state and journals.
+const (
+	MaxStoredState  = 256 << 20
+	MaxDecodedState = 1 << 30
+	MaxJournal      = 64 << 10
+)
+
+// readLimited reads at most limit bytes and fails beyond that.
+func readLimited(r io.Reader, limit int64, what string) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, limit+1))
+	if err != nil {
+		return nil, fail(CodeCorrupt, "%s: %v", what, err)
+	}
+	if int64(len(b)) > limit {
+		return nil, fail(CodeCorrupt, "%s exceeds %d bytes", what, limit)
+	}
+	return b, nil
+}
+
 // Marshal writes state as gzip JSON. Gzip headers carry no time or name.
 func Marshal(s *State) ([]byte, error) {
 	j, err := json.Marshal(s)
@@ -147,33 +254,30 @@ func Marshal(s *State) ([]byte, error) {
 
 // Unmarshal reads and checks state.
 func Unmarshal(b []byte) (*State, error) {
+	s, err := decode(b)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.Validate(); err != nil {
+		return nil, err
+	}
+	return s, nil
+}
+
+func decode(b []byte) (*State, error) {
 	zr, err := gzip.NewReader(bytes.NewReader(b))
 	if err != nil {
 		return nil, fail(CodeCorrupt, "gzip: %v", err)
 	}
-	j, err := io.ReadAll(zr)
+	j, err := readLimited(zr, MaxDecodedState, "decoded state")
 	if err != nil {
-		return nil, fail(CodeCorrupt, "gzip: %v", err)
+		return nil, err
 	}
 	dec := json.NewDecoder(bytes.NewReader(j))
 	dec.DisallowUnknownFields()
 	var s State
 	if err := dec.Decode(&s); err != nil {
 		return nil, fail(CodeCorrupt, "json: %v", err)
-	}
-	if s.Schema != Schema {
-		return nil, fail(CodeCorrupt, "schema %q", s.Schema)
-	}
-	if s.Analyser != analysis.AnalyserVersion {
-		return nil, fail(CodeCorrupt, "analyser %s, need a full rebuild into a new lineage for %s", s.Analyser, analysis.AnalyserVersion)
-	}
-	if s.IDs == nil || s.Docs == nil || s.Bounds == nil || s.Postings == nil || s.DocValues == nil || s.Inventory == nil {
-		return nil, fail(CodeCorrupt, "missing maps")
-	}
-	for id, d := range s.Docs {
-		if d == nil || d.ID != id || s.IDs[d.SourceKey] != id {
-			return nil, fail(CodeCorrupt, "document %d is inconsistent with the registry", id)
-		}
 	}
 	return &s, nil
 }
@@ -182,6 +286,7 @@ func Unmarshal(b []byte) (*State, error) {
 const (
 	PhasePrepared        = "prepared"
 	PhaseObjectsVerified = "objects-verified"
+	PhaseSwapPending     = "head-swap-pending"
 	PhaseHeadVisible     = "head-visible-unverified"
 	PhaseVerified        = "verified"
 	PhaseConflict        = "conflict"
@@ -201,7 +306,44 @@ type Journal struct {
 
 // Blocking reports whether the journal blocks new publication.
 func (j *Journal) Blocking() bool {
-	return j != nil && (j.Phase == PhaseHeadVisible || j.Phase == PhaseConflict || j.Phase == PhaseVerified)
+	return j != nil && (j.Phase == PhaseSwapPending || j.Phase == PhaseHeadVisible || j.Phase == PhaseConflict || j.Phase == PhaseVerified)
+}
+
+func isTag(t string) bool {
+	if len(t) != 64 {
+		return false
+	}
+	for _, c := range t {
+		if !('0' <= c && c <= '9' || 'a' <= c && c <= 'f') {
+			return false
+		}
+	}
+	return true
+}
+
+// Validate checks a journal's structure.
+func (j *Journal) Validate() error {
+	switch j.Phase {
+	case PhasePrepared, PhaseObjectsVerified, PhaseSwapPending, PhaseHeadVisible, PhaseVerified, PhaseConflict:
+	default:
+		return fail(CodeCorrupt, "journal phase %q", j.Phase)
+	}
+	if j.Lineage == "" || j.Revision == 0 {
+		return fail(CodeCorrupt, "journal without lineage or revision")
+	}
+	if j.Candidate.Path == "" || !isTag(j.Candidate.Digest) || j.Candidate.Size == 0 || !isTag(j.CandTag) {
+		return fail(CodeCorrupt, "journal without a candidate manifest and head tag")
+	}
+	if (j.Parent == format.FileRef{}) != (j.ParentTag == "") || (j.ParentTag != "" && !isTag(j.ParentTag)) {
+		return fail(CodeCorrupt, "journal parent and parent tag disagree")
+	}
+	if (j.Parent == format.FileRef{}) != (j.Revision == 1) {
+		return fail(CodeCorrupt, "journal revision %d is inconsistent with its parent", j.Revision)
+	}
+	if j.Parent == j.Candidate || j.ParentTag == j.CandTag {
+		return fail(CodeCorrupt, "journal parent equals its candidate")
+	}
+	return nil
 }
 
 // Receipt is the outcome of a publication.
@@ -219,8 +361,12 @@ type DirStore struct{ Dir string }
 
 func (d DirStore) path(name string) string { return filepath.Join(d.Dir, name) }
 
+// Lock holds the store's exclusive lock, shared within the process and,
+// on Unix, across processes, until the returned function is called.
+func (d DirStore) Lock() (func(), error) { return dirlock.Lock(d.Dir) }
+
 func (d DirStore) write(name string, b []byte) error {
-	if err := os.MkdirAll(d.Dir, 0o700); err != nil {
+	if err := dirlock.MkdirAll(d.Dir, 0o700); err != nil {
 		return err
 	}
 	tmp := d.path("." + name + ".tmp")
@@ -239,11 +385,19 @@ func (d DirStore) write(name string, b []byte) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp, d.path(name))
+	if err := os.Rename(tmp, d.path(name)); err != nil {
+		return err
+	}
+	return dirlock.SyncDir(d.Dir)
 }
 
 func (d DirStore) load(name string) (*State, error) {
-	b, err := os.ReadFile(d.path(name))
+	f, err := os.Open(d.path(name))
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	b, err := readLimited(f, MaxStoredState, name)
 	if err != nil {
 		return nil, err
 	}
@@ -273,22 +427,35 @@ func (d DirStore) SaveCandidate(s *State) error {
 
 // Journal returns the current journal, or nil.
 func (d DirStore) Journal() (*Journal, error) {
-	b, err := os.ReadFile(d.path("journal.json"))
+	f, err := os.Open(d.path("journal.json"))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
+	defer f.Close()
+	b, err := readLimited(f, MaxJournal, "journal")
+	if err != nil {
+		return nil, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
 	var j Journal
-	if err := json.Unmarshal(b, &j); err != nil {
+	if err := dec.Decode(&j); err != nil {
 		return nil, fail(CodeCorrupt, "journal: %v", err)
+	}
+	if err := j.Validate(); err != nil {
+		return nil, err
 	}
 	return &j, nil
 }
 
 // SaveJournal durably records j.
 func (d DirStore) SaveJournal(j *Journal) error {
+	if err := j.Validate(); err != nil {
+		return err
+	}
 	b, err := json.MarshalIndent(j, "", "  ")
 	if err != nil {
 		return err
@@ -298,14 +465,56 @@ func (d DirStore) SaveJournal(j *Journal) error {
 
 // ClearJournal removes the journal.
 func (d DirStore) ClearJournal() error {
-	if err := os.Remove(d.path("journal.json")); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := os.Remove(d.path("journal.json")); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
 		return err
 	}
-	return nil
+	return dirlock.SyncDir(d.Dir)
+}
+
+// HeadTag returns the tag of head bytes as the publisher computes it.
+func HeadTag(head []byte) string {
+	if head == nil {
+		return ""
+	}
+	sum := sha256.Sum256(head)
+	return hex.EncodeToString(sum[:])
+}
+
+// Settle finishes a promotion interrupted after the candidate was renamed
+// to published but before the journal was removed. It reports whether it
+// did so. A verified journal whose candidate is missing and whose
+// generation is not the published one is corrupt.
+func (d DirStore) Settle() (bool, error) {
+	j, err := d.Journal()
+	if err != nil || j == nil || j.Phase != PhaseVerified {
+		return false, err
+	}
+	if _, err := os.Stat(d.path("candidate.json.gz")); !errors.Is(err, os.ErrNotExist) {
+		return false, err
+	}
+	p, ok, err := d.Published()
+	if err != nil {
+		return false, err
+	}
+	if !ok || p.Manifest != j.Candidate || p.Lineage != j.Lineage || p.Revision != j.Revision || HeadTag(p.Head) != j.CandTag {
+		return false, fail(CodeCorrupt, "verified journal for revision %d has no candidate and is not the published generation", j.Revision)
+	}
+	return true, d.ClearJournal()
 }
 
 // CheckNotBlocked fails when the journal blocks new work.
 func (d DirStore) CheckNotBlocked() error {
+	unlock, err := d.Lock()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if _, err := d.Settle(); err != nil {
+		return err
+	}
 	j, err := d.Journal()
 	if err != nil {
 		return err
@@ -316,25 +525,56 @@ func (d DirStore) CheckNotBlocked() error {
 	return nil
 }
 
-// Commit promotes the stored candidate for a verified receipt.
+// Commit promotes the stored candidate for a verified receipt. The
+// journal must be verified for the same publication. Commit is
+// idempotent: retrying it after an interrupted promotion finishes it.
 func (d DirStore) Commit(r Receipt) error {
 	if r.DryRun || !r.Verified {
 		return fail(CodeInvalidReceipt, "receipt is dry-run or unverified")
 	}
-	c, err := d.Candidate()
+	unlock, err := d.Lock()
 	if err != nil {
-		return fail(CodeInvalidReceipt, "no candidate: %v", err)
+		return err
 	}
-	if c.Manifest != r.Candidate || c.Lineage != r.Lineage || c.Revision != r.Revision {
-		return fail(CodeInvalidReceipt, "receipt for %s revision %d does not match candidate %s revision %d", r.Candidate.Digest, r.Revision, c.Manifest.Digest, c.Revision)
+	defer unlock()
+	same := func(lineage string, revision uint64, cand format.FileRef) bool {
+		return lineage == r.Lineage && revision == r.Revision && cand == r.Candidate
+	}
+	if _, err := d.Settle(); err != nil {
+		return err
+	}
+	j, err := d.Journal()
+	if err != nil {
+		return err
 	}
 	p, ok, err := d.Published()
 	if err != nil {
 		return err
 	}
+	if j == nil {
+		if ok && same(p.Lineage, p.Revision, p.Manifest) {
+			return nil // already committed
+		}
+		return fail(CodeInvalidReceipt, "no publication in progress")
+	}
+	if j.Phase != PhaseVerified || !same(j.Lineage, j.Revision, j.Candidate) || j.Parent != r.Parent {
+		return fail(CodeInvalidReceipt, "receipt for revision %d does not match the %s journal for revision %d", r.Revision, j.Phase, j.Revision)
+	}
+	c, err := d.Candidate()
+	if err != nil {
+		return fail(CodeInvalidReceipt, "no candidate: %v", err)
+	}
+	if !same(c.Lineage, c.Revision, c.Manifest) || HeadTag(c.Head) != j.CandTag {
+		return fail(CodeInvalidReceipt, "receipt for %s revision %d does not match candidate %s revision %d", r.Candidate.Digest, r.Revision, c.Manifest.Digest, c.Revision)
+	}
 	var parent format.FileRef
 	if ok {
 		parent = p.Manifest
+		if p.Lineage != c.Lineage || p.Revision == math.MaxUint64 || c.Revision != p.Revision+1 {
+			return fail(CodeInvalidReceipt, "candidate %s revision %d does not follow published %s revision %d", c.Lineage, c.Revision, p.Lineage, p.Revision)
+		}
+	} else if c.Revision != 1 {
+		return fail(CodeInvalidReceipt, "a first publication has revision %d", c.Revision)
 	}
 	if parent != r.Parent {
 		return fail(CodeInvalidReceipt, "receipt parent %s is not the published %s", r.Parent.Digest, parent.Digest)
@@ -342,8 +582,8 @@ func (d DirStore) Commit(r Receipt) error {
 	if err := os.Rename(d.path("candidate.json.gz"), d.path("published.json.gz")); err != nil {
 		return err
 	}
-	if err := os.Remove(d.path("journal.json")); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := dirlock.SyncDir(d.Dir); err != nil {
 		return err
 	}
-	return nil
+	return d.ClearJournal()
 }
