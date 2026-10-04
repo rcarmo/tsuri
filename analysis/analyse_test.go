@@ -125,3 +125,24 @@ func TestPortuguesePreparationDomain(t *testing.T) {
 		}
 	}
 }
+
+// TestNoEmptyKeys checks TSURI-003.5: a token that folds to nothing, such
+// as a lone combining mark, emits no term, in documents or in queries.
+func TestNoEmptyKeys(t *testing.T) {
+	e, err := ExtractHTML("a", []byte("<html lang=\"en\"><body><p>heron \u0301 tide x\u0301-\u0301</p></body></html>"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := AnalyseDocument(e)
+	for _, term := range a.Terms {
+		if term.Key == "" {
+			t.Errorf("document term with an empty key: %+v", term)
+		}
+	}
+	if len(a.Terms) == 0 {
+		t.Fatal("no terms for heron and tide")
+	}
+	if ws := AnalyseQuery("\u0301", "en"); len(ws) != 0 {
+		t.Errorf("query of a lone combining mark gives %+v", ws)
+	}
+}

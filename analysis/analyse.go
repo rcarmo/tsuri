@@ -94,8 +94,11 @@ type indexable struct {
 // one, its variant.
 func appendKeys(out []indexable, p Profile, surface, kind string, weight uint8) []indexable {
 	key, variant, ok := p.Keys(surface)
+	if key == "" {
+		return out // folds to nothing, such as a lone combining mark
+	}
 	out = append(out, indexable{key: key, surface: surface, kind: kind, weight: weight})
-	if ok {
+	if ok && variant != "" {
 		out = append(out, indexable{key: variant, surface: surface, kind: kind, weight: weight, variant: true})
 	}
 	return out
