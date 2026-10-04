@@ -64,6 +64,70 @@
         "undefined": 0,
         "pending": 0
       }
+    },
+    {
+      "result": "failed",
+      "revision": "24f062e0ee42aa4cb6e3650d5d751062c21f262b",
+      "clean": true,
+      "command": "PLAYWRIGHT_BROWSERS_PATH=/workspace/bin/pw-browsers TSURI_BDD_TAGS=@SC-006 go test -tags bdd ./tests/bdd -run ^TestFeatures$ -count=1",
+      "exit_code": 1,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "tests/bdd/worker_queue_test.go": "231e6b21173d331aad5ed0d2ee6fd5d1000522179eabd102ea5642cdd91c57f4"
+      },
+      "assertions": {
+        "A-SC006-001": "passed",
+        "A-SC006-002": "passed",
+        "A-SC006-003": "passed",
+        "A-SC006-004": "passed",
+        "A-SC006-005": "passed",
+        "A-SC006-006": "failed"
+      },
+      "steps": {
+        "passed": 9,
+        "failed": 1,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "Overlapping worker calls reached peak concurrency 3; later release saw incomplete operation order."
+    },
+    {
+      "result": "passed",
+      "revision": "619d374eaffbf4f725d37435996d29246757be42",
+      "clean": true,
+      "command": "PLAYWRIGHT_BROWSERS_PATH=/workspace/bin/pw-browsers make bdd BDD_TAGS=@SC-006",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "tests/bdd/browser_steps_test.go": "95f0715eb738ab7364d396d4add2e557982899898236c439da93d82ee4d2e7a8",
+        "client/dist/PROVENANCE.json": "dd1fa1a5d008fd441964e5ddb432910031bc209c3906263855fdd6d0f7972b41",
+        "tests/bdd/worker_queue_test.go": "2eb7c8873407baae4ff4e4824d19ff171e5ca260677cfaccbf7f40bc8e27ace8"
+      },
+      "assertions": {
+        "A-SC006-001": "passed",
+        "A-SC006-002": "passed",
+        "A-SC006-003": "passed",
+        "A-SC006-004": "passed",
+        "A-SC006-005": "passed",
+        "A-SC006-006": "passed"
+      },
+      "steps": {
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "Architecture repair rerun; Chromium 153.0.8010.12; TinyGo 0.42.0. Includes updated client provenance."
     }
   ]
 }
