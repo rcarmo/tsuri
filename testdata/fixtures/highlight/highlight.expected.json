@@ -1,0 +1,222 @@
+{
+  "schema": "tsuri-highlight-expectations-v1",
+  "source_key": "highlight",
+  "url": "/highlight.html",
+  "profile": "en",
+  "display_text": "Café 🐟 notes The 🐟 café serves a camelCase dish. Markup Text like <img src=x onerror=\"window.__tsuriInjected=1\"> is a case for escaping.",
+  "tokens": [
+    {
+      "text": "Café",
+      "start": 0,
+      "end": 5,
+      "position": 0
+    },
+    {
+      "text": "🐟",
+      "start": 6,
+      "end": 10,
+      "position": 1
+    },
+    {
+      "text": "notes",
+      "start": 11,
+      "end": 16,
+      "position": 2
+    },
+    {
+      "text": "The",
+      "start": 17,
+      "end": 20,
+      "position": 3
+    },
+    {
+      "text": "🐟",
+      "start": 21,
+      "end": 25,
+      "position": 4
+    },
+    {
+      "text": "café",
+      "start": 26,
+      "end": 32,
+      "position": 5
+    },
+    {
+      "text": "serves",
+      "start": 33,
+      "end": 39,
+      "position": 6
+    },
+    {
+      "text": "a",
+      "start": 40,
+      "end": 41,
+      "position": 7
+    },
+    {
+      "text": "camelCase",
+      "start": 42,
+      "end": 51,
+      "position": 8
+    },
+    {
+      "text": "dish.",
+      "start": 52,
+      "end": 57,
+      "position": 9
+    },
+    {
+      "text": "Markup",
+      "start": 58,
+      "end": 64,
+      "position": 10
+    },
+    {
+      "text": "Text",
+      "start": 65,
+      "end": 69,
+      "position": 11
+    },
+    {
+      "text": "like",
+      "start": 70,
+      "end": 74,
+      "position": 12
+    },
+    {
+      "text": "<img",
+      "start": 75,
+      "end": 79,
+      "position": 13
+    },
+    {
+      "text": "src=x",
+      "start": 80,
+      "end": 85,
+      "position": 14
+    },
+    {
+      "text": "onerror=\"window.__tsuriInjected=1\">",
+      "start": 86,
+      "end": 121,
+      "position": 15
+    },
+    {
+      "text": "is",
+      "start": 122,
+      "end": 124,
+      "position": 16
+    },
+    {
+      "text": "a",
+      "start": 125,
+      "end": 126,
+      "position": 17
+    },
+    {
+      "text": "case",
+      "start": 127,
+      "end": 131,
+      "position": 18
+    },
+    {
+      "text": "for",
+      "start": 132,
+      "end": 135,
+      "position": 19
+    },
+    {
+      "text": "escaping.",
+      "start": 136,
+      "end": 145,
+      "position": 20
+    }
+  ],
+  "anchors": [
+    {
+      "id": "intro",
+      "element": "h1",
+      "text": "Café 🐟 notes",
+      "start_position": 0,
+      "end_position": 3
+    },
+    {
+      "id": "markup",
+      "element": "h2",
+      "text": "Markup",
+      "start_position": 10,
+      "end_position": 11
+    }
+  ],
+  "query": "camel case cafe",
+  "excerpt": {
+    "text": "Café 🐟 notes The 🐟 café serves a camelCase dish. Markup Text like <img src=x onerror=\"window.__tsuriInjected=1\"> is a case for escaping.",
+    "highlights": [
+      {
+        "start": 0,
+        "end": 4
+      },
+      {
+        "start": 21,
+        "end": 26
+      },
+      {
+        "start": 36,
+        "end": 45
+      },
+      {
+        "start": 121,
+        "end": 125
+      }
+    ],
+    "marked": [
+      "Café",
+      "café",
+      "camelCase",
+      "case"
+    ]
+  },
+  "sub_results": [
+    {
+      "id": "intro",
+      "title": "Café 🐟 notes",
+      "url": "/highlight.html#intro",
+      "text": "Café 🐟 notes The 🐟 café serves a camelCase dish.",
+      "highlights": [
+        {
+          "start": 0,
+          "end": 4
+        },
+        {
+          "start": 21,
+          "end": 26
+        },
+        {
+          "start": 36,
+          "end": 45
+        }
+      ],
+      "marked": [
+        "Café",
+        "café",
+        "camelCase"
+      ]
+    },
+    {
+      "id": "markup",
+      "title": "Markup",
+      "url": "/highlight.html#markup",
+      "text": "Markup Text like <img src=x onerror=\"window.__tsuriInjected=1\"> is a case for escaping.",
+      "highlights": [
+        {
+          "start": 69,
+          "end": 73
+        }
+      ],
+      "marked": [
+        "case"
+      ]
+    }
+  ],
+  "injection_probe": "__tsuriInjected"
+}

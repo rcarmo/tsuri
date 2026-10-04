@@ -1,0 +1,47 @@
+# TSURI-012 browser client, bootstrap and runtime measurement
+
+This document refines [SPEC.md §7](../SPEC.md) for the browser client, the bootstrap (TSURI-010, SC-022), browser parity of analysis and highlights (TSURI-003, TSURI-004), segmented browser loading (TSURI-006) and the runtime decision (TSURI-012, SC-016). The selected runtime is TinyGo WebAssembly in a Web Worker (decision of 4 October 2026, subject to the measurements below). The browser shares the native Go query, analysis and format code; only I/O and the page API are JavaScript.
+
+## Assets and provenance
+
+| ID | Requirement | Basis |
+|---|---|---|
+| TSURI-012.1 | The client consists of `tsuri.js` (entry, an ES module), `worker.js`, `core.wasm` (TinyGo, `-target wasm`) and TinyGo's matching `wasm_exec.js`. They are published under `client/<build-id>/`, where `<build-id>` is the first 16 hex digits of the SHA-256 of the sorted lines `<name> <sha256>\n` of the four assets. `tsuri.js` and `worker.js` carry the digests of the files they load. | SPEC §6, §7 |
+| TSURI-012.2 | The assets are prebuilt into `client/dist/` and embedded in Go package `client`. `client/dist/PROVENANCE.json` records the TinyGo, Go and LLVM versions, the build flags, the SHA-256 of every asset and a SHA-256 over the sources that determine them (the client sources, the Go packages linked into `core.wasm`, `go.mod` and `go.sum`). A Go test fails when an asset or the source digest differs from the provenance; `make client` rebuilds. Building or installing the Go module never runs TinyGo, Node or Rust. | SPEC §9 |
+| TSURI-012.3 | A generation's manifest lists the four assets in `client` (array of `{path, digest, size}`), and `head.json` names the entry in `client`. `build` adds the assets as uploads when the parent inventory lacks them; `search.Verify` reaches and checks them, so `export` copies them. A changed client changes the manifest and the head. `build.Options` may omit the client for library consumers that serve their own. | SPEC §6 |
+| TSURI-012.4 | `web.Handler` serves `.js` as `text/javascript` and `.wasm` as `application/wasm` under `client/`, immutable. When the output has no `index.html`, `/` serves a built-in preview page with an inline bootstrap, a search box `#q`, a profile selector (default `en` when present) and a result list `#results`. The list's `data-state` is `idle`, `loading`, `done` or `error`; each result is an `li` whose first child is a link to the result URL, followed by its excerpt with marks. | SPEC §6, §9 |
+
+## Bootstrap
+
+| ID | Requirement | Basis |
+|---|---|---|
+| TSURI-012.5 | `client/bootstrap.js` implements contract `tsuri-bootstrap-v1` in at most 4 KiB. `TsuriBootstrap.load({head, trustedOrigin, trustedPrefix})` fetches the head with `cache: "no-cache"` and reads only `schema`, `format_major` and `client`. It never fetches or parses the manifest. | SPEC §6 |
+| TSURI-012.6 | A head whose schema is not `tsuri-head-v1`, or that lacks a well-formed `client`, fails with code `upgrade_bootstrap` and a message naming the schema and asking for a newer bootstrap. `format_major` is not interpreted by the bootstrap. | SPEC §6 |
+| TSURI-012.7 | The entry URL is the client path resolved against the head URL. It must have the trusted origin and a path beginning with the trusted prefix, with no `.` or `..` segment, query or fragment, otherwise `untrusted_client`. The bootstrap fetches the entry, checks its size and SHA-256 (`client_digest` on mismatch) and imports it from a `blob:` URL, then calls its `start({headURL, head, assetBase})`. | SPEC §6 |
+| TSURI-012.8 | The entry supports format major 1. Another `format_major` fails with `incompatible_format` before the manifest is read. | SPEC §6 |
+
+## Client API and worker
+
+| ID | Requirement | Basis |
+|---|---|---|
+| TSURI-012.9 | `start` returns an object with `search(text, {profile, filters, sort, facets})` resolving to `{total, results, facets}`, where each result is `{id, url, score, data()}`; `data()` resolves to `{url, title, excerpt, highlights, subResults}`, with highlights as UTF-16 `{start, end}` ranges into `excerpt` and each sub-result `{title, url, excerpt, highlights}`; `highlightHTML(text, highlights)` returns HTML-escaped text with `<mark>` around each range; `analyseDocument(extraction)` and `analyseQuery(text, profile)` return the native analysis records; `profiles()` lists the manifest's language profiles; `stats()` returns `{requests, bytes}` fetched by the worker so far; `close()` terminates the worker. Errors reject with `{code, message}`, using the Go error codes. | SPEC §7 |
+| TSURI-012.10 | The worker checks the digests of `wasm_exec.js` and `core.wasm` before evaluating them (`client_digest`). It holds one engine pinned as the native engine is (TSURI-008.6), with the snapshot lifetime of the native default. Head requests use `cache: "no-cache"`; other requests use the default cache. | SPEC §7 |
+| TSURI-012.11 | `search` fetches only the head, manifest, document directory and postings objects its query needs; fragments are fetched only by `data()`, and only that result's fragment. Objects already verified by the worker are not fetched again. | SPEC §7 |
+
+## Measurement
+
+| ID | Requirement | Basis |
+|---|---|---|
+| TSURI-012.12 | `make bench-browser` builds a corpus, publishes it, and runs the query suite in headless Chromium through the client. It writes a `tsuri-browser-report-v1` JSON report recording: runtime and toolchain versions; corpus identity (pages, source bytes); browser version; network profile; `measured: true`; each asset's stored and gzip-9 bytes and their total; language-data bytes (bundled in `core.wasm`, reported as such); per-query request counts and bytes; cold start (bootstrap call to ready); cold first-result and warm query latency p50 and p95; and peak memory from `performance.measureUserAgentSpecificMemory`. Compile-only sizes are reported under `static`, never as measured performance. | SPEC §7, §11 |
+| TSURI-012.13 | The benchmark profile (corpus, query suite, browser, network) is `docs/decisions/browser-benchmark.json` and must be `agreed`. Budgets are read from `docs/decisions/browser-budgets.json`. A report passes only when every ratified budget is met, or when that file lists a reviewed exception for the failed budget with its reason, reviewer and date; `docs/decisions/browser-runtime.md` holds the measurements and rationale. With no ratified budgets the report fails with `unratified_budgets`. | SPEC §7, §11 |
+
+## Acceptance
+
+| Scenario | Check |
+|---|---|
+| SC-001 | From a copy of the checkout's tracked and unignored files (`git ls-files -co --exclude-standard`), with a fresh home, offline module cache, Cgo disabled and an empty `PATH`, the CLI indexes and publishes `examples/site`; `tsuri serve` serves only the output; the preview page's search for "fishing" lists `/`; every request is a plain GET of `/` or a published file; no served file contains the state or site path, and state, staged and receipt paths are not found. |
+| SC-003 | The worker's `analyseDocument` and `analyseQuery` equal the reviewed vectors and the native records for every document and query of each profile. |
+| SC-004 | In the browser, the excerpt and sub-results of the highlight fixture equal the reviewed UTF-16 ranges, each display token is marked once, and `highlightHTML` of HTML-like text yields text nodes and `<mark>` elements only. |
+| SC-006 | In a fresh browser context, the boundary-spanning prefix fetches exactly the objects the native engine reads for it and no fragment; `data()` of the first result fetches only its fragment; a repeated query makes no request and no worker fetch. |
+| SC-016 | The report of TSURI-012.12 is produced from a browser run and is judged by TSURI-012.13. |
+| SC-022 | A head naming format major 2 and a trusted entry loads the entry before any manifest request; an unsupported head schema fails with `upgrade_bootstrap`; entries outside the trusted origin or prefix fail with `untrusted_client` before any request for them. |

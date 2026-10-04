@@ -192,10 +192,23 @@ type preparer struct {
 	encoded map[string][]byte
 }
 
+// Option configures Prepare.
+type Option func(*config)
+
+type config struct {
+	client []format.ClientFile
+}
+
+// WithClient publishes the browser client assets with the generation
+// (TSURI-012.3).
+func WithClient(files []format.ClientFile) Option {
+	return func(c *config) { c.client = files }
+}
+
 // PrepareStore loads the published state from store, or starts lineage
 // when none exists, and prepares changes. It fails when the store's
 // journal blocks publication.
-func PrepareStore(ctx context.Context, store state.DirStore, lineage string, opt state.Options, changes []Change, sink ObjectSink) (*Plan, error) {
+func PrepareStore(ctx context.Context, store state.DirStore, lineage string, opt state.Options, changes []Change, sink ObjectSink, opts ...Option) (*Plan, error) {
 	if err := store.CheckNotBlocked(); err != nil {
 		return nil, err
 	}
@@ -208,12 +221,12 @@ func PrepareStore(ctx context.Context, store state.DirStore, lineage string, opt
 	} else if st.Lineage != lineage {
 		return nil, fmt.Errorf("build: state lineage %q, requested %q", st.Lineage, lineage)
 	}
-	return Prepare(ctx, st, changes, sink)
+	return Prepare(ctx, st, changes, sink, opts...)
 }
 
 // Prepare applies changes to a copy of st and stages new objects in sink.
 // It does not modify st.
-func Prepare(ctx context.Context, st *state.State, changes []Change, sink ObjectSink) (*Plan, error) {
+func Prepare(ctx context.Context, st *state.State, changes []Change, sink ObjectSink, opts ...Option) (*Plan, error) {
 	p := &preparer{cand: st.Clone(), parent: st, sink: sink, encoded: map[string][]byte{}}
 	p.cand.Options = Defaults(p.cand.Options)
 	if err := p.cand.Validate(); err != nil {

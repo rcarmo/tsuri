@@ -92,6 +92,9 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	initializeFilterSteps(ctx, w.root)
 	initializeDeletionSteps(ctx, w.root)
 	initializeCLISteps(ctx, w.root)
+	initializeBrowserSteps(ctx, w.root)
+	initializeStandaloneSteps(ctx, w.root)
+	initializeBenchSteps(ctx, w.root)
 }
 
 func TestFeatures(t *testing.T) {
@@ -110,6 +113,7 @@ func TestFeatures(t *testing.T) {
 			TestingT: t,
 		},
 	}
+	defer stopBrowser()
 	if suite.Run() != 0 {
 		t.Fatal("BDD scenarios failed")
 	}
