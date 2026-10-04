@@ -3,8 +3,10 @@
 package publish
 
 import (
+	"bytes"
 	"context"
-
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -41,7 +43,14 @@ func (e *Error) Unwrap() error { return e.Err }
 
 // CodeOf returns the code of a publish, state or search error.
 func CodeOf(err error) format.Code {
-	panic("not implemented")
+	var pe *Error
+	if errors.As(err, &pe) {
+		return pe.Code
+	}
+	if c := state.CodeOf(err); c != "" {
+		return c
+	}
+	return search.CodeOf(err)
 }
 
 func fail(code format.Code, err error) error { return &Error{Code: code, Err: err} }
@@ -63,20 +72,22 @@ type Host interface {
 
 // Tag returns the tag of head bytes, "" for none.
 func Tag(head []byte) string {
-	panic("not implemented")
+	if head == nil {
+		return ""
+	}
+	sum := sha256.Sum256(head)
+	return hex.EncodeToString(sum[:])
 }
 
 // fetcher adapts a Host to search.Fetcher.
 type fetcher struct{ host Host }
 
 func (f fetcher) Fetch(ctx context.Context, p string, limit int64) ([]byte, error) {
-	return *new([]byte), notImplemented{}
+	return f.host.Get(ctx, p, limit)
 }
 
 // Fetcher returns a search.Fetcher reading from host.
-func Fetcher(host Host) search.Fetcher {
-	panic("not implemented")
-}
+func Fetcher(host Host) search.Fetcher { return fetcher{host: host} }
 
 // LocalHost publishes into a directory. Its head swap is guarded by a
 // process-wide lock and is safe for one publishing process.
@@ -120,24 +131,74 @@ func writeAtomic(full string, body []byte) error {
 	return os.Rename(tmp, full)
 }
 
+// OutputDir returns the public output directory.
+func (h *LocalHost) OutputDir() string { return h.Dir }
+
+// inside reports whether dir is out or below it.
+func inside(dir, out string) bool {
+	d, err1 := filepath.Abs(dir)
+	o, err2 := filepath.Abs(out)
+	if err1 != nil || err2 != nil {
+		return true
+	}
+	rel, err := filepath.Rel(o, d)
+	return err != nil || rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)))
+}
+
 // Put implements Host. An identical existing file is left untouched.
 func (h *LocalHost) Put(_ context.Context, p string, body []byte, _, _ string) error {
-	return notImplemented{}
+	full, err := h.full(p)
+	if err != nil {
+		return err
+	}
+	if p == "head.json" {
+		return errors.New("the head is written only by SwapHead")
+	}
+	if old, err := os.ReadFile(full); err == nil && bytes.Equal(old, body) {
+		return nil
+	}
+	return writeAtomic(full, body)
 }
 
 // Get implements Host.
 func (h *LocalHost) Get(_ context.Context, p string, limit int64) ([]byte, error) {
-	return *new([]byte), notImplemented{}
+	full, err := h.full(p)
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.Open(full)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return search.ReadLimited(f, limit)
 }
 
 // ReadHead implements Host.
 func (h *LocalHost) ReadHead(ctx context.Context) ([]byte, string, error) {
-	return *new([]byte), *new(string), notImplemented{}
+	b, err := h.Get(ctx, "head.json", format.MaxHeadSize)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, "", nil
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	return b, Tag(b), nil
 }
 
 // SwapHead implements Host.
 func (h *LocalHost) SwapHead(ctx context.Context, ifTag string, body []byte) error {
-	return notImplemented{}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	_, tag, err := h.ReadHead(ctx)
+	if err != nil {
+		return err
+	}
+	if tag != ifTag {
+		return ErrPrecondition
+	}
+	full, _ := h.full("head.json")
+	return writeAtomic(full, body)
 }
 
 func validPublicPath(p string) bool {
@@ -155,12 +216,105 @@ func validPublicPath(p string) bool {
 // CheckPlan validates a plan against its staged bytes and the trusted
 // parent inventory.
 func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint32) error {
-	return notImplemented{}
+	bad := func(format string, args ...any) error { return fail(CodeInvalidPlan, fmt.Errorf(format, args...)) }
+	if plan.Unchanged {
+		return bad("an unchanged plan has nothing to publish")
+	}
+	uploads := map[string][]byte{}
+	for i, u := range plan.Uploads {
+		if !validPublicPath(u.Path) {
+			return bad("upload path %q", u.Path)
+		}
+		if _, dup := uploads[u.Path]; dup {
+			return bad("upload %s listed twice", u.Path)
+		}
+		b, err := src.Get(u.Path)
+		if err != nil {
+			return bad("staged %s: %v", u.Path, err)
+		}
+		sum := sha256.Sum256(b)
+		digest := hex.EncodeToString(sum[:])
+		if uint32(len(b)) != u.Size || digest != u.SHA256 || !strings.Contains(u.Path, digest) {
+			return bad("staged %s does not match its size, SHA-256 or name", u.Path)
+		}
+		if ct, cc := build.Metadata(u.Path); ct != u.ContentType || cc != u.CacheControl {
+			return bad("upload %s metadata", u.Path)
+		}
+		if _, ok := parent[u.Path]; ok {
+			return bad("upload %s is already in the parent inventory", u.Path)
+		}
+		if i == len(plan.Uploads)-1 && u.Path != plan.Manifest.Path {
+			return bad("the manifest is not the last upload")
+		}
+		uploads[u.Path] = b
+	}
+	for _, p := range plan.Reused {
+		if _, ok := parent[p]; !ok {
+			return bad("reused %s is not in the parent inventory", p)
+		}
+	}
+	for _, p := range plan.Obsolete {
+		if _, ok := uploads[p]; ok {
+			return bad("%s is both uploaded and obsolete", p)
+		}
+	}
+	h, err := format.DecodeHead(plan.Head)
+	if err != nil || h.Manifest != plan.Manifest {
+		return bad("candidate head does not name the candidate manifest: %v", err)
+	}
+	if Tag(plan.ParentHead) == Tag(plan.Head) {
+		return bad("candidate head equals the parent head")
+	}
+	// Every object reachable from the manifest is uploaded or reused.
+	m, err := format.DecodeManifest(plan.Manifest, uploads[plan.Manifest.Path])
+	if err != nil {
+		return bad("manifest: %v", err)
+	}
+	reached := 0
+	var walk func(d format.Descriptor) error
+	walk = func(d format.Descriptor) error {
+		p := d.Path()
+		b, uploaded := uploads[p]
+		if !uploaded {
+			if _, ok := parent[p]; !ok {
+				return bad("%s is neither uploaded nor in the parent inventory", p)
+			}
+			return nil // the parent's closure is complete
+		}
+		reached++
+		r, err := format.DecodeRecord(d, b)
+		if err != nil {
+			return bad("%s: %v", p, err)
+		}
+		switch r := r.(type) {
+		case *format.Directory:
+			for _, e := range r.Entries {
+				if err := walk(e.Descriptor()); err != nil {
+					return err
+				}
+			}
+		case *format.DocValues:
+			for _, v := range r.Docs {
+				if err := walk(format.Descriptor{Kind: format.KindFragment, Digest: v.Fragment, StoredSize: v.FragStored, DecodedSize: v.FragSize}); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	if err := walk(m.Documents); err != nil {
+		return err
+	}
+	for _, l := range m.Languages {
+		if err := walk(l.Postings); err != nil {
+			return err
+		}
+	}
+	if reached != len(uploads)-1 {
+		return bad("%d uploads are not reachable from the manifest", len(uploads)-1-reached)
+	}
+	return nil
 }
-
-// Every object reachable from the manifest is uploaded or reused.
-
-// the parent's closure is complete
 
 // Options control Publish and Recover.
 type Options struct {
@@ -179,10 +333,100 @@ type Report struct {
 // Publish publishes plan to host. On success the journal is verified and
 // the caller commits the receipt with store.Commit.
 func Publish(ctx context.Context, store state.DirStore, host Host, plan *build.Plan, src build.ObjectSource, opt Options) (state.Receipt, *Report, error) {
-	return *new(state.Receipt), *new(*Report), notImplemented{}
-}
+	rep := &Report{}
+	var none state.Receipt
+	j, err := store.Journal()
+	if err != nil {
+		return none, rep, err
+	}
+	if j.Blocking() {
+		return none, rep, fail(CodeBlocked, fmt.Errorf("revision %d is %s", j.Revision, j.Phase))
+	}
+	if lh, isLocal := host.(interface{ OutputDir() string }); isLocal {
+		if inside(store.Dir, lh.OutputDir()) {
+			return none, rep, fail(CodeInvalidPlan, fmt.Errorf("private state %s is inside the public output %s", store.Dir, lh.OutputDir()))
+		}
+	}
+	pub, ok, err := store.Published()
+	if err != nil {
+		return none, rep, err
+	}
+	parentInv := map[string]uint32{}
+	var parentRef format.FileRef
+	var parentHead []byte
+	if ok {
+		parentInv, parentRef, parentHead = pub.Inventory, pub.Manifest, pub.Head
+	}
+	if plan.Parent != parentRef || !bytes.Equal(plan.ParentHead, parentHead) {
+		return none, rep, fail(CodeInvalidPlan, fmt.Errorf("plan parent %s is not the published %s", plan.Parent.Digest, parentRef.Digest))
+	}
+	if err := CheckPlan(plan, src, parentInv); err != nil {
+		return none, rep, err
+	}
+	rep.Phases = append(rep.Phases, "checked")
+	receipt := state.Receipt{Lineage: plan.Lineage, Revision: plan.Revision, Parent: plan.Parent, Candidate: plan.Manifest}
+	if opt.DryRun {
+		receipt.DryRun = true
+		for _, u := range plan.Uploads {
+			rep.Uploaded = append(rep.Uploaded, u.Path)
+		}
+		rep.Phases = append(rep.Phases, "dry-run: upload objects", "dry-run: upload manifest", "dry-run: switch head", "dry-run: verify")
+		return receipt, rep, nil
+	}
+	if plan.Candidate == nil {
+		return none, rep, fail(CodeInvalidPlan, errors.New("plan has no candidate state"))
+	}
+	if err := store.SaveCandidate(plan.Candidate); err != nil {
+		return none, rep, err
+	}
+	j = &state.Journal{Phase: state.PhasePrepared, Lineage: plan.Lineage, Revision: plan.Revision,
+		Parent: plan.Parent, ParentTag: Tag(plan.ParentHead), Candidate: plan.Manifest, CandTag: Tag(plan.Head)}
+	if err := store.SaveJournal(j); err != nil {
+		return none, rep, err
+	}
+	rep.Phases = append(rep.Phases, state.PhasePrepared)
 
-// The head must still be the parent before anything is uploaded.
+	// The head must still be the parent before anything is uploaded.
+	_, tag, err := host.ReadHead(ctx)
+	if err != nil {
+		return none, rep, fail(CodeUpload, fmt.Errorf("read head: %w", err))
+	}
+	if tag != j.ParentTag {
+		return none, rep, conflict(store, j, fmt.Errorf("remote head %s is not the parent %s", tag, j.ParentTag))
+	}
+	for _, u := range plan.Uploads {
+		b, err := src.Get(u.Path)
+		if err != nil {
+			return none, rep, fail(CodeUpload, err)
+		}
+		if err := host.Put(ctx, u.Path, b, u.ContentType, u.CacheControl); err != nil {
+			return none, rep, fail(CodeUpload, fmt.Errorf("%s: %w", u.Path, err))
+		}
+		back, err := host.Get(ctx, u.Path, int64(u.Size))
+		if err != nil || !bytes.Equal(back, b) {
+			return none, rep, fail(CodeUpload, fmt.Errorf("%s does not read back: %v", u.Path, err))
+		}
+		rep.Uploaded = append(rep.Uploaded, u.Path)
+	}
+	if _, err := search.VerifyManifest(ctx, Fetcher(host), plan.Manifest); err != nil {
+		return none, rep, fail(CodeUpload, fmt.Errorf("closure at the host: %w", err))
+	}
+	j.Phase = state.PhaseObjectsVerified
+	if err := store.SaveJournal(j); err != nil {
+		return none, rep, err
+	}
+	rep.Phases = append(rep.Phases, state.PhaseObjectsVerified)
+
+	if err := swap(ctx, store, host, j, plan.Head, rep); err != nil {
+		return none, rep, err
+	}
+	j.Phase = state.PhaseHeadVisible
+	if err := store.SaveJournal(j); err != nil {
+		return none, rep, err
+	}
+	rep.Phases = append(rep.Phases, state.PhaseHeadVisible)
+	return verify(ctx, store, host, j, opt, rep)
+}
 
 func conflict(store state.DirStore, j *state.Journal, err error) error {
 	j.Phase = state.PhaseConflict
@@ -255,16 +499,58 @@ func verify(ctx context.Context, store state.DirStore, host Host, j *state.Journ
 // When the head still shows the parent, the journal is cleared so the
 // stored candidate can be prepared and published again.
 func Recover(ctx context.Context, store state.DirStore, host Host, opt Options) (state.Receipt, *Report, error) {
-	return *new(state.Receipt), *new(*Report), notImplemented{}
+	rep := &Report{}
+	j, err := store.Journal()
+	if err != nil {
+		return state.Receipt{}, rep, err
+	}
+	if j == nil {
+		return state.Receipt{}, rep, fail(CodeNoRecovery, errors.New("no publication in progress"))
+	}
+	if _, err := store.Candidate(); err != nil {
+		return state.Receipt{}, rep, fail(CodeNoRecovery, fmt.Errorf("candidate state is lost; reconcile the remote head and rebuild: %w", err))
+	}
+	_, tag, err := host.ReadHead(ctx)
+	if err != nil {
+		return state.Receipt{}, rep, fail(CodeVerify, err)
+	}
+	switch tag {
+	case j.CandTag:
+		rep.Phases = append(rep.Phases, "recover: candidate visible")
+		return verify(ctx, store, host, j, opt, rep)
+	case j.ParentTag:
+		if err := store.ClearJournal(); err != nil {
+			return state.Receipt{}, rep, err
+		}
+		return state.Receipt{}, rep, fail(CodeNoRecovery, errors.New("the head is still the parent; prepare and publish again"))
+	default:
+		return state.Receipt{}, rep, conflict(store, j, fmt.Errorf("head %s is neither parent nor candidate", tag))
+	}
 }
 
 // Rollback conditionally restores the parent head while the head is still
 // the journal's candidate, then clears the journal. It does not restore
 // site pages.
 func Rollback(ctx context.Context, store state.DirStore, host Host) error {
-	return notImplemented{}
+	j, err := store.Journal()
+	if err != nil {
+		return err
+	}
+	if j == nil {
+		return fail(CodeNoRecovery, errors.New("no publication in progress"))
+	}
+	pub, ok, err := store.Published()
+	if err != nil {
+		return err
+	}
+	if !ok || Tag(pub.Head) != j.ParentTag {
+		return fail(CodeConflict, errors.New("the retained parent head is unavailable"))
+	}
+	if err := host.SwapHead(ctx, j.CandTag, pub.Head); err != nil {
+		if errors.Is(err, ErrPrecondition) {
+			return conflict(store, j, errors.New("the head is no longer the candidate"))
+		}
+		return fail(CodeUpload, err)
+	}
+	return store.ClearJournal()
 }
-
-type notImplemented struct{}
-
-func (notImplemented) Error() string { return "not implemented" }

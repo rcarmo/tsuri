@@ -6,10 +6,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-
+	"encoding/json"
+	"errors"
 	"fmt"
-
+	"math"
+	"os"
+	"path/filepath"
 	"sort"
+	"strings"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
@@ -85,13 +89,15 @@ type ObjectSource interface {
 type MemorySink map[string][]byte
 
 // Put implements ObjectSink.
-func (m MemorySink) Put(p string, b []byte) error {
-	return notImplemented{}
-}
+func (m MemorySink) Put(p string, b []byte) error { m[p] = b; return nil }
 
 // Get implements ObjectSource.
 func (m MemorySink) Get(p string) ([]byte, error) {
-	return *new([]byte), notImplemented{}
+	b, ok := m[p]
+	if !ok {
+		return nil, fmt.Errorf("%s: %w", p, os.ErrNotExist)
+	}
+	return b, nil
 }
 
 // DirSink stages bytes under a private directory.
@@ -99,27 +105,57 @@ type DirSink string
 
 // Put implements ObjectSink.
 func (d DirSink) Put(p string, b []byte) error {
-	return notImplemented{}
+	full := filepath.Join(string(d), filepath.FromSlash(p))
+	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(full, b, 0o644)
 }
 
 // Get implements ObjectSource.
 func (d DirSink) Get(p string) ([]byte, error) {
-	return *new([]byte), notImplemented{}
+	return os.ReadFile(filepath.Join(string(d), filepath.FromSlash(p)))
 }
 
 // Metadata returns a public file's content type and cache policy.
 func Metadata(p string) (contentType, cacheControl string) {
-	panic("not implemented")
+	switch {
+	case p == "head.json":
+		return "application/json", "no-cache, must-revalidate"
+	case strings.HasPrefix(p, "manifests/"):
+		return "application/json", "public, max-age=31536000, immutable"
+	default:
+		return "application/octet-stream", "public, max-age=31536000, immutable"
+	}
 }
 
 // Fingerprint returns a record's search fingerprint.
 func Fingerprint(u Upsert) string {
-	panic("not implemented")
+	b, err := json.Marshal(struct {
+		Analyser   string              `json:"analyser"`
+		URL        string              `json:"url"`
+		Title      string              `json:"title"`
+		Extraction analysis.Extraction `json:"extraction"`
+	}{analysis.AnalyserVersion, u.URL, u.Title, u.Extraction})
+	if err != nil {
+		panic(err)
+	}
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
 }
 
 // Defaults fills zero options.
 func Defaults(o state.Options) state.Options {
-	panic("not implemented")
+	if o.LeafBytes <= 0 {
+		o.LeafBytes = index.DefaultLeafBytes
+	}
+	if o.DocsPerLeaf <= 0 {
+		o.DocsPerLeaf = index.DefaultDocsPerLeaf
+	}
+	if o.Fanout < 2 {
+		o.Fanout = index.DefaultFanout
+	}
+	return o
 }
 
 type preparer struct {
@@ -134,16 +170,157 @@ type preparer struct {
 // when none exists, and prepares changes. It fails when the store's
 // journal blocks publication.
 func PrepareStore(ctx context.Context, store state.DirStore, lineage string, opt state.Options, changes []Change, sink ObjectSink) (*Plan, error) {
-	return *new(*Plan), notImplemented{}
+	if err := store.CheckNotBlocked(); err != nil {
+		return nil, err
+	}
+	st, ok, err := store.Published()
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		st = state.New(lineage, Defaults(opt))
+	} else if st.Lineage != lineage {
+		return nil, fmt.Errorf("build: state lineage %q, requested %q", st.Lineage, lineage)
+	}
+	return Prepare(ctx, st, changes, sink)
 }
 
 // Prepare applies changes to a copy of st and stages new objects in sink.
 // It does not modify st.
 func Prepare(ctx context.Context, st *state.State, changes []Change, sink ObjectSink) (*Plan, error) {
-	return *new(*Plan), notImplemented{}
-}
+	p := &preparer{cand: st.Clone(), parent: st, sink: sink, encoded: map[string][]byte{}}
+	p.cand.Options = Defaults(p.cand.Options)
+	p.plan = &Plan{Lineage: st.Lineage, Revision: st.Revision, Parent: st.Manifest, ParentHead: st.Head}
 
-// Allocate IDs for new live keys in ascending key order.
+	final := map[string]Change{}
+	for _, c := range changes {
+		key := c.Remove
+		if c.Upsert != nil {
+			if c.Remove != "" {
+				return nil, errors.New("build: a change is both an upsert and a removal")
+			}
+			key = c.Upsert.SourceKey
+			if c.Upsert.URL == "" {
+				return nil, fmt.Errorf("build: record %q has no URL", key)
+			}
+		}
+		if key == "" {
+			return nil, errors.New("build: empty source key")
+		}
+		final[key] = c
+	}
+	keys := make([]string, 0, len(final))
+	for k := range final {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	// Allocate IDs for new live keys in ascending key order.
+	for _, k := range keys {
+		if final[k].Upsert == nil {
+			continue
+		}
+		if _, ok := p.cand.IDs[k]; ok {
+			continue
+		}
+		if p.cand.Exhausted {
+			return nil, errors.New("build: document IDs exhausted")
+		}
+		p.cand.IDs[k] = p.cand.NextID
+		if p.cand.NextID == math.MaxUint32 {
+			p.cand.Exhausted = true
+		} else {
+			p.cand.NextID++
+		}
+	}
+
+	dirtyKeys := map[string]map[string]bool{}
+	dirtyBuckets := map[uint32]bool{}
+	dirty := func(a analysis.Analysis) {
+		if dirtyKeys[a.Profile] == nil {
+			dirtyKeys[a.Profile] = map[string]bool{}
+		}
+		for _, t := range a.Terms {
+			dirtyKeys[a.Profile][t.Key] = true
+		}
+	}
+	bucket := func(id uint32) uint32 { return id / uint32(p.cand.Options.DocsPerLeaf) }
+	for _, k := range keys {
+		c := final[k]
+		id, known := p.cand.IDs[k]
+		old := p.cand.Docs[id]
+		if !known {
+			old = nil
+		}
+		if c.Upsert == nil {
+			if old != nil {
+				dirty(old.Analysis)
+				dirtyBuckets[bucket(id)] = true
+				delete(p.cand.Docs, id)
+			}
+			continue
+		}
+		fp := Fingerprint(*c.Upsert)
+		if old != nil && old.Fingerprint == fp {
+			p.plan.Counters.DocumentsSkipped++
+			continue
+		}
+		a := analysis.AnalyseDocument(c.Upsert.Extraction)
+		p.plan.Counters.DocumentsAnalysed++
+		if old != nil {
+			dirty(old.Analysis)
+		}
+		dirty(a)
+		dirtyBuckets[bucket(id)] = true
+		frag, err := p.encode(fragment(id, c.Upsert))
+		if err != nil {
+			return nil, fmt.Errorf("build: fragment of %q: %w", k, err)
+		}
+		p.cand.Docs[id] = &state.Doc{ID: id, SourceKey: k, URL: c.Upsert.URL, Title: c.Upsert.Title, Fingerprint: fp,
+			Extraction: c.Upsert.Extraction, Analysis: a, Fragment: frag}
+	}
+	urls := map[string]uint32{}
+	for id, d := range p.cand.Docs {
+		if other, dup := urls[d.URL]; dup {
+			return nil, fmt.Errorf("build: documents %d and %d share URL %q", other, id, d.URL)
+		}
+		urls[d.URL] = id
+	}
+	if len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 {
+		p.plan.Unchanged = true
+		p.plan.Manifest = st.Manifest
+		return p.plan, nil
+	}
+	if len(p.cand.Docs) == 0 {
+		return nil, errors.New("build: a generation needs at least one live document")
+	}
+
+	profiles := make([]string, 0, len(dirtyKeys))
+	for pr := range dirtyKeys {
+		profiles = append(profiles, pr)
+	}
+	sort.Strings(profiles)
+	for _, pr := range profiles {
+		if err := p.postings(pr, dirtyKeys[pr]); err != nil {
+			return nil, fmt.Errorf("build: profile %s: %w", pr, err)
+		}
+	}
+	buckets := make([]uint32, 0, len(dirtyBuckets))
+	for b := range dirtyBuckets {
+		buckets = append(buckets, b)
+	}
+	sort.Slice(buckets, func(i, j int) bool { return buckets[i] < buckets[j] })
+	for _, b := range buckets {
+		if err := p.docValues(b); err != nil {
+			return nil, err
+		}
+	}
+	if err := p.manifest(); err != nil {
+		return nil, err
+	}
+	p.plan.Candidate = p.cand
+	return p.plan, nil
+}
 
 func fragment(id uint32, u *Upsert) *format.Fragment {
 	f := &format.Fragment{DocID: id, URL: u.URL, Title: u.Title, Text: u.Extraction.DisplayText}
@@ -486,7 +663,3 @@ func (p *preparer) manifest() error {
 	p.plan.Head = head
 	return nil
 }
-
-type notImplemented struct{}
-
-func (notImplemented) Error() string { return "not implemented" }

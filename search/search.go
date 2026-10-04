@@ -160,6 +160,17 @@ func Open(ctx context.Context, f Fetcher) (*Engine, error) {
 	if err != nil {
 		return nil, wrap("head.json", err)
 	}
+	e, err := OpenManifest(ctx, f, head.Manifest)
+	if err != nil {
+		return nil, err
+	}
+	e.head = head
+	return e, nil
+}
+
+// OpenManifest reads and verifies the manifest ref names, without a head.
+func OpenManifest(ctx context.Context, f Fetcher, ref format.FileRef) (*Engine, error) {
+	head := format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: ref}
 	mb, err := f.Fetch(ctx, head.Manifest.Path, format.MaxManifestSize)
 	if err != nil {
 		return nil, wrap(head.Manifest.Path, err)
@@ -514,6 +525,30 @@ func Verify(ctx context.Context, f Fetcher) (paths []string, err error) {
 	if err != nil {
 		return nil, err
 	}
+	return e.verify(ctx)
+}
+
+// VerifyManifest is Verify for a manifest that no head names yet. The
+// returned paths exclude head.json.
+func VerifyManifest(ctx context.Context, f Fetcher, ref format.FileRef) ([]string, error) {
+	e, err := OpenManifest(ctx, f, ref)
+	if err != nil {
+		return nil, err
+	}
+	paths, err := e.verify(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := paths[:0]
+	for _, p := range paths {
+		if p != "head.json" {
+			out = append(out, p)
+		}
+	}
+	return out, nil
+}
+
+func (e *Engine) verify(ctx context.Context) (paths []string, err error) {
 	e.begin()
 	defer func() { e.end(err) }()
 	paths = []string{"head.json", e.head.Manifest.Path}
@@ -610,14 +645,4 @@ func Verify(ctx context.Context, f Fetcher) (paths []string, err error) {
 	}
 	sort.Strings(paths)
 	return paths, nil
-}
-
-// OpenManifest reads and verifies the manifest ref names, without a head.
-func OpenManifest(ctx context.Context, f Fetcher, ref format.FileRef) (*Engine, error) {
-	return nil, errors.New("not implemented")
-}
-
-// VerifyManifest is Verify for a manifest that no head names yet.
-func VerifyManifest(ctx context.Context, f Fetcher, ref format.FileRef) ([]string, error) {
-	return nil, errors.New("not implemented")
 }

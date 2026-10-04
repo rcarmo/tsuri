@@ -2,10 +2,15 @@
 package state
 
 import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"errors"
 	"fmt"
-
+	"io"
 	"os"
 	"path/filepath"
+	"sort"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
@@ -66,17 +71,32 @@ type State struct {
 
 // New returns an empty state for a new lineage.
 func New(lineage string, opt Options) *State {
-	panic("not implemented")
+	return &State{
+		Schema: Schema, Analyser: analysis.AnalyserVersion, Lineage: lineage, Options: opt,
+		IDs: map[string]uint32{}, Docs: map[uint32]*Doc{}, Bounds: map[string][]string{},
+		Postings: map[string]map[string]format.DirEntry{}, DocValues: map[uint32]format.DirEntry{},
+		Inventory: map[string]uint32{},
+	}
 }
 
 // Clone returns a deep copy.
 func (s *State) Clone() *State {
-	panic("not implemented")
+	b, err := Marshal(s)
+	if err != nil {
+		panic(err)
+	}
+	c, err := Unmarshal(b)
+	if err != nil {
+		panic(err)
+	}
+	return c
 }
 
 // Range returns the lower bound of the range containing key.
 func (s *State) Range(profile, key string) string {
-	panic("not implemented")
+	b := s.Bounds[profile]
+	i := sort.Search(len(b), func(i int) bool { return b[i] > key })
+	return b[i-1]
 }
 
 // Codes of state failures.
@@ -97,7 +117,11 @@ func (e *Error) Unwrap() error { return e.Err }
 
 // CodeOf returns the code of a state error, or "".
 func CodeOf(err error) format.Code {
-	panic("not implemented")
+	var se *Error
+	if errors.As(err, &se) {
+		return se.Code
+	}
+	return ""
 }
 
 func fail(code format.Code, msg string, args ...any) error {
@@ -106,12 +130,52 @@ func fail(code format.Code, msg string, args ...any) error {
 
 // Marshal writes state as gzip JSON. Gzip headers carry no time or name.
 func Marshal(s *State) ([]byte, error) {
-	return *new([]byte), notImplemented{}
+	j, err := json.Marshal(s)
+	if err != nil {
+		return nil, err
+	}
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	if _, err := zw.Write(j); err != nil {
+		return nil, err
+	}
+	if err := zw.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 // Unmarshal reads and checks state.
 func Unmarshal(b []byte) (*State, error) {
-	return *new(*State), notImplemented{}
+	zr, err := gzip.NewReader(bytes.NewReader(b))
+	if err != nil {
+		return nil, fail(CodeCorrupt, "gzip: %v", err)
+	}
+	j, err := io.ReadAll(zr)
+	if err != nil {
+		return nil, fail(CodeCorrupt, "gzip: %v", err)
+	}
+	dec := json.NewDecoder(bytes.NewReader(j))
+	dec.DisallowUnknownFields()
+	var s State
+	if err := dec.Decode(&s); err != nil {
+		return nil, fail(CodeCorrupt, "json: %v", err)
+	}
+	if s.Schema != Schema {
+		return nil, fail(CodeCorrupt, "schema %q", s.Schema)
+	}
+	if s.Analyser != analysis.AnalyserVersion {
+		return nil, fail(CodeCorrupt, "analyser %s, need a full rebuild into a new lineage for %s", s.Analyser, analysis.AnalyserVersion)
+	}
+	if s.IDs == nil || s.Docs == nil || s.Bounds == nil || s.Postings == nil || s.DocValues == nil || s.Inventory == nil {
+		return nil, fail(CodeCorrupt, "missing maps")
+	}
+	for id, d := range s.Docs {
+		if d == nil || d.ID != id || s.IDs[d.SourceKey] != id {
+			return nil, fail(CodeCorrupt, "document %d is inconsistent with the registry", id)
+		}
+	}
+	return &s, nil
 }
 
 // Journal phases.
@@ -137,7 +201,7 @@ type Journal struct {
 
 // Blocking reports whether the journal blocks new publication.
 func (j *Journal) Blocking() bool {
-	panic("not implemented")
+	return j != nil && (j.Phase == PhaseHeadVisible || j.Phase == PhaseConflict || j.Phase == PhaseVerified)
 }
 
 // Receipt is the outcome of a publication.
@@ -188,44 +252,98 @@ func (d DirStore) load(name string) (*State, error) {
 
 // Published returns the published state, or ok false when none exists.
 func (d DirStore) Published() (s *State, ok bool, err error) {
-	return *new(*State), *new(bool), notImplemented{}
+	s, err = d.load("published.json.gz")
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, false, nil
+	}
+	return s, err == nil, err
 }
 
 // Candidate returns the stored candidate state.
-func (d DirStore) Candidate() (*State, error) {
-	return *new(*State), notImplemented{}
-}
+func (d DirStore) Candidate() (*State, error) { return d.load("candidate.json.gz") }
 
 // SaveCandidate stores a candidate state.
 func (d DirStore) SaveCandidate(s *State) error {
-	return notImplemented{}
+	b, err := Marshal(s)
+	if err != nil {
+		return err
+	}
+	return d.write("candidate.json.gz", b)
 }
 
 // Journal returns the current journal, or nil.
 func (d DirStore) Journal() (*Journal, error) {
-	return *new(*Journal), notImplemented{}
+	b, err := os.ReadFile(d.path("journal.json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var j Journal
+	if err := json.Unmarshal(b, &j); err != nil {
+		return nil, fail(CodeCorrupt, "journal: %v", err)
+	}
+	return &j, nil
 }
 
 // SaveJournal durably records j.
 func (d DirStore) SaveJournal(j *Journal) error {
-	return notImplemented{}
+	b, err := json.MarshalIndent(j, "", "  ")
+	if err != nil {
+		return err
+	}
+	return d.write("journal.json", append(b, '\n'))
 }
 
 // ClearJournal removes the journal.
 func (d DirStore) ClearJournal() error {
-	return notImplemented{}
+	if err := os.Remove(d.path("journal.json")); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
 }
 
 // CheckNotBlocked fails when the journal blocks new work.
 func (d DirStore) CheckNotBlocked() error {
-	return notImplemented{}
+	j, err := d.Journal()
+	if err != nil {
+		return err
+	}
+	if j.Blocking() {
+		return fail(CodeBlocked, "publication of revision %d (%s) is %s; recover, roll back or reconcile first", j.Revision, j.Candidate.Digest, j.Phase)
+	}
+	return nil
 }
 
 // Commit promotes the stored candidate for a verified receipt.
 func (d DirStore) Commit(r Receipt) error {
-	return notImplemented{}
+	if r.DryRun || !r.Verified {
+		return fail(CodeInvalidReceipt, "receipt is dry-run or unverified")
+	}
+	c, err := d.Candidate()
+	if err != nil {
+		return fail(CodeInvalidReceipt, "no candidate: %v", err)
+	}
+	if c.Manifest != r.Candidate || c.Lineage != r.Lineage || c.Revision != r.Revision {
+		return fail(CodeInvalidReceipt, "receipt for %s revision %d does not match candidate %s revision %d", r.Candidate.Digest, r.Revision, c.Manifest.Digest, c.Revision)
+	}
+	p, ok, err := d.Published()
+	if err != nil {
+		return err
+	}
+	var parent format.FileRef
+	if ok {
+		parent = p.Manifest
+	}
+	if parent != r.Parent {
+		return fail(CodeInvalidReceipt, "receipt parent %s is not the published %s", r.Parent.Digest, parent.Digest)
+	}
+	if err := os.Rename(d.path("candidate.json.gz"), d.path("published.json.gz")); err != nil {
+		return err
+	}
+	if err := os.Remove(d.path("journal.json")); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
 }
-
-type notImplemented struct{}
-
-func (notImplemented) Error() string { return "not implemented" }
