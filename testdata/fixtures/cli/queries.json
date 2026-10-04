@@ -1,0 +1,8 @@
+[
+  {"query": "fishing", "profile": "en", "urls": ["/"]},
+  {"query": "palomar", "profile": "en", "urls": ["/guides/knots.html"]},
+  {"query": "clinch", "profile": "en", "urls": []},
+  {"query": "bait", "profile": "en", "urls": ["/guides/bait.html"]},
+  {"query": "pescadores", "profile": "pt", "urls": ["/pesca.html"]},
+  {"query": "hidden", "profile": "en", "urls": []}
+]
