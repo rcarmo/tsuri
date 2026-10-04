@@ -10,6 +10,7 @@ Feature: TSURI-003 and TSURI-004 linguistic analysis
     Then the display text and token spans equal the reviewed vector
     And the analysis record equals the reviewed vector
     And each reviewed query analyses to its reviewed terms
+    And each reviewed query word matches its reviewed document positions
 
     Examples:
       | html                                      | expected                                           |

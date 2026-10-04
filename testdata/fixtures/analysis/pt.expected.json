@@ -1,6 +1,6 @@
 {
   "language": "pt-pt",
-  "display_text": "Pescadores, informações; nações corações Café guarda-chuva.",
+  "display_text": "Pescadores, informações; nações corações Café guarda-chuva. A nação vulnerável e o coracao das maos.",
   "tokens": [
     {
       "text": "Pescadores,",
@@ -31,12 +31,52 @@
       "text": "guarda-chuva.",
       "start": 53,
       "end": 66
+    },
+    {
+      "text": "A",
+      "start": 67,
+      "end": 68
+    },
+    {
+      "text": "nação",
+      "start": 69,
+      "end": 76
+    },
+    {
+      "text": "vulnerável",
+      "start": 77,
+      "end": 88
+    },
+    {
+      "text": "e",
+      "start": 89,
+      "end": 90
+    },
+    {
+      "text": "o",
+      "start": 91,
+      "end": 92
+    },
+    {
+      "text": "coracao",
+      "start": 93,
+      "end": 100
+    },
+    {
+      "text": "das",
+      "start": 101,
+      "end": 104
+    },
+    {
+      "text": "maos.",
+      "start": 105,
+      "end": 110
     }
   ],
   "analysis": {
     "version": "tsuri-analysis-v0",
     "profile": "pt",
-    "word_count": 6,
+    "word_count": 14,
     "terms": [
       {
         "key": "pescador",
@@ -47,7 +87,7 @@
         "kind": "word"
       },
       {
-        "key": "informaco",
+        "key": "inform",
         "surface": "informações",
         "position": 1,
         "weight": 24,
@@ -55,7 +95,7 @@
         "kind": "word"
       },
       {
-        "key": "naco",
+        "key": "naca",
         "surface": "nações",
         "position": 2,
         "weight": 24,
@@ -63,7 +103,7 @@
         "kind": "word"
       },
       {
-        "key": "coraco",
+        "key": "coraca",
         "surface": "corações",
         "position": 3,
         "weight": 24,
@@ -101,18 +141,91 @@
         "weight": 12,
         "origin": "body",
         "kind": "compound"
+      },
+      {
+        "key": "a",
+        "surface": "a",
+        "position": 6,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "naca",
+        "surface": "nação",
+        "position": 7,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "vulner",
+        "surface": "vulnerável",
+        "position": 8,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "vulneravel",
+        "surface": "vulnerável",
+        "position": 8,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word",
+        "variant": true
+      },
+      {
+        "key": "e",
+        "surface": "e",
+        "position": 9,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "o",
+        "surface": "o",
+        "position": 10,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "coraca",
+        "surface": "coracao",
+        "position": 11,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "das",
+        "surface": "das",
+        "position": 12,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "maos",
+        "surface": "maos",
+        "position": 13,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
       }
     ]
   },
   "queries": [
     {
-      "query": "informacoes NAÇÃO",
+      "query": "informacoes NAÇÃO coraçoes",
       "expected": [
         {
           "text": "informacoes",
           "terms": [
             {
-              "key": "informaco",
+              "key": "inform",
               "surface": "informacoes",
               "position": 0,
               "weight": 0,
@@ -133,7 +246,127 @@
               "kind": "word"
             }
           ]
+        },
+        {
+          "text": "coraçoes",
+          "terms": [
+            {
+              "key": "coraca",
+              "surface": "coraçoes",
+              "position": 2,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
         }
+      ],
+      "matches": [
+        [
+          1
+        ],
+        [
+          2,
+          7
+        ],
+        [
+          3,
+          11
+        ]
+      ]
+    },
+    {
+      "query": "mãos vulneraveis Pescador cafe chuva",
+      "expected": [
+        {
+          "text": "mãos",
+          "terms": [
+            {
+              "key": "ma",
+              "surface": "mãos",
+              "position": 0,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            },
+            {
+              "key": "maos",
+              "surface": "mãos",
+              "position": 0,
+              "weight": 0,
+              "origin": "",
+              "kind": "word",
+              "variant": true
+            }
+          ]
+        },
+        {
+          "text": "vulneraveis",
+          "terms": [
+            {
+              "key": "vulnerav",
+              "surface": "vulneraveis",
+              "position": 1,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "Pescador",
+          "terms": [
+            {
+              "key": "pescador",
+              "surface": "pescador",
+              "position": 2,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "cafe",
+          "terms": [
+            {
+              "key": "caf",
+              "surface": "cafe",
+              "position": 3,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "chuva",
+          "terms": [
+            {
+              "key": "chuv",
+              "surface": "chuva",
+              "position": 4,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        }
+      ],
+      "matches": [
+        [
+          13
+        ],
+        [],
+        [
+          0
+        ],
+        [
+          4
+        ],
+        [
+          5
+        ]
       ]
     }
   ]

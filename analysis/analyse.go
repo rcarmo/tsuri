@@ -19,10 +19,10 @@ const (
 	KindEmoji    = "emoji"
 )
 
-// Term is one searchable occurrence. Key is the retrieval key: the surface
-// with diacritics removed, then stemmed under the profile. Surface is the
-// lower-cased spelling before diacritic removal. Several terms can share a
-// display-token position.
+// Term is one searchable occurrence. Key is the retrieval key derived from
+// Surface, the lower-cased spelling, under the profile. A Variant term carries
+// the key of the surface's accent-free spelling and follows its primary term.
+// Several terms can share a display-token position.
 type Term struct {
 	Key      string `json:"key"`
 	Surface  string `json:"surface"`
@@ -30,6 +30,7 @@ type Term struct {
 	Weight   uint8  `json:"weight"`
 	Origin   string `json:"origin"`
 	Kind     string `json:"kind"`
+	Variant  bool   `json:"variant,omitempty"`
 }
 
 // Analysis is the analysed form of one document.
@@ -50,7 +51,7 @@ func AnalyseDocument(e Extraction) Analysis {
 		for _, w := range analyseWord(tok.Text, p, tok.Weight) {
 			out.Terms = append(out.Terms, Term{
 				Key: w.key, Surface: w.surface, Position: tok.Position,
-				Weight: w.weight, Origin: tok.Origin, Kind: w.kind,
+				Weight: w.weight, Origin: tok.Origin, Kind: w.kind, Variant: w.variant,
 			})
 		}
 	}
@@ -76,7 +77,7 @@ func AnalyseQuery(query, language string) []QueryWord {
 		}
 		qw := QueryWord{Text: raw}
 		for _, w := range words {
-			qw.Terms = append(qw.Terms, Term{Key: w.key, Surface: w.surface, Position: uint32(len(out)), Kind: w.kind})
+			qw.Terms = append(qw.Terms, Term{Key: w.key, Surface: w.surface, Position: uint32(len(out)), Kind: w.kind, Variant: w.variant})
 		}
 		out = append(out, qw)
 	}
@@ -86,6 +87,18 @@ func AnalyseQuery(query, language string) []QueryWord {
 type indexable struct {
 	key, surface, kind string
 	weight             uint8
+	variant            bool
+}
+
+// appendKeys appends the primary term for surface and, if the profile gives
+// one, its variant.
+func appendKeys(out []indexable, p Profile, surface, kind string, weight uint8) []indexable {
+	key, variant, ok := p.Keys(surface)
+	out = append(out, indexable{key: key, surface: surface, kind: kind, weight: weight})
+	if ok {
+		out = append(out, indexable{key: variant, surface: surface, kind: kind, weight: weight, variant: true})
+	}
+	return out
 }
 
 // analyseWord returns the terms for one display token.
@@ -94,7 +107,7 @@ func analyseWord(raw string, p Profile, weight uint8) []indexable {
 	var out []indexable
 	surface := lowerTermRunes(raw)
 	if surface != "" {
-		out = append(out, indexable{key: p.Stem(fold(surface)), surface: surface, kind: KindWord, weight: weight})
+		out = appendKeys(out, p, surface, KindWord, weight)
 	}
 	if parts := compoundParts(raw); len(parts) > 1 || (len(parts) == 1 && parts[0] != surface) {
 		var kept []string
@@ -108,7 +121,7 @@ func analyseWord(raw string, p Profile, weight uint8) []indexable {
 			partWeight = max(weight/uint8(min(len(kept), 255)), 1)
 		}
 		for _, part := range kept {
-			out = append(out, indexable{key: p.Stem(fold(part)), surface: part, kind: KindCompound, weight: partWeight})
+			out = appendKeys(out, p, part, KindCompound, partWeight)
 		}
 	}
 	for _, e := range emoji(raw) {

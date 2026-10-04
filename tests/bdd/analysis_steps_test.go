@@ -22,6 +22,7 @@ type reviewedSpan struct {
 type reviewedQuery struct {
 	Query    string               `json:"query"`
 	Expected []analysis.QueryWord `json:"expected"`
+	Matches  [][]uint32           `json:"matches"`
 }
 
 type analysisVector struct {
@@ -97,6 +98,34 @@ func (w *analysisWorld) queriesEqual() error {
 	return nil
 }
 
+// matchesEqual applies the TSURI-003.10 match rule: a query word matches a
+// position when one of its word or emoji keys equals the key of any
+// document term at that position.
+func (w *analysisWorld) matchesEqual() error {
+	for _, q := range w.expected.Queries {
+		got := [][]uint32{}
+		for _, word := range analysis.AnalyseQuery(q.Query, w.expected.Language) {
+			keys := map[string]bool{}
+			for _, t := range word.Terms {
+				if t.Kind != analysis.KindCompound {
+					keys[t.Key] = true
+				}
+			}
+			positions := []uint32{}
+			for _, t := range w.actual.Terms {
+				if keys[t.Key] && (len(positions) == 0 || positions[len(positions)-1] != t.Position) {
+					positions = append(positions, t.Position)
+				}
+			}
+			got = append(got, positions)
+		}
+		if !reflect.DeepEqual(got, q.Matches) {
+			return mismatch(fmt.Sprintf("A-SC024-004 query %q matches", q.Query), q.Matches, got)
+		}
+	}
+	return nil
+}
+
 func mismatch(what string, want, got any) error {
 	w, _ := json.MarshalIndent(want, "", "  ")
 	g, _ := json.MarshalIndent(got, "", "  ")
@@ -110,4 +139,5 @@ func initializeAnalysisSteps(ctx *godog.ScenarioContext, source *extractionWorld
 	ctx.Step(`^the display text and token spans equal the reviewed vector$`, w.spansEqual)
 	ctx.Step(`^the analysis record equals the reviewed vector$`, w.analysisEqual)
 	ctx.Step(`^each reviewed query analyses to its reviewed terms$`, w.queriesEqual)
+	ctx.Step(`^each reviewed query word matches its reviewed document positions$`, w.matchesEqual)
 }
