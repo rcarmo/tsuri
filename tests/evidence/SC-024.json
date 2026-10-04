@@ -1,0 +1,76 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-024",
+  "requirements": [
+    "TSURI-003",
+    "TSURI-004"
+  ],
+  "feature": "specs/features/analysis.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "f990e51619981259de6a49bc94070dfb2ce1aea9",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-024",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/analysis/en.html": "e3215825e37c5b60ef267dbb39f631b71531a0292b315217251e59fef9f7b381",
+        "testdata/fixtures/analysis/en.expected.json": "81ee7f1417b8a1f7af2a87f1a68dfc739dfc5a5031cba5c199018be2bee0cd3f",
+        "testdata/fixtures/analysis/pt.html": "ce0255c1c382f619d40b5330dc4f3dcad2e0b1c027b5cf6c2c49d5c9038c6733",
+        "testdata/fixtures/analysis/pt.expected.json": "e67363d78df3e2804b9e488b64aea485b0f14d141a37e93c513ebb7b1fd90b2c",
+        "testdata/fixtures/analysis/unknown.html": "adb3645c68be65f5b9c20e2f95e5b29eaf71214ab3f8a64fa94696485ba5de48",
+        "testdata/fixtures/analysis/unknown.expected.json": "3bf88e1908f876ef6034f30dba51f7f3a4cc01a3cdc9ab1ff91a85b59d1c7b89"
+      },
+      "assertions": {
+        "A-SC024-001": "passed",
+        "A-SC024-002": "failed",
+        "A-SC024-003": "skipped"
+      },
+      "steps": {
+        "passed": 12,
+        "failed": 3,
+        "skipped": 3,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "AnalyseDocument and AnalyseQuery were stubs. All three examples failed on A-SC024-002."
+    },
+    {
+      "result": "passed",
+      "revision": "60b62a745249eb50b9408e3e8bb3a27c92061de4",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-024",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/analysis/en.html": "e3215825e37c5b60ef267dbb39f631b71531a0292b315217251e59fef9f7b381",
+        "testdata/fixtures/analysis/en.expected.json": "81ee7f1417b8a1f7af2a87f1a68dfc739dfc5a5031cba5c199018be2bee0cd3f",
+        "testdata/fixtures/analysis/pt.html": "ce0255c1c382f619d40b5330dc4f3dcad2e0b1c027b5cf6c2c49d5c9038c6733",
+        "testdata/fixtures/analysis/pt.expected.json": "e67363d78df3e2804b9e488b64aea485b0f14d141a37e93c513ebb7b1fd90b2c",
+        "testdata/fixtures/analysis/unknown.html": "adb3645c68be65f5b9c20e2f95e5b29eaf71214ab3f8a64fa94696485ba5de48",
+        "testdata/fixtures/analysis/unknown.expected.json": "3bf88e1908f876ef6034f30dba51f7f3a4cc01a3cdc9ab1ff91a85b59d1c7b89"
+      },
+      "assertions": {
+        "A-SC024-001": "passed",
+        "A-SC024-002": "passed",
+        "A-SC024-003": "passed"
+      },
+      "steps": {
+        "passed": 18,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}

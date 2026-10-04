@@ -1,7 +1,9 @@
 {
   "schema": "tsuri-evidence-v1",
   "scenario": "SC-023",
-  "requirements": ["TSURI-002"],
+  "requirements": [
+    "TSURI-002"
+  ],
   "feature": "specs/features/extraction.feature",
   "runs": [
     {
@@ -19,8 +21,17 @@
         "testdata/fixtures/extraction/inline-ignore.html": "8c15af3d954835d28508cc141c539e05edcf9a28eda675cbdf5b471822f866c6",
         "testdata/fixtures/extraction/inline-ignore.expected.json": "770af217c66dfecdad28b365b08bb4f39eddc31ed54afc7f6f60ba6ecb6c5050"
       },
-      "assertions": { "A-SC023-001": "failed", "A-SC023-002": "skipped" },
-      "steps": { "passed": 3, "failed": 1, "skipped": 1, "undefined": 0, "pending": 0 },
+      "assertions": {
+        "A-SC023-001": "failed",
+        "A-SC023-002": "skipped"
+      },
+      "steps": {
+        "passed": 3,
+        "failed": 1,
+        "skipped": 1,
+        "undefined": 0,
+        "pending": 0
+      },
       "note": "ExtractHTML returned an empty record. The fixture was revised in the passing revision after review against the reference parser."
     },
     {
@@ -38,9 +49,46 @@
         "testdata/fixtures/extraction/inline-ignore.html": "d33c7ec52906f3603e35245cfd967c6b1d770138e5c2e58a6b06909c93c0113f",
         "testdata/fixtures/extraction/inline-ignore.expected.json": "0f7a7c83564c27233334c9ea7de674b1a57fbd8a5ba8fcefb1cbb2d8b102d3ca"
       },
-      "assertions": { "A-SC023-001": "passed", "A-SC023-002": "passed" },
-      "steps": { "passed": 5, "failed": 0, "skipped": 0, "undefined": 0, "pending": 0 },
+      "assertions": {
+        "A-SC023-001": "passed",
+        "A-SC023-002": "passed"
+      },
+      "steps": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      },
       "note": ""
+    },
+    {
+      "result": "passed",
+      "revision": "60b62a745249eb50b9408e3e8bb3a27c92061de4",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-023",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/extraction/inline-ignore.html": "d33c7ec52906f3603e35245cfd967c6b1d770138e5c2e58a6b06909c93c0113f",
+        "testdata/fixtures/extraction/inline-ignore.expected.json": "27d0c3b7108d03cce1edc7a1768f0dcc511c9c010cf4410771b62b5a61b92694"
+      },
+      "assertions": {
+        "A-SC023-001": "passed",
+        "A-SC023-002": "passed"
+      },
+      "steps": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "Expected vector changed to display tokens with UTF-8 byte spans."
     }
   ]
 }
