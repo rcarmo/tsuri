@@ -70,6 +70,16 @@ func TestExcerptWindow(t *testing.T) {
 	}
 }
 
+func TestMixedEmojiHighlightKeepsToken(t *testing.T) {
+	for _, text := range []string{"👍🏽ok", "ok👍🏽", "🎣ok🎣", "👨‍👩‍👧‍👦ok", "🇵🇹ok"} {
+		f := &format.Fragment{URL: "/emoji", Text: text, Spans: []format.Span{{Start: 0, End: uint32(len(text))}}}
+		x := MakeExcerpt(f, []uint32{0}, 30)
+		if got := x.Highlights(); len(got) != 1 || got[0] != text {
+			t.Errorf("%q: highlights %v", text, got)
+		}
+	}
+}
+
 func TestSubResultReplacesAndEscapesFragment(t *testing.T) {
 	f := tokens(2)
 	f.URL = "/p?q=x#old"

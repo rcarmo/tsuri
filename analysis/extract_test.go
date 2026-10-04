@@ -172,3 +172,75 @@ func TestEmptyDocument(t *testing.T) {
 		t.Fatalf("empty extraction = %+v", e)
 	}
 }
+
+// TSURI-002.1–002.2: exclusion applies before marked-root selection.
+func TestMarkedRootsRespectExclusions(t *testing.T) {
+	hidden := `<div data-tsuri-body id="hidden" data-tsuri-index-attrs="title" title="secret">Hidden</div>`
+	cases := []struct {
+		name, excluded string
+	}{
+		{"tsuri-ignore", `<div data-tsuri-ignore>` + hidden + `</div>`},
+		{"pagefind-ignore", `<div data-pagefind-ignore="index">` + hidden + `</div>`},
+		{"unknown-ignore", `<div data-tsuri-ignore="other">` + hidden + `</div>`},
+		{"nav", `<nav>` + hidden + `</nav>`},
+		{"footer", `<footer>` + hidden + `</footer>`},
+		{"form", `<form>` + hidden + `</form>`},
+		{"label", `<label>` + hidden + `</label>`},
+		{"template", `<template>` + hidden + `</template>`},
+		{"svg", `<svg><foreignObject>` + hidden + `</foreignObject></svg>`},
+		{"self-ignored", `<div data-tsuri-body data-tsuri-ignore>Hidden</div>`},
+		{"self-nav", `<nav data-pagefind-body>Hidden</nav>`},
+		{"self-script", `<script data-tsuri-body>Hidden</script>`},
+		{"self-style", `<style data-tsuri-body>Hidden</style>`},
+		{"self-noscript", `<noscript data-tsuri-body>Hidden</noscript>`},
+		{"self-iframe", `<iframe data-tsuri-body>Hidden</iframe>`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			for _, marked := range []bool{false, true} {
+				name := "fallback"
+				visible, want := `<p id="keep">Keep</p><p>end</p>`, "Keep end"
+				anchors := []Anchor{{ID: "keep", Element: "p", Text: "Keep", StartPosition: 0, EndPosition: 1}}
+				if marked {
+					name = "marked-sibling"
+					visible += `<main data-pagefind-body id="selected">Selected</main>`
+					want = "Selected"
+					anchors = []Anchor{{ID: "selected", Element: "main", Text: "Selected", StartPosition: 0, EndPosition: 1}}
+				}
+				t.Run(name, func(t *testing.T) {
+					e := extract(t, "<body>"+c.excluded+visible+"</body>")
+					if e.DisplayText != want {
+						t.Fatalf("display = %q, want %q", e.DisplayText, want)
+					}
+					if !reflect.DeepEqual(e.Anchors, anchors) {
+						t.Fatalf("anchors = %+v, want %+v", e.Anchors, anchors)
+					}
+					if !reflect.DeepEqual(terms(e), strings.Fields(want)) {
+						t.Fatalf("tokens = %+v, want %q", e.Tokens, want)
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestExcludedDocumentAncestors(t *testing.T) {
+	for _, document := range []string{
+		`<html data-tsuri-ignore><body>Hidden</body></html>`,
+		`<html data-pagefind-ignore><body><main data-tsuri-body>Hidden</main></body></html>`,
+		`<body data-tsuri-ignore><main data-pagefind-body>Hidden</main></body>`,
+	} {
+		e := extract(t, document)
+		if e.DisplayText != "" || len(e.Tokens) != 0 || len(e.Anchors) != 0 {
+			t.Errorf("excluded ancestor in %q: %+v", document, e)
+		}
+	}
+}
+
+func TestExcludedMarksDoNotSuppressFields(t *testing.T) {
+	e := extract(t, `<body><div data-tsuri-ignore><main data-tsuri-body data-tsuri-meta="author:Jane" data-tsuri-filter="kind:note" data-tsuri-sort="rank:2">Hidden</main></div><p>Keep</p></body>`)
+	want := &Fields{Meta: map[string]string{"author": "Jane"}, Filters: map[string][]string{"kind": {"note"}}, Sorts: map[string]SortValue{"rank": {Type: SortNumber, Value: "2"}}}
+	if e.DisplayText != "Keep" || !reflect.DeepEqual(e.Fields, want) {
+		t.Fatalf("display = %q, fields = %+v, want Keep and %+v", e.DisplayText, e.Fields, want)
+	}
+}

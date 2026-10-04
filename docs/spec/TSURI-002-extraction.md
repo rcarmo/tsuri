@@ -18,7 +18,7 @@ Each `data-tsuri-<name>` attribute below has a `data-pagefind-<name>` alias. Whe
 
 | ID | Requirement | Origin |
 |---|---|---|
-| TSURI-002.1 | Content roots are elements with `data-tsuri-body`. A marked element inside another marked element is part of the outer root. Without a marked element, the root is `<body>`. | source-derived |
+| TSURI-002.1 | Content roots are elements with `data-tsuri-body`. A marked element inside another marked element is part of the outer root. Root discovery skips excluded elements and their descendants; an excluded mark cannot suppress eligible content. Without an eligible marked element, use an eligible `<body>` or the document node, still applying exclusions. | source-derived |
 | TSURI-002.2 | `head`, `style`, `script`, `noscript`, `label`, `form`, `svg`, `footer`, `nav`, `iframe` and `template`, and elements with `data-tsuri-ignore`, contribute no display text, token or anchor. Every `ignore` value excludes text, including unrecognised values. | source-derived |
 | TSURI-002.3 | Character references are decoded. Every sequence of Unicode `White_Space` characters, including U+00A0, becomes one U+0020 in display text. U+200B, U+2060 and U+FEFF are removed without splitting tokens; U+200C and U+200D are kept. Display text has no leading or trailing space. | source-derived, extended |
 | TSURI-002.4 | Adjacent inline elements join: `in<span>line</span>` is one token. HTML block elements (including `p`, `div`, `li`, headings, table cells and sectioning elements), `br` and `img` insert a boundary. | Tsuri |

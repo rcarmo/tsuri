@@ -146,3 +146,41 @@ func TestNoEmptyKeys(t *testing.T) {
 		t.Errorf("query of a lone combining mark gives %+v", ws)
 	}
 }
+
+// TSURI-003.7 and TSURI-004.1–004.2: mixed tokens retain emoji clusters,
+// duplicate occurrences and the original display span.
+func TestMixedEmojiOccurrencesAndDisplaySpans(t *testing.T) {
+	cases := []struct {
+		raw   string
+		end   uint32
+		emoji []string
+	}{
+		{"👍🏽ok", 10, []string{"👍🏽"}},
+		{"ok👍🏽", 10, []string{"👍🏽"}},
+		{"🎣ok🎣", 10, []string{"🎣", "🎣"}},
+		{"👨‍👩‍👧‍👦ok", 27, []string{"👨‍👩‍👧‍👦"}},
+		{"🇵🇹ok", 10, []string{"🇵🇹"}},
+	}
+	for _, c := range cases {
+		t.Run(c.raw, func(t *testing.T) {
+			e := extract(t, "<body>"+c.raw+"</body>")
+			wantToken := []Token{{Text: c.raw, Start: 0, End: c.end, Position: 0, Weight: 24, Origin: "body"}}
+			if e.DisplayText != c.raw || !reflect.DeepEqual(e.Tokens, wantToken) {
+				t.Fatalf("display = %q, tokens = %+v, want %q and %+v", e.DisplayText, e.Tokens, c.raw, wantToken)
+			}
+			wantTerms := []Term{{Key: "ok", Surface: "ok", Position: 0, Weight: 24, Origin: "body", Kind: KindWord}}
+			for _, cluster := range c.emoji {
+				wantTerms = append(wantTerms, Term{Key: cluster, Surface: cluster, Position: 0, Weight: 24, Origin: "body", Kind: KindEmoji})
+			}
+			a := AnalyseDocument(e)
+			if a.WordCount != 1 || !reflect.DeepEqual(a.Terms, wantTerms) {
+				t.Fatalf("analysis = %+v, want one token and %+v", a, wantTerms)
+			}
+			q := AnalyseQuery(c.emoji[0], "unknown")
+			wantQuery := []QueryWord{{Text: c.emoji[0], Terms: []Term{{Key: c.emoji[0], Surface: c.emoji[0], Kind: KindEmoji}}}}
+			if !reflect.DeepEqual(q, wantQuery) {
+				t.Fatalf("query = %+v, want %+v", q, wantQuery)
+			}
+		})
+	}
+}

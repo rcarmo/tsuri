@@ -132,9 +132,13 @@ func wordRune(r rune) bool {
 }
 
 // trimmed returns the span without leading and trailing characters that
-// are not letters, numbers or marks, or the whole span when none remain.
+// are not letters, numbers or marks. Keep tokens containing emoji symbols
+// whole: a position-only match cannot identify which grapheme matched.
 func trimmed(text string, sp format.Span) (uint32, uint32) {
 	t := text[sp.Start:sp.End]
+	if strings.IndexFunc(t, func(r rune) bool { return unicode.Is(unicode.So, r) || (r >= 0x1F1E6 && r <= 0x1F1FF) }) >= 0 {
+		return sp.Start, sp.End
+	}
 	lo := strings.IndexFunc(t, wordRune)
 	if lo < 0 {
 		return sp.Start, sp.End

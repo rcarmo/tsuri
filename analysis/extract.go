@@ -435,12 +435,19 @@ func isBodyRoot(n *html.Node) bool {
 	return n.Type == html.ElementNode && (hasAttr(n, "data-tsuri-body") || hasAttr(n, "data-pagefind-body"))
 }
 
-// contentRoots returns the outermost marked body elements in document order,
-// or the <body> element when no element is marked.
+// contentRoots returns the outermost non-excluded marked body elements in
+// document order, or the non-excluded <body> when no eligible element is marked.
 func contentRoots(doc *html.Node) []*html.Node {
 	var roots []*html.Node
+	var body *html.Node
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode && excluded(n) {
+			return
+		}
+		if n.Type == html.ElementNode && n.DataAtom == atom.Body {
+			body = n
+		}
 		if isBodyRoot(n) {
 			roots = append(roots, n)
 			return
@@ -453,7 +460,7 @@ func contentRoots(doc *html.Node) []*html.Node {
 	if len(roots) > 0 {
 		return roots
 	}
-	if body := find(doc, func(n *html.Node) bool { return n.DataAtom == atom.Body }); body != nil {
+	if body != nil {
 		return []*html.Node{body}
 	}
 	return nil
