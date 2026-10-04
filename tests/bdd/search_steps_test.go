@@ -385,8 +385,20 @@ func (w *indexWorld) reachable() error {
 	if strings.Join(names, "\n") != strings.Join(paths, "\n") {
 		return fmt.Errorf("A-SC026-002 written files\n%s\nreachable files\n%s", strings.Join(names, "\n"), strings.Join(paths, "\n"))
 	}
+	head := filepath.Join(w.dir, "head.json")
+	before, err := os.Stat(head)
+	if err != nil {
+		return err
+	}
 	if err := w.out2.Write(w.dir); err != nil {
 		return err
+	}
+	after, err := os.Stat(head)
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(before, after) || !before.ModTime().Equal(after.ModTime()) {
+		return fmt.Errorf("A-SC026-002 writing an identical build replaced head.json")
 	}
 	again, err := w.written()
 	if err != nil {
