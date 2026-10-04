@@ -1,6 +1,8 @@
 GO ?= go
 export CGO_ENABLED := 0
 
+BDD_TAGS ?= ~@consumer-external
+
 .PHONY: all install fmt lint spec-check test check build bdd browser differential fuzz cross-build assets release-check verify clean
 
 all: check
@@ -24,9 +26,14 @@ test:
 check: lint spec-check test
 
 # Replace blockers with real suites and assertions, never success stubs.
-build bdd browser differential fuzz cross-build assets release-check:
+build browser differential fuzz cross-build assets release-check:
 	@echo 'BLOCKED: $@ is not implemented. Scaffold checks are not search acceptance evidence.' >&2
 	@exit 1
+
+# Runs every selected standalone scenario in strict mode. Undefined, pending and
+# skipped steps fail. Narrow BDD_TAGS only for focused development runs.
+bdd:
+	TSURI_BDD_TAGS='$(BDD_TAGS)' $(GO) test -tags bdd -count=1 ./tests/bdd
 
 verify: check bdd browser differential fuzz cross-build assets release-check
 

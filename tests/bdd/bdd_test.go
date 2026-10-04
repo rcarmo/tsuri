@@ -1,0 +1,98 @@
+//go:build bdd
+
+package bdd
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"gitea.local/rcarmo/tsuri/analysis"
+	"github.com/cucumber/godog"
+)
+
+type extractionWorld struct {
+	root     string
+	html     []byte
+	expected analysis.Extraction
+	actual   analysis.Extraction
+}
+
+func (w *extractionWorld) readHTML(path string) error {
+	b, err := os.ReadFile(filepath.Join(w.root, path))
+	w.html = b
+	return err
+}
+
+func (w *extractionWorld) readExpected(path string) error {
+	b, err := os.ReadFile(filepath.Join(w.root, path))
+	if err != nil {
+		return err
+	}
+	dec := json.NewDecoder(strings.NewReader(string(b)))
+	dec.DisallowUnknownFields()
+	return dec.Decode(&w.expected)
+}
+
+func (w *extractionWorld) extract() error {
+	var err error
+	w.actual, err = analysis.ExtractHTML(w.expected.SourceKey, w.html)
+	return err
+}
+
+func (w *extractionWorld) equalsExpected() error {
+	if !reflect.DeepEqual(w.actual, w.expected) {
+		got, _ := json.MarshalIndent(w.actual, "", "  ")
+		want, _ := json.MarshalIndent(w.expected, "", "  ")
+		return fmt.Errorf("A-SC023-001 extraction mismatch\nwant:\n%s\ngot:\n%s", want, got)
+	}
+	return nil
+}
+
+func (w *extractionWorld) excludesHiddenText() error {
+	for _, banned := range []string{"script", "secret", "hidden", "ignored", "local", "color", "red", "window"} {
+		if strings.Contains(strings.ToLower(w.actual.DisplayText), banned) {
+			return fmt.Errorf("A-SC023-002 display text contains excluded text %q", banned)
+		}
+		for _, occurrence := range w.actual.Occurrences {
+			if occurrence.Term == banned {
+				return fmt.Errorf("A-SC023-002 occurrence contains excluded term %q", banned)
+			}
+		}
+	}
+	return nil
+}
+
+func initializeScenario(ctx *godog.ScenarioContext) {
+	w := &extractionWorld{root: filepath.Join("..", "..")}
+	ctx.Step(`^the HTML fixture "([^"]+)"$`, w.readHTML)
+	ctx.Step(`^the reviewed extraction vector "([^"]+)"$`, w.readExpected)
+	ctx.Step(`^I extract it with the Tsuri HTML extractor$`, w.extract)
+	ctx.Step(`^the extraction record equals the reviewed vector$`, w.equalsExpected)
+	ctx.Step(`^ignored, script and style text contributes no searchable occurrence$`, w.excludesHiddenText)
+}
+
+func TestFeatures(t *testing.T) {
+	tags := os.Getenv("TSURI_BDD_TAGS")
+	if tags == "" {
+		tags = "~@consumer-external"
+	}
+	suite := godog.TestSuite{
+		Name:                "tsuri",
+		ScenarioInitializer: initializeScenario,
+		Options: &godog.Options{
+			Format:   "pretty",
+			Paths:    []string{filepath.Join("..", "..", "specs", "features")},
+			Tags:     tags,
+			Strict:   true,
+			TestingT: t,
+		},
+	}
+	if suite.Run() != 0 {
+		t.Fatal("BDD scenarios failed")
+	}
+}

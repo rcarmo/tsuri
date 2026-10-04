@@ -22,7 +22,8 @@
       "status": "planned",
       "scenarios": [
         "SC-002",
-        "SC-014"
+        "SC-014",
+        "SC-023"
       ],
       "profile": "tsuri-standalone"
     },
@@ -426,6 +427,18 @@
       ],
       "feature": "specs/external/consumer-integration.feature",
       "profile": "consumer-external",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-023",
+      "title": "HTML extraction preserves reviewed visible text and ignores non-searchable subtrees",
+      "requirements": [
+        "TSURI-002"
+      ],
+      "feature": "specs/features/extraction.feature",
+      "profile": "tsuri-standalone",
       "status": "specified-not-implemented",
       "executable_test": null,
       "evidence": null
