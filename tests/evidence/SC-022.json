@@ -1,0 +1,66 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-022",
+  "requirements": [
+    "TSURI-005",
+    "TSURI-010"
+  ],
+  "feature": "specs/features/tsuri-acceptance.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "0f8957c133af175a5e4823b9894bf8dcb2a93df9",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-022",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "tests/bdd/browser_steps_test.go": "9a3fee7daf23f679f4175c7e08956731560324eca0eab31609a8a475201f0d02"
+      },
+      "assertions": {
+        "A-SC022-001": "failed",
+        "A-SC022-002": "skipped",
+        "A-SC022-003": "skipped"
+      },
+      "steps": {
+        "passed": 2,
+        "failed": 1,
+        "skipped": 2,
+        "undefined": 0,
+        "pending": 0
+      }
+    },
+    {
+      "result": "passed",
+      "revision": "c802eed1b293379fa2a56d90c3e760b57b47fe6f",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-022",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "tests/bdd/browser_steps_test.go": "c3e20f8aa1c9c4c4755b5aa6e90b68d9374e4877721697674b31f35b5d9686d4",
+        "client/dist/PROVENANCE.json": "126d11cbb3199beaa6faca0ca481549be628b63da0b401e938a4e740fcfaaee3"
+      },
+      "assertions": {
+        "A-SC022-001": "passed",
+        "A-SC022-002": "passed",
+        "A-SC022-003": "passed"
+      },
+      "steps": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}

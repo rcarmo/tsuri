@@ -1,0 +1,75 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-003",
+  "requirements": [
+    "TSURI-003"
+  ],
+  "feature": "specs/features/tsuri-acceptance.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "0f8957c133af175a5e4823b9894bf8dcb2a93df9",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-003",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/analysis/README.md": "c7523c88c79e37daa46389a505d9765c1dcb98fafa0f40ad6b7538ca927d5a39",
+        "testdata/fixtures/analysis/en.expected.json": "466b90e37bc188e5e57db85ee7ae5217f8e03397239159ccfbf8f03421d9895e",
+        "testdata/fixtures/analysis/en.html": "e3215825e37c5b60ef267dbb39f631b71531a0292b315217251e59fef9f7b381",
+        "testdata/fixtures/analysis/pt.expected.json": "fd90fe49254307b4165625085d5b9627faabc5c65d86d74823e7960ee4ea5e47",
+        "testdata/fixtures/analysis/pt.html": "b3736500d02aa10836d6f98ca25ed31caca66d7c51a5c32ed28aa342a61f2bc4",
+        "testdata/fixtures/analysis/unknown.expected.json": "20478cdc5d4ca0d1bd8e2273a0d124c8b515876055e55c771c42851788958aa3",
+        "testdata/fixtures/analysis/unknown.html": "adb3645c68be65f5b9c20e2f95e5b29eaf71214ab3f8a64fa94696485ba5de48"
+      },
+      "assertions": {
+        "A-SC003-001": "failed",
+        "A-SC003-002": "skipped"
+      },
+      "steps": {
+        "passed": 6,
+        "failed": 3,
+        "skipped": 3,
+        "undefined": 0,
+        "pending": 0
+      }
+    },
+    {
+      "result": "passed",
+      "revision": "c802eed1b293379fa2a56d90c3e760b57b47fe6f",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-003",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/analysis/README.md": "c7523c88c79e37daa46389a505d9765c1dcb98fafa0f40ad6b7538ca927d5a39",
+        "testdata/fixtures/analysis/en.expected.json": "466b90e37bc188e5e57db85ee7ae5217f8e03397239159ccfbf8f03421d9895e",
+        "testdata/fixtures/analysis/en.html": "e3215825e37c5b60ef267dbb39f631b71531a0292b315217251e59fef9f7b381",
+        "testdata/fixtures/analysis/pt.expected.json": "fd90fe49254307b4165625085d5b9627faabc5c65d86d74823e7960ee4ea5e47",
+        "testdata/fixtures/analysis/pt.html": "b3736500d02aa10836d6f98ca25ed31caca66d7c51a5c32ed28aa342a61f2bc4",
+        "testdata/fixtures/analysis/unknown.expected.json": "20478cdc5d4ca0d1bd8e2273a0d124c8b515876055e55c771c42851788958aa3",
+        "testdata/fixtures/analysis/unknown.html": "adb3645c68be65f5b9c20e2f95e5b29eaf71214ab3f8a64fa94696485ba5de48",
+        "client/dist/PROVENANCE.json": "126d11cbb3199beaa6faca0ca481549be628b63da0b401e938a4e740fcfaaee3"
+      },
+      "assertions": {
+        "A-SC003-001": "passed",
+        "A-SC003-002": "passed"
+      },
+      "steps": {
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}

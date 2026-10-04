@@ -1,0 +1,72 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-004",
+  "requirements": [
+    "TSURI-004",
+    "TSURI-013"
+  ],
+  "feature": "specs/features/tsuri-acceptance.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "0f8957c133af175a5e4823b9894bf8dcb2a93df9",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-004",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/highlight/README.md": "e5950fc81fac1086058699095c7246a4f6553a734621fee5c88f06fcaba4050a",
+        "testdata/fixtures/highlight/highlight.expected.json": "50989a8e209a6d5212c189b3db4b877a4748ed0cd5b6450557a8841e9702c6c3",
+        "testdata/fixtures/highlight/highlight.html": "3851faddbb566ce275b58d286bc029e1487cb42df6668506c99d683535def2e7"
+      },
+      "assertions": {
+        "A-SC004-001": "failed",
+        "A-SC004-002": "skipped",
+        "A-SC004-003": "skipped",
+        "A-SC004-004": "skipped"
+      },
+      "steps": {
+        "passed": 4,
+        "failed": 1,
+        "skipped": 3,
+        "undefined": 0,
+        "pending": 0
+      }
+    },
+    {
+      "result": "passed",
+      "revision": "c802eed1b293379fa2a56d90c3e760b57b47fe6f",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-004",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/highlight/README.md": "e5950fc81fac1086058699095c7246a4f6553a734621fee5c88f06fcaba4050a",
+        "testdata/fixtures/highlight/highlight.expected.json": "50989a8e209a6d5212c189b3db4b877a4748ed0cd5b6450557a8841e9702c6c3",
+        "testdata/fixtures/highlight/highlight.html": "3851faddbb566ce275b58d286bc029e1487cb42df6668506c99d683535def2e7",
+        "client/dist/PROVENANCE.json": "126d11cbb3199beaa6faca0ca481549be628b63da0b401e938a4e740fcfaaee3"
+      },
+      "assertions": {
+        "A-SC004-001": "passed",
+        "A-SC004-002": "passed",
+        "A-SC004-003": "passed",
+        "A-SC004-004": "passed"
+      },
+      "steps": {
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}
