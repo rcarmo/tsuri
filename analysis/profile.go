@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"gitea.local/rcarmo/tsuri/internal/stem/english"
@@ -72,30 +73,54 @@ func (p Profile) stemPrepared(s string) string {
 	return fold(p.Stem(s))
 }
 
-// Portuguese endings written without accents, restored in words of at
-// least three letters, then the plural endings that map to -ão. First match
-// wins in each list.
+// Portuguese endings written without accents, and plural endings that map
+// to -ão. The first matching ending in each list applies.
 var (
 	ptRestore = [][2]string{{"coes", "ções"}, {"cao", "ção"}, {"oes", "ões"}, {"aes", "ães"}, {"ao", "ão"}}
 	ptPlural  = [][2]string{{"ões", "ão"}, {"ães", "ão"}, {"ãos", "ão"}}
 )
 
-func preparePortuguese(w string) string {
-	if utf8.RuneCountInString(w) >= 3 {
-		for _, r := range ptRestore {
-			if strings.HasSuffix(w, r[0]) {
-				w = strings.TrimSuffix(w, r[0]) + r[1]
-				break
-			}
-		}
+func preparePortuguese(w string) string { return PortuguesePlural(PortugueseRestore(w)) }
+
+// PortugueseRestore restores the first matching unaccented ending of a
+// word of at least three letters that contains only letters and marks.
+func PortugueseRestore(w string) string {
+	if !letterWord(w) || utf8.RuneCountInString(w) < 3 {
+		return w
+	}
+	return replaceEnding(w, ptRestore)
+}
+
+// PortuguesePlural maps the first matching -ões, -ães or -ãos ending of a
+// word that contains only letters and marks to -ão, if a letter precedes it.
+func PortuguesePlural(w string) string {
+	if !letterWord(w) {
+		return w
 	}
 	for _, r := range ptPlural {
-		if strings.HasSuffix(w, r[0]) && len(w) > len(r[0]) {
-			w = strings.TrimSuffix(w, r[0]) + r[1]
-			break
+		if rest, ok := strings.CutSuffix(w, r[0]); ok && rest != "" {
+			return rest + r[1]
 		}
 	}
 	return w
+}
+
+func replaceEnding(w string, endings [][2]string) string {
+	for _, r := range endings {
+		if rest, ok := strings.CutSuffix(w, r[0]); ok {
+			return rest + r[1]
+		}
+	}
+	return w
+}
+
+func letterWord(w string) bool {
+	for _, r := range w {
+		if !unicode.IsLetter(r) && !unicode.IsMark(r) {
+			return false
+		}
+	}
+	return w != ""
 }
 
 // Fold applies TSURI-003.4 folding.

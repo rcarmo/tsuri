@@ -114,3 +114,14 @@ func TestPortugueseKeys(t *testing.T) {
 		}
 	}
 }
+
+func TestPortuguesePreparationDomain(t *testing.T) {
+	for in, want := range map[string]string{
+		"1ao": "1ao", "x2coes": "x2coes", "ao": "ao", "nao": "não", "nacoes": "nação",
+		"mãos": "mão", "ões": "ões", "a1ões": "a1ões", "cafe": "cafe",
+	} {
+		if got := preparePortuguese(in); got != want {
+			t.Errorf("preparePortuguese(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

@@ -10,7 +10,7 @@ import (
 
 // AnalyserVersion identifies the term analysis rules. Indexes built with a
 // different version are incompatible.
-const AnalyserVersion = "tsuri-analysis-v0"
+const AnalyserVersion = "tsuri-analysis-v1"
 
 // Term kinds.
 const (
