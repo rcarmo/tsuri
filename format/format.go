@@ -122,7 +122,9 @@ var (
 
 func init() {
 	var err error
-	encMode, err = cbor.CoreDetEncOptions().EncMode()
+	opts := cbor.CoreDetEncOptions()
+	opts.NilContainers = cbor.NilContainerAsEmpty
+	encMode, err = opts.EncMode()
 	if err != nil {
 		panic(err)
 	}
@@ -207,6 +209,9 @@ func Decode(d Descriptor, stored []byte, r Record) error {
 	}
 	raw, err := gunzip(stored, d.DecodedSize)
 	if err != nil {
+		return err
+	}
+	if err := checkTypes(raw); err != nil {
 		return err
 	}
 	var env envelope
@@ -310,4 +315,76 @@ func DecodeRecord(d Descriptor, stored []byte) (Record, error) {
 		return nil, err
 	}
 	return r, nil
+}
+
+// checkTypes rejects any CBOR data item other than an unsigned integer, a
+// text string or a definite-length array, including null and undefined,
+// and data after the first item.
+func checkTypes(raw []byte) error {
+	end, err := walk(raw, 0, 0)
+	if err != nil {
+		return err
+	}
+	if end != len(raw) {
+		return fail(CodeMalformed, "%d bytes after the CBOR item", len(raw)-end)
+	}
+	return nil
+}
+
+var simpleNames = map[byte]string{0xf4: "false", 0xf5: "true", 0xf6: "null", 0xf7: "undefined"}
+
+func walk(raw []byte, at, depth int) (int, error) {
+	if depth > maxNesting {
+		return 0, fail(CodeMalformed, "nesting deeper than %d", maxNesting)
+	}
+	if at >= len(raw) {
+		return 0, fail(CodeTruncated, "CBOR ends at byte %d", at)
+	}
+	b := raw[at]
+	major, info := b>>5, b&0x1f
+	if major != 0 && major != 3 && major != 4 {
+		name := simpleNames[b]
+		if name == "" {
+			name = fmt.Sprintf("major type %d", major)
+		}
+		return 0, fail(CodeMalformed, "CBOR %s at byte %d; only unsigned integers, text and arrays are allowed", name, at)
+	}
+	if info == 31 {
+		return 0, fail(CodeMalformed, "indefinite length at byte %d", at)
+	}
+	if info > 27 {
+		return 0, fail(CodeMalformed, "reserved additional information at byte %d", at)
+	}
+	var n uint64
+	next := at + 1
+	if info < 24 {
+		n = uint64(info)
+	} else {
+		width := 1 << (info - 24)
+		if next+width > len(raw) {
+			return 0, fail(CodeTruncated, "CBOR head at byte %d", at)
+		}
+		for _, c := range raw[next : next+width] {
+			n = n<<8 | uint64(c)
+		}
+		next += width
+	}
+	switch major {
+	case 3:
+		if n > uint64(len(raw)-next) {
+			return 0, fail(CodeTruncated, "text at byte %d", at)
+		}
+		return next + int(n), nil
+	case 4:
+		if n > maxArrayLength {
+			return 0, fail(CodeSize, "array of %d elements at byte %d", n, at)
+		}
+		var err error
+		for i := uint64(0); i < n; i++ {
+			if next, err = walk(raw, next, depth+1); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return next, nil
 }

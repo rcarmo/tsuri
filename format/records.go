@@ -106,8 +106,8 @@ func (*PostingsLeaf) Kind() Kind { return KindPostings }
 
 // Validate implements Record.
 func (l *PostingsLeaf) Validate() error {
-	if l.Analyser == "" || l.Profile == "" {
-		return fail(CodeInvalid, "postings leaf without analyser version or profile")
+	if l.Analyser == "" || l.Profile == "" || len(l.Terms) == 0 {
+		return fail(CodeInvalid, "postings leaf without analyser version, profile or terms")
 	}
 	for i, t := range l.Terms {
 		if t.Key == "" {
@@ -147,7 +147,6 @@ func validateRuns(d DocPosting, surfaces int) error {
 	if len(d.Runs) == 0 {
 		return fail(CodeInvalid, "posting without occurrences")
 	}
-	seen := map[uint64]bool{}
 	for i, r := range d.Runs {
 		if r.Flags&^flagMask != 0 || r.Flags&originMask > OriginAttribute || r.Flags&kindMask > KindEmojiFlag {
 			return fail(CodeInvalid, "run flags %#x", r.Flags)
@@ -170,10 +169,6 @@ func validateRuns(d DocPosting, surfaces int) error {
 			if pos >= uint64(d.WordCount) {
 				return fail(CodeInvalidSpan, "position %d outside %d tokens", pos, d.WordCount)
 			}
-			if seen[pos] {
-				return fail(CodeDuplicate, "position %d occurs in two runs", pos)
-			}
-			seen[pos] = true
 		}
 	}
 	return nil
@@ -213,6 +208,9 @@ func (*DocValues) Kind() Kind { return KindDocValues }
 
 // Validate implements Record.
 func (v *DocValues) Validate() error {
+	if len(v.Docs) == 0 {
+		return fail(CodeInvalid, "document values without documents")
+	}
 	for i, d := range v.Docs {
 		if i > 0 && v.Docs[i-1].DocID >= d.DocID {
 			return orderOrDuplicate(v.Docs[i-1].DocID == d.DocID, "document ID %d", d.DocID)
@@ -312,6 +310,9 @@ func (*Directory) Kind() Kind { return KindDirectory }
 
 // Validate implements Record.
 func (d *Directory) Validate() error {
+	if len(d.Entries) == 0 {
+		return fail(CodeInvalid, "directory without entries")
+	}
 	for i, e := range d.Entries {
 		if e.Low > e.High || !e.Kind.valid() || e.Kind == KindFragment || !isDigest(e.Digest) {
 			return fail(CodeInvalid, "directory entry %d", i)
