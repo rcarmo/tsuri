@@ -1,0 +1,90 @@
+# TSURI-005 public object format
+
+This document refines [SPEC.md §6](../SPEC.md) for the encoding of public index objects: postings leaves, directories, document values and fragments. Manifests, `head.json`, object partitioning, the writer and the browser client are specified separately.
+
+Package `format` implements the codec. `go test ./format` and SC-025 run the goldens in `testdata/fixtures/format`.
+
+## Requirements
+
+| ID | Requirement | Basis |
+|---|---|---|
+| TSURI-005.1 | The format is `tsuri-format-v1`. A stored object is one gzip member containing one CBOR data item: the envelope `["tsuri", major, minor, kind, payload]`, with major 1 and minor 0. | Tsuri |
+| TSURI-005.2 | All CBOR uses only unsigned integers, text strings and definite-length arrays, encoded as in RFC 8949 §4.2.1 (core deterministic encoding): integers and lengths use the shortest form. Records are arrays whose elements follow the order given under [Records](#records). | Tsuri |
+| TSURI-005.3 | An object is named by a descriptor `{kind, digest, stored_size, decoded_size}`. `digest` is the lower-case hex SHA-256 of the stored (compressed) bytes; `decoded_size` is the byte length of the CBOR envelope. Postings, directories and document values are stored at `objects/<digest>.cbor.gz`, fragments at `fragments/<digest>.cbor.gz`. | Tsuri |
+| TSURI-005.4 | A reader decodes an object in this order and stops at the first failure: descriptor check; size limits; stored length equals `stored_size`; SHA-256 equals `digest`; gunzip of exactly `decoded_size` bytes, with gzip checksum verification and no bytes after the member; envelope decoding; magic; major; kind equals the descriptor kind; payload decoding; canonical re-encoding of envelope and payload; record validation. | Tsuri |
+| TSURI-005.5 | Limits: stored size at most 8 MiB, decoded size at most 16 MiB, nesting depth at most 10, at most 2²⁰ elements per array. Decompression stops after `decoded_size` + 1 bytes. | Tsuri |
+| TSURI-005.6 | A reader rejects a major other than 1. Minor revisions may add object kinds; a reader rejects a kind it does not know. Tags, maps, negative integers, floating-point values, byte strings, indefinite lengths and invalid UTF-8 are rejected. | Tsuri |
+| TSURI-005.7 | Every failure has one of the codes under [Failure codes](#failure-codes). `DecodeRecord` returns no record with any failure, so a partly decoded object is never used. | Tsuri |
+| TSURI-005.8 | A postings leaf names the analyser version and language profile that produced it, such as `tsuri-analysis-v1` and `pt`. `RequireAnalyser` fails with `incompatible_analyser` unless both equal the reader's. A reader does not apply its own analysis to postings from another version or profile. | Tsuri |
+| TSURI-005.9 | Postings keep each occurrence's surface spelling, weight, origin, kind, variant flag, document and position. A key and its variant key may list the same position; ranking counts distinct `(document, position)` occurrences, not matching keys. | Tsuri |
+| TSURI-005.10 | `Encode` validates a record and writes the canonical envelope. Encoding a decoded record gives the same CBOR bytes. Gzip bytes are not specified; the digest covers whatever stored bytes a writer produces. | Tsuri |
+
+## Records
+
+Each record is a CBOR array. Strings are UTF-8 text; integers are unsigned and fit in the stated width, otherwise decoding fails with `overflow`.
+
+| Kind | Code | Payload |
+|---|---|---|
+| Postings leaf | 1 | `[analyser, profile, [term…]]` |
+| Directory | 2 | `[[entry…]]` |
+| Document values | 3 | `[[document…]]` |
+| Fragment | 4 | `[doc_id, url, title, text, [span…], [anchor…]]` |
+
+Postings:
+
+- `term` is `[key, [surface…], [posting…]]`. Keys are non-empty, unique and in ascending byte order. Surfaces are non-empty and unique within the term.
+- `posting` is `[doc_delta u32, word_count u32, [run…]]`. The first `doc_delta` is the document ID; later ones are the positive difference from the previous ID, and the sum fits in 32 bits.
+- `run` is `[weight u8, flags u8, surface u32, [position…]]`. `surface` indexes the term's surfaces. Runs are ordered by weight, flags and surface, with no two equal. The first position is absolute, later ones are positive differences. Every position is below `word_count`, and no position appears in two runs of one posting.
+- `flags` bits 0–1 are the origin (0 body, 1 heading, 2 attribute), bits 2–3 the kind (0 word, 1 compound, 2 emoji) and bit 4 the variant flag. Other bits are zero.
+
+Directory `entry` is `[low, high, kind, digest, stored_size u32, decoded_size u32]`. It covers the inclusive range from `low` to `high`; ranges are ascending and do not overlap. `kind` is 1, 2 or 3. Postings ranges use keys; document-value ranges use document IDs written as ten decimal digits.
+
+Document values `document` is `[doc_id u32, language, url, word_count u32, fragment_digest, fragment_stored_size u32, fragment_decoded_size u32]`, in ascending, unique `doc_id` order.
+
+Fragment:
+
+- `span` is `[start u32, end u32]`, a display token's UTF-8 byte range in `text` with `end` exclusive. Spans are non-empty, in order, do not overlap, lie within `text` and start and end on character boundaries.
+- `anchor` is `[id, element, text, start u32, end u32]`, an element with an `id` covering display-token positions from `start` to `end` (exclusive). IDs are non-empty and unique; `end` is at most the number of spans.
+
+## Failure codes
+
+| Code | Meaning |
+|---|---|
+| `descriptor` | Unknown kind, invalid digest syntax or a record type that does not match the descriptor |
+| `size_limit` | A size exceeds a limit, the stored length differs from the descriptor, or decompression gives more than `decoded_size` bytes |
+| `digest_mismatch` | SHA-256 of the stored bytes differs from the descriptor |
+| `truncated` | Gzip or CBOR data ends early, a gzip checksum fails, or decompression gives fewer than `decoded_size` bytes |
+| `malformed` | Bytes after the gzip member, wrong magic or CBOR that does not match the record layout |
+| `unsupported_major` | Envelope major is not 1 |
+| `kind_mismatch` | Envelope kind differs from the descriptor kind |
+| `non_canonical` | CBOR is valid but not in core deterministic encoding |
+| `overflow` | An integer does not fit its field, or document IDs overflow 32 bits |
+| `invalid_span` | A span, anchor or position lies outside its text or token count, or splits a character |
+| `duplicate` | A repeated key, surface, document ID, position, run or anchor ID |
+| `order` | Keys, document IDs, runs or directory ranges are out of order |
+| `invalid` | Any other record rule is broken |
+| `incompatible_analyser` | Postings from a different analyser version or profile |
+
+## Pagefind differences
+
+Pagefind's index files are gzip-compressed CBOR. Tsuri adds a versioned envelope, a SHA-256 of the stored bytes, a declared decoded size, a canonical-encoding check on read and typed validation of each record. Pagefind word postings list pages and locations; Tsuri postings also keep each occurrence's surface, origin, kind and variant flag.
+
+## Acceptance
+
+SC-025 (`specs/features/format.feature`) decodes the goldens. `tools/format-golden/gen.ts` writes them with its own CBOR encoder and Bun's gzip, without Tsuri's Go code:
+
+```sh
+bun tools/format-golden/gen.ts testdata/fixtures/format
+```
+
+| Assertion | Check |
+|---|---|
+| A-SC025-001 | Each valid golden decodes to its reviewed record. |
+| A-SC025-002 | Re-encoding a decoded golden gives its reviewed CBOR bytes, and the result decodes again. |
+| A-SC025-003 | Postings occurrences keep surface, weight, origin, kind, variant flag and position; distinct occurrences are counted once across keys. |
+| A-SC025-004 | Postings from another analyser version are rejected with `incompatible_analyser`. |
+| A-SC025-005 | Each defective golden fails with its code and returns no record. |
+
+The postings golden uses `tsuri-analysis-v1` keys from the Portuguese analysis fixture to exercise provenance. It does not accept that analysis as a relevance policy.
+
+SC-005 also requires that a query fails with a typed error and no partial results when a required object is defective. That depends on manifests and the query engine, and remains open.

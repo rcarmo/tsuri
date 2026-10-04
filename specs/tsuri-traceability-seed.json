@@ -55,7 +55,8 @@
       "status": "planned",
       "scenarios": [
         "SC-005",
-        "SC-022"
+        "SC-022",
+        "SC-025"
       ],
       "profile": "tsuri-standalone"
     },
@@ -453,6 +454,18 @@
         "TSURI-004"
       ],
       "feature": "specs/features/analysis.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-025",
+      "title": "Format goldens round-trip, keep provenance and fail with typed errors",
+      "requirements": [
+        "TSURI-005"
+      ],
+      "feature": "specs/features/format.feature",
       "profile": "tsuri-standalone",
       "status": "specified-not-implemented",
       "executable_test": null,

@@ -8,3 +8,4 @@ The initial format records and performance figures are proposals. Ratify them ag
 
 - [TSURI-002 HTML extraction](TSURI-002-extraction.md)
 - [TSURI-003 and TSURI-004 linguistic analysis](TSURI-003-analysis.md)
+- [TSURI-005 public object format](TSURI-005-format.md)
