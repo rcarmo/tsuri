@@ -462,6 +462,16 @@ func (w *cliWorld) reachableObjectsExist() error {
 	if len(files) != len(paths) {
 		return fmt.Errorf("A-SC019-001 the export holds %d files for %d reachable paths", len(files), len(paths))
 	}
+	// Objects are named by their digest; client assets carry theirs in the
+	// manifest.
+	e, err := search.Open(ctx, w.fetcher())
+	if err != nil {
+		return fmt.Errorf("A-SC019-001 open: %v", err)
+	}
+	clientDigest := map[string]string{}
+	for _, f := range e.Manifest().Client {
+		clientDigest[f.Path] = f.Digest
+	}
 	for _, p := range paths {
 		if p == "head.json" {
 			continue
@@ -471,7 +481,11 @@ func (w *cliWorld) reachableObjectsExist() error {
 			return fmt.Errorf("A-SC019-001 %s: %v", p, err)
 		}
 		sum := sha256.Sum256(b)
-		if want, _, _ := strings.Cut(path.Base(p), "."); hex.EncodeToString(sum[:]) != want {
+		want, _, _ := strings.Cut(path.Base(p), ".")
+		if d, ok := clientDigest[p]; ok {
+			want = d
+		}
+		if hex.EncodeToString(sum[:]) != want {
 			return fmt.Errorf("A-SC019-001 %s has digest %x", p, sum)
 		}
 	}

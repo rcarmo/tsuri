@@ -304,7 +304,10 @@ func (e *Engine) prefixTerms(ctx context.Context, lang format.LanguageRoot, pref
 		}
 		return nil
 	}
-	return out, walk(lang.Postings, nil, 0)
+	// Call walk before reading out: Go leaves the order of the two in one
+	// return statement unspecified, and TinyGo reads out first.
+	err := walk(lang.Postings, nil, 0)
+	return out, err
 }
 
 type scored struct {

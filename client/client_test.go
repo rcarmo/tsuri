@@ -1,0 +1,107 @@
+package client
+
+import (
+	"bytes"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/internal/clientsrc"
+)
+
+func TestFilesMatchProvenance(t *testing.T) {
+	files, err := Files()
+	if err != nil {
+		t.Fatal(err)
+	}
+	refs, err := format.ClientRefs(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := ReadProvenance()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(refs[0].Path, "client/"+p.BuildID+"/") {
+		t.Fatalf("refs %v, build %s", refs, p.BuildID)
+	}
+	if p.TinyGo == "" || p.Go == "" || p.LLVM == "" || len(p.Command) == 0 {
+		t.Fatalf("provenance lacks the toolchain: %+v", p)
+	}
+}
+
+// TestDistIsCurrent fails when client sources changed after the last
+// make client, or when the JavaScript assets differ from their sources.
+func TestDistIsCurrent(t *testing.T) {
+	p, err := ReadProvenance()
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.Join("..")
+	got, err := clientsrc.Digest(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != p.Sources {
+		t.Fatalf("client sources digest %s, dist built from %s: run make client", got, p.Sources)
+	}
+	files, err := Files()
+	if err != nil {
+		t.Fatal(err)
+	}
+	byName := map[string][]byte{}
+	siblings := map[string]Asset{}
+	for _, f := range files {
+		byName[f.Name] = f.Data
+		if f.Name != format.ClientEntry {
+			siblings[f.Name] = AssetOf(f.Data)
+		}
+	}
+	entry, err := AssembleEntry(siblings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(entry, byName["tsuri.js"]) {
+		t.Fatal("dist/tsuri.js is not the entry assembled from client/src: run make client")
+	}
+	if worker, _ := Source("worker.js"); !bytes.Equal(worker, byName["worker.js"]) {
+		t.Fatal("dist/worker.js differs from client/src/worker.js: run make client")
+	}
+}
+
+func TestBootstrapAndPreview(t *testing.T) {
+	b := Bootstrap()
+	if bytes.Contains(b, []byte("/*@")) || !bytes.Contains(b, []byte(BootstrapVersion)) || !bytes.Contains(b, []byte("function sha256js")) {
+		t.Fatal("bootstrap is not assembled")
+	}
+	page := PreviewPage()
+	if bytes.Contains(page, []byte("/*@")) || bytes.Count(page, []byte("</script")) != 2 {
+		t.Fatal("preview page is not assembled, or the bootstrap closes its script element")
+	}
+}
+
+// TestCoreHasNoHTTP keeps net/http, and with it crypto/tls, out of the
+// query path the browser core links (TSURI-012.5).
+func TestCoreHasNoHTTP(t *testing.T) {
+	for _, pkg := range []string{"../search", "../client/core"} {
+		cmd := exec.Command("go", "list", "-deps", pkg)
+		cmd.Env = append(cmd.Environ(), "GOOS=js", "GOARCH=wasm")
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, dep := range strings.Fields(string(out)) {
+			if dep == "net/http" || dep == "crypto/tls" {
+				t.Fatalf("%s depends on %s", pkg, dep)
+			}
+		}
+	}
+}
+
+func TestBootstrapFitsItsLimit(t *testing.T) {
+	if n := len(Bootstrap()); n > BootstrapLimit {
+		t.Fatalf("bootstrap is %d bytes, limit %d", n, BootstrapLimit)
+	}
+}

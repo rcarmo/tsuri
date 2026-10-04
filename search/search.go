@@ -3,6 +3,8 @@ package search
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -162,6 +164,9 @@ func Open(ctx context.Context, f Fetcher) (*Engine, error) {
 	e, err := OpenManifest(ctx, f, head.Manifest)
 	if err != nil {
 		return nil, err
+	}
+	if err := format.CheckHeadClient(head, e.manifest); err != nil {
+		return nil, wrap("head.json", err)
 	}
 	e.head = head
 	return e, nil
@@ -667,6 +672,17 @@ func (e *Engine) verify(ctx context.Context) (paths []string, err error) {
 			return nil, err
 		}
 		paths = append(paths, r.fragment.Path())
+	}
+	for _, r := range e.manifest.Client {
+		b, err := e.fetcher.Fetch(ctx, r.Path, int64(r.Size))
+		if err != nil {
+			return nil, wrap(r.Path, err)
+		}
+		sum := sha256.Sum256(b)
+		if uint32(len(b)) != r.Size || hex.EncodeToString(sum[:]) != r.Digest {
+			return nil, &Error{Path: r.Path, Code: format.CodeDigest, Err: errors.New("client asset does not match the manifest")}
+		}
+		paths = append(paths, r.Path)
 	}
 	sort.Strings(paths)
 	return paths, nil

@@ -5,11 +5,14 @@ package web
 
 import (
 	"errors"
+	"gitea.local/rcarmo/tsuri/client"
+	"gitea.local/rcarmo/tsuri/format"
 	"io/fs"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -35,6 +38,10 @@ func Handler(dir string) http.Handler {
 		}
 		f, info, err := open(dir, p)
 		if err != nil {
+			if r.URL.Path == "/" && errors.Is(err, fs.ErrNotExist) {
+				preview(w, r)
+				return
+			}
 			http.NotFound(w, r)
 			return
 		}
@@ -50,6 +57,12 @@ func Handler(dir string) http.Handler {
 		case strings.HasPrefix(p, "objects/"), strings.HasPrefix(p, "fragments/"):
 			h.Set("Cache-Control", "public, max-age=31536000, immutable")
 			h.Set("Content-Type", "application/octet-stream")
+		case format.IsClientPath(p) && strings.HasSuffix(p, ".js"):
+			h.Set("Cache-Control", "public, max-age=31536000, immutable")
+			h.Set("Content-Type", "text/javascript; charset=utf-8")
+		case format.IsClientPath(p) && strings.HasSuffix(p, ".wasm"):
+			h.Set("Cache-Control", "public, max-age=31536000, immutable")
+			h.Set("Content-Type", "application/wasm")
 		}
 		h.Set("X-Content-Type-Options", "nosniff")
 		http.ServeContent(w, r, path.Base(p), info.ModTime().Truncate(time.Second), f)
@@ -100,4 +113,20 @@ func open(dir, p string) (*os.File, os.FileInfo, error) {
 		return nil, nil, err
 	}
 	return f, info, nil
+}
+
+// preview serves the built-in search page for an output without its own
+// index.html (TSURI-012.4).
+func preview(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("Cache-Control", "no-cache")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	page := client.PreviewPage()
+	if r.Method == http.MethodHead {
+		h.Set("Content-Length", strconv.Itoa(len(page)))
+		return
+	}
+	w.Write(page)
 }

@@ -98,7 +98,8 @@ type benchReport struct {
 		ColdRequests int    `json:"cold_requests"`
 		ColdBytes    int    `json:"cold_bytes"`
 	} `json:"queries"`
-	PeakMemoryBytes int64 `json:"peak_memory_bytes"`
+	PeakMemoryBytes int64  `json:"peak_memory_bytes"`
+	MemoryMethod    string `json:"memory_method"`
 	Static          struct {
 		Note string `json:"note"`
 	} `json:"static"`
@@ -259,15 +260,27 @@ const queryJS = `(async () => {
   return { ms: performance.now() - t0, results: r.results.length };
 })()`
 
+// memoryJS prefers the page's whole memory measurement and falls back to
+// the worker's wasm linear memory where the browser does not offer it.
 const memoryJS = `(async () => {
-  if (!self.crossOriginIsolated || !performance.measureUserAgentSpecificMemory) return -1;
-  const m = await performance.measureUserAgentSpecificMemory();
-  return m.bytes;
+  try {
+    if (self.crossOriginIsolated && performance.measureUserAgentSpecificMemory) {
+      const m = await performance.measureUserAgentSpecificMemory();
+      return { bytes: m.bytes, method: 'measureUserAgentSpecificMemory' };
+    }
+  } catch (e) {}
+  const s = await tsuri.stats();
+  return { bytes: s.wasmMemory, method: 'worker wasm linear memory (peak; excludes the JS heap)' };
 })()`
 
 // runBenchmark builds the profile's corpus with the client, then measures
 // it in fresh browser contexts.
 func runBenchmark(root string, p benchProfile) (*benchReport, error) {
+	return runBenchmarkLog(root, p, func(string, ...any) {})
+}
+
+// runBenchmarkLog is runBenchmark with progress reported to logf.
+func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*benchReport, error) {
 	if p.Network != "loopback" {
 		return nil, fmt.Errorf("unsupported network profile %q", p.Network)
 	}
@@ -304,6 +317,7 @@ func runBenchmark(root string, p benchProfile) (*benchReport, error) {
 		return nil, err
 	}
 	r.Corpus.Generator, r.Corpus.Pages, r.Corpus.SourceBytes = p.Corpus.Generator, p.Corpus.Pages, srcBytes
+	logf("generated %d pages, %d bytes", p.Corpus.Pages, srcBytes)
 	tmp, err := os.MkdirTemp("", "tsuri-bench-")
 	if err != nil {
 		return nil, err
@@ -326,6 +340,7 @@ func runBenchmark(root string, p benchProfile) (*benchReport, error) {
 		}
 		return nil
 	})
+	logf("published %d bytes", r.Corpus.OutputBytes)
 	b, err := theBrowser()
 	if err != nil {
 		return nil, err
@@ -344,11 +359,17 @@ func runBenchmark(root string, p benchProfile) (*benchReport, error) {
 	}
 	var starts, colds, warms []float64
 	measure := func(pg *page) error {
-		var m int64
+		var m struct {
+			Bytes  int64  `json:"bytes"`
+			Method string `json:"method"`
+		}
 		if err := pg.eval(memoryJS, &m); err != nil {
 			return err
 		}
-		r.PeakMemoryBytes = max(r.PeakMemoryBytes, m)
+		if r.MemoryMethod != "" && r.MemoryMethod != m.Method {
+			return fmt.Errorf("memory measured by %q and %q", r.MemoryMethod, m.Method)
+		}
+		r.PeakMemoryBytes, r.MemoryMethod = max(r.PeakMemoryBytes, m.Bytes), m.Method
 		return nil
 	}
 	for run := 0; run < p.ColdRuns; run++ {
@@ -375,6 +396,7 @@ func runBenchmark(root string, p benchProfile) (*benchReport, error) {
 			return nil, err
 		}
 		qReqs := site.log.takeEntries()
+		logf("cold run %d: start %.0f ms, query %q %.0f ms, %d results, %d requests", run, st.Start, queries[qi], q.MS, q.Results, len(qReqs))
 		starts = append(starts, st.Start)
 		colds = append(colds, st.Start+q.MS)
 		if run == 0 {
@@ -404,6 +426,9 @@ func runBenchmark(root string, p benchProfile) (*benchReport, error) {
 			}
 			if err := pg.eval(fmt.Sprintf(queryJS, jsLiteral(qs)), &q); err != nil {
 				return nil, err
+			}
+			if pass < 1 {
+				logf("warm pass %d: %q %.0f ms", pass, qs, q.MS)
 			}
 			if pass >= 0 { // the first pass warms the caches
 				warms = append(warms, q.MS)
@@ -490,7 +515,12 @@ func TestBrowserBenchmark(t *testing.T) {
 	if err := readJSONFile(filepath.Join(root, "docs", "decisions", "browser-benchmark.json"), &p); err != nil {
 		t.Fatal(err)
 	}
-	r, err := runBenchmark(root, p)
+	if n, _ := strconv.Atoi(os.Getenv("TSURI_BENCH_PAGES")); n > 0 {
+		// Diagnostic runs only: the report records the reduced corpus.
+		p.Corpus.Pages = n
+		p.Status = "diagnostic"
+	}
+	r, err := runBenchmarkLog(root, p, t.Logf)
 	if err != nil {
 		t.Fatal(err)
 	}

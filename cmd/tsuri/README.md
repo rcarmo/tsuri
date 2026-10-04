@@ -17,4 +17,4 @@ Every command prints one JSON object. Failures print `{"error":{"code":…,"mess
 - To publish to another host, upload `public/` with your own tool: objects, fragments and manifests first, `head.json` last.
 - Keep the state directory private. The CLI refuses state, site, output and export directories that overlap.
 
-The browser client is not built yet. `cmd/spec-check` and `cmd/analysis-eval` are development tools, not the user CLI.
+Each published generation includes the browser client ([`client`](../../client/README.md)). `serve` shows a search preview page at `/` when the output has no `index.html`. `cmd/client-build` rebuilds the client; `cmd/spec-check` and `cmd/analysis-eval` are also development tools, not the user CLI.

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"gitea.local/rcarmo/tsuri/client"
 	"io"
 	"io/fs"
 	"net"
@@ -105,7 +106,11 @@ func runPrepare(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 	defer os.RemoveAll(tmp)
-	plan, err := build.PrepareStore(ctx, store, lineage.v, state.Options{}, changes, build.DirSink(filepath.Join(tmp, stagedFiles)))
+	assets, err := client.Files()
+	if err != nil {
+		return err
+	}
+	plan, err := build.PrepareStore(ctx, store, lineage.v, state.Options{}, changes, build.DirSink(filepath.Join(tmp, stagedFiles)), build.WithClient(assets))
 	if err != nil {
 		return err
 	}
@@ -467,9 +472,11 @@ func runExport(ctx context.Context, args []string, stdout io.Writer) error {
 	return emit(stdout, map[string]any{"paths": paths, "bytes": total})
 }
 
-// checkDigest checks a content-addressed file against its name.
+// checkDigest checks a content-addressed file against its name. Client
+// assets are named by build, not digest; verifying the copy checks them
+// against the manifest.
 func checkDigest(p string, b []byte) error {
-	if p == "head.json" {
+	if p == "head.json" || format.IsClientPath(p) {
 		return nil
 	}
 	want, _, _ := strings.Cut(path.Base(p), ".")

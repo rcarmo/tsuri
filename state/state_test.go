@@ -35,7 +35,13 @@ func candidate(rev uint64, c string) *State {
 	return s
 }
 
-func headOf(c string) []byte { return []byte(`{"head":"` + c + `"}`) }
+func headOf(c string) []byte {
+	b, err := format.EncodeJSON(format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: ref(c)})
+	if err != nil {
+		panic(err)
+	}
+	return b
+}
 
 func journal(phase string, rev uint64, parent, cand string) *Journal {
 	j := &Journal{Phase: phase, Lineage: "t", Revision: rev, Candidate: ref(cand), CandTag: HeadTag(headOf(cand))}
@@ -106,6 +112,22 @@ func TestValidate(t *testing.T) {
 		"ID past next":             func(s *State) { s.IDs["b"] = 5 },
 		"registry mismatch":        func(s *State) { s.Docs[0].SourceKey = "b" },
 		"revision without head":    func(s *State) { s.Head = nil },
+		"head of another manifest": func(s *State) { s.Head = headOf("other") },
+		"head that is not a head":  func(s *State) { s.Head = []byte(`{"head":1}`) },
+		"client the head omits": func(s *State) {
+			var files []format.ClientFile
+			for _, n := range format.ClientNames {
+				files = append(files, format.ClientFile{Name: n, Data: []byte(n)})
+			}
+			refs, err := format.ClientRefs(files)
+			if err != nil {
+				panic(err)
+			}
+			s.Client = refs
+			for _, r := range refs {
+				s.Inventory[r.Path] = r.Size
+			}
+		},
 		"revision without manifest": func(s *State) {
 			s.Manifest = format.FileRef{}
 		},

@@ -1,5 +1,7 @@
-# Browser client
+# web
 
-Planned loader, worker and accessible UI for Tsuri's own format. No browser assets are implemented. Prefer the shared Go query core if measured budgets permit it; otherwise record the TypeScript fallback and test it against the same independent expected results.
+`web.Handler` serves a public output directory as static files for `tsuri serve` and tests: `GET` and `HEAD` only, no hidden paths or symbolic links, `head.json` revalidated, content-addressed objects and client assets immutable, `.wasm` as `application/wasm`. When the output has no `index.html`, `/` serves the built-in search preview page from package `client` (TSURI-012.4).
 
-Keep fetching, cancellation, caching and DOM rendering here. The query core has no network/DOM/database dependency. Fetch relevant segments and fragments lazily, verify descriptors and enforce safe rendering and trusted client-entry URLs.
+`web.Fetcher` reads an output over HTTP for `tsuri check`, `export` and `search --url`. It lives here so package `search`, and the browser core built from it, do not link `net/http`.
+
+The browser client itself is in [`client`](../client/README.md).

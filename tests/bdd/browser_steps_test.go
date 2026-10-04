@@ -615,13 +615,18 @@ func (w *loadingWorld) search() error {
 		return err
 	}
 	w.site.log.take()
-	var ids []uint32
-	if err := w.page.eval(fmt.Sprintf(`tsuri.search(%s, {profile: 'en'}).then(r => { window.found = r; return r.results.map(x => x.id); })`, jsLiteral(loadingPrefix)), &ids); err != nil {
+	var r struct {
+		IDs    []uint32       `json:"ids"`
+		Total  int            `json:"total"`
+		Facets map[string]any `json:"facets"`
+	}
+	if err := w.page.eval(fmt.Sprintf(`tsuri.search(%s, {profile: 'en'}).then(r => { window.found = r; return {ids: r.results.map(x => x.id), total: r.total, facets: r.facets}; })`, jsLiteral(loadingPrefix)), &r); err != nil {
 		return err
 	}
-	if len(ids) != 3 {
-		return fmt.Errorf("browser prefix query found %d results, want 3", len(ids))
+	if len(r.IDs) != 3 || r.Total != 3 || r.Facets == nil {
+		return fmt.Errorf("browser prefix query found %d results, total %d, facets %v; want 3, 3 and {}", len(r.IDs), r.Total, r.Facets)
 	}
+	ids := r.IDs
 	w.first = ids[0]
 	w.searched = w.site.log.take()
 	return nil

@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -124,6 +125,10 @@ func Metadata(p string) (contentType, cacheControl string) {
 		return "application/json", "no-cache, must-revalidate"
 	case strings.HasPrefix(p, "manifests/"):
 		return "application/json", "public, max-age=31536000, immutable"
+	case format.IsClientPath(p) && strings.HasSuffix(p, ".js"):
+		return "text/javascript; charset=utf-8", "public, max-age=31536000, immutable"
+	case format.IsClientPath(p) && strings.HasSuffix(p, ".wasm"):
+		return "application/wasm", "public, max-age=31536000, immutable"
 	default:
 		return "application/octet-stream", "public, max-age=31536000, immutable"
 	}
@@ -190,6 +195,8 @@ type preparer struct {
 	sink    ObjectSink
 	plan    *Plan
 	encoded map[string][]byte
+	// client lists the client assets of the candidate, if any.
+	client []format.FileRef
 }
 
 // Option configures Prepare.
@@ -227,7 +234,25 @@ func PrepareStore(ctx context.Context, store state.DirStore, lineage string, opt
 // Prepare applies changes to a copy of st and stages new objects in sink.
 // It does not modify st.
 func Prepare(ctx context.Context, st *state.State, changes []Change, sink ObjectSink, opts ...Option) (*Plan, error) {
+	var cfg config
+	for _, o := range opts {
+		o(&cfg)
+	}
 	p := &preparer{cand: st.Clone(), parent: st, sink: sink, encoded: map[string][]byte{}}
+	if cfg.client != nil {
+		refs, err := format.ClientRefs(cfg.client)
+		if err != nil {
+			return nil, fmt.Errorf("build: client: %w", err)
+		}
+		p.client = refs
+		for _, f := range cfg.client {
+			for _, r := range refs {
+				if strings.HasSuffix(r.Path, "/"+f.Name) {
+					p.encoded[r.Path] = f.Data
+				}
+			}
+		}
+	}
 	p.cand.Options = Defaults(p.cand.Options)
 	if err := p.cand.Validate(); err != nil {
 		return nil, &Error{CodeInvalidState, err}
@@ -346,7 +371,7 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 	if _, err := SortTypes(p.cand.Docs); err != nil {
 		return nil, err
 	}
-	if len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 && len(dirtyFilters) == 0 {
+	if len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 && len(dirtyFilters) == 0 && slices.Equal(p.client, st.Client) {
 		p.plan.Unchanged = true
 		p.plan.Manifest = st.Manifest
 		return p.plan, nil
@@ -922,6 +947,12 @@ func (p *preparer) manifest() error {
 			}
 		}
 	}
+	if len(p.client) > 0 {
+		m.Client = p.client
+		for _, r := range p.client {
+			inventory[r.Path] = r.Size
+		}
+	}
 	if err := m.Validate(); err != nil {
 		return err
 	}
@@ -932,7 +963,11 @@ func (p *preparer) manifest() error {
 	sum := sha256.Sum256(mb)
 	digest := hex.EncodeToString(sum[:])
 	ref := format.FileRef{Path: format.ManifestPath(digest), Digest: digest, Size: uint32(len(mb))}
-	head, err := format.EncodeJSON(format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: ref})
+	h := format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: ref}
+	if entry, ok := format.ClientEntryRef(p.client); ok {
+		h.Client = &entry
+	}
+	head, err := format.EncodeJSON(h)
 	if err != nil {
 		return err
 	}
@@ -973,6 +1008,7 @@ func (p *preparer) manifest() error {
 	c.Revision = m.Revision
 	c.Manifest = ref
 	c.Head = head
+	c.Client = p.client
 	c.Inventory = inventory
 	p.plan.Revision = m.Revision
 	p.plan.Manifest = ref

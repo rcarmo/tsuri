@@ -76,6 +76,8 @@ type State struct {
 	Inventory map[string]uint32 `json:"inventory"`
 	Head      []byte            `json:"head,omitempty"`
 	Manifest  format.FileRef    `json:"manifest"`
+	// Client lists the published browser client assets (TSURI-012.3).
+	Client []format.FileRef `json:"client,omitempty"`
 }
 
 // New returns an empty state for a new lineage.
@@ -163,6 +165,28 @@ func (s *State) Validate() error {
 	}
 	if err := checkTree("postings", s.Bounds, s.Postings); err != nil {
 		return err
+	}
+	if len(s.Client) > 0 {
+		if err := format.CheckClient(s.Client); err != nil {
+			return fail(CodeCorrupt, "client: %v", err)
+		}
+		for _, r := range s.Client {
+			if size, ok := s.Inventory[r.Path]; !ok || size != r.Size {
+				return fail(CodeCorrupt, "client asset %s is not in the inventory", r.Path)
+			}
+		}
+	}
+	if len(s.Head) > 0 {
+		h, err := format.DecodeHead(s.Head)
+		if err != nil {
+			return fail(CodeCorrupt, "head: %v", err)
+		}
+		if h.Manifest != s.Manifest {
+			return fail(CodeCorrupt, "head names manifest %s, state %s", h.Manifest.Path, s.Manifest.Path)
+		}
+		if err := format.CheckHeadClient(h, &format.Manifest{Client: s.Client}); err != nil {
+			return fail(CodeCorrupt, "head: %v", err)
+		}
 	}
 	return checkTree("filters", s.FilterBounds, s.Filters)
 }

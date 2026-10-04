@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -244,6 +245,9 @@ func validPublicPath(p string) bool {
 	if p != path.Clean(p) || !fs.ValidPath(p) {
 		return false
 	}
+	if format.IsClientPath(p) {
+		return true
+	}
 	for _, prefix := range []string{"objects/", "fragments/", "manifests/"} {
 		if strings.HasPrefix(p, prefix) && !strings.Contains(p[len(prefix):], "/") {
 			return true
@@ -273,7 +277,7 @@ func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint3
 		}
 		sum := sha256.Sum256(b)
 		digest := hex.EncodeToString(sum[:])
-		if uint32(len(b)) != u.Size || digest != u.SHA256 || !strings.Contains(u.Path, digest) {
+		if uint32(len(b)) != u.Size || digest != u.SHA256 || (!format.IsClientPath(u.Path) && !strings.Contains(u.Path, digest)) {
 			return bad("staged %s does not match its size, SHA-256 or name", u.Path)
 		}
 		if ct, cc := build.Metadata(u.Path); ct != u.ContentType || cc != u.CacheControl {
@@ -315,7 +319,26 @@ func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint3
 	if err := checkCandidate(plan, m, uploads, parent); err != nil {
 		return err
 	}
+	if err := format.CheckHeadClient(h, m); err != nil {
+		return bad("candidate head: %v", err)
+	}
 	reached := 0
+	// Client assets are named by build, not digest: match them to the
+	// manifest's references.
+	for _, r := range m.Client {
+		b, uploaded := uploads[r.Path]
+		if !uploaded {
+			if size, ok := parent[r.Path]; !ok || size != r.Size {
+				return bad("client %s is neither uploaded nor in the parent inventory", r.Path)
+			}
+			continue
+		}
+		sum := sha256.Sum256(b)
+		if hex.EncodeToString(sum[:]) != r.Digest || uint32(len(b)) != r.Size {
+			return bad("client %s does not match the manifest", r.Path)
+		}
+		reached++
+	}
 	var walk func(d format.Descriptor) error
 	walk = func(d format.Descriptor) error {
 		p := d.Path()
@@ -394,6 +417,9 @@ func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]b
 		if w, ok := want[p]; !ok || w != size {
 			return bad("candidate inventory path %s is neither uploaded nor reused at that size", p)
 		}
+	}
+	if !slices.Equal(c.Client, m.Client) {
+		return bad("candidate state client does not match the manifest")
 	}
 	docsRoot, postings, filters, err := build.Check(c)
 	if err != nil {

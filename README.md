@@ -2,7 +2,7 @@
 
 Tsuri (釣り, “fishing”) is a Go static-site search project under development. The planned library and CLI generate live segmented indexes for a browser client served from ordinary static or blob hosting.
 
-**Current state:** specification, Gherkin seeds, a seed-integrity checker, HTML extraction (`analysis.ExtractHTML`, [TSURI-002](docs/spec/TSURI-002-extraction.md)), English and Portuguese analysis ([TSURI-003](docs/spec/TSURI-003-analysis.md), Portuguese rules provisional) the public object codec (package `format`, [TSURI-005](docs/spec/TSURI-005-format.md)), and a complete native index build and query (packages `index` and `search`, [TSURI-006](docs/spec/TSURI-006-index.md)), and incremental builds with private state and head-last conditional publication to a local host (packages `state`, `build` and `publish`, [TSURI-007](docs/spec/TSURI-007-incremental.md); state is gzip-compressed JSON rather than the proposed SQLite). Scenarios `SC-005`, `SC-007`, `SC-008`, `SC-012`, `SC-013`, `SC-018` and `SC-023` to `SC-026` run green through the BDD runner. Remote host adapters, garbage collection, filters, sorts, prefix and phrase queries, excerpts, the user CLI and the browser client do not exist yet. There are no tagged releases or performance measurements.
+**Current state:** the library, the `tsuri` CLI and the browser client are implemented: HTML extraction ([TSURI-002](docs/spec/TSURI-002-extraction.md)); English and Portuguese analysis ([TSURI-003](docs/spec/TSURI-003-analysis.md), Portuguese rules provisional); the public object codec ([TSURI-005](docs/spec/TSURI-005-format.md)); index build and query, including filters, sorts, prefix and phrase queries and excerpts; incremental builds with private state (gzip-compressed JSON rather than the proposed SQLite) and head-last conditional publication; garbage collection; the CLI; and the TinyGo browser client ([TSURI-012](docs/spec/TSURI-012-browser.md)). Every standalone scenario passes except three. SC-002 waits for a reviewed extraction fixture. SC-016 waits for the browser benchmark profile, budgets and runtime choice to be agreed ([measurements](docs/decisions/browser-runtime.md)). SC-017 belongs to the release work, which has not started. Publication supports local directories only; there are no remote host adapters. There are no tagged releases.
 
 ## Planned contract
 
@@ -28,14 +28,17 @@ The module path is `gitea.local/rcarmo/tsuri`. Run development commands from a c
 
 | Command | Current behaviour |
 |---|---|
-| `make install` | Downloads declared Go dependencies; installs no user CLI |
+| `make install` | Downloads declared Go dependencies |
+| `make browser` | Runs the browser scenarios in headless Chromium |
+| `make client` | Rebuilds `client/dist` with TinyGo |
+| `make bench-browser` | Writes a browser measurement report to `.artifacts/browser-report.json` |
 | `make fmt` | Formats tracked Go source |
 | `make lint` | Checks Go formatting and runs `go vet` |
 | `make spec-check` | Validates seed IDs, headers, profiles and reciprocal mappings |
 | `make test` | Runs unit tests |
 | `make check` | Runs scaffold checks; does not establish product acceptance |
 | `make bdd` | Runs standalone scenarios with Godog in strict mode; fails while any scenario is undefined. `make bdd BDD_TAGS=@SC-023` runs one scenario |
-| `make build`, `make browser`, `make differential`, `make fuzz`, `make cross-build`, `make assets`, `make release-check` | Fail explicitly until their implementations and evidence exist |
+| `make build`, `make differential`, `make fuzz`, `make cross-build`, `make assets`, `make release-check` | Fail explicitly until their implementations and evidence exist |
 | `make verify` | Release gate; deliberately fails while required suites are missing |
 
 The seed scanner checks bounded headers and tags for inventory integrity; it does not execute scenarios. `make verify` requires behavioural suites and evidence.
@@ -53,7 +56,9 @@ Pagefind **v1.5.2**, commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`, is a pin
 ## Layout
 
 ```text
-cmd/tsuri/              planned user CLI
+cmd/tsuri/              user CLI
+cmd/client-build/       development-only TinyGo build of the browser client
+client/                 browser client: sources, TinyGo core, built assets, bootstrap
 cmd/spec-check/         working development-only seed checker
 analysis/              planned document/query analysis
 index/                 planned indexing and postings
@@ -70,7 +75,7 @@ schemas/               future schema and independent golden vectors
 testdata/               synthetic/licensed fixtures
 tests/                 acceptance, browser and differential harnesses
 examples/              site and Go consumer examples
-web/                   loader, worker and browser UI
+web/                   static file handler and HTTP fetcher
 .gitea/workflows/       scaffold CI; acceptance gate not yet implemented
 ```
 

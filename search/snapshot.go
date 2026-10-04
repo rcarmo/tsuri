@@ -59,7 +59,12 @@ func (e *Engine) refresh(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		if err := format.CheckHeadClient(head, n.manifest); err != nil {
+			return wrap("head.json", err)
+		}
 		e.manifest, e.cache = n.manifest, n.cache
+	} else if err := format.CheckHeadClient(head, e.manifest); err != nil {
+		return wrap("head.json", err)
 	}
 	e.head = head
 	e.opened = now

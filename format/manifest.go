@@ -30,6 +30,8 @@ type Manifest struct {
 	// Sorts maps each live sort field to its type, "number" or "string"
 	// (TSURI-009.17).
 	Sorts map[string]string `json:"sorts,omitempty"`
+	// Client lists the browser client assets in path order (TSURI-012.3).
+	Client []FileRef `json:"client,omitempty"`
 }
 
 // Manifest sort types.
@@ -61,6 +63,8 @@ type Head struct {
 	Schema      string  `json:"schema"`
 	FormatMajor uint32  `json:"format_major"`
 	Manifest    FileRef `json:"manifest"`
+	// Client names the browser client entry (TSURI-012.3).
+	Client *FileRef `json:"client,omitempty"`
 }
 
 // FileRef names a file by path, SHA-256 and byte size.
@@ -98,6 +102,11 @@ func (m *Manifest) Validate() error {
 			if err := checkDescriptor(*l.Filters, KindDirectory); err != nil {
 				return err
 			}
+		}
+	}
+	if len(m.Client) > 0 {
+		if err := CheckClient(m.Client); err != nil {
+			return err
 		}
 	}
 	for f, t := range m.Sorts {
@@ -156,6 +165,14 @@ func DecodeHead(b []byte) (Head, error) {
 	}
 	if !isDigest(h.Manifest.Digest) || h.Manifest.Path != ManifestPath(h.Manifest.Digest) || h.Manifest.Size == 0 || h.Manifest.Size > MaxManifestSize {
 		return h, fail(CodeDescriptor, "head manifest reference %+v", h.Manifest)
+	}
+	if h.Client != nil {
+		if _, name, _ := clientPath(h.Client.Path); name != ClientEntry {
+			return h, fail(CodeDescriptor, "head client %s is not an entry", h.Client.Path)
+		}
+		if err := checkClientRef(*h.Client); err != nil {
+			return h, err
+		}
 	}
 	return h, nil
 }

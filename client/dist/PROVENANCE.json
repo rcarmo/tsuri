@@ -1,0 +1,40 @@
+{
+  "schema": "tsuri-client-provenance-v1",
+  "build_id": "a824a6f5b99cd772",
+  "tinygo": "0.42.0",
+  "go": "go1.27.1",
+  "llvm": "22.1.4",
+  "command": [
+    "tinygo",
+    "build",
+    "-o",
+    "core.wasm",
+    "-target",
+    "wasm",
+    "-opt",
+    "z",
+    "-no-debug",
+    "-scheduler",
+    "asyncify",
+    "./client/core"
+  ],
+  "sources": "4967ce924e8ee3ae64c5e65aa44979327dd9ad04d1b3518ef23acfa391d88d69",
+  "assets": {
+    "core.wasm": {
+      "digest": "125b6908b2ecdd007cf44cc4eae8772441f652ecc37017502664ffd811603ef4",
+      "size": 2249889
+    },
+    "tsuri.js": {
+      "digest": "5dbbc7916a506f8a810eb7fd3011df37b573ccda634a0b1e79e4fd7ffda84bd4",
+      "size": 7971
+    },
+    "wasm_exec.js": {
+      "digest": "2d75ac9b1d4bfc5c53e35e42a43ec4a2aaa2e95a21cc6d1b6e21bc2a53e05cbf",
+      "size": 17089
+    },
+    "worker.js": {
+      "digest": "9fe84e1d04997b7333f224cbaccfd8ace56ca6514bf4af062745bd3099edba59",
+      "size": 3522
+    }
+  }
+}
