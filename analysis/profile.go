@@ -35,7 +35,7 @@ func ProfileFor(language string) Profile {
 	case "en":
 		return Profile{Name: ProfileEnglish, stem: english.Stem}
 	case "pt":
-		return Profile{Name: ProfilePortuguese, stem: portuguese.Stem}
+		return Profile{Name: ProfilePortuguese, stem: portuguese.Stem, stemFirst: true, prepare: preparePortuguese}
 	}
 	return Profile{Name: ProfileUnknown}
 }

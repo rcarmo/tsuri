@@ -78,3 +78,39 @@ func TestDocumentPositions(t *testing.T) {
 		t.Fatalf("analysis = %+v", a)
 	}
 }
+
+func TestPortugueseKeys(t *testing.T) {
+	p := ProfileFor("pt")
+	same := [][]string{
+		{"nação", "nações", "nacao", "nacoes", "NAÇÕES"},
+		{"informação", "informações", "informacao", "informacoes"},
+		{"pão", "pães", "pao", "paes"},
+		{"mão", "mãos"},
+		{"coração", "coraçoes", "coracões"},
+	}
+	for _, group := range same {
+		want, _, _ := p.Keys(lowerTermRunes(group[0]))
+		for _, w := range group[1:] {
+			if got, _, _ := p.Keys(lowerTermRunes(w)); got != want {
+				t.Errorf("Keys(%q) = %q, want %q as for %q", w, got, want, group[0])
+			}
+		}
+	}
+	// "ao" (a + o) is too short for ending restoration.
+	if k, _, _ := p.Keys("ao"); k != "ao" {
+		t.Errorf("Keys(ao) = %q", k)
+	}
+	// A variant appears only when the folded spelling gives another key.
+	if k, v, ok := p.Keys("vulnerável"); !ok || k != "vulner" || v != "vulneravel" {
+		t.Errorf("Keys(vulnerável) = %q, %q, %v", k, v, ok)
+	}
+	if _, _, ok := p.Keys("nações"); ok {
+		t.Error("nações has a redundant variant")
+	}
+	// English and unknown profiles never produce variants.
+	for _, prof := range []Profile{ProfileFor("en"), ProfileFor("")} {
+		if _, _, ok := prof.Keys("résumé"); ok {
+			t.Errorf("%s produced a variant", prof.Name)
+		}
+	}
+}
