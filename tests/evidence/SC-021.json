@@ -1,0 +1,83 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-021",
+  "requirements": [
+    "TSURI-003",
+    "TSURI-004",
+    "TSURI-009"
+  ],
+  "feature": "specs/features/tsuri-acceptance.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "c4f78e8ed1084a6b45e03e2a3f6806dab992b804",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-021",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/query/README.md": "0eb6f8549fd234bab788f3f6a265938d29d7e61dd8e58ef9ae8e6c8322f7950b",
+        "testdata/fixtures/query/alem.html": "41cb056868f540ea4665915f9113a07f08d409a14a95d61f6f7c67470aebbe8f",
+        "testdata/fixtures/query/alema.html": "5480552f3b9046627347ab7cae118acf04cb87f7167e01a8f6413be80f5db701",
+        "testdata/fixtures/query/cafe-plain.html": "57f3bf9bb7ea5b2d2d7d446adafc8fa72ced34ef58108293f0451df701e1c371",
+        "testdata/fixtures/query/cafe.html": "cda79ebb5a7f7654d56192c66579de063ef56c642a7a60901189a75f776fd4e0",
+        "testdata/fixtures/query/camel-case.html": "f93d3d3e205327cbdb1a740097ae37d9c90dac519c2972a307330005402f2965",
+        "testdata/fixtures/query/camel.html": "906621fd8d5532de793fcde3c0cf5a20d56f0601989d8546957de33734697c30",
+        "testdata/fixtures/query/expected.json": "0f8d1d6111d5116105833396c60895b0e293add9b861221d8dcff1b8c9cc412d",
+        "testdata/fixtures/query/run.html": "34ecc35801df28b870c469fcd82c827627639e3d4a8cb2e89fa45798db5f7d7c",
+        "testdata/fixtures/query/runner.html": "1436d0d29dd75213efa190811e87ed0462d413add3b9fdbce533dbd93f399f02"
+      },
+      "assertions": {
+        "A-SC021-001": "failed",
+        "A-SC021-002": "skipped"
+      },
+      "steps": {
+        "passed": 3,
+        "failed": 1,
+        "skipped": 1,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "Prefix and phrase queries returned exact-word matches only (Q03, Q04, Q06, Q10, Q15 among others); excerpts were stubs."
+    },
+    {
+      "result": "passed",
+      "revision": "a9b47fa63e4c71e059ce927db6a7248f28795ed5",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-021",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/query/README.md": "c49a3c010522b206cac1f0acaaf47fca8d525c48e79f11099c9d5ae0ab221085",
+        "testdata/fixtures/query/alem.html": "41cb056868f540ea4665915f9113a07f08d409a14a95d61f6f7c67470aebbe8f",
+        "testdata/fixtures/query/alema.html": "5480552f3b9046627347ab7cae118acf04cb87f7167e01a8f6413be80f5db701",
+        "testdata/fixtures/query/cafe-plain.html": "57f3bf9bb7ea5b2d2d7d446adafc8fa72ced34ef58108293f0451df701e1c371",
+        "testdata/fixtures/query/cafe.html": "cda79ebb5a7f7654d56192c66579de063ef56c642a7a60901189a75f776fd4e0",
+        "testdata/fixtures/query/camel-case.html": "f93d3d3e205327cbdb1a740097ae37d9c90dac519c2972a307330005402f2965",
+        "testdata/fixtures/query/camel.html": "906621fd8d5532de793fcde3c0cf5a20d56f0601989d8546957de33734697c30",
+        "testdata/fixtures/query/expected.json": "dbd5f3c857b4da3266b84ef4f7e62aee9cc8b343471eb6b087414d9402255956",
+        "testdata/fixtures/query/run.html": "34ecc35801df28b870c469fcd82c827627639e3d4a8cb2e89fa45798db5f7d7c",
+        "testdata/fixtures/query/runner.html": "1436d0d29dd75213efa190811e87ed0462d413add3b9fdbce533dbd93f399f02"
+      },
+      "assertions": {
+        "A-SC021-001": "passed",
+        "A-SC021-002": "passed"
+      },
+      "steps": {
+        "passed": 5,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}
