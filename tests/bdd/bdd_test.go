@@ -88,6 +88,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	initializeFormatSteps(ctx, w.root)
 	initializeSearchSteps(ctx, w.root)
 	initializePublishSteps(ctx, w.root)
+	initializeQuerySteps(ctx, w.root)
 }
 
 func TestFeatures(t *testing.T) {

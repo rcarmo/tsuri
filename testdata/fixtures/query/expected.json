@@ -1,0 +1,28 @@
+{
+  "schema": "tsuri-query-expectations-v1",
+  "ranking": "tsuri-ranking-v1",
+  "queries": [
+    {"id": "Q01", "profile": "en", "query": "run", "results": ["/run.html"], "highlights": {"/run.html": ["Running", "run"]}},
+    {"id": "Q02", "profile": "en", "query": "running", "results": ["/run.html"]},
+    {"id": "Q03", "profile": "en", "query": "run*", "results": ["/run.html", "/runner.html"], "ordered": true, "highlights": {"/runner.html": ["runner"]}},
+    {"id": "Q04", "profile": "en", "query": "runn*", "results": ["/run.html", "/runner.html"], "highlights": {"/run.html": ["Running"], "/runner.html": ["runner"]}},
+    {"id": "Q05", "profile": "en", "query": "cafe", "results": ["/cafe-plain.html", "/cafe.html"], "highlights": {"/cafe.html": ["café", "Café"], "/cafe-plain.html": ["cafe"]}},
+    {"id": "Q06", "profile": "en", "query": "\"camel case\"", "results": ["/camel-case.html"], "highlights": {"/camel-case.html": ["Camel", "case"]}},
+    {"id": "Q07", "profile": "en", "query": "camel case", "results": ["/camel-case.html", "/camel.html"], "highlights": {"/camel.html": ["camelCase"]}},
+    {"id": "Q08", "profile": "en", "query": "camel", "results": ["/camel-case.html", "/camel.html"]},
+    {"id": "Q09", "profile": "en", "query": "\"morning run\"", "results": ["/run.html"], "highlights": {"/run.html": ["morning", "run"]}},
+    {"id": "Q10", "profile": "en", "query": "\"run morning\"", "results": []},
+    {"id": "Q11", "profile": "en", "query": "\"runs shoes\"", "results": ["/run.html"], "highlights": {"/run.html": ["Running", "shoes"]}},
+    {"id": "Q12", "profile": "en", "query": "\"cafe opens\"", "results": ["/cafe.html"], "highlights": {"/cafe.html": ["café", "opens"]}},
+    {"id": "Q13", "profile": "en", "query": "\"Café culture\"", "results": ["/cafe.html"], "highlights": {"/cafe.html": ["Café", "culture"]}},
+    {"id": "Q14", "profile": "en", "query": "\"camelcase identifier\"", "results": ["/camel.html"]},
+    {"id": "Q15", "profile": "en", "query": "cam*", "results": ["/camel-case.html", "/camel.html"], "highlights": {"/camel.html": ["camelCase"], "/camel-case.html": ["Camel"]}},
+    {"id": "Q16", "profile": "en", "query": "\"morning run", "results": ["/run.html"]},
+    {"id": "Q17", "profile": "en", "query": "*", "results": []},
+    {"id": "Q18", "profile": "en", "query": "\"\" run", "results": ["/run.html"]},
+    {"id": "Q19", "profile": "en", "query": "\"run*\"", "results": ["/run.html"], "highlights": {"/run.html": ["Running", "run"]}},
+    {"id": "Q20", "profile": "pt", "query": "alemã", "results": ["/alema.html", "/alem.html"], "ordered": true, "highlights": {"/alema.html": ["alemã"], "/alem.html": ["além"]}},
+    {"id": "Q21", "profile": "pt", "query": "além", "results": ["/alem.html", "/alema.html"], "ordered": true},
+    {"id": "Q22", "profile": "pt", "query": "alem*", "results": ["/alem.html", "/alema.html"]}
+  ]
+}
