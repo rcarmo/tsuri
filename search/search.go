@@ -611,3 +611,13 @@ func Verify(ctx context.Context, f Fetcher) (paths []string, err error) {
 	sort.Strings(paths)
 	return paths, nil
 }
+
+// OpenManifest reads and verifies the manifest ref names, without a head.
+func OpenManifest(ctx context.Context, f Fetcher, ref format.FileRef) (*Engine, error) {
+	return nil, errors.New("not implemented")
+}
+
+// VerifyManifest is Verify for a manifest that no head names yet.
+func VerifyManifest(ctx context.Context, f Fetcher, ref format.FileRef) ([]string, error) {
+	return nil, errors.New("not implemented")
+}
