@@ -61,8 +61,9 @@ type run struct {
 	code           int
 }
 
-func execute(env []string, bin string, args ...string) (run, error) {
+func execute(env []string, dir, bin string, args ...string) (run, error) {
 	cmd := exec.Command(bin, args...)
+	cmd.Dir = dir
 	if env != nil {
 		cmd.Env = env
 	}
@@ -169,6 +170,7 @@ type cliWorld struct {
 	requests       []string // "status path" for every request to the fresh export
 	embedRun       embedOutput
 	tmpdir         string
+	cwd            string
 	stateAfterInit map[string]string
 	outAfterInit   map[string]string
 	dryRun         embedOutput
@@ -217,7 +219,7 @@ type embedOutput struct {
 	} `json:"receipt"`
 }
 
-func (w *cliWorld) tsuri(args ...string) (run, error) { return execute(nil, w.cli, args...) }
+func (w *cliWorld) tsuri(args ...string) (run, error) { return execute(nil, "", w.cli, args...) }
 
 // indexRevision replaces the site with a fixture revision and prepares
 // and publishes it as a complete snapshot.
@@ -542,10 +544,15 @@ func (w *cliWorld) noPreviousDestination() error {
 // SC-020
 
 func (w *cliWorld) runEmbed(records string, extra ...string) (embedOutput, error) {
-	args := append([]string{"-state", w.st, "-out", w.out, "-records",
-		filepath.Join(w.root, "testdata", "fixtures", "embed", records)}, extra...)
-	// No PATH: the example cannot start an external indexer.
-	r, err := execute([]string{"TMPDIR=" + w.tmpdir, "PATH="}, w.embed, args...)
+	recs, err := filepath.Abs(filepath.Join(w.root, "testdata", "fixtures", "embed", records))
+	if err != nil {
+		return embedOutput{}, err
+	}
+	args := append([]string{"-state", w.st, "-out", w.out, "-records", recs}, extra...)
+	// No PATH: the example cannot look up an external indexer. It runs in
+	// an empty working directory with its own temporary directory, both
+	// checked afterwards.
+	r, err := execute([]string{"TMPDIR=" + w.tmpdir, "PATH="}, w.cwd, w.embed, args...)
 	if err != nil {
 		return embedOutput{}, err
 	}
@@ -558,8 +565,11 @@ func (w *cliWorld) runEmbed(records string, extra ...string) (embedOutput, error
 
 func (w *cliWorld) embeddingExample() error {
 	w.tmpdir = filepath.Join(w.tmp, "tmpdir")
-	if err := os.MkdirAll(w.tmpdir, 0o700); err != nil {
-		return err
+	w.cwd = filepath.Join(w.tmp, "cwd")
+	for _, d := range []string{w.tmpdir, w.cwd} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			return err
+		}
 	}
 	if _, err := os.Stat(filepath.Join(w.root, "examples", "embed", "main.go")); err != nil {
 		return err
@@ -623,12 +633,14 @@ func (w *cliWorld) noExternalProcessOrSite() error {
 	if err := w.ready("A-SC020-002"); err != nil {
 		return err
 	}
-	entries, err := os.ReadDir(w.tmpdir)
-	if err != nil {
-		return err
-	}
-	if len(entries) != 0 {
-		return fmt.Errorf("A-SC020-002 the example wrote %d temporary entries", len(entries))
+	for _, d := range []string{w.tmpdir, w.cwd} {
+		entries, err := os.ReadDir(d)
+		if err != nil {
+			return err
+		}
+		if len(entries) != 0 {
+			return fmt.Errorf("A-SC020-002 the example left %d entries in %s", len(entries), d)
+		}
 	}
 	work, err := os.ReadDir(filepath.Join(w.tmp, "work"))
 	if err != nil {

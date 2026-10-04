@@ -1,5 +1,5 @@
 # Examples
 
-`site/` contains tiny original MIT-licensed input pages. No index or browser client exists yet. The future CLI example must index, publish, serve, query, edit and remove a page with only static hosting and private local build state.
+`site/` contains tiny original MIT-licensed input pages for the CLI: index them with `tsuri prepare --site examples/site`, publish, serve and query as shown in [cmd/tsuri](../cmd/tsuri/README.md). The browser client is not built yet.
 
-`embed/` reserves the generic Go consumer example. It must use the supported public library API and receipt contract without an application-specific dependency.
+`embed/` is the generic Go consumer example. It uses the supported public library API and receipt contract without an application-specific dependency.

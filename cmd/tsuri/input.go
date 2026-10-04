@@ -1,0 +1,318 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+
+	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
+
+	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/build"
+	"gitea.local/rcarmo/tsuri/state"
+)
+
+// maxPage is the largest page a site scan reads (TSURI-001.3).
+const maxPage = 16 << 20
+
+// resolve returns the absolute path of p with symbolic links resolved in
+// its longest existing prefix.
+func resolve(p string) (string, error) {
+	abs, err := filepath.Abs(p)
+	if err != nil {
+		return "", err
+	}
+	rest := []string{}
+	cur := abs
+	for {
+		r, err := filepath.EvalSymlinks(cur)
+		if err == nil {
+			return filepath.Join(append([]string{r}, rest...)...), nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+		// A dangling link would resolve somewhere else once its target is
+		// created.
+		if _, lerr := os.Lstat(cur); lerr == nil {
+			return "", fmt.Errorf("%s is a dangling symbolic link", cur)
+		}
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			return abs, nil
+		}
+		rest = append([]string{filepath.Base(cur)}, rest...)
+		cur = parent
+	}
+}
+
+func within(dir, p string) bool {
+	rel, err := filepath.Rel(dir, p)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// disjoint resolves the named directories and requires that none equals
+// or contains another (TSURI-001.2). It returns the resolved paths in
+// order.
+func disjoint(named ...[2]string) ([]string, error) {
+	out := make([]string, len(named))
+	for i, n := range named {
+		r, err := resolve(n[1])
+		if err != nil {
+			return nil, fail(codeUnsafePath, "%s directory %s: %v", n[0], n[1], err)
+		}
+		out[i] = r
+	}
+	for i := range out {
+		for j := range out {
+			if i != j && within(out[i], out[j]) {
+				return nil, fail(codeUnsafePath, "the %s directory %s contains or equals the %s directory %s", named[i][0], named[i][1], named[j][0], named[j][1])
+			}
+		}
+	}
+	return out, nil
+}
+
+// scanSite reads every page under root as an upsert (TSURI-001.3,
+// TSURI-001.4). Any read error fails the whole scan.
+func scanSite(root string) ([]build.Change, map[string]bool, error) {
+	info, err := os.Lstat(root)
+	if err != nil {
+		return nil, nil, fail(codeIncompleteInput, "site root: %v", err)
+	}
+	if !info.IsDir() {
+		return nil, nil, fail(codeUnsafePath, "site root %s is not a directory", root)
+	}
+	var changes []build.Change
+	seen := map[string]bool{}
+	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return fail(codeIncompleteInput, "scanning %s: %v", p, err)
+		}
+		if p == root {
+			return nil
+		}
+		if strings.HasPrefix(d.Name(), ".") {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		switch t := d.Type(); {
+		case t&fs.ModeSymlink != 0:
+			return fail(codeUnsafePath, "%s is a symbolic link", p)
+		case d.IsDir():
+			return nil
+		case !t.IsRegular():
+			return fail(codeUnsafePath, "%s is not a regular file", p)
+		}
+		ext := strings.ToLower(filepath.Ext(d.Name()))
+		if ext != ".html" && ext != ".htm" {
+			return nil
+		}
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return fail(codeIncompleteInput, "%s: %v", p, err)
+		}
+		key := filepath.ToSlash(rel)
+		info, err := d.Info()
+		if err != nil {
+			return fail(codeIncompleteInput, "%s: %v", p, err)
+		}
+		b, err := readPage(p, info)
+		if err != nil {
+			return err
+		}
+		u, err := pageUpsert(key, pageURL(key), "", b)
+		if err != nil {
+			return err
+		}
+		seen[key] = true
+		changes = append(changes, build.Change{Upsert: u})
+		return nil
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return changes, seen, nil
+}
+
+// readPage reads the regular file the scan saw at p. A file replaced
+// after the scan's check, for example by a link, fails.
+func readPage(p string, seen fs.FileInfo) ([]byte, error) {
+	f, err := os.Open(p)
+	if err != nil {
+		return nil, fail(codeIncompleteInput, "reading %s: %v", p, err)
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return nil, fail(codeIncompleteInput, "reading %s: %v", p, err)
+	}
+	if !info.Mode().IsRegular() || !os.SameFile(info, seen) {
+		return nil, fail(codeUnsafePath, "%s changed during the scan", p)
+	}
+	b, err := io.ReadAll(io.LimitReader(f, maxPage+1))
+	if err != nil {
+		return nil, fail(codeIncompleteInput, "reading %s: %v", p, err)
+	}
+	if len(b) > maxPage {
+		return nil, fail(codeIncompleteInput, "%s is larger than %d bytes", p, maxPage)
+	}
+	return b, nil
+}
+
+// pageURL maps a source key to its URL (TSURI-001.4).
+func pageURL(key string) string {
+	base := path.Base(key)
+	if base == "index.html" || base == "index.htm" {
+		dir := path.Dir(key)
+		if dir == "." {
+			return "/"
+		}
+		return "/" + dir + "/"
+	}
+	return "/" + key
+}
+
+// pageUpsert extracts a page. An empty title falls back to the title
+// metadata field, the document's title element, the first h1 anchor and
+// then the URL (TSURI-001.4).
+func pageUpsert(key, url, title string, doc []byte) (*build.Upsert, error) {
+	ex, err := analysis.ExtractHTML(key, doc)
+	if err != nil {
+		return nil, fail(codeIncompleteInput, "extracting %s: %v", key, err)
+	}
+	if title == "" && ex.Fields != nil {
+		title = ex.Fields.Meta["title"]
+	}
+	if title == "" {
+		title = titleElement(doc)
+	}
+	if title == "" {
+		for _, a := range ex.Anchors {
+			if a.Element == "h1" && strings.TrimSpace(a.Text) != "" {
+				title = strings.TrimSpace(a.Text)
+				break
+			}
+		}
+	}
+	if title == "" {
+		title = url
+	}
+	return &build.Upsert{SourceKey: key, URL: url, Title: title, Extraction: ex}, nil
+}
+
+// removals returns removals for every live source key not in seen, in a
+// complete snapshot (TSURI-001.5).
+func removals(st *state.State, seen map[string]bool) []build.Change {
+	var out []build.Change
+	if st == nil {
+		return nil
+	}
+	for _, d := range st.Docs {
+		if !seen[d.SourceKey] {
+			out = append(out, build.Change{Remove: d.SourceKey})
+		}
+	}
+	return out
+}
+
+type record struct {
+	Upsert *struct {
+		Key   string `json:"key"`
+		URL   string `json:"url"`
+		Title string `json:"title"`
+		HTML  string `json:"html"`
+	} `json:"upsert"`
+	Remove *string `json:"remove"`
+}
+
+// readRecords reads a JSON Lines change file (TSURI-001.6).
+func readRecords(p string) ([]build.Change, error) {
+	f, err := os.Open(p)
+	if err != nil {
+		return nil, fail(codeIncompleteInput, "records: %v", err)
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64<<10), maxPage*2)
+	var changes []build.Change
+	for line := 1; sc.Scan(); line++ {
+		b := bytes.TrimSpace(sc.Bytes())
+		if len(b) == 0 {
+			continue
+		}
+		var r record
+		dec := json.NewDecoder(bytes.NewReader(b))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&r); err != nil {
+			return nil, fail(codeInvalidRecords, "line %d: %v", line, err)
+		}
+		if err := dec.Decode(new(json.RawMessage)); err != io.EOF {
+			return nil, fail(codeInvalidRecords, "line %d: trailing data", line)
+		}
+		switch {
+		case (r.Upsert == nil) == (r.Remove == nil):
+			return nil, fail(codeInvalidRecords, "line %d: need exactly one of upsert or remove", line)
+		case r.Remove != nil:
+			if *r.Remove == "" {
+				return nil, fail(codeInvalidRecords, "line %d: empty remove key", line)
+			}
+			changes = append(changes, build.Change{Remove: *r.Remove})
+		default:
+			u := r.Upsert
+			if u.Key == "" || u.URL == "" {
+				return nil, fail(codeInvalidRecords, "line %d: upsert needs a key and url", line)
+			}
+			up, err := pageUpsert(u.Key, u.URL, u.Title, []byte(u.HTML))
+			if err != nil {
+				return nil, fail(codeInvalidRecords, "line %d: %v", line, err)
+			}
+			changes = append(changes, build.Change{Upsert: up})
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return nil, fail(codeInvalidRecords, "records: %v", err)
+	}
+	return changes, nil
+}
+
+// titleElement returns the collapsed text of the first title element.
+func titleElement(doc []byte) string {
+	root, err := html.Parse(bytes.NewReader(doc))
+	if err != nil {
+		return ""
+	}
+	var find func(*html.Node) string
+	find = func(n *html.Node) string {
+		if n.Type == html.ElementNode && n.DataAtom == atom.Title {
+			var b strings.Builder
+			for c := n.FirstChild; c != nil; c = c.NextSibling {
+				if c.Type == html.TextNode {
+					b.WriteString(c.Data)
+				}
+			}
+			return strings.Join(strings.Fields(b.String()), " ")
+		}
+		if n.Type == html.ElementNode && n.DataAtom == atom.Body {
+			return ""
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			if t := find(c); t != "" {
+				return t
+			}
+		}
+		return ""
+	}
+	return find(root)
+}
