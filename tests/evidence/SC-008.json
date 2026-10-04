@@ -1,0 +1,73 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-008",
+  "requirements": [
+    "TSURI-007"
+  ],
+  "feature": "specs/features/tsuri-acceptance.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "59b1343b635fe33b0f0748831dfe19ae46bfa464",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-008",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/incremental/a.html": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+        "testdata/fixtures/incremental/a-v2.html": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+        "testdata/fixtures/incremental/b.html": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+        "testdata/fixtures/incremental/b-presentation.html": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7",
+        "testdata/fixtures/incremental/c.html": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+      },
+      "assertions": {
+        "A-SC008-001": "failed",
+        "A-SC008-002": "skipped",
+        "A-SC008-003": "skipped"
+      },
+      "steps": {
+        "passed": 0,
+        "failed": 1,
+        "skipped": 5,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "The fixture publication failed: build.PrepareStore was a stub returning 'not implemented'."
+    },
+    {
+      "result": "passed",
+      "revision": "c2d41f71ebf462aec0698722bf30069502d7de36",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-008",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/incremental/a.html": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+        "testdata/fixtures/incremental/a-v2.html": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+        "testdata/fixtures/incremental/b.html": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+        "testdata/fixtures/incremental/b-presentation.html": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7",
+        "testdata/fixtures/incremental/c.html": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+      },
+      "assertions": {
+        "A-SC008-001": "passed",
+        "A-SC008-002": "passed",
+        "A-SC008-003": "passed"
+      },
+      "steps": {
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}
