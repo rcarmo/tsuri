@@ -15,7 +15,9 @@ import (
 	"strconv"
 	"strings"
 
+	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
 	"github.com/cucumber/godog"
 )
 
@@ -235,6 +237,46 @@ func (w *formatWorld) distinctPositions(keys, name string, doc int, positions st
 	return nil
 }
 
+func (w *formatWorld) sharedPosition(text, lang, key string, pos int, surfaces string) error {
+	html := fmt.Sprintf(`<html lang="%s"><body><p>%s</p></body></html>`, lang, text)
+	e, err := analysis.ExtractHTML("shared", []byte(html))
+	if err != nil {
+		return err
+	}
+	a := analysis.AnalyseDocument(e)
+	terms, err := index.Postings([]index.Analysed{{ID: 1, Analysis: a}})
+	if err != nil {
+		return fmt.Errorf("A-SC025-003 postings: %w", err)
+	}
+	stored, d, err := format.Encode(&format.PostingsLeaf{Analyser: a.Version, Profile: a.Profile, Terms: terms})
+	if err != nil {
+		return fmt.Errorf("A-SC025-003 encode %q: %w", text, err)
+	}
+	r, err := format.DecodeRecord(d, stored)
+	if err != nil {
+		return fmt.Errorf("A-SC025-003 decode %q: %w", text, err)
+	}
+	for _, t := range r.(*format.PostingsLeaf).Terms {
+		if t.Key != key {
+			continue
+		}
+		var got []string
+		for _, o := range t.Occurrences() {
+			if int(o.Position) == pos {
+				got = append(got, o.Surface)
+			}
+		}
+		if strings.Join(got, " ") != surfaces {
+			return fmt.Errorf("A-SC025-003 key %q position %d surfaces %q, want %q", key, pos, strings.Join(got, " "), surfaces)
+		}
+		if n := len(format.Distinct(t.Occurrences())); n != 1 {
+			return fmt.Errorf("A-SC025-003 key %q has %d distinct occurrences, want 1", key, n)
+		}
+		return nil
+	}
+	return fmt.Errorf("A-SC025-003 no key %q", key)
+}
+
 func (w *formatWorld) analyserRejected(name, version, profile, code string) error {
 	c, err := w.decoded("A-SC025-004", name)
 	if err != nil {
@@ -285,6 +327,7 @@ func initializeFormatSteps(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^each valid golden re-encodes to its reviewed CBOR bytes and decodes again$`, w.reencodeAll)
 	ctx.Step(`^the occurrences of key "([^"]+)" in "([^"]+)" are:$`, w.occurrencesAre)
 	ctx.Step(`^the distinct occurrences of keys "([^"]+)" in "([^"]+)" document (\d+) are at positions "([^"]+)"$`, w.distinctPositions)
+	ctx.Step(`^analysing "([^"]+)" as "([^"]+)" and encoding its postings keeps key "([^"]+)" at position (\d+) with surfaces "([^"]+)" as one distinct occurrence$`, w.sharedPosition)
 	ctx.Step(`^"([^"]+)" is rejected for analyser "([^"]+)" and profile "([^"]+)" with code "([^"]+)"$`, w.analyserRejected)
 	ctx.Step(`^each defective golden fails with its code and returns no record:$`, w.defectsFail)
 }

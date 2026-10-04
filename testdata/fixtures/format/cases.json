@@ -484,6 +484,69 @@
         "decoded_size": 164
       },
       "code": "kind_mismatch"
+    },
+    {
+      "name": "fragment-empty",
+      "file": "fragment-empty.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "eef64f4144dd0641bdd7e1bbd3912b550e6e404c3922a312db1e8c08f8d78143",
+        "stored_size": 50,
+        "decoded_size": 30
+      },
+      "record": {
+        "DocID": 7,
+        "URL": "/en/fish.html",
+        "Title": "",
+        "Text": "",
+        "Spans": [],
+        "Anchors": []
+      },
+      "cbor_sha256": "47fa3bb75e450702f6937d8122d788f160c39f40ac85c1065b1920772991c765"
+    },
+    {
+      "name": "null-doc-values",
+      "file": "null-doc-values.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "5586df5d9df2b6ceb89f7e00648c33c6a5e8adec993db3ec8e188ae72cfa27e5",
+        "stored_size": 32,
+        "decoded_size": 12
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "null-fragment-anchors",
+      "file": "null-fragment-anchors.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "f21042659378c07a59dc5758bf247d5f666d95f52e4c25ed28a8ea0bdb448f6c",
+        "stored_size": 50,
+        "decoded_size": 30
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "null-term-surfaces",
+      "file": "null-term-surfaces.cbor.gz",
+      "descriptor": {
+        "kind": 1,
+        "digest": "1a025537d8a073d5425c5c94bf647f556f10f5dbd349f22609cda168bf213ca3",
+        "stored_size": 67,
+        "decoded_size": 50
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "empty-doc-values",
+      "file": "empty-doc-values.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "fb51495e64ae4b8ca9f17d2a55436bbecff84ccb362175d9d350bff9549e5a3c",
+        "stored_size": 32,
+        "decoded_size": 12
+      },
+      "code": "invalid"
     }
   ]
 }

@@ -95,6 +95,15 @@ function make(name: string, kind: KindName, env: Value, opts: Partial<Case> = {}
   return { name, kind, cbor, stored: gz(cbor), ...opts };
 }
 
+// Hand-authored envelopes, written as bytes rather than through enc().
+const hex = (h: string) => new Uint8Array(h.replace(/\s+/g, "").match(/../g)!.map((b) => parseInt(b, 16)));
+const ENV = "85 65 7473757269 01 00";
+const URL7 = "6d 2f656e2f666973682e68746d6c"; // "/en/fish.html"
+function raw(name: string, kind: KindName, h: string, opts: Partial<Case> = {}): Case {
+  const cbor = hex(h);
+  return { name, kind, cbor, stored: gz(cbor), ...opts };
+}
+
 const valid = make("postings-pt", "postings", envelope("postings", pt.cbor), { record: pt.json });
 const truncatedStored = valid.stored.slice(0, Math.floor(valid.stored.length / 2));
 const v0 = postings("tsuri-analysis-v0", "pt", ptTerms);
@@ -119,6 +128,13 @@ const cases: Case[] = [
   { ...valid, name: "trailing-gzip-data", stored: new Uint8Array([...valid.stored, 0]), code: "malformed", record: undefined },
   { ...valid, name: "decoded-size-understated", descriptor: { decoded_size: valid.cbor.length - 1 }, code: "size_limit", record: undefined },
   make("kind-mismatch", "postings", envelope("directory", directory.cbor), { code: "kind_mismatch" }),
+  raw("fragment-empty", "fragment", `${ENV} 04 86 07 ${URL7} 60 60 80 80`, {
+    record: { DocID: 7, URL: "/en/fish.html", Title: "", Text: "", Spans: [], Anchors: [] } }),
+  raw("null-doc-values", "doc-values", `${ENV} 03 81 f6`, { code: "malformed" }),
+  raw("null-fragment-anchors", "fragment", `${ENV} 04 86 07 ${URL7} 60 60 80 f6`, { code: "malformed" }),
+  // ["tsuri-analysis-v1", "pt", [["ma", null, [[3, 1, [[24, 0, 0, [0]]]]]]]]
+  raw("null-term-surfaces", "postings", `${ENV} 01 83 71 74737572692d616e616c797369732d7631 62 7074 81 83 62 6d61 f6 81 83 03 01 81 84 1818 00 00 81 00`, { code: "malformed" }),
+  raw("empty-doc-values", "doc-values", `${ENV} 03 81 80`, { code: "invalid" }),
 ];
 
 const dir = process.argv[2] ?? "testdata/fixtures/format";

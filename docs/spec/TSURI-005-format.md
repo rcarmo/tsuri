@@ -13,11 +13,11 @@ Package `format` implements the codec. `go test ./format` and SC-025 run the gol
 | TSURI-005.3 | An object is named by a descriptor `{kind, digest, stored_size, decoded_size}`. `digest` is the lower-case hex SHA-256 of the stored (compressed) bytes; `decoded_size` is the byte length of the CBOR envelope. Postings, directories and document values are stored at `objects/<digest>.cbor.gz`, fragments at `fragments/<digest>.cbor.gz`. | Tsuri |
 | TSURI-005.4 | A reader decodes an object in this order and stops at the first failure: descriptor check; size limits; stored length equals `stored_size`; SHA-256 equals `digest`; gunzip of exactly `decoded_size` bytes, with gzip checksum verification and no bytes after the member; envelope decoding; magic; major; kind equals the descriptor kind; payload decoding; canonical re-encoding of envelope and payload; record validation. | Tsuri |
 | TSURI-005.5 | Limits: stored size at most 8 MiB, decoded size at most 16 MiB, nesting depth at most 10, at most 2²⁰ elements per array. Decompression stops after `decoded_size` + 1 bytes. | Tsuri |
-| TSURI-005.6 | A reader rejects a major other than 1. Minor revisions may add object kinds; a reader rejects a kind it does not know. Tags, maps, negative integers, floating-point values, byte strings, indefinite lengths and invalid UTF-8 are rejected. | Tsuri |
+| TSURI-005.6 | A reader rejects a major other than 1. Minor revisions may add object kinds; a reader rejects a kind it does not know. Before decoding, the reader walks the CBOR and rejects every other major type and simple value, including null, undefined, booleans, tags, maps, negative integers, floating-point values and byte strings, as well as indefinite lengths and data after the item. Invalid UTF-8 is rejected. | Tsuri |
 | TSURI-005.7 | Every failure has one of the codes under [Failure codes](#failure-codes). `DecodeRecord` returns no record with any failure, so a partly decoded object is never used. | Tsuri |
 | TSURI-005.8 | A postings leaf names the analyser version and language profile that produced it, such as `tsuri-analysis-v1` and `pt`. `RequireAnalyser` fails with `incompatible_analyser` unless both equal the reader's. A reader does not apply its own analysis to postings from another version or profile. | Tsuri |
-| TSURI-005.9 | Postings keep each occurrence's surface spelling, weight, origin, kind, variant flag, document and position. A key and its variant key may list the same position; ranking counts distinct `(document, position)` occurrences, not matching keys. | Tsuri |
-| TSURI-005.10 | `Encode` validates a record and writes the canonical envelope. Encoding a decoded record gives the same CBOR bytes. Gzip bytes are not specified; the digest covers whatever stored bytes a writer produces. | Tsuri |
+| TSURI-005.9 | Postings keep each occurrence's surface spelling, weight, origin, kind, variant flag, document and position. Occurrences of one key that differ in surface, weight or flags may share a position, as the compound parts `runs` and `running` of `runsRunning` share key `run` at position 0. A key and its variant key may also list the same position. Ranking counts distinct `(document, position)` occurrences, not keys or occurrences. `index.Postings` keeps every analysed occurrence and merges only those equal in key, document, position, weight, flags and surface. | Tsuri |
+| TSURI-005.10 | `Encode` validates a record and writes the canonical envelope. An empty or nil Go slice is written as an empty array, never null. Encoding a decoded record gives the same CBOR bytes. Gzip bytes are not specified; the digest covers whatever stored bytes a writer produces. | Tsuri |
 
 ## Records
 
@@ -32,17 +32,18 @@ Each record is a CBOR array. Strings are UTF-8 text; integers are unsigned and f
 
 Postings:
 
-- `term` is `[key, [surface…], [posting…]]`. Keys are non-empty, unique and in ascending byte order. Surfaces are non-empty and unique within the term.
+- A leaf has at least one term. `term` is `[key, [surface…], [posting…]]`, with at least one surface and one posting. Keys are non-empty, unique and in ascending byte order. Surfaces are non-empty and unique within the term.
 - `posting` is `[doc_delta u32, word_count u32, [run…]]`. The first `doc_delta` is the document ID; later ones are the positive difference from the previous ID, and the sum fits in 32 bits.
-- `run` is `[weight u8, flags u8, surface u32, [position…]]`. `surface` indexes the term's surfaces. Runs are ordered by weight, flags and surface, with no two equal. The first position is absolute, later ones are positive differences. Every position is below `word_count`, and no position appears in two runs of one posting.
+- `run` is `[weight u8, flags u8, surface u32, [position…]]`. `surface` indexes the term's surfaces. A posting has at least one run and a run at least one position. Runs are ordered by weight, flags and surface, with no two equal. The first position is absolute, later ones are positive differences. Every position is below `word_count`. Different runs may contain the same position; because runs differ and positions within a run increase, no complete occurrence can appear twice.
 - `flags` bits 0–1 are the origin (0 body, 1 heading, 2 attribute), bits 2–3 the kind (0 word, 1 compound, 2 emoji) and bit 4 the variant flag. Other bits are zero.
 
-Directory `entry` is `[low, high, kind, digest, stored_size u32, decoded_size u32]`. It covers the inclusive range from `low` to `high`; ranges are ascending and do not overlap. `kind` is 1, 2 or 3. Postings ranges use keys; document-value ranges use document IDs written as ten decimal digits.
+A directory has at least one entry. Directory `entry` is `[low, high, kind, digest, stored_size u32, decoded_size u32]`. It covers the inclusive range from `low` to `high`; ranges are ascending and do not overlap. `kind` is 1, 2 or 3. Postings ranges use keys; document-value ranges use document IDs written as ten decimal digits.
 
-Document values `document` is `[doc_id u32, language, url, word_count u32, fragment_digest, fragment_stored_size u32, fragment_decoded_size u32]`, in ascending, unique `doc_id` order.
+Document values hold at least one document. `document` is `[doc_id u32, language, url, word_count u32, fragment_digest, fragment_stored_size u32, fragment_decoded_size u32]`, in ascending, unique `doc_id` order.
 
 Fragment:
 
+- `title` and `text` may be empty, and `spans` and `anchors` may be empty arrays.
 - `span` is `[start u32, end u32]`, a display token's UTF-8 byte range in `text` with `end` exclusive. Spans are non-empty, in order, do not overlap, lie within `text` and start and end on character boundaries.
 - `anchor` is `[id, element, text, start u32, end u32]`, an element with an `id` covering display-token positions from `start` to `end` (exclusive). IDs are non-empty and unique; `end` is at most the number of spans.
 
@@ -54,15 +55,15 @@ Fragment:
 | `size_limit` | A size exceeds a limit, the stored length differs from the descriptor, or decompression gives more than `decoded_size` bytes |
 | `digest_mismatch` | SHA-256 of the stored bytes differs from the descriptor |
 | `truncated` | Gzip or CBOR data ends early, a gzip checksum fails, or decompression gives fewer than `decoded_size` bytes |
-| `malformed` | Bytes after the gzip member, wrong magic or CBOR that does not match the record layout |
+| `malformed` | Bytes after the gzip member or the CBOR item, a CBOR type other than unsigned integer, text or definite array, wrong magic, or CBOR that does not match the record layout |
 | `unsupported_major` | Envelope major is not 1 |
 | `kind_mismatch` | Envelope kind differs from the descriptor kind |
 | `non_canonical` | CBOR is valid but not in core deterministic encoding |
 | `overflow` | An integer does not fit its field, or document IDs overflow 32 bits |
 | `invalid_span` | A span, anchor or position lies outside its text or token count, or splits a character |
-| `duplicate` | A repeated key, surface, document ID, position, run or anchor ID |
+| `duplicate` | A repeated key, surface, document ID, run, position within a run or anchor ID |
 | `order` | Keys, document IDs, runs or directory ranges are out of order |
-| `invalid` | Any other record rule is broken |
+| `invalid` | Any other record rule is broken, including an empty leaf, directory or document-values record |
 | `incompatible_analyser` | Postings from a different analyser version or profile |
 
 ## Pagefind differences
@@ -71,7 +72,7 @@ Pagefind's index files are gzip-compressed CBOR. Tsuri adds a versioned envelope
 
 ## Acceptance
 
-SC-025 (`specs/features/format.feature`) decodes the goldens. `tools/format-golden/gen.ts` writes them with its own CBOR encoder and Bun's gzip, without Tsuri's Go code:
+SC-025 (`specs/features/format.feature`) decodes the goldens. `tools/format-golden/gen.ts` writes them with its own CBOR encoder and Bun's gzip, without Tsuri's Go code. Five cases are hand-authored byte sequences: a valid fragment with empty title, text, spans and anchors; nulls in place of document values, fragment anchors and term surfaces; and an empty document-values record.
 
 ```sh
 bun tools/format-golden/gen.ts testdata/fixtures/format
@@ -81,7 +82,7 @@ bun tools/format-golden/gen.ts testdata/fixtures/format
 |---|---|
 | A-SC025-001 | Each valid golden decodes to its reviewed record. |
 | A-SC025-002 | Re-encoding a decoded golden gives its reviewed CBOR bytes, and the result decodes again. |
-| A-SC025-003 | Postings occurrences keep surface, weight, origin, kind, variant flag and position; distinct occurrences are counted once across keys. |
+| A-SC025-003 | Postings occurrences keep surface, weight, origin, kind, variant flag and position; distinct occurrences are counted once across keys. Analysing `runsRunning` as English, converting it with `index.Postings` and encoding it keeps both compound occurrences of `run` at position 0, which count as one distinct occurrence. |
 | A-SC025-004 | Postings from another analyser version are rejected with `incompatible_analyser`. |
 | A-SC025-005 | Each defective golden fails with its code and returns no record. |
 

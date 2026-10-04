@@ -24,6 +24,7 @@ Feature: TSURI-005 public object format
       | doc | position | surface | weight | origin | kind | variant |
       | 7   | 4        | 🐟      | 24     | 2      | 8    | false   |
     And the distinct occurrences of keys "ma maos" in "postings-pt" document 3 are at positions "13 15 17 21"
+    And analysing "runsRunning" as "en" and encoding its postings keeps key "run" at position 0 with surfaces "running runs" as one distinct occurrence
     And "postings-analyser-v0" is rejected for analyser "tsuri-analysis-v1" and profile "pt" with code "incompatible_analyser"
     And each defective golden fails with its code and returns no record:
       | case                     | code              |
@@ -38,3 +39,7 @@ Feature: TSURI-005 public object format
       | trailing-gzip-data       | malformed         |
       | decoded-size-understated | size_limit        |
       | kind-mismatch            | kind_mismatch     |
+      | null-doc-values          | malformed         |
+      | null-fragment-anchors    | malformed         |
+      | null-term-surfaces       | malformed         |
+      | empty-doc-values         | invalid           |
