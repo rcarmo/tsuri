@@ -11,7 +11,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -95,7 +94,9 @@ func (w *defectWorld) generation(cases map[string]formatCase, defect *formatCase
 		return nil, err
 	}
 	words := map[uint32]uint32{}
-	for _, t := range pr.(*format.PostingsLeaf).Terms {
+	terms := pr.(*format.PostingsLeaf).Terms
+	firstKey, lastKey := terms[0].Key, terms[len(terms)-1].Key
+	for _, t := range terms {
 		var id uint32
 		for _, d := range t.Docs {
 			id += d.DocDelta
@@ -151,11 +152,11 @@ func (w *defectWorld) generation(cases map[string]formatCase, defect *formatCase
 	entry := func(low, high string, d format.Descriptor) []format.DirEntry {
 		return []format.DirEntry{{Low: low, High: high, Kind: d.Kind, Digest: d.Digest, StoredSize: d.StoredSize, DecodedSize: d.DecodedSize}}
 	}
-	pdir, err := encode(&format.Directory{Entries: entry("a", "z", pd)})
+	pdir, err := encode(&format.Directory{Entries: entry(firstKey, lastKey, pd)})
 	if err != nil {
 		return nil, err
 	}
-	ddir, err := encode(&format.Directory{Entries: entry(index.DocKey(0), index.DocKey(math.MaxUint32), dv)})
+	ddir, err := encode(&format.Directory{Entries: entry(index.DocKey(3), index.DocKey(7), dv)})
 	if err != nil {
 		return nil, err
 	}

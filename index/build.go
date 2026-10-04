@@ -237,8 +237,10 @@ func (b *builder) postings(docs []Analysed) (format.Descriptor, error) {
 	return b.directory(entries)
 }
 
-// Write writes the generation under root: files first, then head.json
-// through a temporary file and rename.
+// Write writes the generation under root: files that differ first, then
+// head.json through a uniquely named temporary file and rename, skipping
+// the head when its bytes are unchanged. It is a local single-writer
+// exporter with no parent precondition, not a publisher.
 func (o *Output) Write(root string) error {
 	paths := make([]string, 0, len(o.Files))
 	for p := range o.Files {
@@ -257,11 +259,28 @@ func (o *Output) Write(root string) error {
 			return err
 		}
 	}
-	tmp := filepath.Join(root, ".head.json.tmp")
-	if err := os.WriteFile(tmp, o.Head, 0o644); err != nil {
+	head := filepath.Join(root, "head.json")
+	if old, err := os.ReadFile(head); err == nil && string(old) == string(o.Head) {
+		return nil
+	}
+	f, err := os.CreateTemp(root, ".head-*.tmp")
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, filepath.Join(root, "head.json"))
+	tmp := f.Name()
+	defer os.Remove(tmp)
+	if _, err := f.Write(o.Head); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Chmod(0o644); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp, head)
 }
 
 func hasTerms(docs []Analysed) bool {

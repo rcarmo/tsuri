@@ -4,6 +4,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -281,3 +285,24 @@ func TestBoundedFetch(t *testing.T) {
 		t.Fatalf("oversized head: %v", err)
 	}
 }
+
+func TestDirFetcherIsBounded(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "big"), make([]byte, 10000), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DirFetcher(dir).Fetch(context.Background(), "big", 9999); format.CodeOf(err) != format.CodeSize {
+		t.Fatalf("limit 9999: %v", err)
+	}
+	if b, err := DirFetcher(dir).Fetch(context.Background(), "big", 10000); err != nil || len(b) != 10000 {
+		t.Fatalf("limit 10000: %d bytes, %v", len(b), err)
+	}
+	if _, err := ReadLimited(io.MultiReader(strings.NewReader("ab"), failingReader{}), 1); format.CodeOf(err) != format.CodeSize {
+		t.Fatalf("reader beyond limit was read: %v", err)
+	}
+}
+
+// failingReader fails the test's read if ReadLimited reads past limit+1.
+type failingReader struct{}
+
+func (failingReader) Read([]byte) (int, error) { return 0, errors.New("read beyond limit") }

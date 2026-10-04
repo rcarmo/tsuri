@@ -72,7 +72,12 @@ func (w *extractionWorld) excludesHiddenText() error {
 	return nil
 }
 
+// selected counts scenarios the runner initialises; a run that selects
+// none fails.
+var selected int
+
 func initializeScenario(ctx *godog.ScenarioContext) {
+	selected++
 	w := &extractionWorld{root: filepath.Join("..", "..")}
 	ctx.Step(`^the HTML fixture "([^"]+)"$`, w.readHTML)
 	ctx.Step(`^the reviewed extraction vector "([^"]+)"$`, w.readExpected)
@@ -102,5 +107,8 @@ func TestFeatures(t *testing.T) {
 	}
 	if suite.Run() != 0 {
 		t.Fatal("BDD scenarios failed")
+	}
+	if selected == 0 {
+		t.Fatalf("tags %q select no scenario", tags)
 	}
 }
