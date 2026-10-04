@@ -1,0 +1,11 @@
+{
+  "lineage": "fixture",
+  "revision": 1,
+  "documents": [
+    {"id": 1, "url": "/a.html", "title": "A", "file": "a.html"},
+    {"id": 2, "url": "/b.html", "title": "B", "file": "b.html"},
+    {"id": 3, "url": "/c.html", "title": "C", "file": "c.html"},
+    {"id": 4, "url": "/d.html", "title": "D", "file": "d.html"},
+    {"id": 5, "url": "/e.html", "title": "E", "file": "e.html"}
+  ]
+}

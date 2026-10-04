@@ -4,6 +4,7 @@
 - [features/extraction.feature](features/extraction.feature): SC-023, focused TSURI-002 extraction scenario.
 - [features/analysis.feature](features/analysis.feature): SC-024, TSURI-003 and TSURI-004 analysis vectors.
 - [features/format.feature](features/format.feature): SC-025, TSURI-005 object codec goldens.
+- [features/index.feature](features/index.feature): SC-026, TSURI-006 and TSURI-009 native build, loading and ranking.
 - [external/consumer-integration.feature](external/consumer-integration.feature): SC-015, `consumer-external` profile only.
 - `tsuri-traceability-seed.json`: 14 requirement groups, 24 scenario mappings; all execution/evidence fields null.
 

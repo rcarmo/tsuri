@@ -65,7 +65,8 @@
       "title": "Segmented remote loading",
       "status": "planned",
       "scenarios": [
-        "SC-006"
+        "SC-006",
+        "SC-026"
       ],
       "profile": "tsuri-standalone"
     },
@@ -98,7 +99,8 @@
       "scenarios": [
         "SC-009",
         "SC-011",
-        "SC-021"
+        "SC-021",
+        "SC-026"
       ],
       "profile": "tsuri-standalone"
     },
@@ -466,6 +468,19 @@
         "TSURI-005"
       ],
       "feature": "specs/features/format.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-026",
+      "title": "A fixture corpus builds deterministically and answers reviewed queries",
+      "requirements": [
+        "TSURI-006",
+        "TSURI-009"
+      ],
+      "feature": "specs/features/index.feature",
       "profile": "tsuri-standalone",
       "status": "specified-not-implemented",
       "executable_test": null,

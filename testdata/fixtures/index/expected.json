@@ -1,0 +1,143 @@
+{
+  "ranking": "tsuri-ranking-v1",
+  "queries": [
+    {
+      "query": "salmon",
+      "profile": "en",
+      "results": [
+        {
+          "url": "/b.html",
+          "score": 0.902321773509988,
+          "positions": [
+            0,
+            1
+          ]
+        },
+        {
+          "url": "/a.html",
+          "score": 0.64072428455121,
+          "positions": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "query": "river",
+      "profile": "en",
+      "results": [
+        {
+          "url": "/e.html",
+          "score": 0.6848870494584138,
+          "positions": [
+            0
+          ]
+        },
+        {
+          "url": "/c.html",
+          "score": 0.38845785973525315,
+          "positions": [
+            0
+          ]
+        },
+        {
+          "url": "/b.html",
+          "score": 0.32969952801059305,
+          "positions": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "query": "salmon river",
+      "profile": "en",
+      "results": [
+        {
+          "url": "/b.html",
+          "score": 1.232021301520581,
+          "positions": [
+            0,
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "query": "boats",
+      "profile": "en",
+      "results": [
+        {
+          "url": "/c.html",
+          "score": 1.3112575096619106,
+          "positions": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "query": "swimming",
+      "profile": "en",
+      "results": [
+        {
+          "url": "/a.html",
+          "score": 1.11291603761221,
+          "positions": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "query": "lake",
+      "profile": "en",
+      "results": [
+        {
+          "url": "/e.html",
+          "score": 1.3112575096619106,
+          "positions": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "query": "trout",
+      "profile": "en",
+      "results": []
+    },
+    {
+      "query": "salmão",
+      "profile": "pt",
+      "results": [
+        {
+          "url": "/d.html",
+          "score": 0.28768207245178085,
+          "positions": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "query": "salmao",
+      "profile": "pt",
+      "results": [
+        {
+          "url": "/d.html",
+          "score": 0.28768207245178085,
+          "positions": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "query": "salmon",
+      "profile": "pt",
+      "results": []
+    }
+  ]
+}

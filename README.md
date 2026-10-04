@@ -46,7 +46,7 @@ Start with [docs/SPEC.md](docs/SPEC.md) for requirements and [CONTRIBUTING.md](C
 
 **Spec → reviewed Gherkin → executable failing case → implementation → passing revision-linked evidence.**
 
-The [standalone seeds](specs/features/tsuri-acceptance.feature) contain **21 scenarios** and [extraction.feature](specs/features/extraction.feature), [analysis.feature](specs/features/analysis.feature) and [format.feature](specs/features/format.feature) one focused scenario each, mapped to **13 requirement groups**. The [external seed](specs/external/consumer-integration.feature) contains **one scenario** for the fourteenth group, `TSURI-011`. It is checked for inventory integrity but excluded from standalone release acceptance. All seed execution and evidence fields are null.
+The [standalone seeds](specs/features/tsuri-acceptance.feature) contain **21 scenarios** and [extraction.feature](specs/features/extraction.feature), [analysis.feature](specs/features/analysis.feature), [format.feature](specs/features/format.feature) and [index.feature](specs/features/index.feature) one focused scenario each, mapped to **13 requirement groups**. The [external seed](specs/external/consumer-integration.feature) contains **one scenario** for the fourteenth group, `TSURI-011`. It is checked for inventory integrity but excluded from standalone release acceptance. All seed execution and evidence fields are null.
 
 Pagefind **v1.5.2**, commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`, is a pinned source and algorithm reference. Tsuri owns its format and client; Pagefind interoperability and reference builds are out of scope. Independent fixtures verify Tsuri's specified behaviour. See [NOTICE](NOTICE) before adapting upstream code.
 

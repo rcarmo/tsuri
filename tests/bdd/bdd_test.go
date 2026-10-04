@@ -81,6 +81,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^ignored, script and style text contributes no searchable occurrence$`, w.excludesHiddenText)
 	initializeAnalysisSteps(ctx, w)
 	initializeFormatSteps(ctx, w.root)
+	initializeSearchSteps(ctx, w.root)
 }
 
 func TestFeatures(t *testing.T) {

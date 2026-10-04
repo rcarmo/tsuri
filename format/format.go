@@ -70,20 +70,21 @@ type Code string
 
 // Error codes.
 const (
-	CodeDescriptor       Code = "descriptor"
-	CodeDigest           Code = "digest_mismatch"
-	CodeSize             Code = "size_limit"
-	CodeTruncated        Code = "truncated"
-	CodeMalformed        Code = "malformed"
-	CodeUnsupportedMajor Code = "unsupported_major"
-	CodeKind             Code = "kind_mismatch"
-	CodeNonCanonical     Code = "non_canonical"
-	CodeOverflow         Code = "overflow"
-	CodeInvalidSpan      Code = "invalid_span"
-	CodeDuplicate        Code = "duplicate"
-	CodeOrder            Code = "order"
-	CodeInvalid          Code = "invalid"
-	CodeAnalyser         Code = "incompatible_analyser"
+	CodeDescriptor        Code = "descriptor"
+	CodeDigest            Code = "digest_mismatch"
+	CodeSize              Code = "size_limit"
+	CodeTruncated         Code = "truncated"
+	CodeMalformed         Code = "malformed"
+	CodeUnsupportedMajor  Code = "unsupported_major"
+	CodeKind              Code = "kind_mismatch"
+	CodeNonCanonical      Code = "non_canonical"
+	CodeOverflow          Code = "overflow"
+	CodeInvalidSpan       Code = "invalid_span"
+	CodeDuplicate         Code = "duplicate"
+	CodeOrder             Code = "order"
+	CodeInvalid           Code = "invalid"
+	CodeAnalyser          Code = "incompatible_analyser"
+	CodeUnsupportedSchema Code = "unsupported_schema"
 )
 
 // Error is a typed format failure.
@@ -387,4 +388,10 @@ func walk(raw []byte, at, depth int) (int, error) {
 		}
 	}
 	return next, nil
+}
+
+// PayloadSize returns the encoded CBOR size of v, such as one postings term.
+func PayloadSize(v any) (int, error) {
+	b, err := encMode.Marshal(v)
+	return len(b), err
 }

@@ -1,0 +1,532 @@
+//go:build bdd
+
+package bdd
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"math"
+	"os"
+	"path/filepath"
+	"reflect"
+	"sort"
+	"strings"
+
+	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/search"
+	"github.com/cucumber/godog"
+)
+
+// SC-005: a defective object inside an otherwise valid generation.
+
+var defectGoldens = map[string]string{
+	"unsupported format major": "unsupported-major",
+	"incorrect digest":         "incorrect-digest",
+	"truncated encoded object": "truncated",
+	"integer overflow":         "integer-overflow",
+	"invalid text span":        "invalid-text-span",
+	"duplicate document ID":    "duplicate-document-id",
+	"excessive decoded size":   "decoded-size-understated",
+}
+
+const defectQuery, defectProfile = "mãos", "pt"
+
+type defectWorld struct {
+	root      string
+	defect    formatCase
+	files     map[string][]byte
+	fetcher   *search.MapFetcher
+	engine    *search.Engine
+	results   []search.Result
+	fragments []*format.Fragment
+	err       error
+	stage     string
+}
+
+func (w *defectWorld) cases() (map[string]formatCase, error) {
+	b, err := os.ReadFile(filepath.Join(w.root, "testdata", "fixtures", "format", "cases.json"))
+	if err != nil {
+		return nil, err
+	}
+	var doc struct{ Cases []formatCase }
+	if err := json.Unmarshal(b, &doc); err != nil {
+		return nil, err
+	}
+	m := map[string]formatCase{}
+	for _, c := range doc.Cases {
+		m[c.Name] = c
+	}
+	return m, nil
+}
+
+func (w *defectWorld) golden(c formatCase) ([]byte, error) {
+	return os.ReadFile(filepath.Join(w.root, "testdata", "fixtures", "format", c.File))
+}
+
+// generation builds a pt generation over the postings-pt golden with
+// documents 3 and 7. A non-nil defect replaces the object of its kind.
+func (w *defectWorld) generation(cases map[string]formatCase, defect *formatCase) (map[string][]byte, error) {
+	files := map[string][]byte{}
+	add := func(c formatCase) (format.Descriptor, error) {
+		b, err := w.golden(c)
+		files[c.Descriptor.Path()] = b
+		return c.Descriptor, err
+	}
+	encode := func(r format.Record) (format.Descriptor, error) {
+		stored, d, err := format.Encode(r)
+		files[d.Path()] = stored
+		return d, err
+	}
+	postings, frag7 := cases["postings-pt"], cases["fragment"]
+	pb, err := w.golden(postings)
+	if err != nil {
+		return nil, err
+	}
+	pr, err := format.DecodeRecord(postings.Descriptor, pb)
+	if err != nil {
+		return nil, err
+	}
+	words := map[uint32]uint32{}
+	for _, t := range pr.(*format.PostingsLeaf).Terms {
+		var id uint32
+		for _, d := range t.Docs {
+			id += d.DocDelta
+			words[id] = d.WordCount
+		}
+	}
+	fb, err := w.golden(frag7)
+	if err != nil {
+		return nil, err
+	}
+	fr, err := format.DecodeRecord(frag7.Descriptor, fb)
+	if err != nil {
+		return nil, err
+	}
+	url7 := fr.(*format.Fragment).URL
+	var docValues *formatCase
+	if defect != nil {
+		switch defect.Descriptor.Kind {
+		case format.KindPostings:
+			postings = *defect
+		case format.KindFragment:
+			frag7 = *defect
+		case format.KindDocValues:
+			docValues = defect
+		default:
+			return nil, fmt.Errorf("no slot for kind %d", defect.Descriptor.Kind)
+		}
+	}
+	pd, err := add(postings)
+	if err != nil {
+		return nil, err
+	}
+	f7, err := add(frag7)
+	if err != nil {
+		return nil, err
+	}
+	f3, err := encode(&format.Fragment{DocID: 3, URL: "/pt/maos.html", Title: "Mãos"})
+	if err != nil {
+		return nil, err
+	}
+	var dv format.Descriptor
+	if docValues != nil {
+		dv, err = add(*docValues)
+	} else {
+		dv, err = encode(&format.DocValues{Docs: []format.DocValue{
+			{DocID: 3, Language: "pt", URL: "/pt/maos.html", WordCount: words[3], Fragment: f3.Digest, FragStored: f3.StoredSize, FragSize: f3.DecodedSize},
+			{DocID: 7, Language: "pt", URL: url7, WordCount: words[7], Fragment: f7.Digest, FragStored: f7.StoredSize, FragSize: f7.DecodedSize},
+		}})
+	}
+	if err != nil {
+		return nil, err
+	}
+	entry := func(low, high string, d format.Descriptor) []format.DirEntry {
+		return []format.DirEntry{{Low: low, High: high, Kind: d.Kind, Digest: d.Digest, StoredSize: d.StoredSize, DecodedSize: d.DecodedSize}}
+	}
+	pdir, err := encode(&format.Directory{Entries: entry("a", "z", pd)})
+	if err != nil {
+		return nil, err
+	}
+	ddir, err := encode(&format.Directory{Entries: entry(index.DocKey(0), index.DocKey(math.MaxUint32), dv)})
+	if err != nil {
+		return nil, err
+	}
+	m := &format.Manifest{
+		Schema: format.ManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor},
+		Analyser: analysis.AnalyserVersion, Ranking: index.RankingVersion, Lineage: "sc-005", Revision: 1,
+		Languages: []format.LanguageRoot{{Profile: "pt", Documents: 2, TotalWords: uint64(words[3] + words[7]), Postings: pdir}},
+		Documents: ddir,
+	}
+	mb, err := format.EncodeJSON(m)
+	if err != nil {
+		return nil, err
+	}
+	digest := sha256Hex(mb)
+	files[format.ManifestPath(digest)] = mb
+	files["head.json"], err = format.EncodeJSON(format.Head{Schema: format.HeadSchema, FormatMajor: format.Major,
+		Manifest: format.FileRef{Path: format.ManifestPath(digest), Digest: digest, Size: uint32(len(mb))}})
+	return files, err
+}
+
+// run opens the generation, searches and requests every result's data.
+func (w *defectWorld) run() {
+	w.results, w.fragments, w.err, w.stage = nil, nil, nil, ""
+	ctx := context.Background()
+	if w.engine == nil {
+		w.fetcher = &search.MapFetcher{Files: w.files}
+		w.engine, w.err = search.Open(ctx, w.fetcher)
+		if w.err != nil {
+			w.stage = "open"
+			return
+		}
+	}
+	w.results, w.err = w.engine.Search(ctx, defectQuery, defectProfile)
+	if w.err != nil {
+		w.stage = "search"
+		return
+	}
+	for _, r := range w.results {
+		f, err := w.engine.Fragment(ctx, r)
+		w.fragments = append(w.fragments, f)
+		if err != nil && w.err == nil {
+			w.err, w.stage = err, "fragment"
+		}
+	}
+}
+
+func (w *defectWorld) given(defect string) error {
+	name, ok := defectGoldens[defect]
+	if !ok {
+		return fmt.Errorf("unknown defect %q", defect)
+	}
+	cases, err := w.cases()
+	if err != nil {
+		return err
+	}
+	w.defect, ok = cases[name]
+	if !ok || w.defect.Code == "" {
+		return fmt.Errorf("golden %q is not a defect", name)
+	}
+	if w.files, err = w.generation(cases, nil); err != nil {
+		return err
+	}
+	w.run()
+	if w.err != nil || len(w.results) != 2 || len(w.fragments) != 2 {
+		return fmt.Errorf("A-SC005-001 the valid generation gives %d results, %d fragments: %v", len(w.results), len(w.fragments), w.err)
+	}
+	w.engine = nil
+	w.files, err = w.generation(cases, &w.defect)
+	return err
+}
+
+func (w *defectWorld) load() error { w.run(); return nil }
+
+func (w *defectWorld) typedFailure() error {
+	var se *search.Error
+	if w.err == nil || !errors.As(w.err, &se) {
+		return fmt.Errorf("A-SC005-001 want a search.Error, got %v", w.err)
+	}
+	if string(se.Code) != w.defect.Code || se.Path != w.defect.Descriptor.Path() {
+		return fmt.Errorf("A-SC005-001 failure %s at %s, want %s at %s", se.Code, se.Path, w.defect.Code, w.defect.Descriptor.Path())
+	}
+	return nil
+}
+
+func (w *defectWorld) noPartialResult() error {
+	switch w.stage {
+	case "search":
+		if w.results != nil {
+			return fmt.Errorf("A-SC005-002 a failed search returned %d results", len(w.results))
+		}
+	case "fragment":
+		failed := 0
+		for i, f := range w.fragments {
+			if f == nil {
+				failed++
+			} else if f.DocID != w.results[i].DocID {
+				return fmt.Errorf("A-SC005-002 fragment of document %d returned for document %d", f.DocID, w.results[i].DocID)
+			}
+		}
+		if failed != 1 {
+			return fmt.Errorf("A-SC005-002 %d result data requests returned nothing, want 1", failed)
+		}
+	default:
+		return fmt.Errorf("A-SC005-002 failure at stage %q", w.stage)
+	}
+	return nil
+}
+
+func (w *defectWorld) notRetained() error {
+	p, code := w.defect.Descriptor.Path(), w.defect.Code
+	if w.engine.Cached(w.defect.Descriptor.Digest) {
+		return fmt.Errorf("A-SC005-003 %s is cached", p)
+	}
+	before := w.fetcher.Fetched(p)
+	w.run()
+	if after := w.fetcher.Fetched(p); after != before+1 {
+		return fmt.Errorf("A-SC005-003 repeating the request fetched %s %d times, want 1", p, after-before)
+	}
+	if string(search.CodeOf(w.err)) != code || w.engine.Cached(w.defect.Descriptor.Digest) {
+		return fmt.Errorf("A-SC005-003 repeated request: %v", w.err)
+	}
+	return nil
+}
+
+// SC-026: build and query a fixture corpus.
+
+type indexWorld struct {
+	root      string
+	docs      []index.Document
+	out, out2 *index.Output
+	dir       string
+	fetcher   *search.MapFetcher
+	engine    *search.Engine
+	results   []search.Result
+	kinds     map[string]format.Kind
+}
+
+func (w *indexWorld) corpus(p string) error {
+	b, err := os.ReadFile(filepath.Join(w.root, p))
+	if err != nil {
+		return err
+	}
+	var c struct {
+		Lineage   string `json:"lineage"`
+		Revision  uint64 `json:"revision"`
+		Documents []struct {
+			ID    uint32 `json:"id"`
+			URL   string `json:"url"`
+			Title string `json:"title"`
+			File  string `json:"file"`
+		} `json:"documents"`
+	}
+	if err := decodeStrict(b, &c); err != nil {
+		return err
+	}
+	w.docs = nil
+	for _, d := range c.Documents {
+		html, err := os.ReadFile(filepath.Join(w.root, filepath.Dir(p), d.File))
+		if err != nil {
+			return err
+		}
+		e, err := analysis.ExtractHTML(d.URL, html)
+		if err != nil {
+			return err
+		}
+		w.docs = append(w.docs, index.Document{ID: d.ID, URL: d.URL, Title: d.Title, Extraction: e})
+	}
+	return nil
+}
+
+func (w *indexWorld) buildTwice() error {
+	opt := index.Options{Lineage: "fixture", Revision: 1, LeafBytes: 1, DocsPerLeaf: 2}
+	var err error
+	if w.out, err = index.Build(w.docs, opt); err != nil {
+		return err
+	}
+	reversed := append([]index.Document(nil), w.docs...)
+	sort.Slice(reversed, func(i, j int) bool { return reversed[i].ID > reversed[j].ID })
+	if w.out2, err = index.Build(reversed, opt); err != nil {
+		return err
+	}
+	if w.dir, err = os.MkdirTemp("", "tsuri-sc026-"); err != nil {
+		return err
+	}
+	w.fetcher = &search.MapFetcher{Files: map[string][]byte{"head.json": w.out.Head}}
+	for p, b := range w.out.Files {
+		w.fetcher.Files[p] = b
+	}
+	return w.out.Write(w.dir)
+}
+
+func (w *indexWorld) identical() error {
+	if !bytes.Equal(w.out.Head, w.out2.Head) || !reflect.DeepEqual(w.out.Files, w.out2.Files) {
+		return fmt.Errorf("A-SC026-001 two builds of the corpus differ")
+	}
+	return nil
+}
+
+func (w *indexWorld) written() (map[string][]byte, error) {
+	files := map[string][]byte{}
+	err := filepath.WalkDir(w.dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		rel, _ := filepath.Rel(w.dir, p)
+		files[filepath.ToSlash(rel)], err = os.ReadFile(p)
+		return err
+	})
+	return files, err
+}
+
+func (w *indexWorld) reachable() error {
+	defer os.RemoveAll(w.dir)
+	paths, err := search.Verify(context.Background(), search.DirFetcher(w.dir))
+	if err != nil {
+		return fmt.Errorf("A-SC026-002 %w", err)
+	}
+	files, err := w.written()
+	if err != nil {
+		return err
+	}
+	var names []string
+	for p := range files {
+		names = append(names, p)
+	}
+	sort.Strings(names)
+	if strings.Join(names, "\n") != strings.Join(paths, "\n") {
+		return fmt.Errorf("A-SC026-002 written files\n%s\nreachable files\n%s", strings.Join(names, "\n"), strings.Join(paths, "\n"))
+	}
+	if err := w.out2.Write(w.dir); err != nil {
+		return err
+	}
+	again, err := w.written()
+	if err != nil {
+		return err
+	}
+	if !reflect.DeepEqual(files, again) {
+		return fmt.Errorf("A-SC026-002 writing an identical build changed the files")
+	}
+	// Record each object's kind for the loading checks.
+	w.kinds = map[string]format.Kind{}
+	var walk func(d format.Descriptor)
+	walk = func(d format.Descriptor) {
+		w.kinds[d.Path()] = d.Kind
+		r, _ := format.DecodeRecord(d, files[d.Path()])
+		switch r := r.(type) {
+		case *format.Directory:
+			for _, e := range r.Entries {
+				walk(e.Descriptor())
+			}
+		case *format.DocValues:
+			for _, v := range r.Docs {
+				walk(format.Descriptor{Kind: format.KindFragment, Digest: v.Fragment, StoredSize: v.FragStored, DecodedSize: v.FragSize})
+			}
+		}
+	}
+	walk(w.out.Manifest.Documents)
+	for _, l := range w.out.Manifest.Languages {
+		walk(l.Postings)
+	}
+	return nil
+}
+
+func (w *indexWorld) reviewedQueries(p string) error {
+	b, err := os.ReadFile(filepath.Join(w.root, p))
+	if err != nil {
+		return err
+	}
+	var expected struct {
+		Ranking string `json:"ranking"`
+		Queries []struct {
+			Query   string `json:"query"`
+			Profile string `json:"profile"`
+			Results []struct {
+				URL       string   `json:"url"`
+				Score     float64  `json:"score"`
+				Positions []uint32 `json:"positions"`
+			} `json:"results"`
+		} `json:"queries"`
+	}
+	if err := decodeStrict(b, &expected); err != nil {
+		return err
+	}
+	if expected.Ranking != index.RankingVersion {
+		return fmt.Errorf("A-SC026-003 expectations for %s", expected.Ranking)
+	}
+	e, err := search.Open(context.Background(), w.fetcher)
+	if err != nil {
+		return fmt.Errorf("A-SC026-003 %w", err)
+	}
+	for _, q := range expected.Queries {
+		res, err := e.Search(context.Background(), q.Query, q.Profile)
+		if err != nil {
+			return fmt.Errorf("A-SC026-003 %q: %w", q.Query, err)
+		}
+		var got, want []string
+		for _, r := range res {
+			got = append(got, fmt.Sprintf("%s %.9f %v", r.URL, r.Score, r.Positions))
+		}
+		for _, r := range q.Results {
+			want = append(want, fmt.Sprintf("%s %.9f %v", r.URL, r.Score, r.Positions))
+		}
+		if strings.Join(got, "; ") != strings.Join(want, "; ") {
+			return fmt.Errorf("A-SC026-003 %q in %s:\n got %s\nwant %s", q.Query, q.Profile, strings.Join(got, "; "), strings.Join(want, "; "))
+		}
+	}
+	return nil
+}
+
+func (w *indexWorld) count(requests []string) map[format.Kind]int {
+	n := map[format.Kind]int{}
+	for _, r := range requests {
+		if k, ok := w.kinds[r]; ok {
+			n[k]++
+		}
+	}
+	return n
+}
+
+func (w *indexWorld) segmented(query, profile string) error {
+	var err error
+	w.fetcher.Requests = nil
+	if w.engine, err = search.Open(context.Background(), w.fetcher); err != nil {
+		return err
+	}
+	if w.results, err = w.engine.Search(context.Background(), query, profile); err != nil || len(w.results) == 0 {
+		return fmt.Errorf("A-SC026-004 %q: %d results, %v", query, len(w.results), err)
+	}
+	total := map[format.Kind]int{}
+	for _, k := range w.kinds {
+		total[k]++
+	}
+	got := w.count(w.fetcher.Requests)
+	if got[format.KindPostings] != 1 || total[format.KindPostings] < 2 ||
+		got[format.KindDocValues] != 1 || total[format.KindDocValues] < 2 || got[format.KindFragment] != 0 {
+		return fmt.Errorf("A-SC026-004 fetched %v of %v: %v", got, total, w.fetcher.Requests)
+	}
+	return nil
+}
+
+func (w *indexWorld) dataFetchesFragment() error {
+	w.fetcher.Requests = nil
+	f, err := w.engine.Fragment(context.Background(), w.results[0])
+	if err != nil {
+		return fmt.Errorf("A-SC026-005 %w", err)
+	}
+	if len(w.fetcher.Requests) != 1 || w.kinds[w.fetcher.Requests[0]] != format.KindFragment || f.URL != w.results[0].URL {
+		return fmt.Errorf("A-SC026-005 fetched %v for %s", w.fetcher.Requests, w.results[0].URL)
+	}
+	return nil
+}
+
+func initializeSearchSteps(ctx *godog.ScenarioContext, root string) {
+	d := &defectWorld{root: root}
+	ctx.Step(`^a valid manifest whose next required object has "([^"]+)"$`, d.given)
+	ctx.Step(`^I load and decode that object$`, d.load)
+	ctx.Step(`^the query returns a typed validation failure$`, d.typedFailure)
+	ctx.Step(`^no partial result is presented as a complete successful search$`, d.noPartialResult)
+	ctx.Step(`^the failed object is not retained as successfully decoded$`, d.notRetained)
+
+	w := &indexWorld{root: root}
+	ctx.Step(`^the index fixture corpus "([^"]+)"$`, w.corpus)
+	ctx.Step(`^I build it twice with one term per postings leaf and two documents per document-values leaf$`, w.buildTwice)
+	ctx.Step(`^both builds have identical files and head$`, w.identical)
+	ctx.Step(`^every file reachable from the head exists with its declared digest and no other file is written$`, w.reachable)
+	ctx.Step(`^the reviewed queries in "([^"]+)" return the reviewed URLs, positions and scores$`, w.reviewedQueries)
+	ctx.Step(`^searching "([^"]+)" in "([^"]+)" fetches one postings leaf, one document-values leaf and no fragment$`, w.segmented)
+	ctx.Step(`^requesting the first result's data fetches only its fragment$`, w.dataFetchesFragment)
+}
+
+func sha256Hex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}

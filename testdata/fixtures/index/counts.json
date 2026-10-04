@@ -1,0 +1,26 @@
+{
+  "profiles": {"en": {"documents": 4, "total_words": 10}, "pt": {"documents": 1, "total_words": 3}},
+  "queries": [
+    {"query": "salmon", "profile": "en", "matching": [2], "results": [
+      {"url": "/b.html", "length": 3, "tf": [2], "positions": [0, 1]},
+      {"url": "/a.html", "length": 3, "tf": [1], "positions": [0]}]},
+    {"query": "river", "profile": "en", "matching": [3], "results": [
+      {"url": "/e.html", "length": 2, "tf": [7], "positions": [0]},
+      {"url": "/c.html", "length": 2, "tf": [1], "positions": [0]},
+      {"url": "/b.html", "length": 3, "tf": [1], "positions": [2]}]},
+    {"query": "salmon river", "profile": "en", "matching": [2, 3], "results": [
+      {"url": "/b.html", "length": 3, "tf": [2, 1], "positions": [0, 1, 2]}]},
+    {"query": "boats", "profile": "en", "matching": [1], "results": [
+      {"url": "/c.html", "length": 2, "tf": [1], "positions": [1]}]},
+    {"query": "swimming", "profile": "en", "matching": [1], "results": [
+      {"url": "/a.html", "length": 3, "tf": [1], "positions": [1]}]},
+    {"query": "lake", "profile": "en", "matching": [1], "results": [
+      {"url": "/e.html", "length": 2, "tf": [1], "positions": [1]}]},
+    {"query": "trout", "profile": "en", "matching": [0], "results": []},
+    {"query": "salmão", "profile": "pt", "matching": [1], "results": [
+      {"url": "/d.html", "length": 3, "tf": [1], "positions": [1]}]},
+    {"query": "salmao", "profile": "pt", "matching": [1], "results": [
+      {"url": "/d.html", "length": 3, "tf": [1], "positions": [1]}]},
+    {"query": "salmon", "profile": "pt", "matching": [0], "results": []}
+  ]
+}

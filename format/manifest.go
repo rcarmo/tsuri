@@ -1,0 +1,172 @@
+package format
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"strings"
+)
+
+// Manifest and head schema names.
+const (
+	ManifestSchema = "tsuri-manifest-v1"
+	HeadSchema     = "tsuri-head-v1"
+
+	MaxHeadSize     = 4 << 10
+	MaxManifestSize = 1 << 20
+)
+
+// Manifest describes one complete, immutable index generation.
+type Manifest struct {
+	Schema    string         `json:"schema"`
+	Format    Version        `json:"format"`
+	Analyser  string         `json:"analyser"`
+	Ranking   string         `json:"ranking"`
+	Lineage   string         `json:"lineage"`
+	Revision  uint64         `json:"revision"`
+	Languages []LanguageRoot `json:"languages"`
+	Documents Descriptor     `json:"documents"`
+}
+
+// Version is a format major and minor version.
+type Version struct {
+	Major uint32 `json:"major"`
+	Minor uint32 `json:"minor"`
+}
+
+// LanguageRoot holds one language profile's statistics and postings
+// directory root.
+type LanguageRoot struct {
+	Profile    string     `json:"profile"`
+	Documents  uint32     `json:"documents"`
+	TotalWords uint64     `json:"total_words"`
+	Postings   Descriptor `json:"postings"`
+}
+
+// Head points to the current manifest.
+type Head struct {
+	Schema      string  `json:"schema"`
+	FormatMajor uint32  `json:"format_major"`
+	Manifest    FileRef `json:"manifest"`
+}
+
+// FileRef names a file by path, SHA-256 and byte size.
+type FileRef struct {
+	Path   string `json:"path"`
+	Digest string `json:"digest"`
+	Size   uint32 `json:"size"`
+}
+
+// Validate checks the manifest's own fields and descriptor syntax.
+func (m *Manifest) Validate() error {
+	if m.Schema != ManifestSchema {
+		return fail(CodeUnsupportedSchema, "manifest schema %q", m.Schema)
+	}
+	if m.Format.Major != Major {
+		return fail(CodeUnsupportedMajor, "manifest format major %d, supported %d", m.Format.Major, Major)
+	}
+	if m.Analyser == "" || m.Ranking == "" || m.Lineage == "" {
+		return fail(CodeInvalid, "manifest without analyser, ranking or lineage")
+	}
+	if err := checkDescriptor(m.Documents, KindDirectory); err != nil {
+		return err
+	}
+	for i, l := range m.Languages {
+		if l.Profile == "" || (i > 0 && m.Languages[i-1].Profile >= l.Profile) {
+			return orderOrDuplicate(i > 0 && m.Languages[i-1].Profile == l.Profile, "language profile %q", l.Profile)
+		}
+		if l.Documents == 0 {
+			return fail(CodeInvalid, "language %q without documents", l.Profile)
+		}
+		if err := checkDescriptor(l.Postings, KindDirectory); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Language returns the root for profile, if present.
+func (m *Manifest) Language(profile string) (LanguageRoot, bool) {
+	for _, l := range m.Languages {
+		if l.Profile == profile {
+			return l, true
+		}
+	}
+	return LanguageRoot{}, false
+}
+
+func checkDescriptor(d Descriptor, kind Kind) error {
+	if d.Kind != kind || !isDigest(d.Digest) {
+		return fail(CodeDescriptor, "descriptor %+v, want kind %d", d, kind)
+	}
+	if d.StoredSize == 0 || d.StoredSize > MaxStoredSize || d.DecodedSize == 0 || d.DecodedSize > MaxDecodedSize {
+		return fail(CodeSize, "descriptor sizes %d/%d", d.StoredSize, d.DecodedSize)
+	}
+	return nil
+}
+
+// EncodeJSON returns v as compact JSON followed by a newline.
+func EncodeJSON(v any) ([]byte, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// DecodeHead parses and checks head bytes.
+func DecodeHead(b []byte) (Head, error) {
+	var h Head
+	if len(b) > MaxHeadSize {
+		return h, fail(CodeSize, "head of %d bytes", len(b))
+	}
+	if err := decodeStrictJSON(b, &h); err != nil {
+		return h, err
+	}
+	if h.Schema != HeadSchema {
+		return h, fail(CodeUnsupportedSchema, "head schema %q", h.Schema)
+	}
+	if h.FormatMajor != Major {
+		return h, fail(CodeUnsupportedMajor, "head format major %d, supported %d", h.FormatMajor, Major)
+	}
+	if !isDigest(h.Manifest.Digest) || h.Manifest.Path != ManifestPath(h.Manifest.Digest) || h.Manifest.Size == 0 || h.Manifest.Size > MaxManifestSize {
+		return h, fail(CodeDescriptor, "head manifest reference %+v", h.Manifest)
+	}
+	return h, nil
+}
+
+// DecodeManifest verifies b against ref and parses and checks it.
+func DecodeManifest(ref FileRef, b []byte) (*Manifest, error) {
+	if uint64(len(b)) != uint64(ref.Size) {
+		return nil, fail(CodeSize, "manifest of %d bytes, head declares %d", len(b), ref.Size)
+	}
+	if sum := sha256.Sum256(b); hex.EncodeToString(sum[:]) != ref.Digest {
+		return nil, fail(CodeDigest, "manifest does not match %s", ref.Digest)
+	}
+	var m Manifest
+	if err := decodeStrictJSON(b, &m); err != nil {
+		return nil, err
+	}
+	if err := m.Validate(); err != nil {
+		return nil, err
+	}
+	return &m, nil
+}
+
+// ManifestPath returns the path of the manifest with the given digest.
+func ManifestPath(digest string) string { return "manifests/" + digest + ".json" }
+
+func decodeStrictJSON(b []byte, v any) error {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		return &Error{Code: CodeMalformed, Msg: "JSON", Err: err}
+	}
+	if dec.More() || strings.TrimSpace(string(b[dec.InputOffset():])) != "" {
+		return fail(CodeMalformed, "data after JSON value")
+	}
+	return nil
+}
