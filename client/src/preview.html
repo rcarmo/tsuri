@@ -42,7 +42,10 @@
 
   const link = (url, text) => {
     const a = document.createElement('a');
-    a.href = url;
+    try {
+      const target = new URL(url, location.href);
+      if (target.protocol === 'http:' || target.protocol === 'https:') a.href = url;
+    } catch (_) { /* Invalid links remain inert text. */ }
     a.textContent = text || url;
     return a;
   };

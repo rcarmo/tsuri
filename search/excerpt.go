@@ -1,6 +1,7 @@
 package search
 
 import (
+	"net/url"
 	"sort"
 	"strings"
 	"unicode"
@@ -181,7 +182,12 @@ func SubResults(f *format.Fragment, positions []uint32, window int) []SubResult 
 		if end <= a.Start || len(distinctIn(sortedCopy(positions), a.Start, end)) == 0 {
 			continue
 		}
-		out = append(out, SubResult{ID: a.ID, Title: a.Text, URL: f.URL + "#" + a.ID, Excerpt: excerptIn(f, positions, window, a.Start, end)})
+		u, err := url.Parse(f.URL)
+		if err != nil {
+			return nil
+		}
+		u.Fragment, u.RawFragment = a.ID, ""
+		out = append(out, SubResult{ID: a.ID, Title: a.Text, URL: u.String(), Excerpt: excerptIn(f, positions, window, a.Start, end)})
 	}
 	return out
 }

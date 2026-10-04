@@ -102,7 +102,7 @@ func errorCode(err error) string {
 
 // promise runs fn in a goroutine and settles a Promise with its JSON.
 func promise(fn func() (any, error)) js.Value {
-	return js.Global().Get("Promise").New(js.FuncOf(func(_ js.Value, pa []js.Value) any {
+	executor := js.FuncOf(func(_ js.Value, pa []js.Value) any {
 		resolve, reject := pa[0], pa[1]
 		go func() {
 			v, err := fn()
@@ -120,7 +120,11 @@ func promise(fn func() (any, error)) js.Value {
 			resolve.Invoke(string(b))
 		}()
 		return nil
-	}))
+	})
+	// Promise construction invokes the executor synchronously. The goroutine
+	// retains resolve/reject values, not the Go callback registration.
+	defer executor.Release()
+	return js.Global().Get("Promise").New(executor)
 }
 
 type core struct {

@@ -67,23 +67,12 @@ func (e *Engine) Query(ctx context.Context, r Request) (resp Response, err error
 	fs := &filterSets{e: e, lang: lang, ids: map[string]map[uint32]bool{}}
 	var results []Result
 	if clauses := parseQuery(r.Text, r.Profile); len(clauses) > 0 {
-		if results, err = e.matchWords(ctx, lang, clauses); err != nil {
+		if results, err = e.matchWords(ctx, lang, clauses, fs, r.Filters); err != nil {
 			return resp, err
 		}
 	} else if results, err = fs.selected(ctx, r.Filters); err != nil {
 		return resp, err
 	}
-	kept := results[:0]
-	for _, res := range results {
-		pass, err := fs.pass(ctx, r.Filters, res.DocID)
-		if err != nil {
-			return resp, err
-		}
-		if pass {
-			kept = append(kept, res)
-		}
-	}
-	results = kept
 	if err := e.order(results, r.Sort); err != nil {
 		return resp, err
 	}
@@ -262,9 +251,8 @@ func (f *filterSets) pass(ctx context.Context, filters []Filter, id uint32) (boo
 	return true, nil
 }
 
-// selected returns, for a request without words, the candidates named by
-// the filters' Any and All values with their document values. Without any
-// Any or All value it selects nothing.
+// selected loads values for positive sparse candidates that pass every
+// predicate. Without any Any or All value it selects nothing.
 func (f *filterSets) selected(ctx context.Context, filters []Filter) ([]Result, error) {
 	cand := map[uint32]bool{}
 	for _, flt := range filters {
@@ -285,6 +273,13 @@ func (f *filterSets) selected(ctx context.Context, filters []Filter) ([]Result, 
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 	var out []Result
 	for _, id := range ids {
+		pass, err := f.pass(ctx, filters, id)
+		if err != nil {
+			return nil, err
+		}
+		if !pass {
+			continue
+		}
 		v, err := f.e.docValue(ctx, id)
 		if err != nil {
 			return nil, err

@@ -283,6 +283,9 @@ func (v *DocValues) Validate() error {
 		if d.Language == "" || d.URL == "" || !isDigest(d.Fragment) {
 			return fail(CodeInvalid, "document %d values", d.DocID)
 		}
+		if err := ValidateResultURL(d.URL); err != nil {
+			return err
+		}
 		if d.FragStored == 0 || d.FragStored > MaxStoredSize || d.FragSize == 0 || d.FragSize > MaxDecodedSize {
 			return fail(CodeSize, "document %d fragment sizes", d.DocID)
 		}
@@ -343,8 +346,8 @@ func (*Fragment) Kind() Kind { return KindFragment }
 
 // Validate implements Record.
 func (f *Fragment) Validate() error {
-	if f.URL == "" {
-		return fail(CodeInvalid, "fragment %d without URL", f.DocID)
+	if err := ValidateResultURL(f.URL); err != nil {
+		return err
 	}
 	n := uint32(len(f.Text))
 	var prev uint32

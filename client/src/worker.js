@@ -71,16 +71,15 @@
     analyseQuery: (text, profile) => globalThis.tsuriCore.analyseQuery(text, profile),
   };
 
+  // The core owns one non-concurrent engine. Include every operation in
+  // this queue so data/release cannot race a search suspended on a fetch.
+  let queue = Promise.resolve();
   onmessage = ev => {
     const { id, op, args } = ev.data || {};
     const fn = Object.prototype.hasOwnProperty.call(ops, op) ? ops[op] : null;
     if (!fn) return postMessage({ id, ok: false, error: fail('invalid_call', 'unknown operation ' + op) });
-    let p;
-    try {
-      p = Promise.resolve(fn(...(args || [])));
-    } catch (e) {
-      p = Promise.reject(e);
-    }
+    const p = queue.then(() => fn(...(args || [])));
+    queue = p.catch(() => {});
     settle(id, p);
   };
 })();

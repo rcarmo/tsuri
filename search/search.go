@@ -382,9 +382,9 @@ func (e *Engine) Search(ctx context.Context, query, profile string) ([]Result, e
 	return resp.Results, err
 }
 
-// matchWords returns the documents matching clauses with their scores,
-// positions and document values, in no particular order.
-func (e *Engine) matchWords(ctx context.Context, lang format.LanguageRoot, clauses []clause) (results []Result, err error) {
+// matchWords ranks complete matches, then filters before loading values.
+// Results retain their unfiltered scores and counted positions.
+func (e *Engine) matchWords(ctx context.Context, lang format.LanguageRoot, clauses []clause, fs *filterSets, filters []Filter) (results []Result, err error) {
 	profile := lang.Profile
 	m := &matcher{e: e, lang: lang, words: map[uint32]uint32{}, terms: map[string]*format.TermPostings{}}
 	var units []hits
@@ -397,6 +397,13 @@ func (e *Engine) matchWords(ctx context.Context, lang format.LanguageRoot, claus
 	}
 	wordCount := m.words
 	for id, ds := range rank(units, lang, wordCount) {
+		pass, err := fs.pass(ctx, filters, id)
+		if err != nil {
+			return nil, err
+		}
+		if !pass {
+			continue
+		}
 		r := Result{DocID: id, Score: ds.score}
 		for p := range ds.positions {
 			r.Positions = append(r.Positions, p)

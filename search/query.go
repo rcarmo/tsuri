@@ -167,9 +167,18 @@ func (m *matcher) exact(ctx context.Context, w analysis.QueryWord, into hits) er
 			}
 			continue
 		}
-		for _, o := range tp.Occurrences() {
-			v := t.Variant || o.Variant
-			into.add(o.DocID, o.Position, hit{variant: v, value: float64(o.Weight) * factorFor(v)})
+		var id uint32
+		for _, d := range tp.Docs {
+			id += d.DocDelta
+			for _, r := range d.Runs {
+				v := t.Variant || r.Flags&format.VariantFlag != 0
+				x := hit{variant: v, value: float64(r.Weight) * factorFor(v)}
+				var pos uint32
+				for _, delta := range r.Positions {
+					pos += delta
+					into.add(id, pos, x)
+				}
+			}
 		}
 	}
 	return nil
@@ -180,18 +189,28 @@ func (m *matcher) exact(ctx context.Context, w analysis.QueryWord, into hits) er
 func (m *matcher) prefixed(ctx context.Context, prefix string, into hits) error {
 	p := float64(utf8.RuneCountInString(prefix))
 	addAll := func(tp *format.TermPostings, inverse bool) {
-		for _, o := range tp.Occurrences() {
-			s := analysis.Fold(o.Surface)
-			var f float64
-			switch {
-			case strings.HasPrefix(s, prefix):
-				f = p / float64(utf8.RuneCountInString(s))
-			case inverse:
-				continue
-			default:
-				f = p / float64(utf8.RuneCountInString(tp.Key))
+		var id uint32
+		for _, d := range tp.Docs {
+			id += d.DocDelta
+			for _, r := range d.Runs {
+				s := analysis.Fold(tp.Surfaces[r.Surface])
+				var f float64
+				switch {
+				case strings.HasPrefix(s, prefix):
+					f = p / float64(utf8.RuneCountInString(s))
+				case inverse:
+					continue
+				default:
+					f = p / float64(utf8.RuneCountInString(tp.Key))
+				}
+				v := r.Flags&format.VariantFlag != 0
+				x := hit{variant: v, value: float64(r.Weight) * f * factorFor(v)}
+				var pos uint32
+				for _, delta := range r.Positions {
+					pos += delta
+					into.add(id, pos, x)
+				}
 			}
-			into.add(o.DocID, o.Position, hit{variant: o.Variant, value: float64(o.Weight) * f * factorFor(o.Variant)})
 		}
 	}
 	tps, err := m.e.prefixTerms(ctx, m.lang, prefix)
