@@ -1,5 +1,13 @@
 package analysis
 
+import (
+	"strings"
+	"unicode"
+
+	"github.com/rivo/uniseg"
+	"golang.org/x/text/unicode/norm"
+)
+
 // AnalyserVersion identifies the term analysis rules. Indexes built with a
 // different version are incompatible.
 const AnalyserVersion = "tsuri-analysis-v0"
@@ -32,9 +40,21 @@ type Analysis struct {
 	Terms     []Term `json:"terms"`
 }
 
-// AnalyseDocument derives terms from an extraction. Not implemented yet.
+// AnalyseDocument derives terms from an extraction using the profile selected
+// by its language. Terms are ordered by position, then as produced for each
+// token: word, compound parts, emoji.
 func AnalyseDocument(e Extraction) Analysis {
-	return Analysis{}
+	p := ProfileFor(e.Language)
+	out := Analysis{Version: AnalyserVersion, Profile: p.Name, WordCount: uint32(len(e.Tokens)), Terms: []Term{}}
+	for _, tok := range e.Tokens {
+		for _, w := range analyseWord(tok.Text, p, tok.Weight) {
+			out.Terms = append(out.Terms, Term{
+				Key: w.key, Surface: w.surface, Position: tok.Position,
+				Weight: w.weight, Origin: tok.Origin, Kind: w.kind,
+			})
+		}
+	}
+	return out
 }
 
 // QueryWord is one space-delimited query word and its terms.
@@ -43,7 +63,134 @@ type QueryWord struct {
 	Terms []Term `json:"terms"`
 }
 
-// AnalyseQuery analyses a query. Not implemented yet.
+// AnalyseQuery splits a query on white space and analyses each word with
+// the same rules as AnalyseDocument. Query terms have weight 0, no origin
+// and the position of their word. Words that yield no term are dropped.
 func AnalyseQuery(query, language string) []QueryWord {
-	return nil
+	p := ProfileFor(language)
+	out := []QueryWord{}
+	for _, raw := range strings.Fields(query) {
+		words := analyseWord(raw, p, 0)
+		if len(words) == 0 {
+			continue
+		}
+		qw := QueryWord{Text: raw}
+		for _, w := range words {
+			qw.Terms = append(qw.Terms, Term{Key: w.key, Surface: w.surface, Position: uint32(len(out)), Kind: w.kind})
+		}
+		out = append(out, qw)
+	}
+	return out
+}
+
+type indexable struct {
+	key, surface, kind string
+	weight             uint8
+}
+
+// analyseWord returns the terms for one display token.
+func analyseWord(raw string, p Profile, weight uint8) []indexable {
+	raw = norm.NFC.String(raw)
+	var out []indexable
+	surface := lowerTermRunes(raw)
+	if surface != "" {
+		out = append(out, indexable{key: p.Stem(fold(surface)), surface: surface, kind: KindWord, weight: weight})
+	}
+	if parts := compoundParts(raw); len(parts) > 1 || (len(parts) == 1 && parts[0] != surface) {
+		var kept []string
+		for _, part := range parts {
+			if len([]rune(part)) > 1 {
+				kept = append(kept, part)
+			}
+		}
+		partWeight := uint8(0)
+		if weight > 0 && len(kept) > 0 {
+			partWeight = max(weight/uint8(min(len(kept), 255)), 1)
+		}
+		for _, part := range kept {
+			out = append(out, indexable{key: p.Stem(fold(part)), surface: part, kind: KindCompound, weight: partWeight})
+		}
+	}
+	for _, e := range emoji(raw) {
+		out = append(out, indexable{key: e, surface: e, kind: KindEmoji, weight: weight})
+	}
+	return out
+}
+
+func isWordRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r)
+}
+
+// lowerTermRunes keeps letters, numbers and marks, with simple lower-case
+// mapping per rune.
+func lowerTermRunes(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if isWordRune(r) {
+			b.WriteRune(unicode.ToLower(r))
+		}
+	}
+	return b.String()
+}
+
+// fold removes nonspacing marks after canonical decomposition, maps Greek
+// final sigma to sigma, then recomposes the result.
+func fold(s string) string {
+	d := norm.NFD.String(s)
+	var b strings.Builder
+	for _, r := range d {
+		switch {
+		case unicode.Is(unicode.Mn, r):
+		case r == 'ς':
+			b.WriteRune('σ')
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return norm.NFC.String(b.String())
+}
+
+// compoundParts splits a token at runs of non-word runes and at case
+// boundaries: lower to upper ("camelCase") and the last upper of an upper
+// run followed by lower ("HTTPServer"). Parts are lower-cased.
+func compoundParts(s string) []string {
+	var parts []string
+	var cur []rune
+	flush := func() {
+		if len(cur) > 0 {
+			parts = append(parts, lowerTermRunes(string(cur)))
+			cur = cur[:0]
+		}
+	}
+	rs := []rune(s)
+	for i, r := range rs {
+		if !isWordRune(r) {
+			flush()
+			continue
+		}
+		if len(cur) > 0 && unicode.IsUpper(r) {
+			prev := cur[len(cur)-1]
+			nextLower := i+1 < len(rs) && unicode.IsLower(rs[i+1])
+			if unicode.IsLower(prev) || (unicode.IsUpper(prev) && nextLower) {
+				flush()
+			}
+		}
+		cur = append(cur, r)
+	}
+	flush()
+	return parts
+}
+
+// emoji returns grapheme clusters that start with an Other_Symbol rune or a
+// regional indicator, in order and with duplicates kept.
+func emoji(s string) []string {
+	var out []string
+	g := uniseg.NewGraphemes(s)
+	for g.Next() {
+		rs := g.Runes()
+		if len(rs) > 0 && (unicode.Is(unicode.So, rs[0]) || (rs[0] >= 0x1F1E6 && rs[0] <= 0x1F1FF)) {
+			out = append(out, g.Str())
+		}
+	}
+	return out
 }

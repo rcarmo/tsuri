@@ -4,7 +4,9 @@ go 1.27.1
 
 require (
 	github.com/cucumber/godog v0.16.0
+	github.com/rivo/uniseg v0.4.7
 	golang.org/x/net v0.59.0
+	golang.org/x/text v0.42.0
 )
 
 require (
