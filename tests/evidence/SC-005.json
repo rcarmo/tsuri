@@ -1,0 +1,83 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-005",
+  "requirements": [
+    "TSURI-005"
+  ],
+  "feature": "specs/features/tsuri-acceptance.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "f6745dbf40b5e90be2e50240999e6b994025f76e",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-005",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/format/cases.json": "55cde7ba6679fc08114dd7ec6a1abbea224837b58b1b624736d29d8907d71b93",
+        "testdata/fixtures/format/decoded-size-understated.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/duplicate-document-id.cbor.gz": "26c629194ffc03bed8025a8e9b012933763fbb670a3ef066cff22337370b7784",
+        "testdata/fixtures/format/fragment.cbor.gz": "80f32ce97918bcfe3c8737f3bfa7bdd02f7bb52d89321b60d838d603927c4f06",
+        "testdata/fixtures/format/incorrect-digest.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/integer-overflow.cbor.gz": "3017ca9d9c0a6b75ce081eca5e710376dcfb457d65f5fe385135a21c743d7215",
+        "testdata/fixtures/format/invalid-text-span.cbor.gz": "b2e279ad02e6e760a2b690e25817c1bcb29dbc67f66a4ea8d70f18aa0db03cad",
+        "testdata/fixtures/format/postings-pt.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/truncated.cbor.gz": "f224337e47b089b72d6312fc8d77a689e95dbbf196995e0ecf14d80a8c8ed452",
+        "testdata/fixtures/format/unsupported-major.cbor.gz": "478fce884c366d14cc31f2acc12544c3ccada0c811f6d4e28d9a68fcaec83684"
+      },
+      "assertions": {
+        "A-SC005-001": "failed",
+        "A-SC005-002": "skipped",
+        "A-SC005-003": "skipped"
+      },
+      "steps": {
+        "passed": 0,
+        "failed": 7,
+        "skipped": 28,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "All seven examples failed at the valid-generation check: search.Open was a stub returning 'search: not implemented'."
+    },
+    {
+      "result": "passed",
+      "revision": "67c899b0d6da4bce7f7f8ac450bfe68755370d19",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-005",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/format/cases.json": "55cde7ba6679fc08114dd7ec6a1abbea224837b58b1b624736d29d8907d71b93",
+        "testdata/fixtures/format/decoded-size-understated.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/duplicate-document-id.cbor.gz": "26c629194ffc03bed8025a8e9b012933763fbb670a3ef066cff22337370b7784",
+        "testdata/fixtures/format/fragment.cbor.gz": "80f32ce97918bcfe3c8737f3bfa7bdd02f7bb52d89321b60d838d603927c4f06",
+        "testdata/fixtures/format/incorrect-digest.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/integer-overflow.cbor.gz": "3017ca9d9c0a6b75ce081eca5e710376dcfb457d65f5fe385135a21c743d7215",
+        "testdata/fixtures/format/invalid-text-span.cbor.gz": "b2e279ad02e6e760a2b690e25817c1bcb29dbc67f66a4ea8d70f18aa0db03cad",
+        "testdata/fixtures/format/postings-pt.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/truncated.cbor.gz": "f224337e47b089b72d6312fc8d77a689e95dbbf196995e0ecf14d80a8c8ed452",
+        "testdata/fixtures/format/unsupported-major.cbor.gz": "478fce884c366d14cc31f2acc12544c3ccada0c811f6d4e28d9a68fcaec83684"
+      },
+      "assertions": {
+        "A-SC005-001": "passed",
+        "A-SC005-002": "passed",
+        "A-SC005-003": "passed"
+      },
+      "steps": {
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}

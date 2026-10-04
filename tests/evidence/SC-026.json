@@ -1,0 +1,86 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-026",
+  "requirements": [
+    "TSURI-006",
+    "TSURI-009"
+  ],
+  "feature": "specs/features/index.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "f6745dbf40b5e90be2e50240999e6b994025f76e",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-026",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/index/a.html": "fb203ef310f43f74aa51a4933a5feff7e199e893f8d143afa8bb0fa6e187d364",
+        "testdata/fixtures/index/b.html": "7ef94521ea04d434dc894aec15b78626b2a51f56779f3eb2b41f492e95eeb0ef",
+        "testdata/fixtures/index/c.html": "84e25fa60804e87ebfaedf0972fd2528cacced503009f3e61064b6840e0c4747",
+        "testdata/fixtures/index/corpus.json": "37fc9a8269a3261c836c58fc0a0ea8337d85bdbce39e834c21ebdccaafcbc86e",
+        "testdata/fixtures/index/counts.json": "474985ead6ed464c71a765bd54283f3a50d41a0239a07769c52c4a6fffc154f6",
+        "testdata/fixtures/index/d.html": "4ca9967648dbb31e80fc646d108dce025f57eaa778f2270910acb75bbf3a4f03",
+        "testdata/fixtures/index/e.html": "f6f6aa80dcf94c04daff7ee725a4abcea748b05b85311abc7318a9c35b824dc4",
+        "testdata/fixtures/index/expected.json": "7c60e1c89672769c8e331ca92b2428bc4a1ab9e97dd9562ee03db6c4f49d17b0",
+        "tools/ranking-oracle/oracle.ts": "c576063662c733c140c7ae0e68f406c9dacb2e0a074a317de2e51aa4b8908436"
+      },
+      "assertions": {
+        "A-SC026-001": "failed",
+        "A-SC026-002": "skipped",
+        "A-SC026-003": "skipped",
+        "A-SC026-004": "skipped",
+        "A-SC026-005": "skipped"
+      },
+      "steps": {
+        "passed": 1,
+        "failed": 1,
+        "skipped": 5,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "The build step failed: index.Build was a stub returning 'index: build not implemented'."
+    },
+    {
+      "result": "passed",
+      "revision": "67c899b0d6da4bce7f7f8ac450bfe68755370d19",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-026",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/index/a.html": "fb203ef310f43f74aa51a4933a5feff7e199e893f8d143afa8bb0fa6e187d364",
+        "testdata/fixtures/index/b.html": "7ef94521ea04d434dc894aec15b78626b2a51f56779f3eb2b41f492e95eeb0ef",
+        "testdata/fixtures/index/c.html": "84e25fa60804e87ebfaedf0972fd2528cacced503009f3e61064b6840e0c4747",
+        "testdata/fixtures/index/corpus.json": "37fc9a8269a3261c836c58fc0a0ea8337d85bdbce39e834c21ebdccaafcbc86e",
+        "testdata/fixtures/index/counts.json": "474985ead6ed464c71a765bd54283f3a50d41a0239a07769c52c4a6fffc154f6",
+        "testdata/fixtures/index/d.html": "4ca9967648dbb31e80fc646d108dce025f57eaa778f2270910acb75bbf3a4f03",
+        "testdata/fixtures/index/e.html": "f6f6aa80dcf94c04daff7ee725a4abcea748b05b85311abc7318a9c35b824dc4",
+        "testdata/fixtures/index/expected.json": "7c60e1c89672769c8e331ca92b2428bc4a1ab9e97dd9562ee03db6c4f49d17b0",
+        "tools/ranking-oracle/oracle.ts": "c576063662c733c140c7ae0e68f406c9dacb2e0a074a317de2e51aa4b8908436"
+      },
+      "assertions": {
+        "A-SC026-001": "passed",
+        "A-SC026-002": "passed",
+        "A-SC026-003": "passed",
+        "A-SC026-004": "passed",
+        "A-SC026-005": "passed"
+      },
+      "steps": {
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}
