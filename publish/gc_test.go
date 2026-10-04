@@ -2,7 +2,9 @@ package publish
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -380,5 +382,212 @@ func TestConflictLeavesVerifiedPhase(t *testing.T) {
 	}
 	if j, err := f.store.Journal(); err != nil || j.Phase != state.PhaseConflict || j.VerifiedAt != nil {
 		t.Fatalf("journal after conflict %+v, %v", j, err)
+	}
+}
+
+// TSURI-008.6: reject edited worklists before any deletion or history change.
+func TestCollectGarbageRejectsForgedWorklists(t *testing.T) {
+	for _, name := range []string{"unaged expiry", "unrelated path", "omitted deletion", "duplicate deletion", "unknown revision", "duplicate expiry", "omitted retained", "omitted expiry", "added retained", "reordered deletion"} {
+		t.Run(name, func(t *testing.T) {
+			f := newGC(t)
+			f.publish(upsert(t, "a", "heron dawn"), upsert(t, "b", "gull"))
+			f.now = f.now.Add(time.Minute)
+			p2, _ := f.publish(build.Change{Remove: "a"})
+			now := f.now.Add(2 * time.Hour)
+			if name == "unaged expiry" {
+				now = f.now
+			}
+			plan, err := PlanGC(f.store, f.opts(now))
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch name {
+			case "unaged expiry":
+				plan.Expired = []uint64{1}
+				plan.Retained = []uint64{2}
+				plan.Delete = slices.Clone(p2.Obsolete)
+				slices.Sort(plan.Delete)
+			case "unrelated path":
+				if err := f.host.Put(context.Background(), "site/unrelated.txt", []byte("keep"), "text/plain", ""); err != nil {
+					t.Fatal(err)
+				}
+				plan.Delete = append(plan.Delete, "site/unrelated.txt")
+				slices.Sort(plan.Delete)
+			case "omitted deletion":
+				plan.Delete = plan.Delete[1:]
+			case "duplicate deletion":
+				plan.Delete = append(plan.Delete, plan.Delete[0])
+				slices.Sort(plan.Delete)
+			case "unknown revision":
+				plan.Expired = append(plan.Expired, 999)
+			case "duplicate expiry":
+				plan.Expired = append(plan.Expired, 1)
+			case "omitted retained":
+				plan.Retained = nil
+			case "omitted expiry":
+				plan.Expired = nil
+			case "added retained":
+				plan.Retained = append(plan.Retained, 999)
+			case "reordered deletion":
+				slices.Reverse(plan.Delete)
+			}
+			before := f.history().Digest()
+			host := &failingHost{LocalHost: f.host}
+			err = CollectGarbage(context.Background(), f.store, host, plan)
+			if CodeOf(err) != CodeConflict {
+				t.Errorf("forged plan gave %v, want conflict", err)
+			}
+			if len(host.deleted) != 0 {
+				t.Errorf("forged plan deleted %v", host.deleted)
+			}
+			if f.history().Digest() != before {
+				t.Error("forged plan changed history")
+			}
+		})
+	}
+}
+
+func TestCollectGarbageValidatesPolicy(t *testing.T) {
+	f := newGC(t)
+	f.publish(upsert(t, "a", "heron"))
+	for _, name := range []string{"nil", "legacy", "cutoff", "zero time", "zero retention", "negative lifetime", "negative grace", "equal window", "overflow"} {
+		t.Run(name, func(t *testing.T) {
+			plan, err := PlanGC(f.store, f.opts(f.now))
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch name {
+			case "nil":
+				plan = nil
+			case "legacy":
+				plan.Policy = GCOptions{}
+				plan.Cutoff = time.Time{}
+			case "cutoff":
+				plan.Cutoff = plan.Cutoff.Add(time.Nanosecond)
+			case "zero time":
+				plan.Policy.Now = time.Time{}
+			case "zero retention":
+				plan.Policy.Retention = 0
+			case "negative lifetime":
+				plan.Policy.SnapshotLifetime = -1
+			case "negative grace":
+				plan.Policy.CacheGrace = -1
+			case "equal window":
+				plan.Policy.Retention = plan.Policy.SnapshotLifetime + plan.Policy.CacheGrace
+			case "overflow":
+				plan.Policy.SnapshotLifetime = math.MaxInt64/2 + 1
+				plan.Policy.CacheGrace = math.MaxInt64/2 + 1
+			}
+			before := f.history().Digest()
+			host := &failingHost{LocalHost: f.host}
+			if err := CollectGarbage(context.Background(), f.store, host, plan); CodeOf(err) != CodeConflict {
+				t.Fatalf("invalid policy gave %v", err)
+			}
+			if len(host.deleted) != 0 || f.history().Digest() != before {
+				t.Fatal("invalid policy caused mutation")
+			}
+		})
+	}
+}
+
+func TestGCPolicyRoundTripAndCutoff(t *testing.T) {
+	for _, explicit := range []bool{false, true} {
+		t.Run(fmt.Sprint(explicit), func(t *testing.T) {
+			f := newGC(t)
+			p1, _ := f.publish(upsert(t, "a", "heron dawn"), upsert(t, "b", "gull"))
+			f.now = f.now.Add(time.Minute)
+			p2, _ := f.publish(build.Change{Remove: "a"})
+			opt := f.opts(f.now.Add(time.Hour))
+			if explicit {
+				opt.Retain = []format.FileRef{p1.Manifest}
+			}
+			plan, err := PlanGC(f.store, opt)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !plan.Cutoff.Equal(f.now) {
+				t.Fatalf("cutoff %v, want %v", plan.Cutoff, f.now)
+			}
+			if explicit {
+				opt.Retain[0] = p2.Manifest
+				if plan.Policy.Retain[0] != p1.Manifest {
+					t.Fatal("plan aliases caller retention list")
+				}
+				if len(plan.Expired) != 0 || len(plan.Delete) != 0 {
+					t.Fatal("explicitly retained generation expired")
+				}
+			} else if !slices.Equal(plan.Expired, []uint64{1}) {
+				t.Fatal("generation at cutoff did not expire")
+			}
+			b, err := json.Marshal(plan)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var restored GCPlan
+			if err := json.Unmarshal(b, &restored); err != nil {
+				t.Fatal(err)
+			}
+			if err := CollectGarbage(context.Background(), f.store, f.host, &restored); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := search.Verify(context.Background(), Fetcher(f.host)); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestCollectGarbageRechecksProtectionUnderLock(t *testing.T) {
+	for _, protection := range []string{"candidate", "rollback parent", "history changed"} {
+		t.Run(protection, func(t *testing.T) {
+			f := newGC(t)
+			p1, _ := f.publish(upsert(t, "a", "heron dawn"), upsert(t, "b", "gull"))
+			f.now = f.now.Add(time.Minute)
+			p2, _ := f.publish(build.Change{Remove: "a"})
+			opt := f.opts(f.now.Add(2 * time.Hour))
+			plan, err := PlanGC(f.store, opt)
+			if err != nil {
+				t.Fatal(err)
+			}
+			switch protection {
+			case "candidate":
+				p3, _ := f.prepare(upsert(t, "a", "heron dawn"))
+				if err := f.store.SaveCandidate(p3.Candidate); err != nil {
+					t.Fatal(err)
+				}
+			case "rollback parent":
+				j := &state.Journal{Phase: state.PhasePrepared, Lineage: "gc", Revision: 2, Parent: p1.Manifest, ParentTag: p1.Manifest.Digest, Candidate: p2.Manifest, CandTag: p2.Manifest.Digest}
+				if err := f.store.SaveJournal(j); err != nil {
+					t.Fatal(err)
+				}
+			case "history changed":
+				f.now = f.now.Add(time.Minute)
+				f.publish(upsert(t, "c", "tern"))
+			}
+			before := f.history().Digest()
+			host := &failingHost{LocalHost: f.host}
+			if err := CollectGarbage(context.Background(), f.store, host, plan); CodeOf(err) != CodeConflict {
+				t.Fatalf("stale protection gave %v", err)
+			}
+			if len(host.deleted) != 0 || f.history().Digest() != before {
+				t.Fatal("stale plan caused mutation")
+			}
+			fresh, err := PlanGC(f.store, opt)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if protection == "rollback parent" && (len(fresh.Expired) != 0 || len(fresh.Delete) != 0) {
+				t.Fatal("rollback parent expired")
+			}
+			if err := CollectGarbage(context.Background(), f.store, host, fresh); err != nil {
+				t.Fatal(err)
+			}
+			if protection == "rollback parent" && len(f.history().Generations) != 2 {
+				t.Fatal("rollback parent removed from history")
+			}
+			if _, err := search.Verify(context.Background(), Fetcher(f.host)); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }

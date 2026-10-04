@@ -32,16 +32,19 @@ type Deleter interface {
 
 // GCOptions configures PlanGC (TSURI-008.5).
 type GCOptions struct {
-	Now              time.Time
-	Retention        time.Duration
-	SnapshotLifetime time.Duration
-	CacheGrace       time.Duration
+	Now              time.Time     `json:"now"`
+	Retention        time.Duration `json:"retention"`
+	SnapshotLifetime time.Duration `json:"snapshot_lifetime"`
+	CacheGrace       time.Duration `json:"cache_grace"`
 	// Retain lists manifests to keep regardless of age.
-	Retain []format.FileRef
+	Retain []format.FileRef `json:"retain"`
 }
 
 // GCPlan is a private garbage-collection plan.
 type GCPlan struct {
+	// Policy and Cutoff record the inputs used to determine eligibility.
+	Policy GCOptions `json:"policy"`
+	Cutoff time.Time `json:"cutoff"`
 	// History is the SHA-256 of the history the plan was computed from.
 	History string `json:"history"`
 	// Delete lists the paths to delete, sorted.
@@ -115,12 +118,8 @@ func keep(store state.DirStore, h *state.History, retained func(state.Generation
 // PlanGC computes a garbage-collection plan from the private history
 // (TSURI-008.5). It performs no remote I/O and changes nothing.
 func PlanGC(store state.DirStore, opt GCOptions) (*GCPlan, error) {
-	// Compare without adding, which could overflow.
-	if opt.Retention <= 0 || opt.SnapshotLifetime < 0 || opt.CacheGrace < 0 || opt.SnapshotLifetime >= opt.Retention || opt.CacheGrace >= opt.Retention-opt.SnapshotLifetime {
-		return nil, fail(CodeInvalidRetention, fmt.Errorf("retention %v must exceed snapshot lifetime %v plus cache grace %v", opt.Retention, opt.SnapshotLifetime, opt.CacheGrace))
-	}
-	if opt.Now.IsZero() {
-		return nil, fail(CodeInvalidRetention, errors.New("no current time"))
+	if err := validateGCOptions(opt); err != nil {
+		return nil, err
 	}
 	unlock, err := store.Lock()
 	if err != nil {
@@ -131,6 +130,22 @@ func PlanGC(store state.DirStore, opt GCOptions) (*GCPlan, error) {
 	if err != nil {
 		return nil, err
 	}
+	return computeGC(store, h, stored, opt)
+}
+
+func validateGCOptions(opt GCOptions) error {
+	// Compare without adding, which could overflow.
+	if opt.Retention <= 0 || opt.SnapshotLifetime < 0 || opt.CacheGrace < 0 || opt.SnapshotLifetime >= opt.Retention || opt.CacheGrace >= opt.Retention-opt.SnapshotLifetime {
+		return fail(CodeInvalidRetention, fmt.Errorf("retention %v must exceed snapshot lifetime %v plus cache grace %v", opt.Retention, opt.SnapshotLifetime, opt.CacheGrace))
+	}
+	if opt.Now.IsZero() {
+		return fail(CodeInvalidRetention, errors.New("no current time"))
+	}
+	return nil
+}
+
+// computeGC reads protected publication state while the caller holds the lock.
+func computeGC(store state.DirStore, h *state.History, stored string, opt GCOptions) (*GCPlan, error) {
 	cutoff := opt.Now.Add(-opt.Retention)
 	retained := func(g state.Generation, parent *format.FileRef) bool {
 		return g.SupersededAt == nil || g.SupersededAt.After(cutoff) || slices.Contains(opt.Retain, g.Manifest) || (parent != nil && *parent == g.Manifest)
@@ -139,7 +154,8 @@ func PlanGC(store state.DirStore, opt GCOptions) (*GCPlan, error) {
 	if err != nil {
 		return nil, err
 	}
-	plan := &GCPlan{History: stored, Delete: []string{}, Retained: []uint64{}, Expired: []uint64{}}
+	opt.Retain = slices.Clone(opt.Retain)
+	plan := &GCPlan{Policy: opt, Cutoff: cutoff, History: stored, Delete: []string{}, Retained: []uint64{}, Expired: []uint64{}}
 	del := map[string]bool{}
 	for _, g := range h.Generations {
 		if retained(g, parent) {
@@ -161,10 +177,13 @@ func PlanGC(store state.DirStore, opt GCOptions) (*GCPlan, error) {
 }
 
 // CollectGarbage executes plan on host (TSURI-008.6). It fails with
-// conflict when the history changed since the plan or a planned path is
-// reachable again, and removes the expired generations from the history
+// conflict when the history, eligibility or exact deletion set differs
+// from the plan, and removes the expired generations from the history
 // only after every deletion succeeded.
 func CollectGarbage(ctx context.Context, store state.DirStore, host Host, plan *GCPlan) error {
+	if plan == nil {
+		return fail(CodeConflict, errors.New("no garbage-collection plan"))
+	}
 	d, ok := host.(Deleter)
 	if !ok {
 		return fail(CodeDelete, errors.New("the host cannot delete files"))
@@ -181,28 +200,27 @@ func CollectGarbage(ctx context.Context, store state.DirStore, host Host, plan *
 	if stored != plan.History {
 		return fail(CodeConflict, errors.New("the history changed since the plan"))
 	}
-	expired := map[uint64]bool{}
-	for _, r := range plan.Expired {
-		expired[r] = true
+	if err := validateGCOptions(plan.Policy); err != nil {
+		return fail(CodeConflict, fmt.Errorf("invalid plan policy: %w", err))
 	}
-	if cur := h.Current(); cur != nil && expired[cur.Revision] {
-		return fail(CodeConflict, fmt.Errorf("the plan expires the current revision %d", cur.Revision))
+	if !plan.Cutoff.Equal(plan.Policy.Now.Add(-plan.Policy.Retention)) {
+		return fail(CodeConflict, errors.New("the plan cutoff differs from its policy"))
 	}
-	kept, _, err := keep(store, h, func(g state.Generation, parent *format.FileRef) bool {
-		return !expired[g.Revision] || (parent != nil && *parent == g.Manifest)
-	})
+	expected, err := computeGC(store, h, stored, plan.Policy)
 	if err != nil {
 		return err
 	}
-	for _, p := range plan.Delete {
-		if kept[p] {
-			return fail(CodeConflict, fmt.Errorf("%s is reachable from a retained generation", p))
-		}
+	if !slices.Equal(plan.Retained, expected.Retained) || !slices.Equal(plan.Expired, expected.Expired) || !slices.Equal(plan.Delete, expected.Delete) {
+		return fail(CodeConflict, errors.New("the plan differs from eligible generations or deletion paths"))
 	}
-	for _, p := range plan.Delete {
+	for _, p := range expected.Delete {
 		if err := d.Delete(ctx, p); err != nil {
 			return fail(CodeDelete, fmt.Errorf("%s: %w", p, err))
 		}
+	}
+	expired := map[uint64]bool{}
+	for _, r := range expected.Expired {
+		expired[r] = true
 	}
 	gens := h.Generations[:0]
 	for _, g := range h.Generations {
