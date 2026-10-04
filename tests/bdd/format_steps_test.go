@@ -319,6 +319,14 @@ func (w *formatWorld) defectsFail(table *godog.Table) error {
 	return joined(errs)
 }
 
+func (w *formatWorld) rejectsInvalidText(code string) error {
+	_, _, err := format.Encode(&format.Fragment{URL: "/safe", Title: string([]byte{255})})
+	if string(format.CodeOf(err)) != code {
+		return fmt.Errorf("A-SC025-006: invalid UTF-8 encoded with %v, want %s", err, code)
+	}
+	return nil
+}
+
 func initializeFormatSteps(ctx *godog.ScenarioContext, root string) {
 	w := &formatWorld{root: root}
 	ctx.Step(`^the format goldens "([^"]+)"$`, w.readGoldens)
@@ -330,4 +338,5 @@ func initializeFormatSteps(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^analysing "([^"]+)" as "([^"]+)" and encoding its postings keeps key "([^"]+)" at position (\d+) with surfaces "([^"]+)" as one distinct occurrence$`, w.sharedPosition)
 	ctx.Step(`^"([^"]+)" is rejected for analyser "([^"]+)" and profile "([^"]+)" with code "([^"]+)"$`, w.analyserRejected)
 	ctx.Step(`^each defective golden fails with its code and returns no record:$`, w.defectsFail)
+	ctx.Step(`^encoding invalid UTF-8 in a fragment title fails with code "([^"]+)"$`, w.rejectsInvalidText)
 }

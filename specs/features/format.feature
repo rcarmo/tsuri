@@ -52,3 +52,4 @@ Feature: TSURI-005 public object format
       | sort-unknown-type         | invalid           |
       | fragment-duplicate-meta   | duplicate         |
       | fragment-empty-filter     | invalid           |
+    And encoding invalid UTF-8 in a fragment title fails with code "malformed"
