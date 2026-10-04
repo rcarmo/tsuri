@@ -7,3 +7,14 @@ Planned suites: Go BDD with stable scenario IDs; browser HTTP request and safe-r
 For each run record source commit and dirty state, command/exit status, OS/architecture, Go/browser/client versions, fixture digests, requirement/scenario/assertion IDs, pass/fail/skip/undefined counts, and relevant decoded results/request traces. Preserve failing behavioural assertions and passing results for each slice. Source-derived fixtures are distinct from runtime observations.
 
 Keep full logs bounded under ignored `.artifacts/` or CI artefacts. Retain compact reviewed evidence and hashes. Do not treat empty/skipped suites, compilation or seed scans as successful behavioural execution. The external adapter profile is excluded from standalone gates.
+
+## Evidence records
+
+`tests/evidence/<scenario>.json` uses schema `tsuri-evidence-v1`. Each record lists runs at full commit hashes from clean trees, with command, exit code, OS/architecture, Go and runner versions, fixture SHA-256 digests, assertion results and step counts. `internal/evidence` checks every record during `make test`:
+
+- a failed run must precede a passed run;
+- a failed run must fail a named assertion, with no undefined or pending steps;
+- a passed run must have exit code 0 and only passed steps and assertions;
+- the latest passed run's fixture digests must match the current files, so a changed fixture invalidates the record until the scenario runs again.
+
+The planning seed keeps `executable_test` and `evidence` null. Evidence records do not mark a requirement verified; release verification still requires every release-required scenario to pass.
