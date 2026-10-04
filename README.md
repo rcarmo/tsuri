@@ -2,7 +2,7 @@
 
 Tsuri (釣り, “fishing”) is a Go static-site search project under development. The planned library and CLI generate live segmented indexes for a browser client served from ordinary static or blob hosting.
 
-**Current state:** specification, Gherkin seeds, a seed-integrity checker and HTML extraction (`analysis.ExtractHTML`, [TSURI-002](docs/spec/TSURI-002-extraction.md)). One scenario, `SC-023`, runs green through the BDD runner. No index writer, user CLI, browser client or query code exists yet. There are no tagged releases or performance measurements.
+**Current state:** specification, Gherkin seeds, a seed-integrity checker, HTML extraction (`analysis.ExtractHTML`, [TSURI-002](docs/spec/TSURI-002-extraction.md)), English and Portuguese analysis ([TSURI-003](docs/spec/TSURI-003-analysis.md), Portuguese rules provisional) and the public object codec (package `format`, [TSURI-005](docs/spec/TSURI-005-format.md)). Scenarios `SC-023`, `SC-024` and `SC-025` run green through the BDD runner. No manifest, index writer, user CLI, browser client or query code exists yet. There are no tagged releases or performance measurements.
 
 ## Planned contract
 
@@ -46,7 +46,7 @@ Start with [docs/SPEC.md](docs/SPEC.md) for requirements and [CONTRIBUTING.md](C
 
 **Spec → reviewed Gherkin → executable failing case → implementation → passing revision-linked evidence.**
 
-The [standalone seeds](specs/features/tsuri-acceptance.feature) contain **21 scenarios** and [extraction.feature](specs/features/extraction.feature) one focused scenario, mapped to **13 requirement groups**. The [external seed](specs/external/consumer-integration.feature) contains **one scenario** for the fourteenth group, `TSURI-011`. It is checked for inventory integrity but excluded from standalone release acceptance. All seed execution and evidence fields are null.
+The [standalone seeds](specs/features/tsuri-acceptance.feature) contain **21 scenarios** and [extraction.feature](specs/features/extraction.feature), [analysis.feature](specs/features/analysis.feature) and [format.feature](specs/features/format.feature) one focused scenario each, mapped to **13 requirement groups**. The [external seed](specs/external/consumer-integration.feature) contains **one scenario** for the fourteenth group, `TSURI-011`. It is checked for inventory integrity but excluded from standalone release acceptance. All seed execution and evidence fields are null.
 
 Pagefind **v1.5.2**, commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`, is a pinned source and algorithm reference. Tsuri owns its format and client; Pagefind interoperability and reference builds are out of scope. Independent fixtures verify Tsuri's specified behaviour. See [NOTICE](NOTICE) before adapting upstream code.
 

@@ -9,6 +9,8 @@ package format
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -155,13 +157,81 @@ type Record interface {
 
 // Encode validates r and returns its stored bytes and descriptor.
 func Encode(r Record) ([]byte, Descriptor, error) {
-	return nil, Descriptor{}, fail(CodeInvalid, "encoder not implemented")
+	if err := r.Validate(); err != nil {
+		return nil, Descriptor{}, err
+	}
+	payload, err := encMode.Marshal(r)
+	if err != nil {
+		return nil, Descriptor{}, err
+	}
+	raw, err := encMode.Marshal(envelope{Magic: Magic, Major: Major, Minor: Minor, Kind: r.Kind(), Payload: payload})
+	if err != nil {
+		return nil, Descriptor{}, err
+	}
+	if len(raw) > MaxDecodedSize {
+		return nil, Descriptor{}, fail(CodeSize, "decoded size %d exceeds %d", len(raw), MaxDecodedSize)
+	}
+	var buf bytes.Buffer
+	zw, err := gzip.NewWriterLevel(&buf, compressionMode)
+	if err != nil {
+		return nil, Descriptor{}, err
+	}
+	if _, err := zw.Write(raw); err != nil {
+		return nil, Descriptor{}, err
+	}
+	if err := zw.Close(); err != nil {
+		return nil, Descriptor{}, err
+	}
+	if buf.Len() > MaxStoredSize {
+		return nil, Descriptor{}, fail(CodeSize, "stored size %d exceeds %d", buf.Len(), MaxStoredSize)
+	}
+	sum := sha256.Sum256(buf.Bytes())
+	return buf.Bytes(), Descriptor{Kind: r.Kind(), Digest: hex.EncodeToString(sum[:]), StoredSize: uint32(buf.Len()), DecodedSize: uint32(len(raw))}, nil
 }
 
 // Decode verifies stored against d and decodes it into r, whose Kind must
 // equal d.Kind. On error r must be discarded.
 func Decode(d Descriptor, stored []byte, r Record) error {
-	return fail(CodeInvalid, "decoder not implemented")
+	if !d.Kind.valid() || d.Kind != r.Kind() || !isDigest(d.Digest) {
+		return fail(CodeDescriptor, "invalid descriptor %+v for %T", d, r)
+	}
+	if d.StoredSize > MaxStoredSize || d.DecodedSize > MaxDecodedSize {
+		return fail(CodeSize, "descriptor sizes %d/%d exceed limits", d.StoredSize, d.DecodedSize)
+	}
+	if uint64(len(stored)) != uint64(d.StoredSize) {
+		return fail(CodeSize, "stored size %d, descriptor %d", len(stored), d.StoredSize)
+	}
+	sum := sha256.Sum256(stored)
+	if hex.EncodeToString(sum[:]) != d.Digest {
+		return fail(CodeDigest, "stored bytes do not match %s", d.Digest)
+	}
+	raw, err := gunzip(stored, d.DecodedSize)
+	if err != nil {
+		return err
+	}
+	var env envelope
+	if err := decMode.Unmarshal(raw, &env); err != nil {
+		return classify(err, "envelope")
+	}
+	if env.Magic != Magic {
+		return fail(CodeMalformed, "magic %q", env.Magic)
+	}
+	if env.Major != Major {
+		return fail(CodeUnsupportedMajor, "format major %d, supported %d", env.Major, Major)
+	}
+	if env.Kind != d.Kind {
+		return fail(CodeKind, "object kind %d, descriptor %d", env.Kind, d.Kind)
+	}
+	if err := decMode.Unmarshal(env.Payload, r); err != nil {
+		return classify(err, "payload")
+	}
+	if again, err := encMode.Marshal(env); err != nil || !bytes.Equal(again, raw) {
+		return fail(CodeNonCanonical, "envelope is not in canonical encoding")
+	}
+	if again, err := encMode.Marshal(r); err != nil || !bytes.Equal(again, env.Payload) {
+		return fail(CodeNonCanonical, "payload is not in canonical encoding")
+	}
+	return r.Validate()
 }
 
 func gunzip(stored []byte, decodedSize uint32) ([]byte, error) {

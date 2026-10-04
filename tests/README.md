@@ -1,6 +1,6 @@
 # Test and evidence contract
 
-`tests/bdd` runs `specs/features` through Godog in strict mode, behind the `bdd` build tag. Undefined, pending and skipped steps fail the run. `SC-023` (TSURI-002 extraction) is the only bound scenario; the full `make bdd` run and `make verify` fail until the others are bound and pass.
+`tests/bdd` runs `specs/features` through Godog in strict mode, behind the `bdd` build tag. Undefined, pending and skipped steps fail the run. `SC-023` (TSURI-002 extraction), `SC-024` (TSURI-003 and TSURI-004 analysis) and `SC-025` (TSURI-005 object codec) are bound; the full `make bdd` run and `make verify` fail until the others are bound and pass.
 
 Planned suites: Go BDD with stable scenario IDs; browser HTTP request and safe-rendering checks; native/selected-browser and full/incremental differential tests; codec fuzz smoke; fault injection for publication/recovery; cross-builds and actual platform execution reported separately.
 
