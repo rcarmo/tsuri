@@ -1,11 +1,15 @@
 package index
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-
 	"gitea.local/rcarmo/tsuri/format"
 )
 
@@ -45,13 +49,226 @@ type Output struct {
 	Files map[string][]byte
 }
 
+type builder struct {
+	opt   Options
+	files map[string][]byte
+}
+
 // Build analyses docs and encodes a complete generation.
 func Build(docs []Document, opt Options) (*Output, error) {
-	return nil, errors.New("index: build not implemented")
+	if opt.Lineage == "" {
+		return nil, errors.New("index: lineage is required")
+	}
+	if len(docs) == 0 {
+		return nil, errors.New("index: no documents")
+	}
+	if opt.LeafBytes <= 0 {
+		opt.LeafBytes = DefaultLeafBytes
+	}
+	if opt.DocsPerLeaf <= 0 {
+		opt.DocsPerLeaf = DefaultDocsPerLeaf
+	}
+	if opt.Fanout < 2 {
+		opt.Fanout = DefaultFanout
+	}
+	b := &builder{opt: opt, files: map[string][]byte{}}
+	docs = append([]Document(nil), docs...)
+	sort.Slice(docs, func(i, j int) bool { return docs[i].ID < docs[j].ID })
+	urls := map[string]bool{}
+	byProfile := map[string][]Analysed{}
+	var values []format.DocValue
+	for i, d := range docs {
+		if i > 0 && docs[i-1].ID == d.ID {
+			return nil, fmt.Errorf("index: duplicate document ID %d", d.ID)
+		}
+		if d.URL == "" || urls[d.URL] {
+			return nil, fmt.Errorf("index: document %d has an empty or duplicate URL %q", d.ID, d.URL)
+		}
+		urls[d.URL] = true
+		a := analysis.AnalyseDocument(d.Extraction)
+		byProfile[a.Profile] = append(byProfile[a.Profile], Analysed{ID: d.ID, Analysis: a})
+		frag := &format.Fragment{DocID: d.ID, URL: d.URL, Title: d.Title, Text: d.Extraction.DisplayText}
+		for _, t := range d.Extraction.Tokens {
+			frag.Spans = append(frag.Spans, format.Span{Start: t.Start, End: t.End})
+		}
+		for _, an := range d.Extraction.Anchors {
+			frag.Anchors = append(frag.Anchors, format.FragmentAnchor{ID: an.ID, Element: an.Element, Text: an.Text, Start: an.StartPosition, End: an.EndPosition})
+		}
+		fd, err := b.put(frag)
+		if err != nil {
+			return nil, fmt.Errorf("index: fragment of document %d: %w", d.ID, err)
+		}
+		values = append(values, format.DocValue{
+			DocID: d.ID, Language: a.Profile, URL: d.URL, WordCount: a.WordCount,
+			Fragment: fd.Digest, FragStored: fd.StoredSize, FragSize: fd.DecodedSize,
+		})
+	}
+
+	m := &format.Manifest{
+		Schema: format.ManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor},
+		Analyser: analysis.AnalyserVersion, Ranking: RankingVersion, Lineage: opt.Lineage, Revision: opt.Revision,
+	}
+	var err error
+	if m.Documents, err = b.docValues(values); err != nil {
+		return nil, err
+	}
+	profiles := make([]string, 0, len(byProfile))
+	for p := range byProfile {
+		profiles = append(profiles, p)
+	}
+	sort.Strings(profiles)
+	for _, p := range profiles {
+		if !hasTerms(byProfile[p]) {
+			continue // nothing in this profile can match
+		}
+		root, err := b.postings(byProfile[p])
+		if err != nil {
+			return nil, fmt.Errorf("index: profile %s: %w", p, err)
+		}
+		var words uint64
+		for _, a := range byProfile[p] {
+			words += uint64(a.Analysis.WordCount)
+		}
+		m.Languages = append(m.Languages, format.LanguageRoot{Profile: p, Documents: uint32(len(byProfile[p])), TotalWords: words, Postings: root})
+	}
+	if err := m.Validate(); err != nil {
+		return nil, err
+	}
+	mb, err := format.EncodeJSON(m)
+	if err != nil {
+		return nil, err
+	}
+	sum := sha256.Sum256(mb)
+	digest := hex.EncodeToString(sum[:])
+	b.files[format.ManifestPath(digest)] = mb
+	head, err := format.EncodeJSON(format.Head{
+		Schema: format.HeadSchema, FormatMajor: format.Major,
+		Manifest: format.FileRef{Path: format.ManifestPath(digest), Digest: digest, Size: uint32(len(mb))},
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Output{Manifest: m, Head: head, Files: b.files}, nil
+}
+
+func (b *builder) put(r format.Record) (format.Descriptor, error) {
+	stored, d, err := format.Encode(r)
+	if err != nil {
+		return d, err
+	}
+	b.files[d.Path()] = stored
+	return d, nil
+}
+
+func (b *builder) entry(low, high string, r format.Record) (format.DirEntry, error) {
+	d, err := b.put(r)
+	if err != nil {
+		return format.DirEntry{}, err
+	}
+	return format.DirEntry{Low: low, High: high, Kind: d.Kind, Digest: d.Digest, StoredSize: d.StoredSize, DecodedSize: d.DecodedSize}, nil
+}
+
+// directory groups entries into directory levels until one root remains.
+func (b *builder) directory(entries []format.DirEntry) (format.Descriptor, error) {
+	for {
+		var parents []format.DirEntry
+		for i := 0; i < len(entries); i += b.opt.Fanout {
+			group := entries[i:min(i+b.opt.Fanout, len(entries))]
+			if len(entries) <= b.opt.Fanout {
+				return b.put(&format.Directory{Entries: group})
+			}
+			e, err := b.entry(group[0].Low, group[len(group)-1].High, &format.Directory{Entries: group})
+			if err != nil {
+				return format.Descriptor{}, err
+			}
+			parents = append(parents, e)
+		}
+		entries = parents
+	}
 }
 
 // DocKey writes a document ID as a directory range key.
 func DocKey(id uint32) string { return fmt.Sprintf("%010d", id) }
 
-// Write writes the generation under root.
-func (o *Output) Write(root string) error { return errors.New("index: write not implemented") }
+func (b *builder) docValues(values []format.DocValue) (format.Descriptor, error) {
+	var entries []format.DirEntry
+	for i := 0; i < len(values); i += b.opt.DocsPerLeaf {
+		leaf := values[i:min(i+b.opt.DocsPerLeaf, len(values))]
+		e, err := b.entry(DocKey(leaf[0].DocID), DocKey(leaf[len(leaf)-1].DocID), &format.DocValues{Docs: leaf})
+		if err != nil {
+			return format.Descriptor{}, fmt.Errorf("index: document values: %w", err)
+		}
+		entries = append(entries, e)
+	}
+	return b.directory(entries)
+}
+
+func (b *builder) postings(docs []Analysed) (format.Descriptor, error) {
+	terms, err := Postings(docs)
+	if err != nil {
+		return format.Descriptor{}, err
+	}
+	a := docs[0].Analysis
+	var entries []format.DirEntry
+	flush := func(leaf []format.TermPostings) error {
+		e, err := b.entry(leaf[0].Key, leaf[len(leaf)-1].Key, &format.PostingsLeaf{Analyser: a.Version, Profile: a.Profile, Terms: leaf})
+		entries = append(entries, e)
+		return err
+	}
+	var leaf []format.TermPostings
+	size := 0
+	for _, t := range terms {
+		n, err := format.PayloadSize(t)
+		if err != nil {
+			return format.Descriptor{}, err
+		}
+		if len(leaf) > 0 && size+n > b.opt.LeafBytes {
+			if err := flush(leaf); err != nil {
+				return format.Descriptor{}, err
+			}
+			leaf, size = nil, 0
+		}
+		leaf = append(leaf, t)
+		size += n
+	}
+	if err := flush(leaf); err != nil {
+		return format.Descriptor{}, err
+	}
+	return b.directory(entries)
+}
+
+// Write writes the generation under root: files first, then head.json
+// through a temporary file and rename.
+func (o *Output) Write(root string) error {
+	paths := make([]string, 0, len(o.Files))
+	for p := range o.Files {
+		paths = append(paths, p)
+	}
+	sort.Strings(paths)
+	for _, p := range paths {
+		full := filepath.Join(root, filepath.FromSlash(p))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			return err
+		}
+		if old, err := os.ReadFile(full); err == nil && string(old) == string(o.Files[p]) {
+			continue
+		}
+		if err := os.WriteFile(full, o.Files[p], 0o644); err != nil {
+			return err
+		}
+	}
+	tmp := filepath.Join(root, ".head.json.tmp")
+	if err := os.WriteFile(tmp, o.Head, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, filepath.Join(root, "head.json"))
+}
+
+func hasTerms(docs []Analysed) bool {
+	for _, d := range docs {
+		if len(d.Analysis.Terms) > 0 {
+			return true
+		}
+	}
+	return false
+}

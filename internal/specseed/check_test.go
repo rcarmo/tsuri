@@ -142,7 +142,7 @@ func TestRealSeed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != (Counts{Requirements: 13, Scenarios: 24, ExternalRequirements: 1, ExternalScenarios: 1}) {
+	if got != (Counts{Requirements: 13, Scenarios: 25, ExternalRequirements: 1, ExternalScenarios: 1}) {
 		t.Fatalf("counts: %+v", got)
 	}
 }

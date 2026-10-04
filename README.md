@@ -2,7 +2,7 @@
 
 Tsuri (釣り, “fishing”) is a Go static-site search project under development. The planned library and CLI generate live segmented indexes for a browser client served from ordinary static or blob hosting.
 
-**Current state:** specification, Gherkin seeds, a seed-integrity checker, HTML extraction (`analysis.ExtractHTML`, [TSURI-002](docs/spec/TSURI-002-extraction.md)), English and Portuguese analysis ([TSURI-003](docs/spec/TSURI-003-analysis.md), Portuguese rules provisional) and the public object codec (package `format`, [TSURI-005](docs/spec/TSURI-005-format.md)). Scenarios `SC-023`, `SC-024` and `SC-025` run green through the BDD runner. No manifest, index writer, user CLI, browser client or query code exists yet. There are no tagged releases or performance measurements.
+**Current state:** specification, Gherkin seeds, a seed-integrity checker, HTML extraction (`analysis.ExtractHTML`, [TSURI-002](docs/spec/TSURI-002-extraction.md)), English and Portuguese analysis ([TSURI-003](docs/spec/TSURI-003-analysis.md), Portuguese rules provisional) the public object codec (package `format`, [TSURI-005](docs/spec/TSURI-005-format.md)), and a complete native index build and query (packages `index` and `search`, [TSURI-006](docs/spec/TSURI-006-index.md)). Scenarios `SC-005`, `SC-023`, `SC-024`, `SC-025` and `SC-026` run green through the BDD runner. Incremental builds, filters, sorts, prefix and phrase queries, excerpts, the user CLI and the browser client do not exist yet. There are no tagged releases or performance measurements.
 
 ## Planned contract
 
