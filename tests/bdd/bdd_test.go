@@ -90,6 +90,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	initializePublishSteps(ctx, w.root)
 	initializeQuerySteps(ctx, w.root)
 	initializeFilterSteps(ctx, w.root)
+	initializeDeletionSteps(ctx, w.root)
 }
 
 func TestFeatures(t *testing.T) {

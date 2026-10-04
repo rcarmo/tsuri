@@ -1,0 +1,11 @@
+{
+  "schema": "tsuri-differential-fixtures-v1",
+  "steps": [
+    {"name": "insert", "upsert": ["p1.html", "p2.html", "p3.html"]},
+    {"name": "replace and insert", "upsert": ["p2-v2.html", "p4.html"]},
+    {"name": "remove", "remove": ["p3"]},
+    {"name": "language change", "upsert": ["p4-v2.html"]},
+    {"name": "new metadata, filters and sorts", "upsert": ["p1-v2.html", "p2-v3.html"]}
+  ],
+  "final": ["p1-v2.html", "p2-v3.html", "p4-v2.html"]
+}

@@ -16,6 +16,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
@@ -525,6 +526,9 @@ func checkPrivate(store state.DirStore, host Host) error {
 
 // Options control Publish and Recover.
 type Options struct {
+	// Now returns the time a publication is verified; nil uses the
+	// system clock (TSURI-008.4).
+	Now    func() time.Time
 	DryRun bool
 	// Smoke runs after the head switch against the published head.
 	Smoke func(ctx context.Context, e *search.Engine) error

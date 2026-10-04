@@ -1,0 +1,22 @@
+{
+  "schema": "tsuri-deletion-fixtures-v1",
+  "profile": "en",
+  "pages": ["a", "b", "c"],
+  "removed": "a",
+  "only_term": "dawn",
+  "shared_term": "marsh",
+  "filter": {"field": "tag", "value": "birds"},
+  "requests": [
+    {"id": "D01", "kind": "word", "text": "dawn", "before": ["/a.html"], "after": []},
+    {"id": "D02", "kind": "prefix", "text": "hero*", "before": ["/a.html"], "after": []},
+    {"id": "D03", "kind": "phrase", "text": "\"the marsh\"", "before": ["/a.html", "/b.html", "/c.html"], "after": ["/b.html", "/c.html"]},
+    {"id": "D04", "kind": "filter-only", "text": "", "filters": [{"field": "tag", "any": ["birds"]}], "before": ["/a.html", "/b.html"], "after": ["/b.html"]},
+    {"id": "D05", "kind": "negated-filter", "text": "marsh", "filters": [{"field": "tag", "none": ["plants"]}], "before": ["/a.html", "/b.html"], "after": ["/b.html"]},
+    {"id": "D06", "kind": "facet", "text": "marsh", "facets": true, "before": ["/a.html", "/b.html", "/c.html"], "after": ["/b.html", "/c.html"],
+      "facets_before": {"tag": {"birds": 2, "plants": 1}}, "facets_after": {"tag": {"birds": 1, "plants": 1}}},
+    {"id": "D07", "kind": "sort", "text": "marsh", "sort": {"field": "rank"}, "ordered": true, "before": ["/a.html", "/b.html", "/c.html"], "after": ["/b.html", "/c.html"]},
+    {"id": "D08", "kind": "sort", "text": "", "filters": [{"field": "tag", "any": ["birds", "plants"]}], "sort": {"field": "rank", "descending": true}, "ordered": true, "before": ["/c.html", "/b.html", "/a.html"], "after": ["/c.html", "/b.html"]}
+  ],
+  "filter_values_before": {"tag": {"birds": 2, "plants": 1}},
+  "filter_values_after": {"tag": {"birds": 1, "plants": 1}}
+}
