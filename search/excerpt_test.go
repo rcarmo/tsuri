@@ -70,6 +70,16 @@ func TestExcerptWindow(t *testing.T) {
 	}
 }
 
+func TestSubResultReplacesAndEscapesFragment(t *testing.T) {
+	f := tokens(2)
+	f.URL = "/p?q=x#old"
+	f.Anchors = []format.FragmentAnchor{{ID: "part #é", Element: "h2", Text: "Part", Start: 0, End: 1}}
+	got := SubResults(f, []uint32{0}, 3)
+	if len(got) != 1 || got[0].URL != "/p?q=x#part%20%23%C3%A9" {
+		t.Fatalf("sub-results: %+v", got)
+	}
+}
+
 func TestSubResults(t *testing.T) {
 	f := tokens(10)
 	f.Anchors = []format.FragmentAnchor{

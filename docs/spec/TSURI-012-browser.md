@@ -28,6 +28,8 @@ This document refines [SPEC.md §7](../SPEC.md) for the browser client, the boot
 | TSURI-012.10 | The worker checks the digests of `wasm_exec.js` and `core.wasm` before evaluating them (`client_digest`). It holds one engine pinned as the native engine is (TSURI-008.6), with the snapshot lifetime of the native default. Head requests use `cache: "no-cache"`; other requests use the default cache. | SPEC §7 |
 | TSURI-012.11 | `search` fetches only the head, manifest, document directory and postings objects its query needs; fragments are fetched only by `data()`, and only that result's fragment. Objects already verified by the worker are not fetched again. | SPEC §7 |
 
+Worker operations execute in arrival order, including `init`, `search`, `data` and `release`. A rejected or synchronously throwing operation rejects only its own call; later calls still execute. The worker must not overlap calls into the shared non-concurrent engine. Promise executor callbacks are released after synchronous construction, not retained for the lifetime of the worker. SC-006 includes overlapping calls and failure recovery.
+
 ## Measurement
 
 | ID | Requirement | Basis |

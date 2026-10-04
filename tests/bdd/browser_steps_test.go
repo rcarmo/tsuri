@@ -942,6 +942,7 @@ func initializeBrowserSteps(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^I request data for the first result$`, lw.prep(lw.data))
 	ctx.Step(`^only that result's fragment is fetched$`, lw.oneFragment)
 	ctx.Step(`^a repeated query reuses verified immutable objects$`, lw.reused)
+	ctx.Step(`^overlapping worker calls run in order and recover after a failed call$`, lw.serialWorker)
 
 	ctx.Step(`^a supported bootstrap head schema naming a newer format and immutable client entry$`, bw.prep(bw.newer))
 	ctx.Step(`^the page's minimal bootstrap reads the head$`, bw.prep(bw.read))

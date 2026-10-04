@@ -77,6 +77,7 @@ Feature: Tsuri generates and serves a live segmented static search index
     When I request data for the first result
     Then only that result's fragment is fetched
     And a repeated query reuses verified immutable objects
+    And overlapping worker calls run in order and recover after a failed call
 
   @TSURI-007 @SC-007 @incremental
   Scenario: An edit removes old terms and reuses unaffected segments

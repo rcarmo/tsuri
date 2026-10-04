@@ -19,6 +19,8 @@ Package `format` implements the codec. `go test ./format` and SC-025 run the gol
 | TSURI-005.9 | Postings keep each occurrence's surface spelling, weight, origin, kind, variant flag, document and position. Occurrences of one key that differ in surface, weight or flags may share a position, as the compound parts `runs` and `running` of `runsRunning` share key `run` at position 0. A key and its variant key may also list the same position. Ranking counts distinct `(document, position)` occurrences, not keys or occurrences. `index.Postings` keeps every analysed occurrence and merges only those equal in key, document, position, weight, flags and surface. | Tsuri |
 | TSURI-005.10 | `Encode` validates a record and writes the canonical envelope. An empty or nil Go slice is written as an empty array, never null. Encoding a decoded record gives the same CBOR bytes. Gzip bytes are not specified; the digest covers whatever stored bytes a writer produces. | Tsuri |
 
+Result URLs in document values and fragments must be nonempty HTTP(S) URLs with a host and no credentials, or relative paths with no authority or scheme. Whitespace, control characters, backslashes and network-path references (`//host/path`) are rejected. The same validation applies during encoding and decoding, before links reach a renderer. Anchor links replace an existing fragment and percent-encode the new anchor identifier. Preview rendering independently restricts resolved links to HTTP(S).
+
 ## Records
 
 Each record is a CBOR array. Strings are UTF-8 text; integers are unsigned and fit in the stated width, otherwise decoding fails with `overflow`.

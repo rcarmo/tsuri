@@ -57,6 +57,15 @@ This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native quer
 | TSURI-009.22 | When `Facets` is true, `Response.Facets` gives, for every filter field and value in the profile, the number of results that have it, including zero counts. This loads every filter leaf of the profile. `Engine.FilterValues(ctx, profile)` gives each field and value with its count over all live documents of the profile. | source-derived |
 | TSURI-009.23 | A document removed or changed by an update contributes nothing to the new generation's filter leaves, facet counts, negated filters or sort order (TSURI-008). | Tsuri |
 
+## Query loading
+
+| ID | Requirement | Basis |
+|---|---|---|
+| TSURI-009.24 | Matching reads validated typed posting runs without building an expanded occurrence slice. Run-local position deltas, surfaces, variant flags and weights retain their existing meaning. | Tsuri |
+| TSURI-009.25 | Text queries apply sparse filter predicates after complete matching and exact DF calculation, before loading candidate document values. Filter-only queries apply every predicate to the positive sparse candidate set before loading values. Only surviving IDs require value lookup; a shared values leaf may also contain excluded IDs. Counts, scores, positions, facets and ordering are unchanged. Loaded objects retain descriptor and contextual validation, request-atomic cache admission and snapshot checks. | Tsuri |
+
+Queries do not validate values in unneeded leaves. Whole-generation validation remains the responsibility of `Verify`.
+
 ## Acceptance
 
 | Scenario | Check |
