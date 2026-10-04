@@ -71,6 +71,73 @@
         "undefined": 0,
         "pending": 0
       }
+    },
+    {
+      "result": "failed",
+      "revision": "41445397210c556956ff0ca7bf4e249464c1196b",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-024",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/analysis/en.html": "e3215825e37c5b60ef267dbb39f631b71531a0292b315217251e59fef9f7b381",
+        "testdata/fixtures/analysis/en.expected.json": "3cd16d35d53b496d8a44f7b3bad85c2ea86d28ba5121edb8f1c3b85e4269932e",
+        "testdata/fixtures/analysis/pt.html": "de93e81404273a97dc55704c923bfeb04d0ec81e7f871af8a7760660670e4fc2",
+        "testdata/fixtures/analysis/pt.expected.json": "e8b952dced307bfe5488e4a23d221a1587db01fbfc1cd0fb79b275ab0bd05ba8",
+        "testdata/fixtures/analysis/unknown.html": "adb3645c68be65f5b9c20e2f95e5b29eaf71214ab3f8a64fa94696485ba5de48",
+        "testdata/fixtures/analysis/unknown.expected.json": "73fc07aa9581da07b01f7d3fa9dc5115a8497a762510e8b63ff2d5ca229cb5ad"
+      },
+      "assertions": {
+        "A-SC024-001": "passed",
+        "A-SC024-002": "failed",
+        "A-SC024-003": "skipped",
+        "A-SC024-004": "skipped"
+      },
+      "steps": {
+        "passed": 18,
+        "failed": 1,
+        "skipped": 2,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "Portuguese vector revised for stem-first keys and match expectations. The pt profile still folded before stemming."
+    },
+    {
+      "result": "passed",
+      "revision": "0027536a3a62e6fa0f235f037141bcba156cbe0e",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-024",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/analysis/en.html": "e3215825e37c5b60ef267dbb39f631b71531a0292b315217251e59fef9f7b381",
+        "testdata/fixtures/analysis/en.expected.json": "3cd16d35d53b496d8a44f7b3bad85c2ea86d28ba5121edb8f1c3b85e4269932e",
+        "testdata/fixtures/analysis/pt.html": "de93e81404273a97dc55704c923bfeb04d0ec81e7f871af8a7760660670e4fc2",
+        "testdata/fixtures/analysis/pt.expected.json": "e8b952dced307bfe5488e4a23d221a1587db01fbfc1cd0fb79b275ab0bd05ba8",
+        "testdata/fixtures/analysis/unknown.html": "adb3645c68be65f5b9c20e2f95e5b29eaf71214ab3f8a64fa94696485ba5de48",
+        "testdata/fixtures/analysis/unknown.expected.json": "73fc07aa9581da07b01f7d3fa9dc5115a8497a762510e8b63ff2d5ca229cb5ad"
+      },
+      "assertions": {
+        "A-SC024-001": "passed",
+        "A-SC024-002": "passed",
+        "A-SC024-003": "passed",
+        "A-SC024-004": "passed"
+      },
+      "steps": {
+        "passed": 21,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
     }
   ]
 }
