@@ -1,0 +1,375 @@
+{
+  "language": "en-gb",
+  "display_text": "Fishing guides ThreeAntelopes café naïve x2-y HTTPServer snake_case 🎣 İstanbul ΟΔΟΣ Café zerowidth a b",
+  "tokens": [
+    {
+      "text": "Fishing",
+      "start": 0,
+      "end": 7
+    },
+    {
+      "text": "guides",
+      "start": 8,
+      "end": 14
+    },
+    {
+      "text": "ThreeAntelopes",
+      "start": 15,
+      "end": 29
+    },
+    {
+      "text": "café",
+      "start": 30,
+      "end": 35
+    },
+    {
+      "text": "naïve",
+      "start": 36,
+      "end": 42
+    },
+    {
+      "text": "x2-y",
+      "start": 43,
+      "end": 47
+    },
+    {
+      "text": "HTTPServer",
+      "start": 48,
+      "end": 58
+    },
+    {
+      "text": "snake_case",
+      "start": 59,
+      "end": 69
+    },
+    {
+      "text": "🎣",
+      "start": 70,
+      "end": 74
+    },
+    {
+      "text": "İstanbul",
+      "start": 75,
+      "end": 84
+    },
+    {
+      "text": "ΟΔΟΣ",
+      "start": 85,
+      "end": 93
+    },
+    {
+      "text": "Café",
+      "start": 94,
+      "end": 100
+    },
+    {
+      "text": "zerowidth",
+      "start": 101,
+      "end": 110
+    },
+    {
+      "text": "a",
+      "start": 111,
+      "end": 112
+    },
+    {
+      "text": "b",
+      "start": 113,
+      "end": 114
+    }
+  ],
+  "analysis": {
+    "version": "tsuri-analysis-v0",
+    "profile": "en",
+    "word_count": 15,
+    "terms": [
+      {
+        "key": "fish",
+        "surface": "fishing",
+        "position": 0,
+        "weight": 168,
+        "origin": "heading",
+        "kind": "word"
+      },
+      {
+        "key": "guid",
+        "surface": "guides",
+        "position": 1,
+        "weight": 168,
+        "origin": "heading",
+        "kind": "word"
+      },
+      {
+        "key": "threeantelop",
+        "surface": "threeantelopes",
+        "position": 2,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "three",
+        "surface": "three",
+        "position": 2,
+        "weight": 12,
+        "origin": "body",
+        "kind": "compound"
+      },
+      {
+        "key": "antelop",
+        "surface": "antelopes",
+        "position": 2,
+        "weight": 12,
+        "origin": "body",
+        "kind": "compound"
+      },
+      {
+        "key": "cafe",
+        "surface": "café",
+        "position": 3,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "naiv",
+        "surface": "naïve",
+        "position": 4,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "x2i",
+        "surface": "x2y",
+        "position": 5,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "x2",
+        "surface": "x2",
+        "position": 5,
+        "weight": 24,
+        "origin": "body",
+        "kind": "compound"
+      },
+      {
+        "key": "httpserver",
+        "surface": "httpserver",
+        "position": 6,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "http",
+        "surface": "http",
+        "position": 6,
+        "weight": 12,
+        "origin": "body",
+        "kind": "compound"
+      },
+      {
+        "key": "server",
+        "surface": "server",
+        "position": 6,
+        "weight": 12,
+        "origin": "body",
+        "kind": "compound"
+      },
+      {
+        "key": "snakecas",
+        "surface": "snakecase",
+        "position": 7,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "snake",
+        "surface": "snake",
+        "position": 7,
+        "weight": 12,
+        "origin": "body",
+        "kind": "compound"
+      },
+      {
+        "key": "case",
+        "surface": "case",
+        "position": 7,
+        "weight": 12,
+        "origin": "body",
+        "kind": "compound"
+      },
+      {
+        "key": "🎣",
+        "surface": "🎣",
+        "position": 8,
+        "weight": 24,
+        "origin": "body",
+        "kind": "emoji"
+      },
+      {
+        "key": "istanbul",
+        "surface": "istanbul",
+        "position": 9,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "οδοσ",
+        "surface": "οδοσ",
+        "position": 10,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "cafe",
+        "surface": "café",
+        "position": 11,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "zerowidth",
+        "surface": "zerowidth",
+        "position": 12,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "a",
+        "surface": "a",
+        "position": 13,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "b",
+        "surface": "b",
+        "position": 14,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      }
+    ]
+  },
+  "queries": [
+    {
+      "query": "Fished CAFE naïve",
+      "expected": [
+        {
+          "text": "Fished",
+          "terms": [
+            {
+              "key": "fish",
+              "surface": "fished",
+              "position": 0,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "CAFE",
+          "terms": [
+            {
+              "key": "cafe",
+              "surface": "cafe",
+              "position": 1,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "naïve",
+          "terms": [
+            {
+              "key": "naiv",
+              "surface": "naïve",
+              "position": 2,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query": "οδος three-antelopes",
+      "expected": [
+        {
+          "text": "οδος",
+          "terms": [
+            {
+              "key": "οδοσ",
+              "surface": "οδος",
+              "position": 0,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "three-antelopes",
+          "terms": [
+            {
+              "key": "threeantelop",
+              "surface": "threeantelopes",
+              "position": 1,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            },
+            {
+              "key": "three",
+              "surface": "three",
+              "position": 1,
+              "weight": 0,
+              "origin": "",
+              "kind": "compound"
+            },
+            {
+              "key": "antelop",
+              "surface": "antelopes",
+              "position": 1,
+              "weight": 0,
+              "origin": "",
+              "kind": "compound"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "query": "— 🎣",
+      "expected": [
+        {
+          "text": "🎣",
+          "terms": [
+            {
+              "key": "🎣",
+              "surface": "🎣",
+              "position": 0,
+              "weight": 0,
+              "origin": "",
+              "kind": "emoji"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

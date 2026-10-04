@@ -1,0 +1,85 @@
+{
+  "language": "fr",
+  "display_text": "Les pêcheurs Écoutent ΟΔΟΣ",
+  "tokens": [
+    {
+      "text": "Les",
+      "start": 0,
+      "end": 3
+    },
+    {
+      "text": "pêcheurs",
+      "start": 4,
+      "end": 13
+    },
+    {
+      "text": "Écoutent",
+      "start": 14,
+      "end": 23
+    },
+    {
+      "text": "ΟΔΟΣ",
+      "start": 24,
+      "end": 32
+    }
+  ],
+  "analysis": {
+    "version": "tsuri-analysis-v0",
+    "profile": "unknown",
+    "word_count": 4,
+    "terms": [
+      {
+        "key": "les",
+        "surface": "les",
+        "position": 0,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "pecheurs",
+        "surface": "pêcheurs",
+        "position": 1,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "ecoutent",
+        "surface": "écoutent",
+        "position": 2,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "οδοσ",
+        "surface": "οδοσ",
+        "position": 3,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      }
+    ]
+  },
+  "queries": [
+    {
+      "query": "pecheurs",
+      "expected": [
+        {
+          "text": "pecheurs",
+          "terms": [
+            {
+              "key": "pecheurs",
+              "surface": "pecheurs",
+              "position": 0,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

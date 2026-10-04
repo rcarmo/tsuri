@@ -33,7 +33,8 @@
       "status": "planned",
       "scenarios": [
         "SC-003",
-        "SC-021"
+        "SC-021",
+        "SC-024"
       ],
       "profile": "tsuri-standalone"
     },
@@ -43,7 +44,8 @@
       "status": "planned",
       "scenarios": [
         "SC-004",
-        "SC-021"
+        "SC-021",
+        "SC-024"
       ],
       "profile": "tsuri-standalone"
     },
@@ -438,6 +440,19 @@
         "TSURI-002"
       ],
       "feature": "specs/features/extraction.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-024",
+      "title": "Native analysis meets reviewed language vectors",
+      "requirements": [
+        "TSURI-003",
+        "TSURI-004"
+      ],
+      "feature": "specs/features/analysis.feature",
       "profile": "tsuri-standalone",
       "status": "specified-not-implemented",
       "executable_test": null,

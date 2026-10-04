@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
@@ -35,14 +36,27 @@ const (
 	originAttribute = "attribute"
 )
 
-// Extraction is the searchable record produced from one HTML document.
+// Extraction is the display text and weighted display tokens of one HTML
+// document. AnalyseDocument derives searchable terms from it.
 type Extraction struct {
-	SourceKey   string       `json:"source_key"`
-	Profile     string       `json:"profile"`
-	Language    string       `json:"language"`
-	DisplayText string       `json:"display_text"`
-	Anchors     []Anchor     `json:"anchors"`
-	Occurrences []Occurrence `json:"occurrences"`
+	SourceKey   string   `json:"source_key"`
+	Profile     string   `json:"profile"`
+	Language    string   `json:"language"`
+	DisplayText string   `json:"display_text"`
+	Tokens      []Token  `json:"tokens"`
+	Anchors     []Anchor `json:"anchors"`
+}
+
+// Token is one display token: a space-delimited run of DisplayText that
+// contains at least one letter, number, mark or other symbol. Start and End
+// are UTF-8 byte offsets into DisplayText; End is exclusive.
+type Token struct {
+	Text     string `json:"text"`
+	Start    uint32 `json:"start"`
+	End      uint32 `json:"end"`
+	Position uint32 `json:"position"`
+	Weight   uint8  `json:"weight"`
+	Origin   string `json:"origin"`
 }
 
 // Anchor identifies an element with an id by display-token positions.
@@ -53,14 +67,6 @@ type Anchor struct {
 	Text          string `json:"text"`
 	StartPosition uint32 `json:"start_position"`
 	EndPosition   uint32 `json:"end_position"`
-}
-
-// Occurrence is one searchable term at a display-token position.
-type Occurrence struct {
-	Term     string `json:"term"`
-	Position uint32 `json:"position"`
-	Weight   uint8  `json:"weight"`
-	Origin   string `json:"origin"`
 }
 
 // ExtractHTML extracts searchable text from a complete HTML document under
@@ -116,6 +122,9 @@ func (t *text) add(s string, st style) {
 			t.space = true
 			continue
 		}
+		if invisible(r) {
+			continue
+		}
 		if t.space && len(t.runes) > 0 {
 			t.runes = append(t.runes, ' ')
 			t.styles = append(t.styles, style{})
@@ -127,6 +136,13 @@ func (t *text) add(s string, st style) {
 }
 
 func (t *text) boundary() { t.space = true }
+
+// invisible reports zero-width space, word joiner and byte order mark. They
+// are removed from display text without splitting tokens. ZWJ and ZWNJ are
+// kept because emoji sequences and some scripts depend on them.
+func invisible(r rune) bool {
+	return r == 0x200B || r == 0x2060 || r == 0xFEFF
+}
 
 func (t *text) walk(n *html.Node, st style) {
 	switch n.Type {
@@ -190,26 +206,38 @@ func explicitWeight(raw string) uint8 {
 func (t *text) finish(out *Extraction) {
 	out.DisplayText = string(t.runes)
 	out.Anchors = []Anchor{}
-	out.Occurrences = []Occurrence{}
+	out.Tokens = []Token{}
 
-	var termStarts []int
+	// Byte offset of each rune, plus the end offset.
+	offsets := make([]int, len(t.runes)+1)
+	for i, r := range t.runes {
+		offsets[i+1] = offsets[i] + utf8.RuneLen(r)
+	}
+	var tokenStarts []int
 	for i := 0; i < len(t.runes); {
-		if !isTermRune(t.runes[i]) {
+		if t.runes[i] == ' ' {
 			i++
 			continue
 		}
-		j := i
-		for j < len(t.runes) && isTermRune(t.runes[j]) {
+		j, first := i, -1
+		for j < len(t.runes) && t.runes[j] != ' ' {
+			if first < 0 && isTokenRune(t.runes[j]) {
+				first = j
+			}
 			j++
 		}
-		st := t.styles[i]
-		out.Occurrences = append(out.Occurrences, Occurrence{
-			Term:     strings.ToLower(string(t.runes[i:j])),
-			Position: uint32(len(termStarts)),
-			Weight:   st.weight,
-			Origin:   st.origin,
-		})
-		termStarts = append(termStarts, i)
+		if first >= 0 {
+			st := t.styles[first]
+			out.Tokens = append(out.Tokens, Token{
+				Text:     string(t.runes[i:j]),
+				Start:    uint32(offsets[i]),
+				End:      uint32(offsets[j]),
+				Position: uint32(len(tokenStarts)),
+				Weight:   st.weight,
+				Origin:   st.origin,
+			})
+			tokenStarts = append(tokenStarts, i)
+		}
 		i = j
 	}
 	for _, ref := range t.anchors {
@@ -217,14 +245,15 @@ func (t *text) finish(out *Extraction) {
 			ID:            ref.id,
 			Element:       ref.element,
 			Text:          strings.TrimSpace(string(t.runes[ref.start:ref.end])),
-			StartPosition: uint32(sort.SearchInts(termStarts, ref.start)),
-			EndPosition:   uint32(sort.SearchInts(termStarts, ref.end)),
+			StartPosition: uint32(sort.SearchInts(tokenStarts, ref.start)),
+			EndPosition:   uint32(sort.SearchInts(tokenStarts, ref.end)),
 		})
 	}
 }
 
-func isTermRune(r rune) bool {
-	return unicode.IsLetter(r) || unicode.IsMark(r) || unicode.Is(unicode.Nd, r)
+// isTokenRune reports runes that make a space-delimited run a display token.
+func isTokenRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r) || unicode.Is(unicode.So, r)
 }
 
 func attr(n *html.Node, key string) string {

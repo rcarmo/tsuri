@@ -3,7 +3,7 @@ export CGO_ENABLED := 0
 
 BDD_TAGS ?= ~@consumer-external
 
-.PHONY: all install fmt lint spec-check test check build bdd browser differential fuzz cross-build assets release-check verify clean
+.PHONY: stemmers all install fmt lint spec-check test check build bdd browser differential fuzz cross-build assets release-check verify clean
 
 all: check
 
@@ -34,6 +34,13 @@ build browser differential fuzz cross-build assets release-check:
 # skipped steps fail. Narrow BDD_TAGS only for focused development runs.
 bdd:
 	TSURI_BDD_TAGS='$(BDD_TAGS)' $(GO) test -tags bdd -count=1 -v ./tests/bdd
+
+# Maintainer-only: regenerate Snowball stemmers. See internal/stem/README.md.
+stemmers:
+	@test -n "$(SNOWBALL_SRC)" || { echo 'Set SNOWBALL_SRC to an unpacked, built Snowball v3.0.0 tree' >&2; exit 1; }
+	cp $(SNOWBALL_SRC)/go/among.go $(SNOWBALL_SRC)/go/env.go $(SNOWBALL_SRC)/go/util.go internal/stem/snowball/
+	for l in english portuguese; do $(SNOWBALL_SRC)/snowball $(SNOWBALL_SRC)/algorithms/$$l.sbl -go -gop $$l -gor gitea.local/rcarmo/tsuri/internal/stem/snowball -o internal/stem/$$l/$$l; done
+	gofmt -w internal/stem
 
 verify: check bdd browser differential fuzz cross-build assets release-check
 

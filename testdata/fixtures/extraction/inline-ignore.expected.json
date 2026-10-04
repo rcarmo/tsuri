@@ -3,6 +3,88 @@
   "profile": "tsuri-extraction-v0",
   "language": "en",
   "display_text": "Main & Heading Alpha inline text tail. chart caption heavy word",
+  "tokens": [
+    {
+      "text": "Main",
+      "start": 0,
+      "end": 4,
+      "position": 0,
+      "weight": 168,
+      "origin": "heading"
+    },
+    {
+      "text": "Heading",
+      "start": 7,
+      "end": 14,
+      "position": 1,
+      "weight": 168,
+      "origin": "heading"
+    },
+    {
+      "text": "Alpha",
+      "start": 15,
+      "end": 20,
+      "position": 2,
+      "weight": 24,
+      "origin": "body"
+    },
+    {
+      "text": "inline",
+      "start": 21,
+      "end": 27,
+      "position": 3,
+      "weight": 24,
+      "origin": "body"
+    },
+    {
+      "text": "text",
+      "start": 28,
+      "end": 32,
+      "position": 4,
+      "weight": 24,
+      "origin": "body"
+    },
+    {
+      "text": "tail.",
+      "start": 33,
+      "end": 38,
+      "position": 5,
+      "weight": 24,
+      "origin": "body"
+    },
+    {
+      "text": "chart",
+      "start": 39,
+      "end": 44,
+      "position": 6,
+      "weight": 24,
+      "origin": "attribute"
+    },
+    {
+      "text": "caption",
+      "start": 45,
+      "end": 52,
+      "position": 7,
+      "weight": 24,
+      "origin": "attribute"
+    },
+    {
+      "text": "heavy",
+      "start": 53,
+      "end": 58,
+      "position": 8,
+      "weight": 48,
+      "origin": "body"
+    },
+    {
+      "text": "word",
+      "start": 59,
+      "end": 63,
+      "position": 9,
+      "weight": 24,
+      "origin": "body"
+    }
+  ],
   "anchors": [
     {
       "id": "main",
@@ -11,17 +93,5 @@
       "start_position": 0,
       "end_position": 2
     }
-  ],
-  "occurrences": [
-    { "term": "main", "position": 0, "weight": 168, "origin": "heading" },
-    { "term": "heading", "position": 1, "weight": 168, "origin": "heading" },
-    { "term": "alpha", "position": 2, "weight": 24, "origin": "body" },
-    { "term": "inline", "position": 3, "weight": 24, "origin": "body" },
-    { "term": "text", "position": 4, "weight": 24, "origin": "body" },
-    { "term": "tail", "position": 5, "weight": 24, "origin": "body" },
-    { "term": "chart", "position": 6, "weight": 24, "origin": "attribute" },
-    { "term": "caption", "position": 7, "weight": 24, "origin": "attribute" },
-    { "term": "heavy", "position": 8, "weight": 48, "origin": "body" },
-    { "term": "word", "position": 9, "weight": 24, "origin": "body" }
   ]
 }

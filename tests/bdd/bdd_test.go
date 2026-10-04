@@ -3,6 +3,7 @@
 package bdd
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -33,9 +34,13 @@ func (w *extractionWorld) readExpected(path string) error {
 	if err != nil {
 		return err
 	}
-	dec := json.NewDecoder(strings.NewReader(string(b)))
+	return decodeStrict(b, &w.expected)
+}
+
+func decodeStrict(b []byte, v any) error {
+	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
-	return dec.Decode(&w.expected)
+	return dec.Decode(v)
 }
 
 func (w *extractionWorld) extract() error {
@@ -58,9 +63,9 @@ func (w *extractionWorld) excludesHiddenText() error {
 		if strings.Contains(strings.ToLower(w.actual.DisplayText), banned) {
 			return fmt.Errorf("A-SC023-002 display text contains excluded text %q", banned)
 		}
-		for _, occurrence := range w.actual.Occurrences {
-			if occurrence.Term == banned {
-				return fmt.Errorf("A-SC023-002 occurrence contains excluded term %q", banned)
+		for _, token := range w.actual.Tokens {
+			if strings.Contains(strings.ToLower(token.Text), banned) {
+				return fmt.Errorf("A-SC023-002 token contains excluded text %q", banned)
 			}
 		}
 	}
@@ -74,6 +79,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I extract it with the Tsuri HTML extractor$`, w.extract)
 	ctx.Step(`^the extraction record equals the reviewed vector$`, w.equalsExpected)
 	ctx.Step(`^ignored, script and style text contributes no searchable occurrence$`, w.excludesHiddenText)
+	initializeAnalysisSteps(ctx, w)
 }
 
 func TestFeatures(t *testing.T) {

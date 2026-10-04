@@ -8,9 +8,9 @@ import (
 )
 
 func terms(e Extraction) []string {
-	out := make([]string, len(e.Occurrences))
-	for i, o := range e.Occurrences {
-		out[i] = o.Term
+	out := make([]string, len(e.Tokens))
+	for i, tok := range e.Tokens {
+		out[i] = tok.Text
 	}
 	return out
 }
@@ -27,7 +27,7 @@ func extract(t *testing.T, document string) Extraction {
 // TSURI-002.1: without a marked root, <body> is the content root.
 func TestBodyFallback(t *testing.T) {
 	e := extract(t, `<html><body><p>Plain body</p></body></html>`)
-	if want := []string{"plain", "body"}; !reflect.DeepEqual(terms(e), want) {
+	if want := []string{"Plain", "body"}; !reflect.DeepEqual(terms(e), want) {
 		t.Fatalf("terms = %v, want %v", terms(e), want)
 	}
 }
@@ -35,7 +35,7 @@ func TestBodyFallback(t *testing.T) {
 // TSURI-002.1: marked roots replace <body>; nested marks stay in the outer root.
 func TestMarkedRoots(t *testing.T) {
 	e := extract(t, `<body><nav>Menu</nav><main data-tsuri-body>One <div data-pagefind-body>Two</div></main><footer>Foot</footer><section data-pagefind-body>Three</section></body>`)
-	if want := []string{"one", "two", "three"}; !reflect.DeepEqual(terms(e), want) {
+	if want := []string{"One", "Two", "Three"}; !reflect.DeepEqual(terms(e), want) {
 		t.Fatalf("terms = %v, want %v", terms(e), want)
 	}
 }
@@ -43,7 +43,7 @@ func TestMarkedRoots(t *testing.T) {
 // TSURI-002.2: ignore markers exclude whole subtrees, including nested content.
 func TestIgnoredSubtrees(t *testing.T) {
 	e := extract(t, `<body>Keep<div data-tsuri-ignore><p>drop <b>deep</b></p></div><noscript>drop</noscript><template>drop</template> end</body>`)
-	if want := []string{"keep", "end"}; !reflect.DeepEqual(terms(e), want) {
+	if want := []string{"Keep", "end"}; !reflect.DeepEqual(terms(e), want) {
 		t.Fatalf("terms = %v, want %v", terms(e), want)
 	}
 }
@@ -59,11 +59,23 @@ func TestBoundaries(t *testing.T) {
 	}
 }
 
-// TSURI-002.6: letters, marks and digits form terms; lower-case mapping applies.
-func TestTermCharacters(t *testing.T) {
-	e := extract(t, "<body>Cafe\u0301 ÁRVORE x2-y</body>")
-	if want := []string{"cafe\u0301", "árvore", "x2", "y"}; !reflect.DeepEqual(terms(e), want) {
-		t.Fatalf("terms = %v, want %v", terms(e), want)
+// TSURI-002.6: tokens are space-delimited runs with a letter, number, mark or
+// symbol; punctuation-only runs stay in display text without a position.
+func TestTokens(t *testing.T) {
+	e := extract(t, "<body>Café &amp; ÁRVORE x2-y 🎣 -- ½</body>")
+	if want := []string{"Café", "ÁRVORE", "x2-y", "🎣", "½"}; !reflect.DeepEqual(terms(e), want) {
+		t.Fatalf("tokens = %v, want %v", terms(e), want)
+	}
+	if e.DisplayText != "Café & ÁRVORE x2-y 🎣 -- ½" {
+		t.Fatalf("display = %q", e.DisplayText)
+	}
+	for i, tok := range e.Tokens {
+		if tok.Position != uint32(i) || e.DisplayText[tok.Start:tok.End] != tok.Text {
+			t.Fatalf("token %d = %+v", i, tok)
+		}
+	}
+	if tok := e.Tokens[1]; tok.Start != 8 || tok.End != 15 {
+		t.Fatalf("UTF-8 byte span = %+v", tok)
 	}
 }
 
@@ -71,13 +83,13 @@ func TestTermCharacters(t *testing.T) {
 func TestHeadingWeights(t *testing.T) {
 	e := extract(t, `<body><h1>a</h1><h2>b</h2><h3>c</h3><h4>d</h4><h5>e</h5><h6>f</h6><div data-pagefind-weight="0.5"><h1>g</h1></div>h</body>`)
 	want := []uint8{168, 144, 120, 96, 72, 48, 12, 24}
-	for i, o := range e.Occurrences {
+	for i, o := range e.Tokens {
 		if o.Weight != want[i] {
 			t.Fatalf("occurrence %d = %+v, want weight %d", i, o, want[i])
 		}
 	}
-	if e.Occurrences[6].Origin != "heading" || e.Occurrences[7].Origin != "body" {
-		t.Fatalf("origins = %+v", e.Occurrences)
+	if e.Tokens[6].Origin != "heading" || e.Tokens[7].Origin != "body" {
+		t.Fatalf("origins = %+v", e.Tokens)
 	}
 }
 
@@ -90,8 +102,8 @@ func TestExplicitWeights(t *testing.T) {
 		}
 	}
 	e := extract(t, `<body><span data-tsuri-weight="3" data-pagefind-weight="1">x</span></body>`)
-	if e.Occurrences[0].Weight != 72 {
-		t.Fatalf("data-tsuri-weight precedence: %+v", e.Occurrences[0])
+	if e.Tokens[0].Weight != 72 {
+		t.Fatalf("data-tsuri-weight precedence: %+v", e.Tokens[0])
 	}
 }
 
@@ -101,15 +113,15 @@ func TestIndexAttributes(t *testing.T) {
 	if want := []string{"first", "second", "own"}; !reflect.DeepEqual(terms(e), want) {
 		t.Fatalf("terms = %v, want %v", terms(e), want)
 	}
-	if e.Occurrences[0].Origin != "attribute" || e.Occurrences[2].Origin != "body" {
-		t.Fatalf("origins = %+v", e.Occurrences)
+	if e.Tokens[0].Origin != "attribute" || e.Tokens[2].Origin != "body" {
+		t.Fatalf("origins = %+v", e.Tokens)
 	}
 }
 
 // TSURI-002.2: the default removal list and every ignore value exclude text.
 func TestRemovedElements(t *testing.T) {
-	e := extract(t, `<body>keep<label>x</label><form>x</form><svg><text>x</text></svg><footer>x</footer><nav>x</nav><iframe>x</iframe><p data-pagefind-ignore="index">x</p><p data-pagefind-ignore="all">x</p><p data-pagefind-ignore="other">x</p><p data-tsuri-ignore>x</p> end</body>`)
-	if want := []string{"keep", "end"}; !reflect.DeepEqual(terms(e), want) {
+	e := extract(t, `<body>Keep<label>x</label><form>x</form><svg><text>x</text></svg><footer>x</footer><nav>x</nav><iframe>x</iframe><p data-pagefind-ignore="index">x</p><p data-pagefind-ignore="all">x</p><p data-pagefind-ignore="other">x</p><p data-tsuri-ignore>x</p> end</body>`)
+	if want := []string{"Keep", "end"}; !reflect.DeepEqual(terms(e), want) {
 		t.Fatalf("terms = %v, want %v", terms(e), want)
 	}
 }
@@ -131,7 +143,7 @@ func TestAnchors(t *testing.T) {
 // TSURI-002.4: block boundaries include table cells.
 func TestTableCellsSeparate(t *testing.T) {
 	e := extract(t, `<body><table><tr><th>A</th><th>B</th></tr></table></body>`)
-	if want := []string{"a", "b"}; !reflect.DeepEqual(terms(e), want) {
+	if want := []string{"A", "B"}; !reflect.DeepEqual(terms(e), want) {
 		t.Fatalf("terms = %v, want %v", terms(e), want)
 	}
 }
@@ -156,7 +168,7 @@ func TestSizeLimit(t *testing.T) {
 
 func TestEmptyDocument(t *testing.T) {
 	e := extract(t, ``)
-	if e.DisplayText != "" || len(e.Occurrences) != 0 || e.Anchors == nil || e.Occurrences == nil {
+	if e.DisplayText != "" || len(e.Tokens) != 0 || e.Anchors == nil || e.Tokens == nil {
 		t.Fatalf("empty extraction = %+v", e)
 	}
 }

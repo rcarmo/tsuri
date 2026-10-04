@@ -7,3 +7,4 @@ The initial format records and performance figures are proposals. Ratify them ag
 ## Refined requirements
 
 - [TSURI-002 HTML extraction](TSURI-002-extraction.md)
+- [TSURI-003 and TSURI-004 linguistic analysis](TSURI-003-analysis.md)

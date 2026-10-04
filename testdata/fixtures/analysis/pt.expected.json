@@ -1,0 +1,140 @@
+{
+  "language": "pt-pt",
+  "display_text": "Pescadores, informações; nações corações Café guarda-chuva.",
+  "tokens": [
+    {
+      "text": "Pescadores,",
+      "start": 0,
+      "end": 11
+    },
+    {
+      "text": "informações;",
+      "start": 12,
+      "end": 26
+    },
+    {
+      "text": "nações",
+      "start": 27,
+      "end": 35
+    },
+    {
+      "text": "corações",
+      "start": 36,
+      "end": 46
+    },
+    {
+      "text": "Café",
+      "start": 47,
+      "end": 52
+    },
+    {
+      "text": "guarda-chuva.",
+      "start": 53,
+      "end": 66
+    }
+  ],
+  "analysis": {
+    "version": "tsuri-analysis-v0",
+    "profile": "pt",
+    "word_count": 6,
+    "terms": [
+      {
+        "key": "pescador",
+        "surface": "pescadores",
+        "position": 0,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "informaco",
+        "surface": "informações",
+        "position": 1,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "naco",
+        "surface": "nações",
+        "position": 2,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "coraco",
+        "surface": "corações",
+        "position": 3,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "caf",
+        "surface": "café",
+        "position": 4,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "guardachuv",
+        "surface": "guardachuva",
+        "position": 5,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "guard",
+        "surface": "guarda",
+        "position": 5,
+        "weight": 12,
+        "origin": "body",
+        "kind": "compound"
+      },
+      {
+        "key": "chuv",
+        "surface": "chuva",
+        "position": 5,
+        "weight": 12,
+        "origin": "body",
+        "kind": "compound"
+      }
+    ]
+  },
+  "queries": [
+    {
+      "query": "informacoes NAÇÃO",
+      "expected": [
+        {
+          "text": "informacoes",
+          "terms": [
+            {
+              "key": "informaco",
+              "surface": "informacoes",
+              "position": 0,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "NAÇÃO",
+          "terms": [
+            {
+              "key": "naca",
+              "surface": "nação",
+              "position": 1,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

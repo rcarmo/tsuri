@@ -2,9 +2,7 @@ Tsuri
 Copyright (c) 2026 Rui Carmo
 SPDX-License-Identifier: MIT
 
-The initial scaffold contains original project documentation, planning fixtures
-and development-only validation code. It includes no adapted Pagefind or
-Snowball implementation code.
+Tsuri contains no adapted Pagefind code.
 
 Reference source: Pagefind v1.5.2
 https://github.com/Pagefind/pagefind/tree/bf17396721be637cc67c8ed7ead1dc7b8ac43d96
@@ -15,3 +13,18 @@ Before adapting third-party code, include its exact copyright/licence notice
 and record the pinned source and local files. Record Snowball algorithm inputs,
 generator/runtime versions, dictionaries and their licences with generated code.
 Do not assume all dependencies or dictionaries use the repository's MIT licence.
+
+Snowball v3.0.0
+https://github.com/snowballstem/snowball/tree/v3.0.0
+internal/stem/snowball (runtime, copied unchanged) and internal/stem/english,
+internal/stem/portuguese (generated from english.sbl and portuguese.sbl).
+BSD 3-clause licence: internal/stem/COPYING.snowball. Provenance:
+internal/stem/README.md.
+
+snowball-data, commit a0ec0d0a2839ec885878868de20fcb63209d92b0
+https://github.com/snowballstem/snowball-data
+testdata/snowball/*.sample.txt (samples of english and portuguese voc.txt and
+output.txt). BSD 3-clause licence: testdata/snowball/COPYING.
+
+golang.org/x/net, golang.org/x/text: BSD 3-clause. github.com/rivo/uniseg: MIT.
+github.com/cucumber/godog (test only): MIT.
