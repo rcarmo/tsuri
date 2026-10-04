@@ -1,0 +1,46 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-009",
+  "requirements": [
+    "TSURI-008",
+    "TSURI-009"
+  ],
+  "feature": "specs/features/tsuri-acceptance.feature",
+  "runs": [
+    {
+      "result": "passed",
+      "revision": "0bed3a3ce792bf02781a5b168eafb4c22343db4c",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-009",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/deletion/README.md": "dbafc383dc25ccac5d4b2cf3ac5595e0395cf0c8285207089dc72747b2e4ea9d",
+        "testdata/fixtures/deletion/a.html": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c",
+        "testdata/fixtures/deletion/b.html": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999",
+        "testdata/fixtures/deletion/c.html": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb",
+        "testdata/fixtures/deletion/expected.json": "6c0df07131c08cf854aff84aab5cb7aa87bb991faad204a301118a64c03d7f52"
+      },
+      "assertions": {
+        "A-SC009-001": "passed",
+        "A-SC009-002": "passed",
+        "A-SC009-003": "passed",
+        "A-SC009-004": "passed",
+        "A-SC009-005": "passed",
+        "A-SC009-006": "passed"
+      },
+      "steps": {
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "Characterisation: passed when first bound at 8e32a73; live-only generations were implemented for TSURI-007 and TSURI-009."
+    }
+  ]
+}

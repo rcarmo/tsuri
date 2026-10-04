@@ -1,0 +1,76 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-010",
+  "requirements": [
+    "TSURI-008",
+    "TSURI-010"
+  ],
+  "feature": "specs/features/tsuri-acceptance.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "8e32a73c46f0a84aaa53dc99829e929fb237d7e2",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-010",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/deletion/README.md": "dbafc383dc25ccac5d4b2cf3ac5595e0395cf0c8285207089dc72747b2e4ea9d",
+        "testdata/fixtures/deletion/a.html": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c",
+        "testdata/fixtures/deletion/b.html": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999",
+        "testdata/fixtures/deletion/c.html": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb",
+        "testdata/fixtures/deletion/expected.json": "6c0df07131c08cf854aff84aab5cb7aa87bb991faad204a301118a64c03d7f52"
+      },
+      "assertions": {
+        "A-SC010-001": "passed",
+        "A-SC010-002": "passed",
+        "A-SC010-003": "failed",
+        "A-SC010-004": "skipped"
+      },
+      "steps": {
+        "passed": 6,
+        "failed": 1,
+        "skipped": 1,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "Readers did not expire their snapshot; PlanGC and CollectGarbage were stubs."
+    },
+    {
+      "result": "passed",
+      "revision": "0bed3a3ce792bf02781a5b168eafb4c22343db4c",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-010",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/deletion/README.md": "dbafc383dc25ccac5d4b2cf3ac5595e0395cf0c8285207089dc72747b2e4ea9d",
+        "testdata/fixtures/deletion/a.html": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c",
+        "testdata/fixtures/deletion/b.html": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999",
+        "testdata/fixtures/deletion/c.html": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb",
+        "testdata/fixtures/deletion/expected.json": "6c0df07131c08cf854aff84aab5cb7aa87bb991faad204a301118a64c03d7f52"
+      },
+      "assertions": {
+        "A-SC010-001": "passed",
+        "A-SC010-002": "passed",
+        "A-SC010-003": "passed",
+        "A-SC010-004": "passed"
+      },
+      "steps": {
+        "passed": 8,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}
