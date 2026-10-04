@@ -1,6 +1,6 @@
 {
   "language": "pt-pt",
-  "display_text": "Pescadores, informações; nações corações Café guarda-chuva. A nação vulnerável e o coracao das maos.",
+  "display_text": "Pescadores, informações; nações corações Café guarda-chuva. A nação vulnerável e o coracao das maos. Uma mão, duas mãos, 1ao, Moraes, ação, má.",
   "tokens": [
     {
       "text": "Pescadores,",
@@ -71,12 +71,52 @@
       "text": "maos.",
       "start": 105,
       "end": 110
+    },
+    {
+      "text": "Uma",
+      "start": 111,
+      "end": 114
+    },
+    {
+      "text": "mão,",
+      "start": 115,
+      "end": 120
+    },
+    {
+      "text": "duas",
+      "start": 121,
+      "end": 125
+    },
+    {
+      "text": "mãos,",
+      "start": 126,
+      "end": 132
+    },
+    {
+      "text": "1ao,",
+      "start": 133,
+      "end": 137
+    },
+    {
+      "text": "Moraes,",
+      "start": 138,
+      "end": 145
+    },
+    {
+      "text": "ação,",
+      "start": 146,
+      "end": 153
+    },
+    {
+      "text": "má.",
+      "start": 154,
+      "end": 158
     }
   ],
   "analysis": {
-    "version": "tsuri-analysis-v0",
+    "version": "tsuri-analysis-v1",
     "profile": "pt",
-    "word_count": 14,
+    "word_count": 22,
     "terms": [
       {
         "key": "pescador",
@@ -211,6 +251,79 @@
         "key": "maos",
         "surface": "maos",
         "position": 13,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "uma",
+        "surface": "uma",
+        "position": 14,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "ma",
+        "surface": "mão",
+        "position": 15,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "duas",
+        "surface": "duas",
+        "position": 16,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "ma",
+        "surface": "mãos",
+        "position": 17,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "maos",
+        "surface": "mãos",
+        "position": 17,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word",
+        "variant": true
+      },
+      {
+        "key": "1ao",
+        "surface": "1ao",
+        "position": 18,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "mora",
+        "surface": "moraes",
+        "position": 19,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "aca",
+        "surface": "ação",
+        "position": 20,
+        "weight": 24,
+        "origin": "body",
+        "kind": "word"
+      },
+      {
+        "key": "ma",
+        "surface": "má",
+        "position": 21,
         "weight": 24,
         "origin": "body",
         "kind": "word"
@@ -355,7 +468,10 @@
       ],
       "matches": [
         [
-          13
+          13,
+          15,
+          17,
+          21
         ],
         [],
         [
@@ -366,6 +482,96 @@
         ],
         [
           5
+        ]
+      ]
+    },
+    {
+      "query": "maos mão ações morão 1ao",
+      "expected": [
+        {
+          "text": "maos",
+          "terms": [
+            {
+              "key": "maos",
+              "surface": "maos",
+              "position": 0,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "mão",
+          "terms": [
+            {
+              "key": "ma",
+              "surface": "mão",
+              "position": 1,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "ações",
+          "terms": [
+            {
+              "key": "aca",
+              "surface": "ações",
+              "position": 2,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "morão",
+          "terms": [
+            {
+              "key": "mora",
+              "surface": "morão",
+              "position": 3,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        },
+        {
+          "text": "1ao",
+          "terms": [
+            {
+              "key": "1ao",
+              "surface": "1ao",
+              "position": 4,
+              "weight": 0,
+              "origin": "",
+              "kind": "word"
+            }
+          ]
+        }
+      ],
+      "matches": [
+        [
+          13,
+          17
+        ],
+        [
+          15,
+          17,
+          21
+        ],
+        [
+          20
+        ],
+        [
+          19
+        ],
+        [
+          18
         ]
       ]
     }

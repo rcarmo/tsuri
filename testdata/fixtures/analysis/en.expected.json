@@ -79,7 +79,7 @@
     }
   ],
   "analysis": {
-    "version": "tsuri-analysis-v0",
+    "version": "tsuri-analysis-v1",
     "profile": "en",
     "word_count": 15,
     "terms": [

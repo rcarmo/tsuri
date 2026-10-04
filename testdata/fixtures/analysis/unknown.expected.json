@@ -24,7 +24,7 @@
     }
   ],
   "analysis": {
-    "version": "tsuri-analysis-v0",
+    "version": "tsuri-analysis-v1",
     "profile": "unknown",
     "word_count": 4,
     "terms": [
