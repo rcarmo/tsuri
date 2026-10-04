@@ -43,3 +43,12 @@ Feature: TSURI-005 public object format
       | null-fragment-anchors    | malformed         |
       | null-term-surfaces       | malformed         |
       | empty-doc-values         | invalid           |
+      | filter-unordered          | order             |
+      | filter-nul-field          | invalid           |
+      | filter-no-documents       | invalid           |
+      | filter-zero-delta         | order             |
+      | sort-non-canonical-number | invalid           |
+      | sort-unordered-fields     | order             |
+      | sort-unknown-type         | invalid           |
+      | fragment-duplicate-meta   | duplicate         |
+      | fragment-empty-filter     | invalid           |

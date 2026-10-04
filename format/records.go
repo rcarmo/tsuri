@@ -1,7 +1,10 @@
 package format
 
 import (
+	"math"
 	"sort"
+	"strconv"
+	"strings"
 	"unicode/utf8"
 )
 
@@ -201,6 +204,68 @@ type DocValue struct {
 	Fragment   string
 	FragStored uint32
 	FragSize   uint32
+	Sorts      []SortField
+}
+
+// Sort value types (TSURI-009.17).
+const (
+	SortTypeNumber uint8 = 0
+	SortTypeString uint8 = 1
+)
+
+// SortField is a document's typed value for one sort field. A number is
+// written as canonical number text.
+type SortField struct {
+	_     struct{} `cbor:",toarray"`
+	Field string
+	Type  uint8
+	Value string
+}
+
+// CanonicalNumber writes a finite double as canonical number text:
+// shortest round-trip form, with -0 written as 0.
+func CanonicalNumber(v float64) string {
+	if v == 0 {
+		return "0"
+	}
+	return strconv.FormatFloat(v, 'g', -1, 64)
+}
+
+// IsCanonicalNumber reports whether s is the canonical text of a finite
+// double.
+func IsCanonicalNumber(s string) bool {
+	v, err := strconv.ParseFloat(s, 64)
+	return err == nil && !math.IsInf(v, 0) && !math.IsNaN(v) && CanonicalNumber(v) == s
+}
+
+// FieldText reports whether s is a valid field name or value: non-empty,
+// valid UTF-8 and without U+0000 (TSURI-009.16).
+func FieldText(s string) bool {
+	return s != "" && utf8.ValidString(s) && !strings.ContainsRune(s, 0)
+}
+
+func validateSorts(id uint32, sorts []SortField) error {
+	for i, s := range sorts {
+		if !FieldText(s.Field) {
+			return fail(CodeInvalid, "document %d sort field %q", id, s.Field)
+		}
+		if i > 0 && sorts[i-1].Field >= s.Field {
+			return orderOrDuplicate(sorts[i-1].Field == s.Field, "document %d sort field %q", id, s.Field)
+		}
+		switch s.Type {
+		case SortTypeNumber:
+			if !IsCanonicalNumber(s.Value) {
+				return fail(CodeInvalid, "document %d sort %q: %q is not a canonical number", id, s.Field, s.Value)
+			}
+		case SortTypeString:
+			if !FieldText(s.Value) {
+				return fail(CodeInvalid, "document %d sort %q value", id, s.Field)
+			}
+		default:
+			return fail(CodeInvalid, "document %d sort %q type %d", id, s.Field, s.Type)
+		}
+	}
+	return nil
 }
 
 // Kind implements Record.
@@ -221,6 +286,9 @@ func (v *DocValues) Validate() error {
 		if d.FragStored == 0 || d.FragStored > MaxStoredSize || d.FragSize == 0 || d.FragSize > MaxDecodedSize {
 			return fail(CodeSize, "document %d fragment sizes", d.DocID)
 		}
+		if err := validateSorts(d.DocID, d.Sorts); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -234,6 +302,22 @@ type Fragment struct {
 	Text    string
 	Spans   []Span
 	Anchors []FragmentAnchor
+	Meta    []MetaField
+	Filters []FragmentFilter
+}
+
+// MetaField is one metadata key and value.
+type MetaField struct {
+	_     struct{} `cbor:",toarray"`
+	Key   string
+	Value string
+}
+
+// FragmentFilter is a document's values for one filter field.
+type FragmentFilter struct {
+	_      struct{} `cbor:",toarray"`
+	Field  string
+	Values []string
 }
 
 // Span is a display token's UTF-8 byte range in Text; End is exclusive.
@@ -281,6 +365,95 @@ func (f *Fragment) Validate() error {
 		ids[a.ID] = true
 		if a.Start > a.End || a.End > uint32(len(f.Spans)) {
 			return fail(CodeInvalidSpan, "anchor %q positions [%d,%d) of %d", a.ID, a.Start, a.End, len(f.Spans))
+		}
+	}
+	for i, m := range f.Meta {
+		if !FieldText(m.Key) || !FieldText(m.Value) {
+			return fail(CodeInvalid, "fragment %d metadata %q", f.DocID, m.Key)
+		}
+		if i > 0 && f.Meta[i-1].Key >= m.Key {
+			return orderOrDuplicate(f.Meta[i-1].Key == m.Key, "fragment %d metadata %q", f.DocID, m.Key)
+		}
+	}
+	for i, x := range f.Filters {
+		if !FieldText(x.Field) || len(x.Values) == 0 {
+			return fail(CodeInvalid, "fragment %d filter %q", f.DocID, x.Field)
+		}
+		if i > 0 && f.Filters[i-1].Field >= x.Field {
+			return orderOrDuplicate(f.Filters[i-1].Field == x.Field, "fragment %d filter %q", f.DocID, x.Field)
+		}
+		for j, v := range x.Values {
+			if !FieldText(v) {
+				return fail(CodeInvalid, "fragment %d filter %q value", f.DocID, x.Field)
+			}
+			if j > 0 && x.Values[j-1] >= v {
+				return orderOrDuplicate(x.Values[j-1] == v, "fragment %d filter %q value %q", f.DocID, x.Field, v)
+			}
+		}
+	}
+	return nil
+}
+
+// FilterKey is the routing key of a filter value: field, U+0000, value.
+func FilterKey(field, value string) string { return field + "\x00" + value }
+
+// FilterLeaf holds the live document memberships of a sorted range of
+// filter keys.
+type FilterLeaf struct {
+	_           struct{} `cbor:",toarray"`
+	Memberships []FilterMembership
+}
+
+// FilterMembership lists the documents with one filter value. Docs are
+// deltas: the first is a document ID, later ones positive differences.
+type FilterMembership struct {
+	_     struct{} `cbor:",toarray"`
+	Field string
+	Value string
+	Docs  []uint32
+}
+
+// Key returns the membership's filter key.
+func (m FilterMembership) Key() string { return FilterKey(m.Field, m.Value) }
+
+// IDs returns the membership's document IDs; Docs must be valid.
+func (m FilterMembership) IDs() []uint32 {
+	out := make([]uint32, len(m.Docs))
+	var id uint32
+	for i, d := range m.Docs {
+		id += d
+		out[i] = id
+	}
+	return out
+}
+
+// Kind implements Record.
+func (*FilterLeaf) Kind() Kind { return KindFilters }
+
+// Validate implements Record.
+func (l *FilterLeaf) Validate() error {
+	if len(l.Memberships) == 0 {
+		return fail(CodeInvalid, "filter leaf without memberships")
+	}
+	for i, m := range l.Memberships {
+		if !FieldText(m.Field) || !FieldText(m.Value) || len(m.Docs) == 0 {
+			return fail(CodeInvalid, "filter membership %d", i)
+		}
+		if i > 0 {
+			prev := l.Memberships[i-1].Key()
+			if prev >= m.Key() {
+				return orderOrDuplicate(prev == m.Key(), "filter %q value %q", m.Field, m.Value)
+			}
+		}
+		sum := uint64(m.Docs[0])
+		for _, d := range m.Docs[1:] {
+			if d == 0 {
+				return fail(CodeOrder, "filter %q value %q repeats a document", m.Field, m.Value)
+			}
+			sum += uint64(d)
+		}
+		if sum > math.MaxUint32 {
+			return fail(CodeOverflow, "filter %q value %q document IDs", m.Field, m.Value)
 		}
 	}
 	return nil
