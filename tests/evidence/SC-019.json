@@ -1,0 +1,95 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-019",
+  "requirements": [
+    "TSURI-001",
+    "TSURI-010"
+  ],
+  "feature": "specs/features/tsuri-acceptance.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "f7ae4a790b276fc1097b17f67cb58c6499b539fc",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-019",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/cli/README.md": "a6d101582cadcdff66b00054077f448b76b88b6937ce1fd103d3d990de5c0a90",
+        "testdata/fixtures/cli/queries.json": "10bcc9ca9e26b686a1c1252385d34a30eb78a8671314b83ccec9f30442abc93b",
+        "testdata/fixtures/cli/v1/guides/index.html": "43977dedb173fa065bfbe12a99d182841f7dd62355bc8fb1f72b3840d3bb577c",
+        "testdata/fixtures/cli/v1/guides/knots.html": "3e0ca48bc94baf9252f3f95bcfcb4bb481b96c076ed707f78ac6162341ca3980",
+        "testdata/fixtures/cli/v1/index.html": "a7d044a5b6bae3bd0c58867b0f86962795ce4641ffe9d82264de83a304ea226e",
+        "testdata/fixtures/cli/v1/pesca.html": "ef47aaa1fca2b5f5f39fa5c611d5d4cd054fe1b0fb90298f23a2254a21dc3332",
+        "testdata/fixtures/cli/v2/guides/index.html": "43977dedb173fa065bfbe12a99d182841f7dd62355bc8fb1f72b3840d3bb577c",
+        "testdata/fixtures/cli/v2/guides/knots.html": "fc8e88e59a61465b50a34f59e73f5e93fab3d2f0354e904f5391e41972d47429",
+        "testdata/fixtures/cli/v2/index.html": "a7d044a5b6bae3bd0c58867b0f86962795ce4641ffe9d82264de83a304ea226e",
+        "testdata/fixtures/cli/v2/pesca.html": "ef47aaa1fca2b5f5f39fa5c611d5d4cd054fe1b0fb90298f23a2254a21dc3332",
+        "testdata/fixtures/cli/v3/.drafts/hidden.html": "18bb466fd61808c3bb2fe0256194ce9213f95e2c2caedadcbab40d51bf9586a0",
+        "testdata/fixtures/cli/v3/guides/bait.html": "c02fb963e3c2d27e5b5513be4e1c6f35810189a1289eecc4e1d30677f987aa1e",
+        "testdata/fixtures/cli/v3/guides/index.html": "43977dedb173fa065bfbe12a99d182841f7dd62355bc8fb1f72b3840d3bb577c",
+        "testdata/fixtures/cli/v3/guides/knots.html": "fc8e88e59a61465b50a34f59e73f5e93fab3d2f0354e904f5391e41972d47429",
+        "testdata/fixtures/cli/v3/index.html": "a7d044a5b6bae3bd0c58867b0f86962795ce4641ffe9d82264de83a304ea226e",
+        "testdata/fixtures/cli/v3/pesca.html": "ef47aaa1fca2b5f5f39fa5c611d5d4cd054fe1b0fb90298f23a2254a21dc3332"
+      },
+      "assertions": {
+        "A-SC019-001": "failed",
+        "A-SC019-002": "skipped",
+        "A-SC019-003": "skipped"
+      },
+      "steps": {
+        "passed": 3,
+        "failed": 1,
+        "skipped": 2,
+        "undefined": 0,
+        "pending": 0
+      }
+    },
+    {
+      "result": "passed",
+      "revision": "6837c698df2416d0a918b8216d4962cb91b145d1",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-019",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/cli/README.md": "a6d101582cadcdff66b00054077f448b76b88b6937ce1fd103d3d990de5c0a90",
+        "testdata/fixtures/cli/queries.json": "10bcc9ca9e26b686a1c1252385d34a30eb78a8671314b83ccec9f30442abc93b",
+        "testdata/fixtures/cli/v1/guides/index.html": "43977dedb173fa065bfbe12a99d182841f7dd62355bc8fb1f72b3840d3bb577c",
+        "testdata/fixtures/cli/v1/guides/knots.html": "3e0ca48bc94baf9252f3f95bcfcb4bb481b96c076ed707f78ac6162341ca3980",
+        "testdata/fixtures/cli/v1/index.html": "a7d044a5b6bae3bd0c58867b0f86962795ce4641ffe9d82264de83a304ea226e",
+        "testdata/fixtures/cli/v1/pesca.html": "ef47aaa1fca2b5f5f39fa5c611d5d4cd054fe1b0fb90298f23a2254a21dc3332",
+        "testdata/fixtures/cli/v2/guides/index.html": "43977dedb173fa065bfbe12a99d182841f7dd62355bc8fb1f72b3840d3bb577c",
+        "testdata/fixtures/cli/v2/guides/knots.html": "fc8e88e59a61465b50a34f59e73f5e93fab3d2f0354e904f5391e41972d47429",
+        "testdata/fixtures/cli/v2/index.html": "a7d044a5b6bae3bd0c58867b0f86962795ce4641ffe9d82264de83a304ea226e",
+        "testdata/fixtures/cli/v2/pesca.html": "ef47aaa1fca2b5f5f39fa5c611d5d4cd054fe1b0fb90298f23a2254a21dc3332",
+        "testdata/fixtures/cli/v3/.drafts/hidden.html": "18bb466fd61808c3bb2fe0256194ce9213f95e2c2caedadcbab40d51bf9586a0",
+        "testdata/fixtures/cli/v3/guides/bait.html": "c02fb963e3c2d27e5b5513be4e1c6f35810189a1289eecc4e1d30677f987aa1e",
+        "testdata/fixtures/cli/v3/guides/index.html": "43977dedb173fa065bfbe12a99d182841f7dd62355bc8fb1f72b3840d3bb577c",
+        "testdata/fixtures/cli/v3/guides/knots.html": "fc8e88e59a61465b50a34f59e73f5e93fab3d2f0354e904f5391e41972d47429",
+        "testdata/fixtures/cli/v3/index.html": "a7d044a5b6bae3bd0c58867b0f86962795ce4641ffe9d82264de83a304ea226e",
+        "testdata/fixtures/cli/v3/pesca.html": "ef47aaa1fca2b5f5f39fa5c611d5d4cd054fe1b0fb90298f23a2254a21dc3332"
+      },
+      "assertions": {
+        "A-SC019-001": "passed",
+        "A-SC019-002": "passed",
+        "A-SC019-003": "passed"
+      },
+      "steps": {
+        "passed": 6,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}

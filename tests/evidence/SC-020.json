@@ -1,0 +1,72 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-020",
+  "requirements": [
+    "TSURI-001",
+    "TSURI-007",
+    "TSURI-010"
+  ],
+  "feature": "specs/features/tsuri-acceptance.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "f7ae4a790b276fc1097b17f67cb58c6499b539fc",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-020",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/embed/README.md": "e2c26708b10c7482879f61e6937ff2fd3f52ade2db887508f86f23981db6e457",
+        "testdata/fixtures/embed/records-v1.json": "7035cdb9aa8c6af4f156194694c80c9ac790c02331db896cf1de07580744b323",
+        "testdata/fixtures/embed/records-v2.json": "c0ac82f6a0f0cbd576d70c78510bb73c4d34f39015e5c2697dc7f682bcfa33f6"
+      },
+      "assertions": {
+        "A-SC020-001": "failed",
+        "A-SC020-002": "skipped",
+        "A-SC020-003": "skipped",
+        "A-SC020-004": "skipped"
+      },
+      "steps": {
+        "passed": 3,
+        "failed": 1,
+        "skipped": 3,
+        "undefined": 0,
+        "pending": 0
+      }
+    },
+    {
+      "result": "passed",
+      "revision": "6837c698df2416d0a918b8216d4962cb91b145d1",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-020",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/embed/README.md": "e2c26708b10c7482879f61e6937ff2fd3f52ade2db887508f86f23981db6e457",
+        "testdata/fixtures/embed/records-v1.json": "7035cdb9aa8c6af4f156194694c80c9ac790c02331db896cf1de07580744b323",
+        "testdata/fixtures/embed/records-v2.json": "c0ac82f6a0f0cbd576d70c78510bb73c4d34f39015e5c2697dc7f682bcfa33f6"
+      },
+      "assertions": {
+        "A-SC020-001": "passed",
+        "A-SC020-002": "passed",
+        "A-SC020-003": "passed",
+        "A-SC020-004": "passed"
+      },
+      "steps": {
+        "passed": 7,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}
