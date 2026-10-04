@@ -160,24 +160,33 @@ func (s *State) Validate() error {
 		}
 		urls[d.URL] = true
 	}
-	for pr, bs := range s.Bounds {
+	if err := checkTree("postings", s.Bounds, s.Postings); err != nil {
+		return err
+	}
+	return checkTree("filters", s.FilterBounds, s.Filters)
+}
+
+// checkTree checks that each profile's bounds start with the empty key and
+// ascend strictly, and that every leaf sits at a bound.
+func checkTree(what string, bounds map[string][]string, leaves map[string]map[string]format.DirEntry) error {
+	for pr, bs := range bounds {
 		if len(bs) == 0 || bs[0] != "" {
-			return fail(CodeCorrupt, "profile %s bounds do not start with the empty key", pr)
+			return fail(CodeCorrupt, "profile %s %s bounds do not start with the empty key", pr, what)
 		}
 		for i := 1; i < len(bs); i++ {
 			if bs[i] <= bs[i-1] {
-				return fail(CodeCorrupt, "profile %s bounds are not strictly ascending", pr)
+				return fail(CodeCorrupt, "profile %s %s bounds are not strictly ascending", pr, what)
 			}
 		}
 	}
-	for pr, m := range s.Postings {
-		bs, ok := s.Bounds[pr]
+	for pr, m := range leaves {
+		bs, ok := bounds[pr]
 		if !ok {
-			return fail(CodeCorrupt, "profile %s has postings but no bounds", pr)
+			return fail(CodeCorrupt, "profile %s has %s but no bounds", pr, what)
 		}
 		for b := range m {
 			if i := sort.SearchStrings(bs, b); i == len(bs) || bs[i] != b {
-				return fail(CodeCorrupt, "profile %s postings at %q is not a bound", pr, b)
+				return fail(CodeCorrupt, "profile %s %s at %q is not a bound", pr, what, b)
 			}
 		}
 	}
@@ -185,8 +194,14 @@ func (s *State) Validate() error {
 }
 
 // Range returns the lower bound of the range containing key.
-func (s *State) Range(profile, key string) string {
-	b := s.Bounds[profile]
+func (s *State) Range(profile, key string) string { return rangeOf(s.Bounds[profile], key) }
+
+// FilterRange returns the lower bound of the filter range containing key.
+func (s *State) FilterRange(profile, key string) string {
+	return rangeOf(s.FilterBounds[profile], key)
+}
+
+func rangeOf(b []string, key string) string {
 	i := sort.Search(len(b), func(i int) bool { return b[i] > key })
 	return b[i-1]
 }

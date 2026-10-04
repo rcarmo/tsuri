@@ -244,7 +244,7 @@ func (e *Engine) load(ctx context.Context, d format.Descriptor, check func(forma
 // tree describes the context of a directory tree.
 type tree struct {
 	leaf    format.Kind
-	profile string // postings trees only
+	profile string // postings and filter trees only
 }
 
 func (t tree) docs() bool { return t.leaf == format.KindDocValues }
@@ -299,9 +299,14 @@ func (e *Engine) checkLeaf(t tree, en format.DirEntry) func(format.Record) error
 			first, last = leaf.Terms[0].Key, leaf.Terms[len(leaf.Terms)-1].Key
 		case *format.DocValues:
 			if t.leaf != format.KindDocValues {
-				return fmt.Errorf("%w: document values in a postings tree", errInconsistent)
+				return fmt.Errorf("%w: document values in a postings or filter tree", errInconsistent)
 			}
 			first, last = index.DocKey(leaf.Docs[0].DocID), index.DocKey(leaf.Docs[len(leaf.Docs)-1].DocID)
+		case *format.FilterLeaf:
+			if t.leaf != format.KindFilters {
+				return fmt.Errorf("%w: filter leaf outside a filter tree", errInconsistent)
+			}
+			first, last = leaf.Memberships[0].Key(), leaf.Memberships[len(leaf.Memberships)-1].Key()
 		default:
 			return fmt.Errorf("%w: unexpected leaf record", errInconsistent)
 		}
@@ -349,24 +354,19 @@ type Result struct {
 	Score     float64
 	Positions []uint32
 	fragment  format.Descriptor
+	sorts     []format.SortField
 }
 
-func (e *Engine) Search(ctx context.Context, query, profile string) (results []Result, err error) {
-	e.begin()
-	defer func() {
-		if err != nil {
-			results = nil
-		}
-		e.end(err)
-	}()
-	lang, ok := e.manifest.Language(profile)
-	if !ok {
-		return nil, nil
-	}
-	clauses := parseQuery(query, profile)
-	if len(clauses) == 0 {
-		return nil, nil
-	}
+// Search runs a text query without filters, sort or facets.
+func (e *Engine) Search(ctx context.Context, query, profile string) ([]Result, error) {
+	resp, err := e.Query(ctx, Request{Text: query, Profile: profile})
+	return resp.Results, err
+}
+
+// matchWords returns the documents matching clauses with their scores,
+// positions and document values, in no particular order.
+func (e *Engine) matchWords(ctx context.Context, lang format.LanguageRoot, clauses []clause) (results []Result, err error) {
+	profile := lang.Profile
 	m := &matcher{e: e, lang: lang, words: map[uint32]uint32{}, terms: map[string]*format.TermPostings{}}
 	var units []hits
 	for _, c := range clauses {
@@ -394,16 +394,15 @@ func (e *Engine) Search(ctx context.Context, query, profile string) (results []R
 		if v.Language != profile || v.WordCount != wordCount[v.DocID] {
 			return nil, inconsistent(e.manifest.Documents.Path(), "document %d values disagree with its postings", v.DocID)
 		}
-		results[i].URL = v.URL
-		results[i].fragment = format.Descriptor{Kind: format.KindFragment, Digest: v.Fragment, StoredSize: v.FragStored, DecodedSize: v.FragSize}
+		results[i].setValues(v)
 	}
-	sort.SliceStable(results, func(i, j int) bool {
-		if results[i].Score != results[j].Score {
-			return results[i].Score > results[j].Score
-		}
-		return results[i].URL < results[j].URL
-	})
 	return results, nil
+}
+
+func (r *Result) setValues(v format.DocValue) {
+	r.URL = v.URL
+	r.fragment = format.Descriptor{Kind: format.KindFragment, Digest: v.Fragment, StoredSize: v.FragStored, DecodedSize: v.FragSize}
+	r.sorts = v.Sorts
 }
 
 func (e *Engine) term(ctx context.Context, lang format.LanguageRoot, key string) (*format.TermPostings, error) {
@@ -490,12 +489,25 @@ func VerifyManifest(ctx context.Context, f Fetcher, ref format.FileRef) ([]strin
 	return out, nil
 }
 
+func sortedSet(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
 func (e *Engine) verify(ctx context.Context) (paths []string, err error) {
 	e.begin()
 	defer func() { e.end(err) }()
 	paths = []string{"head.json", e.head.Manifest.Path}
 	values := map[uint32]format.DocValue{}
 	postingWords := map[string]map[uint32]uint32{}
+	rooted := map[string]bool{}
+	// Filter keys and profile of each document named by a membership.
+	filterKeys := map[uint32]map[string]bool{}
+	filterProfile := map[uint32]map[string]bool{}
 	var walk func(d format.Descriptor, t tree, parent *format.DirEntry) error
 	walk = func(d format.Descriptor, t tree, parent *format.DirEntry) error {
 		r, err := e.load(ctx, d, e.checkDir(t, parent))
@@ -527,6 +539,19 @@ func (e *Engine) verify(ctx context.Context) (paths []string, err error) {
 							return inconsistent(en.Descriptor().Path(), "document %d has word counts %d and %d", id, w, p.WordCount)
 						}
 						words[id] = p.WordCount
+					}
+				}
+			case *format.FilterLeaf:
+				for _, m := range leaf.Memberships {
+					for _, id := range m.IDs() {
+						if filterKeys[id] == nil {
+							filterKeys[id] = map[string]bool{}
+						}
+						filterKeys[id][m.Key()] = true
+						if filterProfile[id] == nil {
+							filterProfile[id] = map[string]bool{}
+						}
+						filterProfile[id][t.profile] = true
 					}
 				}
 			case *format.DocValues:
@@ -565,6 +590,29 @@ func (e *Engine) verify(ctx context.Context) (paths []string, err error) {
 				return nil, inconsistent(l.Postings.Path(), "postings document %d (%d words) disagrees with its document values", id, w)
 			}
 		}
+		if l.Filters != nil {
+			if err := walk(*l.Filters, tree{leaf: format.KindFilters, profile: l.Profile}, nil); err != nil {
+				return nil, err
+			}
+		}
+		rooted[l.Profile] = true
+	}
+	for id, profiles := range filterProfile {
+		v, ok := values[id]
+		if !ok || len(profiles) != 1 || !profiles[v.Language] {
+			return nil, inconsistent(e.head.Manifest.Path, "filter document %d is a member in profiles %v but has values in %q", id, sortedSet(profiles), v.Language)
+		}
+	}
+	used := map[string]bool{}
+	for _, v := range values {
+		if err := e.checkSorts(v, used); err != nil {
+			return nil, wrap(e.manifest.Documents.Path(), err)
+		}
+	}
+	for f := range e.manifest.Sorts {
+		if !used[f] {
+			return nil, inconsistent(e.head.Manifest.Path, "manifest sort field %q is used by no document", f)
+		}
 	}
 	ids := make([]uint32, 0, len(values))
 	for id := range values {
@@ -578,6 +626,21 @@ func (e *Engine) verify(ctx context.Context) (paths []string, err error) {
 			f, ok := rec.(*format.Fragment)
 			if !ok || f.DocID != id || f.URL != v.URL {
 				return fmt.Errorf("%w: fragment does not match document %d", errInconsistent, id)
+			}
+			if !rooted[v.Language] {
+				return nil
+			}
+			n := 0
+			for _, x := range f.Filters {
+				for _, val := range x.Values {
+					if !filterKeys[id][format.FilterKey(x.Field, val)] {
+						return fmt.Errorf("%w: fragment of document %d lists filter %q %q without a membership", errInconsistent, id, x.Field, val)
+					}
+					n++
+				}
+			}
+			if n != len(filterKeys[id]) {
+				return fmt.Errorf("%w: document %d has %d filter memberships, its fragment lists %d", errInconsistent, id, len(filterKeys[id]), n)
 			}
 			return nil
 		}); err != nil {

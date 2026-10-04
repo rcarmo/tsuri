@@ -276,6 +276,15 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 			dirtyKeys[a.Profile][t.Key] = true
 		}
 	}
+	dirtyFilters := map[string]map[string]bool{}
+	dirtyF := func(profile string, e analysis.Extraction) {
+		for _, k := range filterKeys(e) {
+			if dirtyFilters[profile] == nil {
+				dirtyFilters[profile] = map[string]bool{}
+			}
+			dirtyFilters[profile][k] = true
+		}
+	}
 	bucket := func(id uint32) uint32 { return id / uint32(p.cand.Options.DocsPerLeaf) }
 	for _, k := range keys {
 		c := final[k]
@@ -287,6 +296,7 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 		if c.Upsert == nil {
 			if old != nil {
 				dirty(old.Analysis)
+				dirtyF(old.Analysis.Profile, old.Extraction)
 				dirtyBuckets[bucket(id)] = true
 				delete(p.cand.Docs, id)
 			}
@@ -301,8 +311,10 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 		p.plan.Counters.DocumentsAnalysed++
 		if old != nil {
 			dirty(old.Analysis)
+			dirtyF(old.Analysis.Profile, old.Extraction)
 		}
 		dirty(a)
+		dirtyF(a.Profile, c.Upsert.Extraction)
 		dirtyBuckets[bucket(id)] = true
 		frag, err := p.encode(fragment(id, c.Upsert))
 		if err != nil {
@@ -318,7 +330,10 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 		}
 		urls[d.URL] = id
 	}
-	if len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 {
+	if _, err := SortTypes(p.cand.Docs); err != nil {
+		return nil, err
+	}
+	if len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 && len(dirtyFilters) == 0 {
 		p.plan.Unchanged = true
 		p.plan.Manifest = st.Manifest
 		return p.plan, nil
@@ -335,6 +350,31 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 	for _, pr := range profiles {
 		if err := p.postings(pr, dirtyKeys[pr]); err != nil {
 			return nil, fmt.Errorf("build: profile %s: %w", pr, err)
+		}
+	}
+	// Filter trees exist only beside a postings tree; a profile that gains
+	// or loses its postings tree has its filter tree rebuilt whole.
+	full := map[string]bool{}
+	for _, m := range []map[string]map[string]format.DirEntry{st.Postings, p.cand.Postings} {
+		for pr := range m {
+			if (len(st.Postings[pr]) > 0) != (len(p.cand.Postings[pr]) > 0) {
+				full[pr] = true
+			}
+		}
+	}
+	profiles = profiles[:0]
+	for pr := range dirtyFilters {
+		profiles = append(profiles, pr)
+	}
+	for pr := range full {
+		if dirtyFilters[pr] == nil {
+			profiles = append(profiles, pr)
+		}
+	}
+	sort.Strings(profiles)
+	for _, pr := range profiles {
+		if err := p.filters(pr, dirtyFilters[pr], full[pr]); err != nil {
+			return nil, fmt.Errorf("build: profile %s filters: %w", pr, err)
 		}
 	}
 	buckets := make([]uint32, 0, len(dirtyBuckets))
@@ -362,7 +402,125 @@ func fragment(id uint32, u *Upsert) *format.Fragment {
 	for _, an := range u.Extraction.Anchors {
 		f.Anchors = append(f.Anchors, format.FragmentAnchor{ID: an.ID, Element: an.Element, Text: an.Text, Start: an.StartPosition, End: an.EndPosition})
 	}
+	if fs := u.Extraction.Fields; fs != nil {
+		for _, k := range sortedKeys(fs.Meta) {
+			f.Meta = append(f.Meta, format.MetaField{Key: k, Value: fs.Meta[k]})
+		}
+		for _, k := range sortedKeys(fs.Filters) {
+			values := append([]string(nil), fs.Filters[k]...)
+			sort.Strings(values)
+			f.Filters = append(f.Filters, format.FragmentFilter{Field: k, Values: values})
+		}
+	}
 	return f
+}
+
+func sortedKeys[V any](m map[string]V) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// filterKeys returns an extraction's filter keys.
+func filterKeys(e analysis.Extraction) []string {
+	if e.Fields == nil {
+		return nil
+	}
+	var keys []string
+	for f, values := range e.Fields.Filters {
+		for _, v := range values {
+			keys = append(keys, format.FilterKey(f, v))
+		}
+	}
+	return keys
+}
+
+// sortFields returns a document's sort values in field order.
+func sortFields(e analysis.Extraction) []format.SortField {
+	if e.Fields == nil {
+		return nil
+	}
+	var out []format.SortField
+	for _, k := range sortedKeys(e.Fields.Sorts) {
+		v := e.Fields.Sorts[k]
+		t := format.SortTypeString
+		if v.Type == analysis.SortNumber {
+			t = format.SortTypeNumber
+		}
+		out = append(out, format.SortField{Field: k, Type: t, Value: v.Value})
+	}
+	return out
+}
+
+// SortTypes returns the type of each live sort field. Two live documents
+// with different types for one field fail with sort_type_conflict
+// (TSURI-009.17).
+func SortTypes(docs map[uint32]*state.Doc) (map[string]string, error) {
+	types := map[string]string{}
+	owner := map[string]uint32{}
+	ids := make([]uint32, 0, len(docs))
+	for id := range docs {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	for _, id := range ids {
+		e := docs[id].Extraction
+		if e.Fields == nil {
+			continue
+		}
+		for f, v := range e.Fields.Sorts {
+			if v.Type != analysis.SortNumber && v.Type != analysis.SortString {
+				return nil, &Error{CodeInvalidState, fmt.Errorf("document %d sort %q has type %q", id, f, v.Type)}
+			}
+			if t, ok := types[f]; ok && t != v.Type {
+				return nil, &Error{CodeSortTypeConflict, fmt.Errorf("sort field %q is a %s in %q and a %s in %q", f, t, docs[owner[f]].SourceKey, v.Type, docs[id].SourceKey)}
+			}
+			types[f], owner[f] = v.Type, id
+		}
+	}
+	return types, nil
+}
+
+// filterMembers maps each filter key of profile's live documents to their
+// ascending IDs. A profile without a postings tree has none.
+func filterMembers(st *state.State, profile string) map[string][]uint32 {
+	members := map[string][]uint32{}
+	if len(st.Postings[profile]) == 0 {
+		return members
+	}
+	for id, d := range st.Docs {
+		if d.Analysis.Profile != profile {
+			continue
+		}
+		for _, k := range filterKeys(d.Extraction) {
+			members[k] = append(members[k], id)
+		}
+	}
+	for _, ids := range members {
+		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	}
+	return members
+}
+
+// memberships returns the filter-leaf memberships of keys, which must be
+// ascending.
+func memberships(keys []string, members map[string][]uint32) []format.FilterMembership {
+	out := make([]format.FilterMembership, 0, len(keys))
+	for _, k := range keys {
+		field, value, _ := strings.Cut(k, "\x00")
+		ids := members[k]
+		docs := make([]uint32, len(ids))
+		var prev uint32
+		for i, id := range ids {
+			docs[i] = id - prev
+			prev = id
+		}
+		out = append(out, format.FilterMembership{Field: field, Value: value, Docs: docs})
+	}
+	return out
 }
 
 func (p *preparer) encode(r format.Record) (format.Descriptor, error) {
@@ -462,6 +620,94 @@ func (p *preparer) postings(profile string, dirty map[string]bool) error {
 	return nil
 }
 
+// filters rebuilds every filter range of profile that contains a dirty
+// filter key (TSURI-007.7a).
+func (p *preparer) filters(profile string, dirty map[string]bool, full bool) error {
+	if len(p.cand.Postings[profile]) == 0 || full {
+		delete(p.cand.Filters, profile)
+		delete(p.cand.FilterBounds, profile)
+		dirty = map[string]bool{"": true}
+	}
+	if p.cand.FilterBounds == nil {
+		p.cand.FilterBounds = map[string][]string{}
+	}
+	if p.cand.Filters == nil {
+		p.cand.Filters = map[string]map[string]format.DirEntry{}
+	}
+	if len(p.cand.FilterBounds[profile]) == 0 {
+		p.cand.FilterBounds[profile] = []string{""}
+	}
+	if p.cand.Filters[profile] == nil {
+		p.cand.Filters[profile] = map[string]format.DirEntry{}
+	}
+	members := filterMembers(p.cand, profile)
+	allKeys := sortedKeys(members)
+	ranges := map[string]bool{}
+	for k := range dirty {
+		ranges[p.cand.FilterRange(profile, k)] = true
+	}
+	for _, b := range sortedKeys(ranges) {
+		bs := p.cand.FilterBounds[profile]
+		i := sort.SearchStrings(bs, b)
+		lo, hi := sort.SearchStrings(allKeys, b), len(allKeys)
+		if i+1 < len(bs) {
+			hi = sort.SearchStrings(allKeys, bs[i+1])
+		}
+		delete(p.cand.Filters[profile], b)
+		if lo == hi {
+			continue
+		}
+		p.plan.Counters.RecordsRead += hi - lo
+		if err := p.emitFilters(profile, b, memberships(allKeys[lo:hi], members)); err != nil {
+			return err
+		}
+	}
+	if len(p.cand.Filters[profile]) == 0 {
+		delete(p.cand.Filters, profile)
+		delete(p.cand.FilterBounds, profile)
+	}
+	if len(p.cand.Filters) == 0 {
+		p.cand.Filters, p.cand.FilterBounds = nil, nil
+	}
+	return nil
+}
+
+// emitFilters encodes ms as the filter leaf of range bound, splitting an
+// oversized leaf like emit.
+func (p *preparer) emitFilters(profile, bound string, ms []format.FilterMembership) error {
+	sizes := make([]int, len(ms))
+	total := 0
+	for i, m := range ms {
+		n, err := format.PayloadSize(m)
+		if err != nil {
+			return err
+		}
+		sizes[i] = n
+		total += n
+	}
+	if total > p.cand.Options.LeafBytes && len(ms) > 1 {
+		k, run := 1, sizes[0]
+		for ; k < len(ms)-1 && run+sizes[k] <= total/2; k++ {
+			run += sizes[k]
+		}
+		split := ms[k].Key()
+		bs := p.cand.FilterBounds[profile]
+		i := sort.SearchStrings(bs, split)
+		p.cand.FilterBounds[profile] = append(bs[:i], append([]string{split}, bs[i:]...)...)
+		if err := p.emitFilters(profile, bound, ms[:k]); err != nil {
+			return err
+		}
+		return p.emitFilters(profile, split, ms[k:])
+	}
+	d, err := p.encode(&format.FilterLeaf{Memberships: ms})
+	if err != nil {
+		return err
+	}
+	p.plan.Counters.LeavesEncoded++
+	p.cand.Filters[profile][bound] = entry(ms[0].Key(), ms[len(ms)-1].Key(), d)
+	return nil
+}
+
 func (p *preparer) nextBound(profile, b string) (string, bool) {
 	bs := p.cand.Bounds[profile]
 	i := sort.SearchStrings(bs, b)
@@ -513,7 +759,7 @@ func (p *preparer) docValues(b uint32) error {
 	for id, d := range p.cand.Docs {
 		if id/n == b {
 			vals = append(vals, format.DocValue{DocID: id, Language: d.Analysis.Profile, URL: d.URL, WordCount: d.Analysis.WordCount,
-				Fragment: d.Fragment.Digest, FragStored: d.Fragment.StoredSize, FragSize: d.Fragment.DecodedSize})
+				Fragment: d.Fragment.Digest, FragStored: d.Fragment.StoredSize, FragSize: d.Fragment.DecodedSize, Sorts: sortFields(d.Extraction)})
 		}
 	}
 	delete(p.cand.DocValues, b)
@@ -606,7 +852,27 @@ func (p *preparer) manifest() error {
 				words += uint64(d.Analysis.WordCount)
 			}
 		}
-		m.Languages = append(m.Languages, format.LanguageRoot{Profile: pr, Documents: docs, TotalWords: words, Postings: root})
+		lr := format.LanguageRoot{Profile: pr, Documents: docs, TotalWords: words, Postings: root}
+		if fm := c.Filters[pr]; len(fm) > 0 {
+			var es []format.DirEntry
+			for _, b := range sortedKeys(fm) {
+				es = append(es, fm[b])
+				add(fm[b].Descriptor())
+			}
+			froot, err := p.directory(es)
+			if err != nil {
+				return err
+			}
+			lr.Filters = &froot
+		}
+		m.Languages = append(m.Languages, lr)
+	}
+	types, err := SortTypes(c.Docs)
+	if err != nil {
+		return err
+	}
+	if len(types) > 0 {
+		m.Sorts = types
 	}
 	// Directories encoded this run are part of the candidate only when
 	// reachable; collect them by walking from the roots.
@@ -636,6 +902,11 @@ func (p *preparer) manifest() error {
 	for _, l := range m.Languages {
 		if err := walk(l.Postings); err != nil {
 			return err
+		}
+		if l.Filters != nil {
+			if err := walk(*l.Filters); err != nil {
+				return err
+			}
 		}
 	}
 	if err := m.Validate(); err != nil {
@@ -700,10 +971,10 @@ func (p *preparer) manifest() error {
 // agree, and recomputes the generation's roots from its leaf entries
 // without staging anything. Publication compares the roots with the
 // public manifest.
-func Check(st *state.State) (docs format.Descriptor, postings map[string]format.Descriptor, err error) {
+func Check(st *state.State) (docs format.Descriptor, postings, filters map[string]format.Descriptor, err error) {
 	bad := func(f string, args ...any) error { return &Error{CodeInvalidState, fmt.Errorf(f, args...)} }
 	if err := st.Validate(); err != nil {
-		return docs, nil, &Error{CodeInvalidState, err}
+		return docs, nil, nil, &Error{CodeInvalidState, err}
 	}
 	p := &preparer{cand: st.Clone(), plan: &Plan{}, encoded: map[string][]byte{}}
 	n := uint32(st.Options.DocsPerLeaf)
@@ -711,27 +982,27 @@ func Check(st *state.State) (docs format.Descriptor, postings map[string]format.
 	for id, d := range st.Docs {
 		u := &Upsert{SourceKey: d.SourceKey, URL: d.URL, Title: d.Title, Extraction: d.Extraction}
 		if d.Fingerprint != Fingerprint(*u) {
-			return docs, nil, bad("document %d fingerprint", id)
+			return docs, nil, nil, bad("document %d fingerprint", id)
 		}
 		_, frag, err := format.Encode(fragment(id, u))
 		if err != nil || frag != d.Fragment {
-			return docs, nil, bad("document %d fragment does not match its record: %v", id, err)
+			return docs, nil, nil, bad("document %d fragment does not match its record: %v", id, err)
 		}
 		buckets[id/n] = true
 	}
 	if len(buckets) != len(st.DocValues) {
-		return docs, nil, bad("%d document-values leaves for %d buckets", len(st.DocValues), len(buckets))
+		return docs, nil, nil, bad("%d document-values leaves for %d buckets", len(st.DocValues), len(buckets))
 	}
 	for b := range buckets {
 		want, ok := st.DocValues[b]
 		if !ok {
-			return docs, nil, bad("bucket %d has no document-values leaf", b)
+			return docs, nil, nil, bad("bucket %d has no document-values leaf", b)
 		}
 		if err := p.docValues(b); err != nil {
-			return docs, nil, err
+			return docs, nil, nil, err
 		}
 		if p.cand.DocValues[b] != want {
-			return docs, nil, bad("bucket %d leaf does not match its documents", b)
+			return docs, nil, nil, bad("bucket %d leaf does not match its documents", b)
 		}
 	}
 	var entries []format.DirEntry
@@ -744,7 +1015,7 @@ func Check(st *state.State) (docs format.Descriptor, postings map[string]format.
 		entries = append(entries, st.DocValues[b])
 	}
 	if docs, err = p.directory(entries); err != nil {
-		return docs, nil, err
+		return docs, nil, nil, err
 	}
 	postings = map[string]format.Descriptor{}
 	for pr, m := range st.Postings {
@@ -758,10 +1029,26 @@ func Check(st *state.State) (docs format.Descriptor, postings map[string]format.
 			es = append(es, m[b])
 		}
 		if postings[pr], err = p.directory(es); err != nil {
-			return docs, nil, err
+			return docs, nil, nil, err
 		}
 	}
-	return docs, postings, nil
+	if _, err := SortTypes(st.Docs); err != nil {
+		return docs, nil, nil, err
+	}
+	filters = map[string]format.Descriptor{}
+	for pr, m := range st.Filters {
+		if len(st.Postings[pr]) == 0 {
+			return docs, nil, nil, bad("profile %s has filters but no postings", pr)
+		}
+		var es []format.DirEntry
+		for _, b := range sortedKeys(m) {
+			es = append(es, m[b])
+		}
+		if filters[pr], err = p.directory(es); err != nil {
+			return docs, nil, nil, err
+		}
+	}
+	return docs, postings, filters, nil
 }
 
 // CheckPostings verifies st's postings leaves against its documents'
@@ -846,6 +1133,55 @@ func CheckPostings(st *state.State, rebuilt func(path string) bool) error {
 			}
 			if entry(terms[0].Key, terms[len(terms)-1].Key, d) != e {
 				return bad("profile %s range %q leaf does not match the analyses", pr, b)
+			}
+		}
+	}
+	return checkFilters(p, st, rebuilt)
+}
+
+// checkFilters verifies filter leaves against the documents' fields like
+// CheckPostings.
+func checkFilters(p *preparer, st *state.State, rebuilt func(path string) bool) error {
+	bad := func(f string, args ...any) error { return &Error{CodeInvalidState, fmt.Errorf(f, args...)} }
+	profiles := map[string]bool{}
+	for _, d := range st.Docs {
+		profiles[d.Analysis.Profile] = true
+	}
+	for pr := range st.Filters {
+		profiles[pr] = true
+	}
+	for pr := range profiles {
+		members := filterMembers(st, pr)
+		keys := sortedKeys(members)
+		bounds := st.FilterBounds[pr]
+		if len(keys) == 0 {
+			if len(bounds) > 0 || len(st.Filters[pr]) > 0 {
+				return bad("profile %s has a filter tree but no filter memberships", pr)
+			}
+			continue
+		}
+		if len(bounds) == 0 {
+			return bad("profile %s has filter memberships but no filter bounds", pr)
+		}
+		for i, b := range bounds {
+			lo, hi := sort.SearchStrings(keys, b), len(keys)
+			if i+1 < len(bounds) {
+				hi = sort.SearchStrings(keys, bounds[i+1])
+			}
+			e, ok := st.Filters[pr][b]
+			if ok != (hi > lo) {
+				return bad("profile %s filter range %q: leaf present %v with %d keys", pr, b, ok, hi-lo)
+			}
+			if !ok || !rebuilt(e.Descriptor().Path()) {
+				continue
+			}
+			ms := memberships(keys[lo:hi], members)
+			d, err := p.encode(&format.FilterLeaf{Memberships: ms})
+			if err != nil {
+				return bad("profile %s filter range %q: %v", pr, b, err)
+			}
+			if entry(ms[0].Key(), ms[len(ms)-1].Key(), d) != e {
+				return bad("profile %s filter range %q leaf does not match the documents", pr, b)
 			}
 		}
 	}

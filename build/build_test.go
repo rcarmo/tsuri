@@ -5,10 +5,12 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"reflect"
 	"strings"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
 )
@@ -252,7 +254,7 @@ func TestCheckPostingsBindsAnalyses(t *testing.T) {
 	if err := CheckPostings(s.st, all); err != nil {
 		t.Fatalf("consistent state: %v", err)
 	}
-	if _, _, err := Check(s.st); err != nil {
+	if _, _, _, err := Check(s.st); err != nil {
 		t.Fatalf("consistent state: %v", err)
 	}
 	tampered := s.st.Clone()
@@ -273,4 +275,74 @@ func TestCheckPostingsBindsAnalyses(t *testing.T) {
 	if err := CheckPostings(missing, func(string) bool { return false }); CodeOf(err) != CodeInvalidState {
 		t.Fatalf("range without its leaf: %v", err)
 	}
+}
+
+func fieldPage(t *testing.T, key, lang, body string) Change {
+	t.Helper()
+	e, err := analysis.ExtractHTML(key, []byte(fmt.Sprintf(`<html lang=%q><body>%s</body></html>`, lang, body)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return Change{Upsert: &Upsert{SourceKey: key, URL: "/" + key, Extraction: e}}
+}
+
+// A profile's filter tree exists only beside its postings tree, and is
+// rebuilt whole when the postings tree appears or disappears.
+func TestFilterTreeFollowsPostings(t *testing.T) {
+	s := &site{st: state.New("f", state.Options{LeafBytes: 1, Fanout: 3}), files: map[string][]byte{}}
+	s.apply(t, []Change{upsert(t, "a", "en", []string{"heron"}), fieldPage(t, "img", "pt", `<img data-tsuri-filter="tag:photo" src="x.png">`)})
+	if s.st.Filters["pt"] != nil || s.st.FilterBounds["pt"] != nil {
+		t.Fatalf("pt has no postings but a filter tree: %v", s.st.Filters["pt"])
+	}
+	s.apply(t, []Change{fieldPage(t, "b", "pt", `<p data-tsuri-filter="tag:river">Rio</p>`)})
+	if got := len(s.st.Filters["pt"]); got != 2 {
+		t.Fatalf("pt filter leaves after postings appear: %d, want photo and river", got)
+	}
+	s.apply(t, []Change{{Remove: "b"}})
+	if s.st.Filters != nil {
+		t.Fatalf("filter tree without postings: %v", s.st.Filters)
+	}
+	if err := CheckPostings(s.st, func(string) bool { return true }); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCheckPostingsChecksFilters(t *testing.T) {
+	s := &site{st: state.New("f", state.Options{LeafBytes: 1}), files: map[string][]byte{}}
+	s.apply(t, []Change{fieldPage(t, "a", "en", `<p data-tsuri-filter="tag:fish">Salmon</p>`), fieldPage(t, "b", "en", `<p data-tsuri-filter="tag:river">River</p>`)})
+	all := func(string) bool { return true }
+	if err := CheckPostings(s.st, all); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, filters, err := Check(s.st); err != nil || len(filters) != 1 {
+		t.Fatalf("filter roots %v, %v", filters, err)
+	}
+	river := format.FilterKey("tag", "river")
+	if !reflect.DeepEqual(s.st.FilterBounds["en"], []string{"", river}) {
+		t.Fatalf("filter bounds %q", s.st.FilterBounds["en"])
+	}
+	swapped := s.st.Clone()
+	swapped.Filters["en"][""], swapped.Filters["en"][river] = swapped.Filters["en"][river], swapped.Filters["en"][""]
+	if err := CheckPostings(swapped, all); CodeOf(err) != CodeInvalidState {
+		t.Fatalf("swapped filter leaves: %v", err)
+	}
+	missing := s.st.Clone()
+	for b := range missing.Filters["en"] {
+		delete(missing.Filters["en"], b)
+		break
+	}
+	if err := CheckPostings(missing, func(string) bool { return false }); CodeOf(err) != CodeInvalidState {
+		t.Fatalf("missing filter leaf: %v", err)
+	}
+}
+
+func TestSortTypeConflict(t *testing.T) {
+	s := &site{st: state.New("f", state.Options{}), files: map[string][]byte{}}
+	s.apply(t, []Change{fieldPage(t, "a", "en", `<p data-tsuri-sort="rank:3">Salmon</p>`)})
+	_, err := Prepare(context.Background(), s.st, []Change{fieldPage(t, "b", "en", `<p data-tsuri-sort="rank:high">River</p>`)}, MemorySink{})
+	if CodeOf(err) != CodeSortTypeConflict {
+		t.Fatalf("conflict: %v", err)
+	}
+	// The type is free again once no live document has the field.
+	s.apply(t, []Change{{Remove: "a"}, fieldPage(t, "b", "en", `<p data-tsuri-sort="rank:high">River</p>`)})
 }

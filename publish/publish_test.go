@@ -10,6 +10,7 @@ import (
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
 )
 
@@ -172,5 +173,39 @@ func TestStoreInsidePublicOutputIsRefused(t *testing.T) {
 	}
 	if _, err := os.Stat(store.Dir); !os.IsNotExist(err) {
 		t.Fatal("state was written inside the public output")
+	}
+}
+
+// Filter trees and sort values are reachable, published and verified.
+func TestPublishFiltersAndSorts(t *testing.T) {
+	store, host, _ := newHost(t)
+	st := state.New("t", build.Defaults(state.Options{LeafBytes: 1}))
+	for i, text := range []string{
+		`heron</p><p data-tsuri-filter="tag:birds" data-tsuri-sort="rank:2">marsh`,
+		`heron</p><p data-tsuri-filter="tag:water" data-tsuri-sort="rank:3">tide`,
+	} {
+		p, sink := plan(t, st, "a", text)
+		if p.Candidate.Filters["en"] == nil {
+			t.Fatalf("revision %d has no filter tree", i+1)
+		}
+		r, _, err := Publish(context.Background(), store, host, p, sink, Options{})
+		if err != nil {
+			t.Fatalf("revision %d: %v", i+1, err)
+		}
+		if !r.Verified {
+			t.Fatalf("revision %d not verified", i+1)
+		}
+		if err := store.Commit(r); err != nil {
+			t.Fatal(err)
+		}
+		st = p.Candidate
+	}
+	eng, err := search.Open(context.Background(), Fetcher(host))
+	if err != nil {
+		t.Fatal(err)
+	}
+	vals, err := eng.FilterValues(context.Background(), "en")
+	if err != nil || len(vals["tag"]) != 1 || vals["tag"]["water"] != 1 {
+		t.Fatalf("published filter values %v, %v", vals, err)
 	}
 }

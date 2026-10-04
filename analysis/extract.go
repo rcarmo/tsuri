@@ -6,12 +6,14 @@ import (
 	"bytes"
 	"errors"
 	"math"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 
+	"gitea.local/rcarmo/tsuri/format"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 )
@@ -113,7 +115,129 @@ func ExtractHTML(sourceKey string, document []byte) (Extraction, error) {
 		t.boundary()
 	}
 	t.finish(&out)
+	out.Fields = extractFields(doc)
 	return out, nil
+}
+
+var numberText = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$`)
+
+// extractFields reads metadata, filter and sort attributes on every element
+// in document order (TSURI-002.12–002.15). It returns nil when there are none.
+func extractFields(doc *html.Node) *Fields {
+	f := Fields{Meta: map[string]string{}, Filters: map[string][]string{}, Sorts: map[string]SortValue{}}
+	seen := map[string]map[string]bool{}
+	var visit func(*html.Node)
+	visit = func(n *html.Node) {
+		if n.Type == html.ElementNode {
+			if name, value, ok := fieldAttr(n, "meta"); ok {
+				if _, dup := f.Meta[name]; !dup {
+					f.Meta[name] = value
+				}
+			}
+			if name, value, ok := fieldAttr(n, "filter"); ok {
+				if seen[name] == nil {
+					seen[name] = map[string]bool{}
+				}
+				if !seen[name][value] {
+					seen[name][value] = true
+					f.Filters[name] = append(f.Filters[name], value)
+				}
+			}
+			if name, value, ok := fieldAttr(n, "sort"); ok {
+				if _, dup := f.Sorts[name]; !dup {
+					f.Sorts[name] = sortValue(value)
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			visit(c)
+		}
+	}
+	visit(doc)
+	for _, values := range f.Filters {
+		sort.Strings(values)
+	}
+	if len(f.Meta) == 0 && len(f.Filters) == 0 && len(f.Sorts) == 0 {
+		return nil
+	}
+	if len(f.Meta) == 0 {
+		f.Meta = nil
+	}
+	if len(f.Filters) == 0 {
+		f.Filters = nil
+	}
+	if len(f.Sorts) == 0 {
+		f.Sorts = nil
+	}
+	return &f
+}
+
+// fieldAttr parses a name or name:value field attribute. Without a colon the
+// value is the element's text.
+func fieldAttr(n *html.Node, kind string) (name, value string, ok bool) {
+	raw, ok := dataAttr(n, kind)
+	if !ok {
+		return "", "", false
+	}
+	name, value, colon := strings.Cut(raw, ":")
+	if !colon {
+		value = elementText(n)
+	}
+	name, value = trimSpace(name), trimSpace(value)
+	if !validField(name) || !validField(value) {
+		return "", "", false
+	}
+	return name, value, true
+}
+
+func trimSpace(s string) string { return strings.TrimFunc(s, unicode.IsSpace) }
+
+func validField(s string) bool {
+	return s != "" && utf8.ValidString(s) && !strings.ContainsRune(s, 0)
+}
+
+// elementText is an element's descendant text under the display-text white
+// space and boundary rules, skipping the always-excluded elements but not
+// ignored ones. An always-excluded element has no text.
+func elementText(n *html.Node) string {
+	if alwaysExcluded(n) {
+		return ""
+	}
+	var t text
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		switch n.Type {
+		case html.TextNode:
+			t.add(n.Data, style{})
+			return
+		case html.ElementNode:
+			if alwaysExcluded(n) {
+				return
+			}
+			if n.DataAtom == atom.Img || isBlock(n.DataAtom) {
+				t.boundary()
+				defer t.boundary()
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		walk(c)
+	}
+	return string(t.runes)
+}
+
+// sortValue types a sort value: canonical number text when it is a finite
+// decimal number, otherwise a string (TSURI-002.14).
+func sortValue(s string) SortValue {
+	if numberText.MatchString(s) {
+		if v, err := strconv.ParseFloat(s, 64); err == nil && !math.IsInf(v, 0) {
+			return SortValue{Type: SortNumber, Value: format.CanonicalNumber(v)}
+		}
+	}
+	return SortValue{Type: SortString, Value: s}
 }
 
 // style is the extraction context applied to each rune.
@@ -348,16 +472,21 @@ func dataAttr(n *html.Node, name string) (string, bool) {
 // excluded reports elements whose text and attributes are not indexed.
 // Every ignore value, including unrecognised values, excludes text.
 func excluded(n *html.Node) bool {
+	if alwaysExcluded(n) {
+		return true
+	}
+	_, ignored := dataAttr(n, "ignore")
+	return ignored
+}
+
+// alwaysExcluded reports the TSURI-002.2 elements that never contribute text.
+func alwaysExcluded(n *html.Node) bool {
 	switch n.DataAtom {
 	case atom.Head, atom.Style, atom.Script, atom.Noscript, atom.Label, atom.Form,
 		atom.Svg, atom.Footer, atom.Nav, atom.Iframe, atom.Template:
 		return true
 	}
-	if n.Namespace == "svg" && n.Data == "svg" {
-		return true
-	}
-	_, ignored := dataAttr(n, "ignore")
-	return ignored
+	return n.Namespace == "svg" && n.Data == "svg"
 }
 
 // headingLevel returns 1 to 6 for h1 to h6, and 0 otherwise.

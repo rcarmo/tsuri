@@ -353,6 +353,11 @@ func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint3
 		if err := walk(l.Postings); err != nil {
 			return err
 		}
+		if l.Filters != nil {
+			if err := walk(*l.Filters); err != nil {
+				return err
+			}
+		}
 	}
 	if reached != len(uploads)-1 {
 		return bad("%d uploads are not reachable from the manifest", len(uploads)-1-reached)
@@ -389,7 +394,7 @@ func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]b
 			return bad("candidate inventory path %s is neither uploaded nor reused at that size", p)
 		}
 	}
-	docsRoot, postings, err := build.Check(c)
+	docsRoot, postings, filters, err := build.Check(c)
 	if err != nil {
 		return bad("candidate state: %v", err)
 	}
@@ -402,9 +407,32 @@ func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]b
 	if len(postings) != len(m.Languages) {
 		return bad("candidate has %d profiles, the manifest %d", len(postings), len(m.Languages))
 	}
+	nfilters := 0
 	for _, l := range m.Languages {
 		if root, ok := postings[l.Profile]; !ok || root != l.Postings {
 			return bad("candidate postings root for %s does not match the manifest", l.Profile)
+		}
+		root, ok := filters[l.Profile]
+		if ok != (l.Filters != nil) || (ok && root != *l.Filters) {
+			return bad("candidate filter root for %s does not match the manifest", l.Profile)
+		}
+		if ok {
+			nfilters++
+		}
+	}
+	if nfilters != len(filters) {
+		return bad("candidate has %d filter trees, the manifest %d", len(filters), nfilters)
+	}
+	types, err := build.SortTypes(c.Docs)
+	if err != nil {
+		return bad("candidate sorts: %v", err)
+	}
+	if len(types) != len(m.Sorts) {
+		return bad("candidate has %d sort fields, the manifest %d", len(types), len(m.Sorts))
+	}
+	for f, t := range types {
+		if m.Sorts[f] != t {
+			return bad("candidate sort field %q is a %s, the manifest says %q", f, t, m.Sorts[f])
 		}
 	}
 	type counts struct {

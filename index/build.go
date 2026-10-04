@@ -54,7 +54,8 @@ type builder struct {
 	files map[string][]byte
 }
 
-// Build analyses docs and encodes a complete generation.
+// Build analyses docs and encodes a complete generation without document
+// fields; documents with fields are rejected (package build writes them).
 func Build(docs []Document, opt Options) (*Output, error) {
 	if opt.Lineage == "" {
 		return nil, errors.New("index: lineage is required")
@@ -85,6 +86,9 @@ func Build(docs []Document, opt Options) (*Output, error) {
 			return nil, fmt.Errorf("index: document %d has an empty or duplicate URL %q", d.ID, d.URL)
 		}
 		urls[d.URL] = true
+		if d.Extraction.Fields != nil {
+			return nil, fmt.Errorf("index: document %d has metadata, filters or sorts; build them with package build", d.ID)
+		}
 		a := analysis.AnalyseDocument(d.Extraction)
 		byProfile[a.Profile] = append(byProfile[a.Profile], Analysed{ID: d.ID, Analysis: a})
 		frag := &format.Fragment{DocID: d.ID, URL: d.URL, Title: d.Title, Text: d.Extraction.DisplayText}

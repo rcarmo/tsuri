@@ -27,7 +27,16 @@ type Manifest struct {
 	Revision  uint64         `json:"revision"`
 	Languages []LanguageRoot `json:"languages"`
 	Documents Descriptor     `json:"documents"`
+	// Sorts maps each live sort field to its type, "number" or "string"
+	// (TSURI-009.17).
+	Sorts map[string]string `json:"sorts,omitempty"`
 }
+
+// Manifest sort types.
+const (
+	SortNumber = "number"
+	SortString = "string"
+)
 
 // Version is a format major and minor version.
 type Version struct {
@@ -42,6 +51,9 @@ type LanguageRoot struct {
 	Documents  uint32     `json:"documents"`
 	TotalWords uint64     `json:"total_words"`
 	Postings   Descriptor `json:"postings"`
+	// Filters is the filter directory root, absent when the profile has
+	// no filter memberships (TSURI-009.20).
+	Filters *Descriptor `json:"filters,omitempty"`
 }
 
 // Head points to the current manifest.
@@ -81,6 +93,16 @@ func (m *Manifest) Validate() error {
 		}
 		if err := checkDescriptor(l.Postings, KindDirectory); err != nil {
 			return err
+		}
+		if l.Filters != nil {
+			if err := checkDescriptor(*l.Filters, KindDirectory); err != nil {
+				return err
+			}
+		}
+	}
+	for f, t := range m.Sorts {
+		if !FieldText(f) || (t != SortNumber && t != SortString) {
+			return fail(CodeInvalid, "manifest sort %q of type %q", f, t)
 		}
 	}
 	return nil
