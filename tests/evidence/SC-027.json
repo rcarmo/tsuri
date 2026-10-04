@@ -1,0 +1,91 @@
+{
+  "schema": "tsuri-evidence-v1",
+  "scenario": "SC-027",
+  "requirements": [
+    "TSURI-002",
+    "TSURI-007",
+    "TSURI-009"
+  ],
+  "feature": "specs/features/query.feature",
+  "runs": [
+    {
+      "result": "failed",
+      "revision": "65707dd6de09cdc49ec7d6bfeabef347dc64d7e4",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-027",
+      "exit_code": 2,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/filters/README.md": "3f9b61e10e7654ba4bd42ec81a702f0ac3a070c7f0ee4f5cc4d7a3fef9ee3d98",
+        "testdata/fixtures/filters/expected.json": "e3071680cf1a051eed5f9c4f628fd8c28c34dcd2d0afd30ac5868757dff5398e",
+        "testdata/fixtures/filters/gull-conflict.html": "1dd1a946157cf806e4684ffe50fba7df6661eac23875207aced74e0f5a4829a6",
+        "testdata/fixtures/filters/gull.html": "11907a11cfc35ed9807a69ad56de5eeb0c30cbe3c4188501a7b970ddb3bd80b0",
+        "testdata/fixtures/filters/heron.html": "69ca1bae529bed1a723539e1711ea69f9522089d9a69a82f8df37ae3c4b08326",
+        "testdata/fixtures/filters/kite.html": "6da08bf475933b18337cd1fb8a45b3dd206a385bb2d30f812ed4908c816bd396",
+        "testdata/fixtures/filters/reed.html": "36681518a7ea5d6727b78de4b72ab1ca9b89488ce9d164b053433b8140451428",
+        "testdata/fixtures/filters/tide-v2.html": "43dc6243cc637e05f3af52f7bb0e7b39912532723672b529a857533dca34e63e",
+        "testdata/fixtures/filters/tide.html": "b0888c6d38b18b3e2349999e7fa360a5022400b49f6241b29a5a4f8ea53cd9e3"
+      },
+      "assertions": {
+        "A-SC027-001": "failed",
+        "A-SC027-002": "skipped",
+        "A-SC027-003": "skipped",
+        "A-SC027-004": "skipped",
+        "A-SC027-005": "skipped",
+        "A-SC027-006": "skipped",
+        "A-SC027-007": "skipped"
+      },
+      "steps": {
+        "passed": 2,
+        "failed": 1,
+        "skipped": 7,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "Extraction filled no fields and Query ignored filters and sorts."
+    },
+    {
+      "result": "passed",
+      "revision": "a3e286cab4c6ad7b9e5bc666104440dff52e56c2",
+      "clean": true,
+      "command": "make bdd BDD_TAGS=@SC-027",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "testdata/fixtures/filters/README.md": "3f9b61e10e7654ba4bd42ec81a702f0ac3a070c7f0ee4f5cc4d7a3fef9ee3d98",
+        "testdata/fixtures/filters/expected.json": "e3071680cf1a051eed5f9c4f628fd8c28c34dcd2d0afd30ac5868757dff5398e",
+        "testdata/fixtures/filters/gull-conflict.html": "1dd1a946157cf806e4684ffe50fba7df6661eac23875207aced74e0f5a4829a6",
+        "testdata/fixtures/filters/gull.html": "11907a11cfc35ed9807a69ad56de5eeb0c30cbe3c4188501a7b970ddb3bd80b0",
+        "testdata/fixtures/filters/heron.html": "69ca1bae529bed1a723539e1711ea69f9522089d9a69a82f8df37ae3c4b08326",
+        "testdata/fixtures/filters/kite.html": "6da08bf475933b18337cd1fb8a45b3dd206a385bb2d30f812ed4908c816bd396",
+        "testdata/fixtures/filters/reed.html": "36681518a7ea5d6727b78de4b72ab1ca9b89488ce9d164b053433b8140451428",
+        "testdata/fixtures/filters/tide-v2.html": "43dc6243cc637e05f3af52f7bb0e7b39912532723672b529a857533dca34e63e",
+        "testdata/fixtures/filters/tide.html": "b0888c6d38b18b3e2349999e7fa360a5022400b49f6241b29a5a4f8ea53cd9e3"
+      },
+      "assertions": {
+        "A-SC027-001": "passed",
+        "A-SC027-002": "passed",
+        "A-SC027-003": "passed",
+        "A-SC027-004": "passed",
+        "A-SC027-005": "passed",
+        "A-SC027-006": "passed",
+        "A-SC027-007": "passed"
+      },
+      "steps": {
+        "passed": 10,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      }
+    }
+  ]
+}
