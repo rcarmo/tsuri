@@ -54,7 +54,7 @@ func (w *extractionWorld) equalsExpected() error {
 }
 
 func (w *extractionWorld) excludesHiddenText() error {
-	for _, banned := range []string{"script", "secret", "hidden", "ignored", "local", "color", "red", "window"} {
+	for _, banned := range []string{"script", "secret", "hidden", "ignored", "local", "color", "red", "window", "title", "menu", "link", "diagram", "label"} {
 		if strings.Contains(strings.ToLower(w.actual.DisplayText), banned) {
 			return fmt.Errorf("A-SC023-002 display text contains excluded text %q", banned)
 		}

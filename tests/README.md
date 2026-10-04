@@ -1,6 +1,6 @@
 # Test and evidence contract
 
-Current executable coverage tests only `internal/specseed`. It does not execute any product acceptance scenario. `make verify` deliberately fails until real release-required suites exist.
+`tests/bdd` runs `specs/features` through Godog in strict mode, behind the `bdd` build tag. Undefined, pending and skipped steps fail the run. `SC-023` (TSURI-002 extraction) is the only bound scenario; the full `make bdd` run and `make verify` fail until the others are bound and pass.
 
 Planned suites: Go BDD with stable scenario IDs; browser HTTP request and safe-rendering checks; native/selected-browser and full/incremental differential tests; codec fuzz smoke; fault injection for publication/recovery; cross-builds and actual platform execution reported separately.
 

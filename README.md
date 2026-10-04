@@ -2,7 +2,7 @@
 
 Tsuri (釣り, “fishing”) is a Go static-site search project under development. The planned library and CLI generate live segmented indexes for a browser client served from ordinary static or blob hosting.
 
-**Current state:** repository scaffold, specification, Gherkin seeds and a tested seed-integrity checker. No indexing library, user CLI, browser client or executable search acceptance suite exists yet. There are no tagged releases or performance measurements.
+**Current state:** specification, Gherkin seeds, a seed-integrity checker and HTML extraction (`analysis.ExtractHTML`, [TSURI-002](docs/spec/TSURI-002-extraction.md)). One scenario, `SC-023`, runs green through the BDD runner. No index writer, user CLI, browser client or query code exists yet. There are no tagged releases or performance measurements.
 
 ## Planned contract
 
@@ -32,9 +32,10 @@ The module path is `gitea.local/rcarmo/tsuri`. Run development commands from a c
 | `make fmt` | Formats tracked Go source |
 | `make lint` | Checks Go formatting and runs `go vet` |
 | `make spec-check` | Validates seed IDs, headers, profiles and reciprocal mappings |
-| `make test` | Runs seed-validator unit tests only |
+| `make test` | Runs unit tests |
 | `make check` | Runs scaffold checks; does not establish product acceptance |
-| `make build`, `make bdd`, `make browser`, `make differential`, `make fuzz`, `make cross-build`, `make assets`, `make release-check` | Fail explicitly until their implementations and evidence exist |
+| `make bdd` | Runs standalone scenarios with Godog in strict mode; fails while any scenario is undefined. `make bdd BDD_TAGS=@SC-023` runs one scenario |
+| `make build`, `make browser`, `make differential`, `make fuzz`, `make cross-build`, `make assets`, `make release-check` | Fail explicitly until their implementations and evidence exist |
 | `make verify` | Release gate; deliberately fails while required suites are missing |
 
 The seed scanner checks bounded headers and tags for inventory integrity; it does not execute scenarios. `make verify` requires behavioural suites and evidence.
@@ -45,7 +46,7 @@ Start with [docs/SPEC.md](docs/SPEC.md) for requirements and [CONTRIBUTING.md](C
 
 **Spec → reviewed Gherkin → executable failing case → implementation → passing revision-linked evidence.**
 
-The [standalone seeds](specs/features/tsuri-acceptance.feature) contain **21 scenarios**, mapped to **13 requirement groups**. The [external seed](specs/external/consumer-integration.feature) contains **one scenario** for the fourteenth group, `TSURI-011`. It is checked for inventory integrity but excluded from standalone release acceptance. All seed execution and evidence fields are null.
+The [standalone seeds](specs/features/tsuri-acceptance.feature) contain **21 scenarios** and [extraction.feature](specs/features/extraction.feature) one focused scenario, mapped to **13 requirement groups**. The [external seed](specs/external/consumer-integration.feature) contains **one scenario** for the fourteenth group, `TSURI-011`. It is checked for inventory integrity but excluded from standalone release acceptance. All seed execution and evidence fields are null.
 
 Pagefind **v1.5.2**, commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`, is a pinned source and algorithm reference. Tsuri owns its format and client; Pagefind interoperability and reference builds are out of scope. Independent fixtures verify Tsuri's specified behaviour. See [NOTICE](NOTICE) before adapting upstream code.
 

@@ -2,7 +2,10 @@ module gitea.local/rcarmo/tsuri
 
 go 1.27.1
 
-require github.com/cucumber/godog v0.16.0
+require (
+	github.com/cucumber/godog v0.16.0
+	golang.org/x/net v0.59.0
+)
 
 require (
 	github.com/cucumber/gherkin/go/v42 v42.0.0 // indirect

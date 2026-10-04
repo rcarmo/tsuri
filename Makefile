@@ -33,7 +33,7 @@ build browser differential fuzz cross-build assets release-check:
 # Runs every selected standalone scenario in strict mode. Undefined, pending and
 # skipped steps fail. Narrow BDD_TAGS only for focused development runs.
 bdd:
-	TSURI_BDD_TAGS='$(BDD_TAGS)' $(GO) test -tags bdd -count=1 ./tests/bdd
+	TSURI_BDD_TAGS='$(BDD_TAGS)' $(GO) test -tags bdd -count=1 -v ./tests/bdd
 
 verify: check bdd browser differential fuzz cross-build assets release-check
 

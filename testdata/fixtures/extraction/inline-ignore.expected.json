@@ -2,23 +2,26 @@
   "source_key": "inline-ignore.html",
   "profile": "tsuri-extraction-v0",
   "language": "en",
-  "display_text": "Main & Heading Alpha inline text diagram label tail.",
+  "display_text": "Main & Heading Alpha inline text tail. chart caption heavy word",
   "anchors": [
     {
       "id": "main",
+      "element": "h1",
       "text": "Main & Heading",
       "start_position": 0,
       "end_position": 2
     }
   ],
   "occurrences": [
-    { "term": "main", "position": 0, "weight": 48, "origin": "heading" },
-    { "term": "heading", "position": 1, "weight": 48, "origin": "heading" },
+    { "term": "main", "position": 0, "weight": 168, "origin": "heading" },
+    { "term": "heading", "position": 1, "weight": 168, "origin": "heading" },
     { "term": "alpha", "position": 2, "weight": 24, "origin": "body" },
     { "term": "inline", "position": 3, "weight": 24, "origin": "body" },
     { "term": "text", "position": 4, "weight": 24, "origin": "body" },
-    { "term": "diagram", "position": 5, "weight": 24, "origin": "image-alt" },
-    { "term": "label", "position": 6, "weight": 24, "origin": "image-alt" },
-    { "term": "tail", "position": 7, "weight": 24, "origin": "body" }
+    { "term": "tail", "position": 5, "weight": 24, "origin": "body" },
+    { "term": "chart", "position": 6, "weight": 24, "origin": "attribute" },
+    { "term": "caption", "position": 7, "weight": 24, "origin": "attribute" },
+    { "term": "heavy", "position": 8, "weight": 48, "origin": "body" },
+    { "term": "word", "position": 9, "weight": 24, "origin": "body" }
   ]
 }
