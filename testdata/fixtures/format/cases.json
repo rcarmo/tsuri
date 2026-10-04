@@ -162,9 +162,9 @@
       "file": "doc-values.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "abdeb9a873f6a30481f0a24bf83dc4cf57b4d28fb7e0d2517a5341a6a0f1a1d9",
-        "stored_size": 88,
-        "decoded_size": 193
+        "digest": "39088b55958e284d19701b73f3e9e87501f7f59fe54af855f714b8af47321485",
+        "stored_size": 120,
+        "decoded_size": 225
       },
       "record": {
         "Docs": [
@@ -175,7 +175,19 @@
             "WordCount": 22,
             "Fragment": "3333333333333333333333333333333333333333333333333333333333333333",
             "FragStored": 120,
-            "FragSize": 300
+            "FragSize": 300,
+            "Sorts": [
+              {
+                "Field": "date",
+                "Type": 1,
+                "Value": "2024-03-01"
+              },
+              {
+                "Field": "rank",
+                "Type": 0,
+                "Value": "-2.5"
+              }
+            ]
           },
           {
             "DocID": 7,
@@ -184,20 +196,21 @@
             "WordCount": 5,
             "Fragment": "7777777777777777777777777777777777777777777777777777777777777777",
             "FragStored": 80,
-            "FragSize": 150
+            "FragSize": 150,
+            "Sorts": []
           }
         ]
       },
-      "cbor_sha256": "d4dc800d7a0af09f1f7fdfae54d06c813c7140b8d3e28ebfcf761a62bcb6a708"
+      "cbor_sha256": "a61021ece5fe8a80fdc32654a451ad84241e1a06033e77b6b0d37238649226c4"
     },
     {
       "name": "fragment",
       "file": "fragment.cbor.gz",
       "descriptor": {
         "kind": 4,
-        "digest": "80f32ce97918bcfe3c8737f3bfa7bdd02f7bb52d89321b60d838d603927c4f06",
-        "stored_size": 103,
-        "decoded_size": 94
+        "digest": "12c8f43f95fca5539a134aa252c8ea5df7ade1034e85b56a8d5e8f1f2780f8cf",
+        "stored_size": 157,
+        "decoded_size": 158
       },
       "record": {
         "DocID": 7,
@@ -230,9 +243,34 @@
             "Start": 1,
             "End": 3
           }
+        ],
+        "Meta": [
+          {
+            "Key": "image",
+            "Value": "/fish.png"
+          },
+          {
+            "Key": "title",
+            "Value": "Fish"
+          }
+        ],
+        "Filters": [
+          {
+            "Field": "season",
+            "Values": [
+              "spring"
+            ]
+          },
+          {
+            "Field": "tag",
+            "Values": [
+              "fish",
+              "water"
+            ]
+          }
         ]
       },
-      "cbor_sha256": "9d2ec8612cd366ce2e50f530633fc33df7d80caa2c34af861ad19c8ddc331ff9"
+      "cbor_sha256": "fe0b635d183b4b9dcb9d81dbe78a6f44d5a0c2dd19f58a3291c90b3d5d670ee9"
     },
     {
       "name": "postings-analyser-v0",
@@ -413,9 +451,9 @@
       "file": "invalid-text-span.cbor.gz",
       "descriptor": {
         "kind": 4,
-        "digest": "b2e279ad02e6e760a2b690e25817c1bcb29dbc67f66a4ea8d70f18aa0db03cad",
-        "stored_size": 104,
-        "decoded_size": 95
+        "digest": "c327b9989a50ffe8b5de0d21104f36f445852a23fc65706039d20702c3113f7a",
+        "stored_size": 158,
+        "decoded_size": 159
       },
       "code": "invalid_span"
     },
@@ -424,9 +462,9 @@
       "file": "duplicate-document-id.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "26c629194ffc03bed8025a8e9b012933763fbb670a3ef066cff22337370b7784",
-        "stored_size": 87,
-        "decoded_size": 193
+        "digest": "e4e50d4b69c9f16c2e61f7dd0b33ec9ea0b4e24a6c12ffb31765566dc8facfc0",
+        "stored_size": 119,
+        "decoded_size": 225
       },
       "code": "duplicate"
     },
@@ -490,9 +528,9 @@
       "file": "fragment-empty.cbor.gz",
       "descriptor": {
         "kind": 4,
-        "digest": "eef64f4144dd0641bdd7e1bbd3912b550e6e404c3922a312db1e8c08f8d78143",
-        "stored_size": 50,
-        "decoded_size": 30
+        "digest": "d45f708cb148900875e002f6d21af97808fc240a8428eb25e834a1828da7e10e",
+        "stored_size": 52,
+        "decoded_size": 32
       },
       "record": {
         "DocID": 7,
@@ -500,9 +538,11 @@
         "Title": "",
         "Text": "",
         "Spans": [],
-        "Anchors": []
+        "Anchors": [],
+        "Meta": [],
+        "Filters": []
       },
-      "cbor_sha256": "47fa3bb75e450702f6937d8122d788f160c39f40ac85c1065b1920772991c765"
+      "cbor_sha256": "7802261cd82433d4d066a3f69f369cdcb6d82c495d6f1fae0e4fa7e852d6d4d7"
     },
     {
       "name": "null-doc-values",
@@ -520,11 +560,147 @@
       "file": "null-fragment-anchors.cbor.gz",
       "descriptor": {
         "kind": 4,
-        "digest": "f21042659378c07a59dc5758bf247d5f666d95f52e4c25ed28a8ea0bdb448f6c",
-        "stored_size": 50,
-        "decoded_size": 30
+        "digest": "298b63d7abdb8c4738ec5d757d34afb0e9453838bd08ca3b8b28edc689858667",
+        "stored_size": 52,
+        "decoded_size": 32
       },
       "code": "malformed"
+    },
+    {
+      "name": "filter-leaf",
+      "file": "filter-leaf.cbor.gz",
+      "descriptor": {
+        "kind": 5,
+        "digest": "ef6278d95fe16acb273a43e5c25b5d496729b3c0568ac7b38bab9d6e708779ef",
+        "stored_size": 70,
+        "decoded_size": 57
+      },
+      "record": {
+        "Memberships": [
+          {
+            "Field": "season",
+            "Value": "spring",
+            "Docs": [
+              3,
+              4
+            ]
+          },
+          {
+            "Field": "tag",
+            "Value": "fish",
+            "Docs": [
+              7
+            ]
+          },
+          {
+            "Field": "tag",
+            "Value": "fishing",
+            "Docs": [
+              3
+            ]
+          }
+        ]
+      },
+      "cbor_sha256": "006e7e61e6485a48d9254f181e8a9c03b046cfe55192d87bfbc77b616b71252c"
+    },
+    {
+      "name": "filter-unordered",
+      "file": "filter-unordered.cbor.gz",
+      "descriptor": {
+        "kind": 5,
+        "digest": "32dfce1667ad4340c1f9464d3f797f7ed0afec82b0a5aea29a068f345ba5a7dc",
+        "stored_size": 70,
+        "decoded_size": 57
+      },
+      "code": "order"
+    },
+    {
+      "name": "filter-nul-field",
+      "file": "filter-nul-field.cbor.gz",
+      "descriptor": {
+        "kind": 5,
+        "digest": "f872a4527e96ecf83424ab56d72757a67338896158e67baf465f29a1b2476aa4",
+        "stored_size": 45,
+        "decoded_size": 25
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "filter-no-documents",
+      "file": "filter-no-documents.cbor.gz",
+      "descriptor": {
+        "kind": 5,
+        "digest": "2a9517760089e2f3b353bd26425407a28ac4eaecb4aed8e96ad5824eb5e0812e",
+        "stored_size": 43,
+        "decoded_size": 23
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "filter-zero-delta",
+      "file": "filter-zero-delta.cbor.gz",
+      "descriptor": {
+        "kind": 5,
+        "digest": "ba46e4a696e3782b4675573a4c155eda9ee59903b3a4f5daf93220995a279c85",
+        "stored_size": 45,
+        "decoded_size": 25
+      },
+      "code": "order"
+    },
+    {
+      "name": "sort-non-canonical-number",
+      "file": "sort-non-canonical-number.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "ed265e50c2e019fee8133aebbf22c6fafb04e0b0feff1e7d50ab00762f27178b",
+        "stored_size": 73,
+        "decoded_size": 114
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "sort-unordered-fields",
+      "file": "sort-unordered-fields.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "58ddebc86975ce5558e08381bc3f0f2e25c2aacba5eb465c85e6fc58df58710e",
+        "stored_size": 93,
+        "decoded_size": 134
+      },
+      "code": "order"
+    },
+    {
+      "name": "sort-unknown-type",
+      "file": "sort-unknown-type.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "3007fcb57f2c3bb94b9964158d89179fc23ffb20e31402305eeb71b5d3cedf35",
+        "stored_size": 71,
+        "decoded_size": 112
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "fragment-duplicate-meta",
+      "file": "fragment-duplicate-meta.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "f9f73bc20aa7bd925860079ffa23c2a2b0e11a697c071861e8249cac370e02d3",
+        "stored_size": 149,
+        "decoded_size": 163
+      },
+      "code": "duplicate"
+    },
+    {
+      "name": "fragment-empty-filter",
+      "file": "fragment-empty-filter.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "b701799677412499402acf663fb274ad1f33a27946b80dd69963fdfefcfe1009",
+        "stored_size": 134,
+        "decoded_size": 131
+      },
+      "code": "invalid"
     },
     {
       "name": "null-term-surfaces",

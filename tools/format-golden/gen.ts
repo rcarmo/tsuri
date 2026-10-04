@@ -63,23 +63,40 @@ const dirEntries = [
 ];
 const directory = { cbor: [dirEntries.map((e) => [e.Low, e.High, e.Kind, e.Digest, e.StoredSize, e.DecodedSize])] as Value, json: { Entries: dirEntries } };
 
-type DocValueJ = { DocID: number; Language: string; URL: string; WordCount: number; Fragment: string; FragStored: number; FragSize: number };
+// Sort value types: 0 number (canonical number text), 1 string.
+type SortJ = { Field: string; Type: number; Value: string };
+type DocValueJ = { DocID: number; Language: string; URL: string; WordCount: number; Fragment: string; FragStored: number; FragSize: number; Sorts: SortJ[] };
 const docValues = (docs: DocValueJ[]) => ({
-  cbor: [docs.map((d) => [d.DocID, d.Language, d.URL, d.WordCount, d.Fragment, d.FragStored, d.FragSize])] as Value,
+  cbor: [docs.map((d) => [d.DocID, d.Language, d.URL, d.WordCount, d.Fragment, d.FragStored, d.FragSize, d.Sorts.map((x) => [x.Field, x.Type, x.Value])])] as Value,
   json: { Docs: docs },
 });
-const doc3: DocValueJ = { DocID: 3, Language: "pt", URL: "/pt/maos.html", WordCount: 22, Fragment: D("3"), FragStored: 120, FragSize: 300 };
-const doc7: DocValueJ = { DocID: 7, Language: "en", URL: "/en/fish.html", WordCount: 5, Fragment: D("7"), FragStored: 80, FragSize: 150 };
+const doc3: DocValueJ = { DocID: 3, Language: "pt", URL: "/pt/maos.html", WordCount: 22, Fragment: D("3"), FragStored: 120, FragSize: 300,
+  Sorts: [{ Field: "date", Type: 1, Value: "2024-03-01" }, { Field: "rank", Type: 0, Value: "-2.5" }] };
+const doc7: DocValueJ = { DocID: 7, Language: "en", URL: "/en/fish.html", WordCount: 5, Fragment: D("7"), FragStored: 80, FragSize: 150, Sorts: [] };
 
 type SpanJ = { Start: number; End: number };
-const fragment = (spans: SpanJ[]) => {
+type MetaJ = { Key: string; Value: string };
+type FilterJ = { Field: string; Values: string[] };
+const fishMeta: MetaJ[] = [{ Key: "image", Value: "/fish.png" }, { Key: "title", Value: "Fish" }];
+const fishFilters: FilterJ[] = [{ Field: "season", Values: ["spring"] }, { Field: "tag", Values: ["fish", "water"] }];
+const fragment = (spans: SpanJ[], meta: MetaJ[] = fishMeta, filters: FilterJ[] = fishFilters) => {
   const f = { DocID: 7, URL: "/en/fish.html", Title: "Fish 🐟", Text: "Gone fishing 🐟 today", Spans: spans,
-    Anchors: [{ ID: "catch", Element: "h2", Text: "fishing", Start: 1, End: 3 }] };
-  return { cbor: [f.DocID, f.URL, f.Title, f.Text, f.Spans.map((s) => [s.Start, s.End]), f.Anchors.map((a) => [a.ID, a.Element, a.Text, a.Start, a.End])] as Value, json: f };
+    Anchors: [{ ID: "catch", Element: "h2", Text: "fishing", Start: 1, End: 3 }], Meta: meta, Filters: filters };
+  return { cbor: [f.DocID, f.URL, f.Title, f.Text, f.Spans.map((s) => [s.Start, s.End]), f.Anchors.map((a) => [a.ID, a.Element, a.Text, a.Start, a.End]),
+    f.Meta.map((m) => [m.Key, m.Value]), f.Filters.map((x) => [x.Field, x.Values])] as Value, json: f };
 };
+
+// Filter leaf memberships: document deltas, the first absolute.
+type MembershipJ = { Field: string; Value: string; Docs: number[] };
+const filterLeaf = (ms: MembershipJ[]) => ({ cbor: [ms.map((m) => [m.Field, m.Value, m.Docs])] as Value, json: { Memberships: ms } });
+const memberships: MembershipJ[] = [
+  { Field: "season", Value: "spring", Docs: [3, 4] },
+  { Field: "tag", Value: "fish", Docs: [7] },
+  { Field: "tag", Value: "fishing", Docs: [3] },
+];
 const spans = [{ Start: 0, End: 4 }, { Start: 5, End: 12 }, { Start: 13, End: 17 }, { Start: 18, End: 23 }];
 
-const KINDS = { postings: 1, directory: 2, "doc-values": 3, fragment: 4 } as const;
+const KINDS = { postings: 1, directory: 2, "doc-values": 3, fragment: 4, filters: 5 } as const;
 type KindName = keyof typeof KINDS;
 const envelope = (kind: KindName, payload: Value, major = 1): Value => ["tsuri", major, 0, KINDS[kind], payload];
 
@@ -128,10 +145,21 @@ const cases: Case[] = [
   { ...valid, name: "trailing-gzip-data", stored: new Uint8Array([...valid.stored, 0]), code: "malformed", record: undefined },
   { ...valid, name: "decoded-size-understated", descriptor: { decoded_size: valid.cbor.length - 1 }, code: "size_limit", record: undefined },
   make("kind-mismatch", "postings", envelope("directory", directory.cbor), { code: "kind_mismatch" }),
-  raw("fragment-empty", "fragment", `${ENV} 04 86 07 ${URL7} 60 60 80 80`, {
-    record: { DocID: 7, URL: "/en/fish.html", Title: "", Text: "", Spans: [], Anchors: [] } }),
+  raw("fragment-empty", "fragment", `${ENV} 04 88 07 ${URL7} 60 60 80 80 80 80`, {
+    record: { DocID: 7, URL: "/en/fish.html", Title: "", Text: "", Spans: [], Anchors: [], Meta: [], Filters: [] } }),
   raw("null-doc-values", "doc-values", `${ENV} 03 81 f6`, { code: "malformed" }),
-  raw("null-fragment-anchors", "fragment", `${ENV} 04 86 07 ${URL7} 60 60 80 f6`, { code: "malformed" }),
+  raw("null-fragment-anchors", "fragment", `${ENV} 04 88 07 ${URL7} 60 60 80 f6 80 80`, { code: "malformed" }),
+  make("filter-leaf", "filters", envelope("filters", filterLeaf(memberships).cbor), { record: filterLeaf(memberships).json }),
+  // "fishing" < "fish" breaks the filter-key order of [tag, fish] and [tag, fishing].
+  make("filter-unordered", "filters", envelope("filters", filterLeaf([memberships[0], memberships[2], memberships[1]]).cbor), { code: "order" }),
+  make("filter-nul-field", "filters", envelope("filters", filterLeaf([{ Field: "ta\u0000g", Value: "fish", Docs: [7] }]).cbor), { code: "invalid" }),
+  make("filter-no-documents", "filters", envelope("filters", filterLeaf([{ Field: "tag", Value: "fish", Docs: [] }]).cbor), { code: "invalid" }),
+  make("filter-zero-delta", "filters", envelope("filters", filterLeaf([{ Field: "tag", Value: "fish", Docs: [3, 0] }]).cbor), { code: "order" }),
+  make("sort-non-canonical-number", "doc-values", envelope("doc-values", docValues([{ ...doc7, Sorts: [{ Field: "rank", Type: 0, Value: "3.0" }] }]).cbor), { code: "invalid" }),
+  make("sort-unordered-fields", "doc-values", envelope("doc-values", docValues([{ ...doc3, Sorts: [doc3.Sorts[1], doc3.Sorts[0]] }]).cbor), { code: "order" }),
+  make("sort-unknown-type", "doc-values", envelope("doc-values", docValues([{ ...doc7, Sorts: [{ Field: "rank", Type: 2, Value: "3" }] }]).cbor), { code: "invalid" }),
+  make("fragment-duplicate-meta", "fragment", envelope("fragment", fragment(spans, [fishMeta[0], fishMeta[0]]).cbor), { code: "duplicate" }),
+  make("fragment-empty-filter", "fragment", envelope("fragment", fragment(spans, fishMeta, [{ Field: "tag", Values: [] }]).cbor), { code: "invalid" }),
   // ["tsuri-analysis-v1", "pt", [["ma", null, [[3, 1, [[24, 0, 0, [0]]]]]]]]
   raw("null-term-surfaces", "postings", `${ENV} 01 83 71 74737572692d616e616c797369732d7631 62 7074 81 83 62 6d61 f6 81 83 03 01 81 84 1818 00 00 81 00`, { code: "malformed" }),
   raw("empty-doc-values", "doc-values", `${ENV} 03 81 80`, { code: "invalid" }),
