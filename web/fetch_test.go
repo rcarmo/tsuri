@@ -1,4 +1,4 @@
-package search
+package web
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"gitea.local/rcarmo/tsuri/format"
 )
 
-func TestHTTPFetcher(t *testing.T) {
+func TestFetcher(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/base/ok":
@@ -24,7 +24,7 @@ func TestHTTPFetcher(t *testing.T) {
 	}))
 	defer srv.Close()
 	ctx := context.Background()
-	f := HTTPFetcher{Base: srv.URL + "/base/", Client: srv.Client()}
+	f := Fetcher{Base: srv.URL + "/base/", Client: srv.Client()}
 	if b, err := f.Fetch(ctx, "ok", 5); err != nil || string(b) != "12345" {
 		t.Fatalf("ok: %q %v", b, err)
 	}

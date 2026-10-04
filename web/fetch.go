@@ -1,4 +1,4 @@
-package search
+package web
 
 import (
 	"context"
@@ -6,18 +6,21 @@ import (
 	"io/fs"
 	"net/http"
 	"strings"
+
+	"gitea.local/rcarmo/tsuri/search"
 )
 
-// HTTPFetcher fetches public files over HTTP GET of Base plus the path
-// (TSURI-001.11). A nil Client uses http.DefaultClient.
-type HTTPFetcher struct {
+// Fetcher is a search.Fetcher over HTTP GET of Base plus the path
+// (TSURI-001.11). A nil Client uses http.DefaultClient. It lives here,
+// not in package search, so the query path does not depend on net/http.
+type Fetcher struct {
 	Base   string
 	Client *http.Client
 }
 
-// Fetch implements Fetcher. A 404 maps to fs.ErrNotExist; any other
+// Fetch implements search.Fetcher. A 404 maps to fs.ErrNotExist; any other
 // status other than 200 fails.
-func (h HTTPFetcher) Fetch(ctx context.Context, p string, limit int64) ([]byte, error) {
+func (h Fetcher) Fetch(ctx context.Context, p string, limit int64) ([]byte, error) {
 	if !fs.ValidPath(p) {
 		return nil, fmt.Errorf("invalid path %q", p)
 	}
@@ -36,7 +39,7 @@ func (h HTTPFetcher) Fetch(ctx context.Context, p string, limit int64) ([]byte, 
 	defer resp.Body.Close()
 	switch resp.StatusCode {
 	case http.StatusOK:
-		return ReadLimited(resp.Body, limit)
+		return search.ReadLimited(resp.Body, limit)
 	case http.StatusNotFound:
 		return nil, fmt.Errorf("%s: %w", p, fs.ErrNotExist)
 	default:

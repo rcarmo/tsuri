@@ -438,7 +438,7 @@ func (s *statusRecorder) WriteHeader(code int) {
 }
 
 func (w *cliWorld) fetcher() search.Fetcher {
-	return search.HTTPFetcher{Base: w.srv.URL, Client: w.srv.Client()}
+	return web.Fetcher{Base: w.srv.URL, Client: w.srv.Client()}
 }
 
 // A-SC019-001
