@@ -32,6 +32,7 @@ The external consumer profile (`TSURI-011`, `SC-015`) is excluded from standalon
 
 - Search existing packages before adding a helper, parser or utility. Extend the owning package rather than copying logic or creating a catch-all utility package.
 - Keep analysis and query semantics shared where possible; the query dependency graph excludes filesystem/network operations, HTML parsing, database drivers and hosting adapters.
+- Backwards compatibility is not a requirement. Maintain one current architecture, without dual asyncify/reactor runtimes, compatibility shims or legacy-format fallbacks. Replace obsolete paths; reject unsupported versions explicitly. Preserve required search semantics, integrity and publication safety, not superseded interfaces. This does not authorise destructive deletion of stored user data or a production deployment.
 - `analysis`, `index`, `query`, `format`, `build` and `state` reserve responsibilities, not frozen public APIs. Prefer narrow explicit interfaces over speculative abstraction.
 - Ordinary index generation must build with `CGO_ENABLED=0`. Do not introduce runtime Pagefind/Rust/Node subprocesses, Cgo or FFI.
 - Go/WASM is preferred only if measured browser budgets permit it. TinyGo and TypeScript need documented decisions and the same independent expected results. Do not add a Rust query fork.
@@ -49,6 +50,14 @@ The external consumer profile (`TSURI-011`, `SC-015`) is excluded from standalon
 - State, credentials, source fingerprints, receipts, deletion inventories and GC plans are private. Validate decoding limits and untrusted HTML/URLs. GC requires retained-manifest reachability and retention checks.
 - Obtain explicit approval before production deployment, public release, credential changes or destructive cleanup.
 
+## Reproducible caches and temporary files
+
+All maintainer scratch, generated diagnostics and reproducible caches belong under `<base>/tsuri/worktrees/<stable-key>/`, never project-local `.artifacts/`, `.cache/` or ad-hoc trees. `tools/workpaths.sh` chooses base in this order: explicit `WORKSPACE_TMP_BASE`; in CI, `RUNNER_TEMP`, inherited `TMPDIR`, then system `/tmp`; locally, usable `/workspace/tmp`, then system `/tmp`. CI flags unset, empty, `0` or `false` select local mode. The worktree key is POSIX `cksum` of the absolute checkout path. Capture inherited `TMPDIR` in `TSURI_INHERITED_TMPDIR` before exporting redirected paths to avoid recursive nesting. Make and direct client/BDD tooling share the resolver; `make cache-policy-test` checks fallbacks. Stable subdirectories are `cache/` (Go build/module, TinyGo, XDG and Bun caches), `build/` (executables/profiles), `tests/` (`TMPDIR`, Go test/Chromium temporary data), `logs/` and `runs/` (unique diagnostic runs/reports). Use Make targets, which create these directories and export `GOCACHE`, `GOMODCACHE`, `TINYGOCACHE`, `XDG_CACHE_HOME`, `BUN_INSTALL_CACHE_DIR`, `TMPDIR`, `TSURI_BUILD_DIR` and `TSURI_TMP_ROOT`. Direct commands must use the same environment. Explicit `PROFILE_DIR`/`BENCH_REPORT` overrides must remain under this root.
+
+`tools/run-harness.sh` owns predictable `build/harness-<name>-<slot>` or `tests/harness-<name>-<slot>` scratch. It holds `runs/locks/<name>-<slot>.lock` across the command and its descendants. Normal/failing/signal exits remove only that slot; the next invocation reclaims a stale slot only after acquiring its lock. Concurrent diagnostics use bounded alternate slots; client builds, profiles and benchmark report writers reject concurrent invocation instead of overwriting shared outputs. Make wraps native tests, BDD/browser suites, profiles and client builds; direct BDD/client invocations re-enter the same harness. Profile executables and raw captures are disposable: delete both after analysis; retain concise findings and measured results. `make harness-cleanup-test` checks success, failure, TERM, SIGKILL stale recovery, repeat-path reuse, concurrent ownership and preservation of caches/reports. Never delete a lock file while it may be held. Keep concise analysed results, non-profiling checkpoints and bounded useful logs; delete analysed raw captures, duplicate binaries and full disposable run copies. Abrupt termination may leave one locked slot until its descendants exit; do not reclaim it while in use.
+
+Installed browsers at `/workspace/bin/pw-browsers` when available (CI/absent-workspace installs use the scoped `cache/playwright` or an explicit runner-provided browser path), published client assets, immutable index generations, private journals and checked-in evidence are persistent outputs, not scratch. Destination-local temporary files used for atomic renames are publication transaction state, not maintainer scratch; keep them on the destination filesystem. Preserve existing active `.artifacts/` and their recorded paths/hashes until their consumers are checked; do not delete or blindly move them. New diagnostic runs must use the root above.
+
 ## Build and tests
 
 Use Make targets. Minimum Go is 1.27.1 from `go.mod`; prefer a compatible patched toolchain. Check disk capacity before `GOTOOLCHAIN` downloads. Use Bun for maintainer TypeScript/browser tooling when needed; do not make it an end-user indexing dependency.
@@ -58,6 +67,8 @@ make check         # scaffold/available unit checks only
 make spec-check    # planning-seed integrity only
 make verify        # full acceptance gate; initially fails intentionally
 ```
+
+Audit new and changed code and tests twice before execution. Profile CPU and allocations during pre-release testing, using representative repeated workloads and separating fixture setup from measured work. Use the findings to remove avoidable allocations while preserving ownership and correctness, then re-measure. Routine development tests do not collect profiles. Stable-fixture allocation assertions may run without raw captures. Record concise findings, commands, source identities and measured changes, then delete raw profiles and disposable analysis binaries after analysis.
 
 Keep missing suites visibly blocked until wired to real tests. Never hide skipped scenarios, auto-regenerate goldens to match broken output, or describe cross-compilation as platform execution. Run relevant browser and HTTP fault-injection suites for client/publication changes; unit tests alone do not establish those contracts. Finish with `git diff --check` and a report distinguishing passed, failed, not run and blocked.
 
@@ -73,3 +84,11 @@ Keep missing suites visibly blocked until wired to real tests. Never hide skippe
 ## Documentation and reporting
 
 Read and follow [.github/skills/technical-docs/SKILL.md](.github/skills/technical-docs/SKILL.md) before writing documentation, comments or commit messages. Use concise factual English and British spelling. Lead with the result; distinguish specified, implemented, tested and measured. Avoid inflated claims, boilerplate and internal project history. Update contracts before implementation and document intentional semantic changes. Report blockers with exact commands, revisions and affected gates. Never print secrets or include them in URLs; use secure environment injection or credential helpers.
+
+## Profiling and tuning policy
+
+- Profile and tune during pre-release testing, using representative workloads. Routine development tests run without profiling; do not attach CPU, heap, allocation or trace capture to every test run.
+- During pre-release analysis, compare equivalent workloads, fix measured bottlenecks, and re-measure without weakening correctness or test coverage.
+- After analysis, retain concise findings, commands, source/toolchain identities and measured before/after results. Delete raw profiling captures and their disposable analysis binaries once analysis is complete; do not retain raw captures indefinitely or treat them as permanent checkpoints.
+- Keep profiling data in the project's documented disposable workspace paths, with the existing portable CI/absent-workspace fallback. Restrict cleanup to owned files and wait for processes using them to finish. Preserve source, user data and non-profiling evidence.
+- This policy supersedes older instructions requiring profiling on every development test or indefinite retention of raw profiling data. If existing Make targets or harnesses still force profiling for ordinary tests, correct that tooling before using those paths for routine development; this documentation change alone does not change runtime behaviour.

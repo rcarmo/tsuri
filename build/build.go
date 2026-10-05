@@ -1038,21 +1038,60 @@ func (p *preparer) manifest() error {
 	return nil
 }
 
+// Validation contains independently recomputed roots for comparison with a manifest.
+type Validation struct {
+	Documents                 format.Descriptor
+	Postings, Filters         map[string]format.Descriptor
+	QueryValues, FragmentRefs map[string]format.Descriptor
+	SortValues                map[string]map[string]format.Descriptor
+	Counters                  Counters
+}
+
 // Check verifies that st's documents, fragments and document-values leaves
 // agree, and recomputes the generation's roots from its leaf entries
 // without staging anything. Publication compares the roots with the
 // public manifest.
 func Check(st *state.State) (docs format.Descriptor, postings, filters map[string]format.Descriptor, err error) {
-	bad := func(f string, args ...any) error { return &Error{CodeInvalidState, fmt.Errorf(f, args...)} }
-	if err := st.Validate(); err != nil {
-		return docs, nil, nil, &Error{CodeInvalidState, err}
+	v, err := CheckWithColumns(st)
+	return v.Documents, v.Postings, v.Filters, err
+}
+
+// CheckWithColumns performs Check and CheckColumns in one validation pass.
+// Callers must not modify st during validation. No result is cached in st.
+func CheckWithColumns(st *state.State) (v Validation, err error) {
+	if err = st.Validate(); err != nil {
+		return v, &Error{CodeInvalidState, err}
 	}
-	p := &preparer{cand: st.Clone(), plan: &Plan{}, encoded: map[string][]byte{}}
-	if st.QueryValues != nil {
-		if _, _, _, err := CheckColumns(st); err != nil {
-			return docs, nil, nil, err
-		}
-	} else {
+	if _, err = SortTypes(st.Docs); err != nil {
+		return v, err
+	}
+	p := validationPreparer(st)
+	if v.QueryValues, v.FragmentRefs, v.SortValues, err = checkColumns(p, st); err != nil {
+		return v, err
+	}
+	if v.Documents, v.Postings, v.Filters, err = checkRoots(p, st); err != nil {
+		return v, err
+	}
+	if err = p.checkEncodedInventory(); err != nil {
+		return v, err
+	}
+	v.Counters = p.plan.Counters
+	return v, nil
+}
+
+// validationPreparer shares read-only records and owns the maps derivation replaces.
+func validationPreparer(st *state.State) *preparer {
+	scratch := *st
+	scratch.DocValues = make(map[uint32]format.DirEntry, len(st.DocValues))
+	for b, e := range st.DocValues {
+		scratch.DocValues[b] = e
+	}
+	return &preparer{cand: &scratch, plan: &Plan{}, encoded: map[string][]byte{}}
+}
+
+func checkRoots(p *preparer, st *state.State) (docs format.Descriptor, postings, filters map[string]format.Descriptor, err error) {
+	bad := func(f string, args ...any) error { return &Error{CodeInvalidState, fmt.Errorf(f, args...)} }
+	if st.QueryValues == nil {
 		n := uint32(st.Options.DocsPerLeaf)
 		buckets := map[uint32]bool{}
 		for id, d := range st.Docs {
@@ -1109,9 +1148,6 @@ func Check(st *state.State) (docs format.Descriptor, postings, filters map[strin
 			return docs, nil, nil, err
 		}
 	}
-	if _, err := SortTypes(st.Docs); err != nil {
-		return docs, nil, nil, err
-	}
 	filters = map[string]format.Descriptor{}
 	for pr, m := range st.Filters {
 		if st.QueryValues == nil && len(st.Postings[pr]) == 0 {
@@ -1125,9 +1161,6 @@ func Check(st *state.State) (docs format.Descriptor, postings, filters map[strin
 			return docs, nil, nil, err
 		}
 	}
-	if err := p.checkEncodedInventory(); err != nil {
-		return docs, nil, nil, err
-	}
 	return docs, postings, filters, nil
 }
 
@@ -1135,10 +1168,11 @@ func Check(st *state.State) (docs format.Descriptor, postings, filters map[strin
 // analyses: a range has a leaf exactly when live keys fall in it, and each
 // leaf whose path satisfies rebuilt is re-encoded from the analyses and
 // must equal its entry. Leaves taken unchanged from a verified parent may
-// be skipped.
+// be skipped. The caller and rebuilt callback must not mutate st during
+// validation. Encoding uses private scratch and never modifies st.
 func CheckPostings(st *state.State, rebuilt func(path string) bool) error {
 	bad := func(f string, args ...any) error { return &Error{CodeInvalidState, fmt.Errorf(f, args...)} }
-	p := &preparer{cand: st.Clone(), plan: &Plan{}, encoded: map[string][]byte{}}
+	p := &preparer{encoded: map[string][]byte{}}
 	profiles := map[string]bool{}
 	for _, d := range st.Docs {
 		profiles[d.Analysis.Profile] = true

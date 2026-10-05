@@ -1,9 +1,49 @@
+.DEFAULT_GOAL := all
 GO ?= go
 export CGO_ENABLED := 0
 
+# Maintainer caches/scratch only; published data and installed browsers persist.
+TSURI_INHERITED_TMPDIR := $(if $(filter undefined,$(origin TSURI_INHERITED_TMPDIR)),$(TMPDIR),$(TSURI_INHERITED_TMPDIR))
+export TSURI_INHERITED_TMPDIR
+TSURI_TMP_ROOT := $(shell sh tools/workpaths.sh '$(CURDIR)')
+ifeq ($(strip $(TSURI_TMP_ROOT)),)
+$(error Unable to resolve Tsuri temporary root)
+endif
+export TSURI_TMP_ROOT
+export TMPDIR := $(TSURI_TMP_ROOT)/tests
+export GOTMPDIR := $(TSURI_TMP_ROOT)/build
+export GOCACHE := $(TSURI_TMP_ROOT)/cache/go-build
+export GOMODCACHE := $(TSURI_TMP_ROOT)/cache/go-mod
+export XDG_CACHE_HOME := $(TSURI_TMP_ROOT)/cache/xdg
+export TINYGOCACHE := $(TSURI_TMP_ROOT)/cache/tinygo
+export TMP := $(TMPDIR)
+export TEMP := $(TMPDIR)
+export BUN_INSTALL_CACHE_DIR := $(TSURI_TMP_ROOT)/cache/bun
+export TSURI_BUILD_DIR := $(TSURI_TMP_ROOT)/build
+PLAYWRIGHT_BROWSERS_PATH ?= $(if $(wildcard /workspace/bin/pw-browsers),/workspace/bin/pw-browsers,$(TSURI_TMP_ROOT)/cache/playwright)
+export PLAYWRIGHT_BROWSERS_PATH
+
+.PHONY: temp-dirs cache-policy cache-policy-test harness-cleanup-test
+HARNESS := bash tools/run-harness.sh
+PROFILE_HARNESS := TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) profile build
+temp-dirs:
+	@mkdir -p $(TMPDIR) $(GOCACHE) $(GOMODCACHE) $(XDG_CACHE_HOME) $(TINYGOCACHE) $(BUN_INSTALL_CACHE_DIR) $(TSURI_BUILD_DIR) $(TSURI_TMP_ROOT)/logs $(TSURI_TMP_ROOT)/runs
+
+cache-policy-test: | temp-dirs
+	@sh tools/workpaths_test.sh '$(TSURI_TMP_ROOT)/tests/workpaths'
+
+harness-cleanup-test: | temp-dirs
+	@bash tools/run-harness_test.sh
+
+cache-policy: | temp-dirs
+	@printf '%s\n' "TMPDIR=$$TMPDIR" "XDG_CACHE_HOME=$$XDG_CACHE_HOME" "TINYGOCACHE=$$TINYGOCACHE" "BUN_INSTALL_CACHE_DIR=$$BUN_INSTALL_CACHE_DIR" "TSURI_BUILD_DIR=$$TSURI_BUILD_DIR" "PLAYWRIGHT_BROWSERS_PATH=$$PLAYWRIGHT_BROWSERS_PATH"
+	@$(GO) env GOCACHE GOMODCACHE GOTMPDIR
+
+install lint spec-check test test-focused profile-frequent profile-validation profile-reactor worker-test bdd verify client client-force browser jspi-lifecycle jspi-parity bench-browser: | temp-dirs
+
 BDD_TAGS ?= ~@consumer-external
 
-.PHONY: client bench-browser stemmers all install fmt lint spec-check test check build bdd browser differential fuzz cross-build assets release-check verify clean
+.PHONY: client bench-browser stemmers all install fmt lint spec-check test test-focused profile-validation profile-reactor worker-test check build bdd browser differential fuzz cross-build assets release-check verify clean
 
 all: check
 
@@ -15,13 +55,44 @@ fmt:
 
 lint:
 	@test -z "$$(git ls-files --cached --others --exclude-standard '*.go' | xargs -r gofmt -l)" || { echo 'Go files need gofmt'; exit 1; }
-	$(GO) vet ./...
+	$(HARNESS) native build $(GO) vet ./...
+
+# Native uniform 10k frequent-term diagnostic; setup is excluded from timers.
+# CPU/allocation profiles include fixture construction; inspect operation stacks.
+.PHONY: profile-frequent
+profile-frequent:
+	@mkdir -p $(TSURI_TMP_ROOT)/build/profiles/frequent
+	$(PROFILE_HARNESS) bash -c 'exec "$$@" -o "$$TSURI_SCRATCH_DIR/profile.test"' sh $(GO) test ./internal/browsercore -run '^TestFrequentQueryOwnership$$' -bench '^BenchmarkFrequentQuery$$' -benchtime=5x -count=3 -benchmem -cpuprofile=$(TSURI_TMP_ROOT)/build/profiles/frequent/cpu.pprof -memprofile=$(TSURI_TMP_ROOT)/build/profiles/frequent/alloc.pprof -timeout 20m -v
 
 spec-check:
-	$(GO) run ./cmd/spec-check -root .
+	$(HARNESS) native build $(GO) run ./cmd/spec-check -root .
 
 test:
-	$(GO) test ./...
+	$(HARNESS) native build $(GO) test ./...
+
+# Focused iteration does not replace test, bdd or verify.
+TEST_PKGS ?= ./build ./publish ./search
+TEST_RUN ?= .
+test-focused:
+	$(HARNESS) native build $(GO) test $(TEST_PKGS) -count=1 -run '$(TEST_RUN)'
+
+# Profiles include fixture setup; benchmark timing excludes it. Disposable test
+# executables are removed; profiles are deliberate retained outputs.
+PROFILE_DIR ?= $(TSURI_TMP_ROOT)/build/profiles/validation
+PROFILE_BENCH ?= BenchmarkCheckPostingsCost
+PROFILE_TIME ?= 3x
+profile-validation:
+	@mkdir -p '$(PROFILE_DIR)'
+	$(PROFILE_HARNESS) bash -c 'exec "$$@" -o "$$TSURI_SCRATCH_DIR/profile.test"' sh $(GO) test ./build -run '^$$' -bench '$(PROFILE_BENCH)' -benchtime '$(PROFILE_TIME)' -benchmem -count=1 -cpuprofile '$(PROFILE_DIR)/cpu.pprof' -memprofile '$(PROFILE_DIR)/allocs.pprof'
+
+# Source component tests use Chromium, not a TinyGo rebuild or corpus publish.
+# Profiles cover setup too; benchmark timers exclude fixture construction.
+profile-reactor:
+	@mkdir -p $(TSURI_TMP_ROOT)/build/profiles/reactor
+	$(PROFILE_HARNESS) bash -c 'exec "$$@" -o "$$TSURI_SCRATCH_DIR/profile.test"' sh $(GO) test ./internal/browsercore -run '^$$' -bench '^BenchmarkReactor' -benchtime=200ms -count=3 -benchmem -cpuprofile=$(TSURI_TMP_ROOT)/build/profiles/reactor/cpu.pprof -memprofile=$(TSURI_TMP_ROOT)/build/profiles/reactor/alloc.pprof
+
+worker-test:
+	$(HARNESS) bdd tests $(GO) test -tags bdd ./tests/bdd -count=1 -timeout 3m -run '^TestWorkerLifecycle$$' -v
 
 check: lint spec-check test
 
@@ -33,13 +104,23 @@ build differential fuzz cross-build assets release-check:
 # Runs every selected standalone scenario in strict mode. Undefined, pending and
 # skipped steps fail. Narrow BDD_TAGS only for focused development runs.
 bdd:
-	TSURI_BDD_TAGS='$(BDD_TAGS)' $(GO) test -tags bdd -count=1 -v ./tests/bdd
+	TSURI_BDD_TAGS='$(BDD_TAGS)' $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd
 
 # Runs the browser scenarios in headless Chromium (TSURI-012). Set
 # TSURI_CHROME or PLAYWRIGHT_BROWSERS_PATH when Chromium is not on PATH.
 BROWSER_TAGS ?= @SC-001,@SC-003,@SC-004,@SC-006,@SC-022
 browser:
-	TSURI_BDD_TAGS='$(BROWSER_TAGS)' $(GO) test -tags bdd -count=1 -v ./tests/bdd -run TestFeatures
+	TSURI_BDD_TAGS='$(BROWSER_TAGS)' $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd -run TestFeatures
+
+# Diagnostic only: explicit candidate sources/assets, never normal release evidence.
+.PHONY: jspi-lifecycle jspi-parity
+jspi-lifecycle:
+	@test -n "$(TSURI_TEST_WORKER_PATH)" || { echo 'Set TSURI_TEST_WORKER_PATH to the absolute candidate worker'; exit 1; }
+	TSURI_TEST_WORKER_PATH='$(TSURI_TEST_WORKER_PATH)' $(HARNESS) bdd tests $(GO) test -tags 'bdd jspi' -count=1 -v ./tests/bdd -run '^TestSuspendableWorker$$'
+
+jspi-parity:
+	@test -n "$(TSURI_TEST_CLIENT_DIR)" || { echo 'Set TSURI_TEST_CLIENT_DIR to the absolute diagnostic asset directory'; exit 1; }
+	TSURI_TEST_CLIENT_DIR='$(TSURI_TEST_CLIENT_DIR)' TSURI_BDD_TAGS='$(BROWSER_TAGS)' $(HARNESS) bdd tests $(GO) test -tags 'bdd jspi' -count=1 -v ./tests/bdd -run '^TestFeatures$$'
 
 # Maintainer-only: regenerate Snowball stemmers. See internal/stem/README.md.
 stemmers:
@@ -50,14 +131,14 @@ stemmers:
 
 # client rebuilds client/dist with TinyGo; commit the result.
 client:
-	$(GO) run ./cmd/client-build
+	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) client build $(GO) run ./cmd/client-build
 
 # bench-browser measures the client in headless Chromium with the profile
 # in docs/decisions/browser-benchmark.json, agreed or not.
-BENCH_REPORT ?= .artifacts/browser-report.json
+BENCH_REPORT ?= $(TSURI_TMP_ROOT)/runs/browser-report.json
 bench-browser:
 	@mkdir -p $(dir $(BENCH_REPORT))
-	TSURI_BENCH_REPORT=$(abspath $(BENCH_REPORT)) $(GO) test -tags bdd -count=1 -timeout 60m -run TestBrowserBenchmark -v ./tests/bdd
+	TSURI_HARNESS_EXCLUSIVE=1 TSURI_BENCH_REPORT=$(abspath $(BENCH_REPORT)) $(HARNESS) benchmark tests $(GO) test -tags bdd -count=1 -timeout 60m -run TestBrowserBenchmark -v ./tests/bdd
 
 verify: check bdd browser differential fuzz cross-build assets release-check
 

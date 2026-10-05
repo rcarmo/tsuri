@@ -21,6 +21,8 @@ Package `format` implements the codec. `go test ./format` and SC-025 run the gol
 
 Result URLs in document values and fragments must be nonempty HTTP(S) URLs with a host and no credentials, or relative paths with no authority or scheme. Whitespace, control characters, backslashes and network-path references (`//host/path`) are rejected. The same validation applies during encoding and decoding, before links reach a renderer. Anchor links replace an existing fragment and percent-encode the new anchor identifier. Preview rendering independently restricts resolved links to HTTP(S).
 
+Gzip reader reuse may retain one idle reader's work buffers. Concurrent decoders own separate readers; this is an idle-cache limit, not a process-memory bound. Reuse must preserve failure precedence, CRC and single-member checks, detach caller input and header metadata, and never overwrite previously returned output. Failed or panicking decodes do not return readers to the idle cache. SC-025 includes reuse/error-recovery allocation and race regressions (A-SC025-007). The 1,408-byte public synthetic fixture must allocate at most four objects per warmed decode, including under race instrumentation; use one bounded output allocation rather than geometrically growing buffers. Output remains independent and CRC, decoded-length and single-member error precedence is unchanged.
+
 ## Records
 
 Each record is a CBOR array. Strings are UTF-8 text; integers are unsigned and fit in the stated width, otherwise decoding fails with `overflow`.
@@ -54,6 +56,12 @@ Fragment:
 - `span` is `[start u32, end u32]`, a display token's UTF-8 byte range in `text` with `end` exclusive. Spans are non-empty, in order, do not overlap, lie within `text` and start and end on character boundaries.
 - `meta` is `[key, value]`, with unique keys in ascending byte order. `filter` is `[field, [value…]]`, with unique fields in ascending byte order and at least one value; values are unique and in ascending byte order.
 - `anchor` is `[id, element, text, start u32, end u32]`, an element with an `id` covering display-token positions from `start` to `end` (exclusive). IDs are non-empty and unique; `end` is at most the number of spans.
+
+## Exact-key postings wrapper
+
+**TSURI-005.22:** kind 9 is an isolated `PostingsRoot` codec, not yet enabled for published lexical trees. Its payload is `[analyser, profile, key, df, blocks]`, where `blocks` is `[kind, digest, stored_size, decoded_size]` and describes a directory. Identity strings are nonempty; DF is a positive u32 distinct-document count. Counts must be accumulated and checked before narrowing; live profile and logical-term counts cannot exceed `MaxUint32`, independently of sparse IDs through `MaxUint32`. Complete closure verification must establish exact DF, disjoint block document ranges and profile ownership before publication or query acceptance. Unsupported manifest schemas are rejected rather than routed to legacy readers.
+
+**A-SC025-008:** compare a codec round-trip with the hand-reviewed canonical envelope bytes in `docs/decisions/hot-term-layout.md`; exercise DF boundaries, field/descriptor/canonical failure precedence and analyser mismatch. Defective input returns no decoded record. These isolated codec tests do not verify tree or publication integration.
 
 ## Failure codes
 

@@ -31,7 +31,7 @@ This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native quer
 | ID | Requirement | Owner |
 |---|---|---|
 | TSURI-009.10 | Each plain word, prefix word and phrase word is scored with the BM25 formula of TSURI-006 (k1 = 1.2, b = 0.75). Its document frequency counts the distinct documents it matches. At each matched position one occurrence counts: a non-variant one before a variant one, then the greatest weight × factor. An occurrence matched only through a variant key (TSURI-003.4a), whether the query term or the document term is the variant, has its factor halved; this prefers the spelling the user typed. Term frequency is the sum of weight × factor / 24 over counted occurrences. Every postings entry for a document must give the same word count; otherwise the query fails with `inconsistent`. | Tsuri |
-| TSURI-009.11 | Equal scores are ordered by URL, as in TSURI-006. `Result.Positions` lists every counted position in ascending order. | Tsuri |
+| TSURI-009.11 | Equal scores are ordered by URL, as in TSURI-006. `Result.Positions` lists every counted position in ascending order. `Result.Weights` is a directly typed `[]float64` aligned with those positions: the maximum counted effective weight (`hit.value`, including prefix and variant factors) across query words at that position. Variants and shared positions are never summed for excerpts. Scores and lexical ordering are unchanged. | Tsuri |
 
 ## Excerpts and sub-results
 
@@ -41,6 +41,16 @@ This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native quer
 | TSURI-009.13 | The excerpt text is the fragment text from the first selected span's start to the last selected span's end, with `…` (U+2026) before it when tokens precede the window and after it when tokens follow. Each position in the window is highlighted once, as a range over its span without leading and trailing characters that are not letters, numbers or marks; when none remain, the whole span. Tokens containing emoji symbols or regional indicators also use the whole span because position-only matches cannot identify the matched grapheme. | Tsuri |
 | TSURI-009.14 | Highlights are returned twice: as UTF-8 byte offsets and as UTF-16 code-unit offsets into the excerpt text. Clients slice JavaScript strings only with the UTF-16 ranges. Text is plain: callers render it as text or escape it. | Tsuri |
 | TSURI-009.15 | A heading anchor is an anchor whose element is `h1`–`h6`. Its section runs from its start position to the next heading anchor's start, or to the end. `search.SubResults(fragment, positions, window)` returns one sub-result per section holding a position, in document order: anchor ID, heading text, URL with `#` and the anchor ID, and an excerpt chosen as in TSURI-009.12 within the section. Positions before the first heading anchor produce no sub-result. | Tsuri |
+
+### Weighted selection
+
+`MakeWeightedExcerpt(f *format.Fragment, positions []uint32, weights []float64, window int) Excerpt` selects the earliest window with the greatest sum of distinct-position weights. Duplicate positions use their maximum weight. Weights are aligned with the input positions before sorting. Nil weights give unit weights for compatibility; a non-nil slice of a different length, negative weight or non-finite weight gives an empty excerpt (and no weighted sub-results). Zero weights remain highlightable but do not affect window selection. Positions outside the fragment or section are ignored. Default length, clipping, text, emoji tokens and byte/UTF-16 ranges follow TSURI-009.12–14.
+
+`WeightedSubResults(f *format.Fragment, positions []uint32, weights []float64, window int) []SubResult` applies weighted selection independently within each heading section. `Result.Excerpt(f *format.Fragment, window int) Excerpt` uses the result positions and weights for native callers. Browser `data()` uses both weighted helpers. The existing `MakeExcerpt` and `SubResults` APIs retain unit-weight selection.
+
+For a three-token window, position 1 with heading weight 168 beats body positions 6, 7 and 8 with weight 24 each. Weight 48 at position 1 ties positions 6 and 7 with weight 24 each; the window starting at 0 wins.
+
+Reference: Pagefind v1.5.2, commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`, `pagefind_web_js/lib/excerpt.ts`, `calculate_excerpt_region`, sums `balanced_score` in a sliding window. Tsuri uses the maximum counted effective weight per position and the earliest tied start; Pagefind accumulates location scores and chooses a tied-region midpoint.
 
 ## Filters and sorts
 
@@ -65,6 +75,8 @@ This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native quer
 | TSURI-009.25 | Text queries apply sparse filter predicates after complete matching and exact DF calculation, before loading candidate document values. Filter-only queries apply every predicate to the positive sparse candidate set before loading values. Only surviving IDs require value lookup; a shared values leaf may also contain excluded IDs. Counts, scores, positions, facets and ordering are unchanged. Loaded objects retain descriptor and contextual validation, request-atomic cache admission and snapshot checks. | Tsuri |
 
 Queries do not validate values in unneeded leaves. Whole-generation validation remains the responsibility of `Verify`.
+
+Materialised results own their position and effective-weight slices independently of cached postings, other results and later queries (**TSURI-009.26**). Each slice has length and capacity equal to the distinct matching-position count. Positions remain ascending, paired to their maximum effective weights. This storage rule leaves scores, filters, sorts, counts, cancellation and lazy loading unchanged; it is not a process-memory bound.
 
 ## Acceptance
 

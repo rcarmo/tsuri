@@ -49,33 +49,7 @@ func (e *Engine) now() time.Time {
 // refresh reads the head again once the pinned snapshot has expired and
 // pins the generation it names. On failure the engine stays expired.
 func (e *Engine) refresh(ctx context.Context) error {
-	if e.opt.SnapshotLifetime <= 0 {
-		return nil
-	}
-	now := e.now()
-	if now.Sub(e.opened) < e.opt.SnapshotLifetime {
-		return nil
-	}
-	head, err := readHead(ctx, e.fetcher)
-	if err != nil {
-		return err
-	}
-	if head.Manifest != e.head.Manifest {
-		n, err := OpenManifest(ctx, e.fetcher, head.Manifest)
-		if err != nil {
-			return err
-		}
-		if err := format.CheckHeadClient(head, n.manifest); err != nil {
-			return wrap("head.json", err)
-		}
-		e.manifest = n.manifest
-		e.resetCache()
-	} else if err := format.CheckHeadClient(head, e.manifest); err != nil {
-		return wrap("head.json", err)
-	}
-	e.head = head
-	e.opened = now
-	return nil
+	return newSnapshotCursor(e, snapshotRefresh, format.FileRef{}).run(ctx)
 }
 
 // current fails when r belongs to a generation the engine no longer pins.

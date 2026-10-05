@@ -3,8 +3,17 @@ Feature: TSURI-005 public object format
   versioned, digest-named gzip CBOR objects and rejects defective objects
   before using any part of them.
 
+  # A-SC025-008: the isolated exact-key postings-root codec (TSURI-005.22)
+  # matches the reviewed five-field payload/four-field descriptor byte oracle,
+  # handles positive u32 DF boundaries and analyser mismatches, and rejects
+  # malformed fields with the documented precedence and no returned record.
+  # Tree traversal and publication integration remain pending.
   @TSURI-005 @SC-025 @format @native
   Scenario: Format goldens round-trip, keep provenance and fail with typed errors
+    Reusing gzip readers preserves CRC, size and single-member failures,
+    subsequent valid decodes, independent output and concurrent ownership
+    without reallocating work buffers per sequential decode (A-SC025-007).
+
     Given the format goldens "testdata/fixtures/format/cases.json"
     When I decode each golden with its descriptor
     Then each valid golden decodes to its reviewed record
@@ -53,3 +62,4 @@ Feature: TSURI-005 public object format
       | fragment-duplicate-meta   | duplicate         |
       | fragment-empty-filter     | invalid           |
     And encoding invalid UTF-8 in a fragment title fails with code "malformed"
+    And the exact-key postings root matches its independent envelope and rejects zero document frequency

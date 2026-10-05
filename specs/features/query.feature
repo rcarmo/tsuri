@@ -10,6 +10,7 @@ Feature: TSURI-009 filters, negation, facets and typed sorts
     When I extract them and build a generation with one filter key per leaf
     Then each page's fields equal the reviewed fields in "testdata/fixtures/filters/expected.json"
     And the reviewed requests return the reviewed URLs in the reviewed order
+    And result occurrence slices are exact-sized and isolated across results and repeated queries
     And the reviewed facet and whole-profile counts are returned
     And a request filtering on "tag" "birds" loads only that filter key's leaf
     When I apply the reviewed update and rebuild incrementally

@@ -20,6 +20,7 @@ import (
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/client"
+	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/publish"
 	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
@@ -82,10 +83,14 @@ func publishClientSite(tmp, lineage string, opt state.Options, changes []build.C
 // publishClientSiteWith is publishClientSite with wrap around the server's
 // handler, inside the request log.
 func publishClientSiteWith(tmp, lineage string, opt state.Options, changes []build.Change, wrap func(http.Handler) http.Handler) (*clientSite, error) {
-	files, err := client.Files()
+	files, err := scenarioClientFiles()
 	if err != nil {
 		return nil, err
 	}
+	return publishClientSiteFiles(tmp, lineage, opt, changes, files, wrap)
+}
+
+func publishClientSiteFiles(tmp, lineage string, opt state.Options, changes []build.Change, files []format.ClientFile, wrap func(http.Handler) http.Handler) (*clientSite, error) {
 	dir, err := os.MkdirTemp(tmp, lineage+"-")
 	if err != nil {
 		return nil, err

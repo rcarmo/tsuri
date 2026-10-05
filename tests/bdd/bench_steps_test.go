@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/client"
+	"gitea.local/rcarmo/tsuri/internal/clientsrc"
 	"gitea.local/rcarmo/tsuri/state"
 	"github.com/cucumber/godog"
 )
@@ -62,14 +62,15 @@ type percentiles struct {
 
 // benchReport is a tsuri-browser-report-v1 report (TSURI-012.12).
 type benchReport struct {
-	Schema        string          `json:"schema"`
-	Measured      bool            `json:"measured"`
-	ProfileStatus string          `json:"profile_status"`
-	Runtime       json.RawMessage `json:"runtime"`
-	Browser       string          `json:"browser"`
-	Device        string          `json:"device"`
-	Network       string          `json:"network"`
-	Corpus        struct {
+	Schema              string          `json:"schema"`
+	Measured            bool            `json:"measured"`
+	ProfileStatus       string          `json:"profile_status"`
+	Runtime             json.RawMessage `json:"runtime"`
+	Browser             string          `json:"browser"`
+	Device              string          `json:"device"`
+	Network             string          `json:"network"`
+	CrossOriginIsolated bool            `json:"cross_origin_isolated"`
+	Corpus              struct {
 		Generator   string `json:"generator"`
 		Pages       int    `json:"pages"`
 		SourceBytes int64  `json:"source_bytes"`
@@ -257,7 +258,9 @@ const queryJS = `(async () => {
   const t0 = performance.now();
   const r = await tsuri.search(%s, { profile: 'en' });
   if (r.results.length) await r.results[0].data();
-  return { ms: performance.now() - t0, results: r.results.length };
+  const ms = performance.now() - t0;
+  const stats = await tsuri.stats();
+  return { ms, results: r.results.length, wasmMemory: stats.wasmMemory, diagnosticHeap: stats.diagnosticHeap || 0 };
 })()`
 
 // memoryJS prefers the page's whole memory measurement and falls back to
@@ -287,15 +290,37 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 	if p.ColdRuns < len(p.Queries) || p.WarmRepeats <= 0 {
 		return nil, errors.New("cold_runs must cover every query and warm_repeats must be positive")
 	}
+	isolation, err := benchmarkIsolation(os.Getenv("TSURI_BENCH_NO_ISOLATION"))
+	if err != nil {
+		return nil, err
+	}
 	r := &benchReport{Schema: "tsuri-browser-report-v1", ProfileStatus: p.Status, Network: p.Network}
+	if !isolation {
+		r.ProfileStatus = "diagnostic"
+	}
 	prov, err := os.ReadFile(filepath.Join(root, "client", "dist", "PROVENANCE.json"))
 	if err != nil {
 		return nil, err
 	}
 	r.Runtime = json.RawMessage(prov)
-	files, err := client.Files()
+	var provenance struct {
+		Command []string `json:"command"`
+	}
+	if err := json.Unmarshal(prov, &provenance); err != nil {
+		return nil, err
+	}
+	for _, arg := range provenance.Command {
+		if strings.Contains(arg, "tsurireactorgc") {
+			r.ProfileStatus = "diagnostic"
+		}
+	}
+	files, candidateProvenance, err := benchmarkClientFiles()
 	if err != nil {
 		return nil, err
+	}
+	if candidateProvenance != nil {
+		r.Runtime = json.RawMessage(candidateProvenance)
+		r.ProfileStatus = "diagnostic"
 	}
 	for _, f := range files {
 		var gz bytes.Buffer
@@ -323,10 +348,12 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 		return nil, err
 	}
 	defer os.RemoveAll(tmp)
-	site, err := publishClientSiteWith(tmp, "bench", state.Options{}, changes, func(h http.Handler) http.Handler {
+	site, err := publishClientSiteFiles(tmp, "bench", state.Options{}, changes, files, func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-			w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
-			w.Header().Set("Cross-Origin-Embedder-Policy", "require-corp")
+			if isolation {
+				w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
+				w.Header().Set("Cross-Origin-Embedder-Policy", "require-corp")
+			}
 			h.ServeHTTP(w, req)
 		})
 	})
@@ -359,6 +386,14 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 	}
 	var starts, colds, warms []float64
 	measure := func(pg *page) error {
+		var actualIsolation bool
+		if err := pg.eval(`self.crossOriginIsolated`, &actualIsolation); err != nil {
+			return err
+		}
+		if actualIsolation != isolation {
+			return fmt.Errorf("cross-origin isolation: got %t, want %t", actualIsolation, isolation)
+		}
+		r.CrossOriginIsolated = actualIsolation
 		var m struct {
 			Bytes  int64  `json:"bytes"`
 			Method string `json:"method"`
@@ -388,15 +423,17 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 		startReqs := site.log.takeEntries()
 		qi := run % len(queries)
 		var q struct {
-			MS      float64 `json:"ms"`
-			Results int     `json:"results"`
+			MS             float64 `json:"ms"`
+			Results        int     `json:"results"`
+			WASMMemory     int64   `json:"wasmMemory"`
+			DiagnosticHeap int64   `json:"diagnosticHeap"`
 		}
 		if err := pg.eval(fmt.Sprintf(queryJS, jsLiteral(queries[qi])), &q); err != nil {
 			pg.close()
 			return nil, err
 		}
 		qReqs := site.log.takeEntries()
-		logf("cold run %d: start %.0f ms, query %q %.0f ms, %d results, %d requests", run, st.Start, queries[qi], q.MS, q.Results, len(qReqs))
+		logf("cold run %d: start %.0f ms, query %q %.0f ms, %d results, %d requests, WASM %d bytes", run, st.Start, queries[qi], q.MS, q.Results, len(qReqs), q.WASMMemory)
 		starts = append(starts, st.Start)
 		colds = append(colds, st.Start+q.MS)
 		if run == 0 {
@@ -422,14 +459,14 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 	for pass := -1; pass < p.WarmRepeats; pass++ {
 		for _, qs := range queries {
 			var q struct {
-				MS float64 `json:"ms"`
+				MS             float64 `json:"ms"`
+				WASMMemory     int64   `json:"wasmMemory"`
+				DiagnosticHeap int64   `json:"diagnosticHeap"`
 			}
 			if err := pg.eval(fmt.Sprintf(queryJS, jsLiteral(qs)), &q); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("warm pass %d query %q: %w", pass, qs, err)
 			}
-			if pass < 1 {
-				logf("warm pass %d: %q %.0f ms", pass, qs, q.MS)
-			}
+			logf("warm pass %d: %q %.0f ms, WASM %d bytes, diagnostic heap %d bytes", pass, qs, q.MS, q.WASMMemory, q.DiagnosticHeap)
 			if pass >= 0 { // the first pass warms the caches
 				warms = append(warms, q.MS)
 			}
@@ -468,6 +505,9 @@ func hostDevice() string {
 // judge applies the ratified budgets and reviewed exceptions
 // (TSURI-012.13).
 func judge(r *benchReport, b budgetFile) error {
+	if r.ProfileStatus == "diagnostic" {
+		return errors.New("diagnostic_only: modified corpus or runtime; no budget acceptance")
+	}
 	if b.Schema != "tsuri-browser-budgets-v1" || b.Status != "ratified" {
 		return fmt.Errorf("unratified_budgets: budgets are %q, not ratified", b.Status)
 	}
@@ -508,6 +548,9 @@ func TestBrowserBenchmark(t *testing.T) {
 	out := os.Getenv("TSURI_BENCH_REPORT")
 	if out == "" {
 		t.Skip("set TSURI_BENCH_REPORT to run the browser benchmark")
+	}
+	if err := clientsrc.RequireWorkPath(os.Getenv("TSURI_TMP_ROOT"), out); err != nil {
+		t.Fatal(err)
 	}
 	defer stopBrowser()
 	root := filepath.Join("..", "..")

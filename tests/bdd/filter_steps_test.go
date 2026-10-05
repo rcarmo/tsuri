@@ -402,8 +402,78 @@ func (w *filterWorld) conflictFails(code string) error {
 	return nil
 }
 
+// A-SC027-009 / TSURI-009.26
+func (w *filterWorld) occurrenceStorage() error {
+	var changes []build.Change
+	for _, name := range []string{"alpha", "bravo"} {
+		e, err := analysis.ExtractHTML(name, []byte(`<html lang="en"><body><p>heron heron heron heron heron</p></body></html>`))
+		if err != nil {
+			return err
+		}
+		changes = append(changes, upsertOf(name, e))
+	}
+	sink := build.MemorySink{}
+	p, err := build.Prepare(context.Background(), state.New("occurrence-storage", build.Defaults(state.Options{})), changes, sink)
+	if err != nil {
+		return err
+	}
+	sink["head.json"] = p.Head
+	e, err := search.Open(context.Background(), &search.MapFetcher{Files: sink})
+	if err != nil {
+		return err
+	}
+	query := func() ([]search.Result, error) { return e.Search(context.Background(), "heron", "en") }
+	check := func(rs []search.Result) error {
+		if len(rs) != 2 {
+			return fmt.Errorf("A-SC027-009 got %d results", len(rs))
+		}
+		for i, r := range rs {
+			if r.URL != []string{"/alpha.html", "/bravo.html"}[i] || len(r.Positions) != 5 || cap(r.Positions) != 5 || len(r.Weights) != 5 || cap(r.Weights) != 5 {
+				return fmt.Errorf("A-SC027-009 result %d URL %s positions len/cap=%d/%d weights=%d/%d", i, r.URL, len(r.Positions), cap(r.Positions), len(r.Weights), cap(r.Weights))
+			}
+			for j, p := range r.Positions {
+				if p != uint32(j) || r.Weights[j] != 24 {
+					return fmt.Errorf("A-SC027-009 occurrence %d/%d", i, j)
+				}
+			}
+		}
+		return nil
+	}
+	first, err := query()
+	if err != nil {
+		return err
+	}
+	if err = check(first); err != nil {
+		return err
+	}
+	second, err := query()
+	if err != nil {
+		return err
+	}
+	if err = check(first); err != nil {
+		return err
+	}
+	if err = check(second); err != nil {
+		return err
+	}
+	first[0].Positions[0] = 999
+	first[0].Weights[0] = 999
+	if first[1].Positions[0] != 0 || first[1].Weights[0] != 24 {
+		return fmt.Errorf("A-SC027-009 results share storage")
+	}
+	if err = check(second); err != nil {
+		return err
+	}
+	third, err := query()
+	if err != nil {
+		return err
+	}
+	return check(third)
+}
+
 func initializeFilterSteps(ctx *godog.ScenarioContext, root string) {
 	w := &filterWorld{root: root}
+	ctx.Step(`^result occurrence slices are exact-sized and isolated across results and repeated queries$`, w.occurrenceStorage)
 	ctx.Step(`^the filter fixture pages in "([^"]*)"$`, w.fixturePages)
 	ctx.Step(`^I extract them and build a generation with one filter key per leaf$`, w.buildAll)
 	ctx.Step(`^each page's fields equal the reviewed fields in "[^"]*"$`, w.fieldsMatch)

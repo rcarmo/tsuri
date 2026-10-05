@@ -11,7 +11,7 @@ import (
 	"gitea.local/rcarmo/tsuri/format"
 )
 
-// verifyColumns walks the entire v2 closure, including tables never needed by
+// verifyColumns walks the entire column closure, including tables never needed by
 // an ordinary query. No newly fetched record is accepted on a partial failure.
 func (e *Engine) verifyColumns(ctx context.Context) (paths []string, err error) {
 	e.begin()
@@ -94,8 +94,8 @@ func (e *Engine) verifyColumns(ctx context.Context) (paths []string, err error) 
 			return nil, err
 		}
 		if l.Postings != (format.Descriptor{}) {
-			err = walk(l.Postings, tree{leaf: format.KindPostings, profile: l.Profile}, nil, 0, func(r format.Record, p string) error {
-				for _, term := range r.(*format.PostingsLeaf).Terms {
+			checkPosting := func(leaf *format.PostingsLeaf, p string) error {
+				for _, term := range leaf.Terms {
 					var id uint32
 					for _, posting := range term.Docs {
 						id += posting.DocDelta
@@ -104,6 +104,30 @@ func (e *Engine) verifyColumns(ctx context.Context) (paths []string, err error) 
 							return inconsistent(p, "postings document %d (%d words) disagrees with query values", id, posting.WordCount)
 						}
 					}
+				}
+				return nil
+			}
+			err = walk(l.Postings, tree{leaf: format.KindPostings, profile: l.Profile}, nil, 0, func(r format.Record, p string) error {
+				if leaf, ok := r.(*format.PostingsLeaf); ok {
+					return checkPosting(leaf, p)
+				}
+				root, ok := r.(*format.PostingsRoot)
+				if !ok {
+					return inconsistent(p, "unexpected postings record")
+				}
+				var count uint64
+				if err := walk(root.Blocks.Descriptor(), tree{leaf: format.KindPostings, profile: l.Profile, hotKey: root.Key}, nil, 0, func(r format.Record, p string) error {
+					leaf := r.(*format.PostingsLeaf)
+					count += uint64(len(leaf.Terms[0].Docs))
+					if count > uint64(root.DF) {
+						return inconsistent(p, "hot blocks exceed wrapper DF")
+					}
+					return checkPosting(leaf, p)
+				}); err != nil {
+					return err
+				}
+				if count != uint64(root.DF) {
+					return inconsistent(p, "hot blocks do not equal wrapper DF")
 				}
 				return nil
 			})

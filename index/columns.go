@@ -2,7 +2,7 @@ package index
 
 import (
 	"fmt"
-	"sort"
+	"slices"
 
 	"gitea.local/rcarmo/tsuri/format"
 )
@@ -54,18 +54,28 @@ func columnBucketKeys(nodes map[uint32]format.DirEntry) []uint32 {
 	for k := range nodes {
 		keys = append(keys, k)
 	}
-	sort.Slice(keys, func(i, j int) bool { return keys[i] < keys[j] })
+	slices.Sort(keys)
 	return keys
 }
 
 // columnDirectory groups occupied logical buckets, without allocating gaps.
 // A uint32 bucket needs at most 32 directory levels with fanout two.
 func (b *builder) columnDirectory(nodes map[uint32]format.DirEntry) (format.Descriptor, error) {
+	return b.numericDirectory(nodes, false)
+}
+
+// numericDirectory may promote unary hot-block groups. The root is a directory.
+func (b *builder) numericDirectory(nodes map[uint32]format.DirEntry, promoteUnary bool) (format.Descriptor, error) {
 	if len(nodes) == 0 {
 		return format.Descriptor{}, fmt.Errorf("index: empty column tree")
 	}
 	fan := uint64(b.opt.Fanout)
 	for {
+		if promoteUnary && len(nodes) == 1 {
+			for _, entry := range nodes {
+				return b.put(&format.Directory{Entries: []format.DirEntry{entry}})
+			}
+		}
 		keys := columnBucketKeys(nodes)
 		if uint64(keys[len(keys)-1]) < fan {
 			entries := make([]format.DirEntry, 0, len(keys))
@@ -81,6 +91,10 @@ func (b *builder) columnDirectory(nodes map[uint32]format.DirEntry) (format.Desc
 		}
 		parents := map[uint32]format.DirEntry{}
 		for k, entries := range groups {
+			if promoteUnary && len(entries) == 1 {
+				parents[k] = entries[0]
+				continue
+			}
 			e, err := b.entry(entries[0].Low, entries[len(entries)-1].High, &format.Directory{Entries: entries})
 			if err != nil {
 				return format.Descriptor{}, err

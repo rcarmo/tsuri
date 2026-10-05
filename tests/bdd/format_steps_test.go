@@ -327,9 +327,72 @@ func (w *formatWorld) rejectsInvalidText(code string) error {
 	return nil
 }
 
+func (w *formatWorld) postingsRootCodec() error {
+	const id = "A-SC025-008"
+	// Literal reviewed CBOR envelope; gzip is transport, not the byte oracle.
+	raw := []byte{0x85, 0x65, 't', 's', 'u', 'r', 'i', 1, 0, 9,
+		0x85, 0x61, 'a', 0x62, 'e', 'n', 0x63, 'r', 'u', 'n', 2,
+		0x84, 2, 0x78, 0x40}
+	raw = append(raw, []byte(strings.Repeat("0", 64))...)
+	raw = append(raw, 0x18, 100, 0x18, 200)
+	store := func(payload []byte) (format.Descriptor, []byte, error) {
+		var buf bytes.Buffer
+		zw := gzip.NewWriter(&buf)
+		if _, err := zw.Write(payload); err != nil {
+			return format.Descriptor{}, nil, err
+		}
+		if err := zw.Close(); err != nil {
+			return format.Descriptor{}, nil, err
+		}
+		stored := buf.Bytes()
+		sum := sha256.Sum256(stored)
+		return format.Descriptor{Kind: format.KindPostingsRoot, Digest: hex.EncodeToString(sum[:]), StoredSize: uint32(len(stored)), DecodedSize: uint32(len(payload))}, stored, nil
+	}
+	d, stored, err := store(raw)
+	if err != nil {
+		return fmt.Errorf("%s fixture: %w", id, err)
+	}
+	r, err := format.DecodeRecord(d, stored)
+	if err != nil {
+		return fmt.Errorf("%s independent decode: %w", id, err)
+	}
+	want := &format.PostingsRoot{Analyser: "a", Profile: "en", Key: "run", DF: 2,
+		Blocks: format.PostingsDirectory{Kind: format.KindDirectory, Digest: strings.Repeat("0", 64), StoredSize: 100, DecodedSize: 200}}
+	if mustJSON(r) != mustJSON(want) {
+		return mismatch(id+" record", want, r)
+	}
+	encoded, _, err := format.Encode(want)
+	if err != nil {
+		return fmt.Errorf("%s encode: %w", id, err)
+	}
+	zr, err := gzip.NewReader(bytes.NewReader(encoded))
+	if err != nil {
+		return err
+	}
+	plain, readErr := io.ReadAll(zr)
+	closeErr := zr.Close()
+	if readErr != nil || closeErr != nil || !bytes.Equal(plain, raw) {
+		return fmt.Errorf("%s encoded envelope differs: read %v, close %v", id, readErr, closeErr)
+	}
+	zero := bytes.Clone(raw)
+	zero[20] = 0
+	d, stored, err = store(zero)
+	if err != nil {
+		return err
+	}
+	if r, err := format.DecodeRecord(d, stored); r != nil || format.CodeOf(err) != format.CodeInvalid {
+		return fmt.Errorf("%s zero DF returned %T, %v", id, r, err)
+	}
+	if err := want.RequireAnalyser("other", "en"); format.CodeOf(err) != format.CodeAnalyser {
+		return fmt.Errorf("%s analyser mismatch: %v", id, err)
+	}
+	return nil
+}
+
 func initializeFormatSteps(ctx *godog.ScenarioContext, root string) {
 	w := &formatWorld{root: root}
 	ctx.Step(`^the format goldens "([^"]+)"$`, w.readGoldens)
+	ctx.Step(`^the exact-key postings root matches its independent envelope and rejects zero document frequency$`, w.postingsRootCodec)
 	ctx.Step(`^I decode each golden with its descriptor$`, w.decodeAll)
 	ctx.Step(`^each valid golden decodes to its reviewed record$`, w.recordsEqual)
 	ctx.Step(`^each valid golden re-encodes to its reviewed CBOR bytes and decodes again$`, w.reencodeAll)

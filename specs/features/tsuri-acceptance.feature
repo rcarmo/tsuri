@@ -116,6 +116,9 @@ Feature: Tsuri generates and serves a live segmented static search index
 
   @TSURI-008 @TSURI-010 @SC-010 @cache
   Scenario: Retained snapshots remain usable until their documented expiry
+    Snapshot loading preserves paths, limits, validation precedence and clock
+    sampling. Failed refresh preserves the old snapshot and request; a verified
+    replacement clears cache/history without resetting tokens (A-SC010-005).
     Given an old tab pinned to a retained unexpired manifest
     And a new manifest no longer references a removed segment
     When the old tab lazily requests a previously published object

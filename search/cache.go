@@ -46,8 +46,14 @@ func (e *Engine) CacheStats() CacheStats {
 }
 
 func (e *Engine) resetCache() {
+	e.markTransition()
+	e.invalidateSnapshot()
+	if e.request != nil {
+		e.request.descriptors = nil
+	}
 	e.cache = map[string]*cached{}
 	e.pending = nil
+	e.request = nil
 	e.oldest, e.newest = nil, nil
 	e.cacheBytes = 0
 }
@@ -152,6 +158,8 @@ func recordBytes(rec format.Record) int64 {
 			}
 		}
 		return n
+	case *format.PostingsRoot:
+		return int64(unsafe.Sizeof(*r)) + int64(len(r.Analyser)+len(r.Profile)+len(r.Key)+len(r.Blocks.Digest))
 	case *format.DocValues:
 		n := int64(unsafe.Sizeof(*r)) + sliceBytes(r.Docs)
 		for _, d := range r.Docs {

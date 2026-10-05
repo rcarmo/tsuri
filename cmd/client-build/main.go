@@ -21,12 +21,13 @@ import (
 )
 
 // tinygoArgs are the core's build flags after "build -o <file>".
-var tinygoArgs = []string{"-target", "wasm", "-opt", "z", "-no-debug", "-scheduler", "asyncify", "./client/core"}
+var tinygoArgs = []string{"-target", "wasm", "-opt", "z", "-no-debug", "-scheduler", "none", "-buildmode", "c-shared", "./client/core"}
 
 var versionRE = regexp.MustCompile(`tinygo version (\S+) .*\(using go version (go\S+) and LLVM version (\S+)\)`)
 
-func run(name string, args ...string) ([]byte, error) {
+func run(dir, name string, args ...string) ([]byte, error) {
 	cmd := exec.Command(name, args...)
+	cmd.Dir = dir
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -37,7 +38,7 @@ func run(name string, args ...string) ([]byte, error) {
 }
 
 func build(root, tinygo string) error {
-	ver, err := run(tinygo, "version")
+	ver, err := run(root, tinygo, "version")
 	if err != nil {
 		return err
 	}
@@ -45,17 +46,16 @@ func build(root, tinygo string) error {
 	if m == nil {
 		return fmt.Errorf("unrecognised tinygo version %q", ver)
 	}
-	troot, err := run(tinygo, "env", "TINYGOROOT")
+	troot, err := run(root, tinygo, "env", "TINYGOROOT")
 	if err != nil {
 		return err
 	}
-	tmp, err := os.MkdirTemp("", "tsuri-client-")
-	if err != nil {
-		return err
+	tmp := os.Getenv("TSURI_SCRATCH_DIR")
+	if !filepath.IsAbs(tmp) {
+		return fmt.Errorf("client build requires absolute harness scratch")
 	}
-	defer os.RemoveAll(tmp)
 	wasmPath := filepath.Join(tmp, "core.wasm")
-	if _, err := run(tinygo, append([]string{"build", "-o", wasmPath}, tinygoArgs...)...); err != nil {
+	if _, err := run(root, tinygo, append([]string{"build", "-o", wasmPath}, tinygoArgs...)...); err != nil {
 		return err
 	}
 	files := map[string][]byte{}
@@ -110,10 +110,28 @@ func build(root, tinygo string) error {
 func main() {
 	root := flag.String("root", ".", "module root")
 	tinygo := flag.String("tinygo", "tinygo", "TinyGo executable")
+	diagnosticGC := flag.Bool("diagnostic-gc", false, "diagnostic-only reactor collection and heap scalar exports")
 	flag.Parse()
+	if *diagnosticGC {
+		tinygoArgs = append(tinygoArgs[:len(tinygoArgs)-1], "-tags", "tsurireactorgc", "./client/core")
+	}
 	if _, err := os.Stat(filepath.Join(*root, "client", "core", "main.go")); err != nil {
 		fmt.Fprintln(os.Stderr, errors.New("client-build: run from the module root"))
 		os.Exit(2)
+	}
+	if os.Getenv("TSURI_HARNESS") != "client" {
+		cmd, err := clientsrc.HarnessCommand(*root, "client", "build")
+		if err == nil {
+			err = cmd.Run()
+		}
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "client-build:", err)
+			if exit, ok := err.(*exec.ExitError); ok {
+				os.Exit(exit.ExitCode())
+			}
+			os.Exit(1)
+		}
+		return
 	}
 	if err := build(*root, *tinygo); err != nil {
 		fmt.Fprintln(os.Stderr, "client-build:", err)

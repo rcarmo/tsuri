@@ -143,7 +143,7 @@ func TestColumnsDirectoryKinds(t *testing.T) {
 	for k := Kind(1); k <= 9; k++ {
 		d := &Directory{Entries: []DirEntry{{Low: "a", High: "z", Kind: k, Digest: strings.Repeat("a", 64), StoredSize: 1, DecodedSize: 1}}}
 		err := d.Validate()
-		want := k != 4 && k <= 8
+		want := k != 4 && k <= 9
 		if (err == nil) != want {
 			t.Errorf("kind %d: %v", k, err)
 		}

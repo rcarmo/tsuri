@@ -49,18 +49,22 @@ func (c *typedCursor) array(size int) int {
 	return int(n)
 }
 
-func (c *typedCursor) text() string {
+func (c *typedCursor) textView() []byte {
 	n := c.head(3)
 	if c.err != nil {
-		return ""
+		return nil
 	}
 	b := c.raw[c.at : c.at+int(n)]
 	c.at += int(n)
 	if !utf8.Valid(b) {
 		c.err = fail(CodeMalformed, "invalid UTF-8 text")
-		return ""
+		return nil
 	}
-	return string(b)
+	return b
+}
+
+func (c *typedCursor) text() string {
+	return string(c.textView())
 }
 
 func (c *typedCursor) unsigned(bits uint) uint64 {
@@ -100,7 +104,7 @@ func (c *typedCursor) integers() []uint32 {
 // The bool is false for caller-defined Record implementations.
 func decodeTyped(raw []byte, d Descriptor, r Record) (bool, error) {
 	switch r.(type) {
-	case *PostingsLeaf, *Directory, *DocValues, *Fragment, *FilterLeaf, *QueryValues, *FragmentRefs, *SortValues:
+	case *PostingsLeaf, *Directory, *DocValues, *Fragment, *FilterLeaf, *QueryValues, *FragmentRefs, *SortValues, *PostingsRoot:
 	default:
 		return false, nil
 	}
@@ -124,7 +128,20 @@ func decodeTyped(raw []byte, d Descriptor, r Record) (bool, error) {
 	}
 	switch v := r.(type) {
 	case *PostingsLeaf:
-		*v = c.readPostingsLeaf()
+		start := c
+		scan := start
+		pass := postingsPass{}
+		scan.readPostingsLeaf(nil, &pass)
+		if scan.err != nil {
+			return true, scan.err
+		}
+		pass.allocate()
+		c = start
+		c.readPostingsLeaf(v, &pass)
+		if c.err == nil && (pass.runAt != len(pass.runs) || pass.positionAt != len(pass.positions) || c.at != scan.at) {
+			panic("format: postings replay invariant")
+		}
+		c.nonCanonical = c.nonCanonical || scan.nonCanonical
 	case *Directory:
 		*v = c.readDirectory()
 	case *DocValues:
@@ -139,6 +156,8 @@ func decodeTyped(raw []byte, d Descriptor, r Record) (bool, error) {
 		*v = c.readFragmentRefs()
 	case *SortValues:
 		*v = c.readSortValues()
+	case *PostingsRoot:
+		*v = c.readPostingsRoot()
 	}
 	if c.err != nil {
 		return true, c.err
@@ -147,90 +166,6 @@ func decodeTyped(raw []byte, d Descriptor, r Record) (bool, error) {
 		return true, fail(CodeNonCanonical, "envelope or payload is not in canonical encoding")
 	}
 	return true, r.Validate()
-}
-
-func (c *typedCursor) readPostingsLeaf() (v PostingsLeaf) {
-	c.array(3)
-	if c.err != nil {
-		return
-	}
-	v.Analyser = c.text()
-	v.Profile = c.text()
-	if c.err != nil {
-		return
-	}
-	nTerms := c.array(-1)
-	if c.err != nil {
-		return
-	}
-	v.Terms = make([]TermPostings, nTerms)
-	for i := range v.Terms {
-		v.Terms[i] = c.readTermPostings()
-		if c.err != nil {
-			return
-		}
-	}
-	return
-}
-
-func (c *typedCursor) readTermPostings() (v TermPostings) {
-	c.array(3)
-	if c.err != nil {
-		return
-	}
-	v.Key = c.text()
-	v.Surfaces = c.strings()
-	if c.err != nil {
-		return
-	}
-	nDocs := c.array(-1)
-	if c.err != nil {
-		return
-	}
-	v.Docs = make([]DocPosting, nDocs)
-	for i := range v.Docs {
-		v.Docs[i] = c.readDocPosting()
-		if c.err != nil {
-			return
-		}
-	}
-	return
-}
-
-func (c *typedCursor) readDocPosting() (v DocPosting) {
-	c.array(3)
-	if c.err != nil {
-		return
-	}
-	v.DocDelta = uint32(c.unsigned(32))
-	v.WordCount = uint32(c.unsigned(32))
-	if c.err != nil {
-		return
-	}
-	nRuns := c.array(-1)
-	if c.err != nil {
-		return
-	}
-	v.Runs = make([]Run, nRuns)
-	for i := range v.Runs {
-		v.Runs[i] = c.readRun()
-		if c.err != nil {
-			return
-		}
-	}
-	return
-}
-
-func (c *typedCursor) readRun() (v Run) {
-	c.array(4)
-	if c.err != nil {
-		return
-	}
-	v.Weight = uint8(c.unsigned(8))
-	v.Flags = uint8(c.unsigned(8))
-	v.Surface = uint32(c.unsigned(32))
-	v.Positions = c.integers()
-	return
 }
 
 func (c *typedCursor) readDirectory() (v Directory) {

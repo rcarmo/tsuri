@@ -154,7 +154,7 @@ func validateRuns(d DocPosting, surfaces int) error {
 		if r.Flags&^flagMask != 0 || r.Flags&originMask > OriginAttribute || r.Flags&kindMask > KindEmojiFlag {
 			return fail(CodeInvalid, "run flags %#x", r.Flags)
 		}
-		if int(r.Surface) >= surfaces {
+		if uint64(r.Surface) >= uint64(surfaces) {
 			return fail(CodeInvalid, "surface index %d of %d", r.Surface, surfaces)
 		}
 		if len(r.Positions) == 0 {

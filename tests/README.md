@@ -8,6 +8,12 @@ For each run record source commit and dirty state, command/exit status, OS/archi
 
 Keep full logs bounded under ignored `.artifacts/` or CI artefacts. Retain compact reviewed evidence and hashes. Do not treat empty/skipped suites, compilation or seed scans as successful behavioural execution. The external adapter profile is excluded from standalone gates.
 
+## Diagnostic candidate browser tests
+
+`make jspi-lifecycle TSURI_TEST_WORKER_PATH=/absolute/worker.js` tests the selected, unmodified worker source against asynchronous scalar-export fixtures. It checks queue and handle ownership while exports are suspended, asynchronous failures, terminal transitions and ordinary-error recovery. Fixture timing and handle counts do not measure real WASM allocations or browser performance.
+
+`make jspi-parity TSURI_TEST_CLIENT_DIR=/absolute/assets BROWSER_TAGS='@SC-003,@SC-004,@SC-006'` publishes digest-verified diagnostic assets for the existing browser scenarios. The `bdd jspi` build tags select the override; normal targets still use embedded assets. Each candidate publication logs the build ID and provenance digest. These results are diagnostic, not release evidence. Scenarios that build the CLI or test embedded-client provenance still exercise those separate paths; do not attribute them to the override.
+
 ## Evidence records
 
 `tests/evidence/<scenario>.json` uses schema `tsuri-evidence-v1`. Each record lists runs at full commit hashes from clean trees, with command, exit code, OS/architecture, Go and runner versions, fixture SHA-256 digests, assertion results and step counts. `internal/evidence` checks every record during `make test`:

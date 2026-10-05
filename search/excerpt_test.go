@@ -1,12 +1,16 @@
 package search
 
 import (
+	"context"
 	"fmt"
+	"math"
 	"reflect"
 	"strings"
 	"testing"
 
+	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
 )
 
 // tokens builds "t0 t1 … t(n-1)" with one span per token.
@@ -165,5 +169,148 @@ func TestMalformedFragments(t *testing.T) {
 		if subs := SubResults(f, []uint32{0, 5}, 3); subs != nil {
 			t.Errorf("%s: sub-results %+v", name, subs)
 		}
+	}
+}
+
+func TestWeightedExcerptWindows(t *testing.T) {
+	f := tokens(10)
+	f.Anchors = []format.FragmentAnchor{{ID: "heading", Element: "h1", Text: "Heading", Start: 0, End: 2}}
+	cases := []struct {
+		name  string
+		ps    []uint32
+		ws    []float64
+		first uint32
+	}{
+		{"heading beats three body hits", []uint32{1, 6, 7, 8}, []float64{168, 24, 24, 24}, 0},
+		{"equal weight earliest", []uint32{1, 6, 7}, []float64{48, 24, 24}, 0},
+		{"duplicates use maximum not sum", []uint32{7, 1, 1, 6}, []float64{24, 30, 30, 24}, 5},
+		{"fractional prefix weights", []uint32{1, 6, 7}, []float64{24 * 3.0 / 5, 12, 12}, 5},
+		{"zero weights earliest", []uint32{9}, []float64{0}, 0},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := MakeWeightedExcerpt(f, c.ps, c.ws, 3)
+			if got.First != c.first {
+				t.Fatalf("start %d, want %d", got.First, c.first)
+			}
+			subs := WeightedSubResults(f, c.ps, c.ws, 3)
+			if len(subs) != 1 || !reflect.DeepEqual(subs[0].Excerpt, got) {
+				t.Fatalf("sub-results %+v, excerpt %+v", subs, got)
+			}
+		})
+	}
+}
+
+func TestWeightedExcerptValidationAndOffsets(t *testing.T) {
+	f := &format.Fragment{URL: "/p?q=x#old", Text: "👍🏽ok é", Spans: []format.Span{{Start: 0, End: 10}, {Start: 11, End: 13}}, Anchors: []format.FragmentAnchor{{ID: "part #é", Element: "h2", Text: "Part", Start: 0, End: 1}}}
+	ps := []uint32{1, 0, 0}
+	want := MakeExcerpt(f, ps, 30)
+	if got := MakeWeightedExcerpt(f, ps, []float64{24, 12, 168}, 30); !reflect.DeepEqual(got, want) {
+		t.Fatalf("offsets %+v, want %+v", got, want)
+	}
+	subs := WeightedSubResults(f, ps, []float64{24, 12, 168}, 30)
+	if len(subs) != 1 || subs[0].URL != "/p?q=x#part%20%23%C3%A9" {
+		t.Fatalf("anchor %+v", subs)
+	}
+	for _, ws := range [][]float64{{}, {1}, {-1, 1, 1}, {math.NaN(), 1, 1}, {math.Inf(1), 1, 1}} {
+		if got := MakeWeightedExcerpt(f, ps, ws, 3); !reflect.DeepEqual(got, Excerpt{}) {
+			t.Errorf("invalid %v: %+v", ws, got)
+		}
+		if got := WeightedSubResults(f, ps, ws, 3); got != nil {
+			t.Errorf("invalid %v: %+v", ws, got)
+		}
+	}
+	if got := MakeWeightedExcerpt(f, ps, nil, 30); !reflect.DeepEqual(got, want) {
+		t.Fatal("nil weights changed compatibility")
+	}
+}
+
+func TestWeightedExcerptExhaustive(t *testing.T) {
+	seed := uint32(2)
+	next := func(n uint32) uint32 { seed = seed*1664525 + 1013904223; return (seed >> 8) % n }
+	for trial := 0; trial < 2000; trial++ {
+		n := 1 + next(40)
+		w := 1 + next(12)
+		var ps []uint32
+		var ws []float64
+		maxWeights := map[uint32]float64{}
+		for k := next(12); k > 0; k-- {
+			p := next(n + 3)
+			v := float64(next(200)) / 4
+			ps = append(ps, p)
+			ws = append(ws, v)
+			maxWeights[p] = max(maxWeights[p], v)
+		}
+		want := uint32(0)
+		best := 0.0
+		if n > w {
+			for start := uint32(0); start+w <= n; start++ {
+				score := 0.0
+				for p := start; p < start+w; p++ {
+					score += maxWeights[p]
+				}
+				if score > best {
+					best, want = score, start
+				}
+			}
+		}
+		if got := MakeWeightedExcerpt(tokens(int(n)), ps, ws, int(w)); got.First != want {
+			t.Fatalf("n=%d w=%d ps=%v ws=%v: start %d, want %d", n, w, ps, ws, got.First, want)
+		}
+	}
+}
+
+func TestResultExcerptWeights(t *testing.T) {
+	ctx := context.Background()
+	extraction, err := analysis.ExtractHTML("/p", []byte(`<html lang="en"><body><h1 id="h">heron</h1><p>heron heron heron café cloud-cannon</p></body></html>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := index.Build([]index.Document{{ID: 1, URL: "/p", Extraction: extraction}}, index.Options{Lineage: "weighted"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fetch := &MapFetcher{Files: map[string][]byte{"head.json": out.Head}}
+	for p, b := range out.Files {
+		fetch.Files[p] = b
+	}
+	engine, err := Open(ctx, fetch)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		query string
+		ps    []uint32
+		ws    []float64
+	}{
+		{"heron", []uint32{0, 1, 2, 3}, []float64{168, 24, 24, 24}},
+		{"her*", []uint32{0, 1, 2, 3}, []float64{168 * 3.0 / 5, 24 * 3.0 / 5, 24 * 3.0 / 5, 24 * 3.0 / 5}},
+		{"heron heron", []uint32{0, 1, 2, 3}, []float64{168, 24, 24, 24}},
+		{"cafe", []uint32{4}, []float64{24}},
+		{"cloud cannon", []uint32{5}, []float64{12}},
+	}
+	for _, c := range cases {
+		t.Run(c.query, func(t *testing.T) {
+			rs, err := engine.Search(ctx, c.query, "en")
+			if err != nil || len(rs) != 1 {
+				t.Fatalf("results %+v: %v", rs, err)
+			}
+			r := rs[0]
+			if !reflect.DeepEqual(r.Positions, c.ps) || len(r.Weights) != len(c.ws) {
+				t.Fatalf("positions %v weights %v", r.Positions, r.Weights)
+			}
+			for i, v := range c.ws {
+				if math.Abs(r.Weights[i]-v) > 1e-12 {
+					t.Fatalf("weights %v, want %v", r.Weights, c.ws)
+				}
+			}
+			f, err := engine.Fragment(ctx, r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := r.Excerpt(f, 1); got.First != c.ps[0] {
+				t.Fatalf("native excerpt %+v", got)
+			}
+		})
 	}
 }

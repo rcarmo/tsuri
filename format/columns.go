@@ -116,7 +116,7 @@ func (v *SortValues) Validate() error {
 
 func directoryKind(k Kind) bool {
 	switch k {
-	case KindPostings, KindDirectory, KindDocValues, KindFilters, KindQueryValues, KindFragmentRefs, KindSortValues:
+	case KindPostings, KindDirectory, KindDocValues, KindFilters, KindQueryValues, KindFragmentRefs, KindSortValues, KindPostingsRoot:
 		return true
 	}
 	return false

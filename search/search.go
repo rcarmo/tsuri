@@ -15,7 +15,6 @@ import (
 	"sort"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
 )
@@ -155,6 +154,15 @@ type Engine struct {
 	oldest, newest *cached
 	// pending holds objects first loaded by the current request.
 	pending map[string]*cached
+	request *requestState
+	// nextToken is never reset: a delayed supply cannot satisfy a later request.
+	nextToken uint64
+	// Metadata supplies have separate tokens and explicit operation ownership.
+	nextMetadataToken uint64
+	activeSnapshot    *snapshotState
+	dataOwner         *dataState
+	hostOperation     *Operation
+	transition        *engineTransition
 	// opt and opened control snapshot expiry (TSURI-008.7).
 	opt    Options
 	opened time.Time
@@ -162,51 +170,20 @@ type Engine struct {
 
 // Open reads and verifies head.json and its manifest.
 func Open(ctx context.Context, f Fetcher) (*Engine, error) {
-	head, err := readHead(ctx, f)
-	if err != nil {
+	e := &Engine{fetcher: f}
+	if err := newSnapshotCursor(e, snapshotOpen, format.FileRef{}).run(ctx); err != nil {
 		return nil, err
 	}
-	e, err := OpenManifest(ctx, f, head.Manifest)
-	if err != nil {
-		return nil, err
-	}
-	if err := format.CheckHeadClient(head, e.manifest); err != nil {
-		return nil, wrap("head.json", err)
-	}
-	e.head = head
 	return e, nil
-}
-
-func readHead(ctx context.Context, f Fetcher) (format.Head, error) {
-	hb, err := f.Fetch(ctx, "head.json", format.MaxHeadSize)
-	if err != nil {
-		return format.Head{}, wrap("head.json", err)
-	}
-	head, err := format.DecodeHead(hb)
-	if err != nil {
-		return format.Head{}, wrap("head.json", err)
-	}
-	return head, nil
 }
 
 // OpenManifest reads and verifies the manifest ref names, without a head.
 func OpenManifest(ctx context.Context, f Fetcher, ref format.FileRef) (*Engine, error) {
-	head := format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: ref}
-	mb, err := f.Fetch(ctx, head.Manifest.Path, format.MaxManifestSize)
-	if err != nil {
-		return nil, wrap(head.Manifest.Path, err)
+	e := &Engine{fetcher: f}
+	if err := newSnapshotCursor(e, snapshotManifest, ref).run(ctx); err != nil {
+		return nil, err
 	}
-	m, err := format.DecodeManifest(head.Manifest, mb)
-	if err != nil {
-		return nil, wrap(head.Manifest.Path, err)
-	}
-	if m.Analyser != analysis.AnalyserVersion {
-		return nil, &Error{Path: head.Manifest.Path, Code: format.CodeAnalyser, Err: fmt.Errorf("analyser %s, reader %s", m.Analyser, analysis.AnalyserVersion)}
-	}
-	if m.Ranking != index.RankingVersion {
-		return nil, &Error{Path: head.Manifest.Path, Code: CodeIncompatibleRanking, Err: fmt.Errorf("ranking %s, reader %s", m.Ranking, index.RankingVersion)}
-	}
-	return &Engine{fetcher: f, head: head, manifest: m, cache: map[string]*cached{}}, nil
+	return e, nil
 }
 
 // Manifest returns the verified manifest.
@@ -216,9 +193,19 @@ func (e *Engine) Manifest() *format.Manifest { return e.manifest }
 func (e *Engine) Cached(digest string) bool { _, ok := e.cache[digest]; return ok }
 
 // begin starts a request; end accepts its remaining objects only on success.
-func (e *Engine) begin() { e.pending = map[string]*cached{} }
+func (e *Engine) begin() {
+	e.markTransition()
+	e.invalidateSnapshot()
+	if e.request != nil {
+		e.end(errInconsistent)
+	}
+	e.pending = map[string]*cached{}
+	e.request = &requestState{descriptors: map[string]format.Descriptor{}}
+}
 
 func (e *Engine) end(err error) {
+	e.markTransition()
+	e.invalidateSnapshot()
 	for k, c := range e.pending {
 		if err != nil {
 			e.removeCached(c)
@@ -228,50 +215,21 @@ func (e *Engine) end(err error) {
 		}
 	}
 	e.pending = nil
+	if e.request != nil {
+		e.request.descriptors = nil
+	}
+	e.request = nil
 }
 
 // load checks every referencing context, including cache hits. Evicted objects
 // are fetched and digest-validated again. Oversized objects are never retained.
 func (e *Engine) load(ctx context.Context, d format.Descriptor, check func(format.Record) error) (format.Record, error) {
-	p := d.Path()
-	if err := ctx.Err(); err != nil {
-		return nil, wrap(p, err)
+	r, waiting, err := e.lookupRecord(ctx, d, check)
+	if err != nil || waiting == nil {
+		return r, err
 	}
-	c, ok := e.cache[d.Digest]
-	if !ok {
-		c, ok = e.pending[d.Digest]
-	}
-	if ok && c.desc != d {
-		return nil, &Error{Path: p, Code: format.CodeDescriptor, Err: fmt.Errorf("reference kind %d size %d/%d conflicts with loaded kind %d size %d/%d", d.Kind, d.StoredSize, d.DecodedSize, c.desc.Kind, c.desc.StoredSize, c.desc.DecodedSize)}
-	}
-	if !ok {
-		b, err := e.fetcher.Fetch(ctx, p, int64(d.StoredSize))
-		if err != nil {
-			return nil, wrap(p, err)
-		}
-		if err := ctx.Err(); err != nil {
-			return nil, wrap(p, err)
-		}
-		r, err := format.DecodeRecord(d, b)
-		if err != nil {
-			return nil, wrap(p, err)
-		}
-		c = &cached{desc: d, rec: r}
-	}
-	if check != nil {
-		if err := check(c.rec); err != nil {
-			return nil, wrap(p, err)
-		}
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, wrap(p, err)
-	}
-	if ok {
-		e.touchCached(c)
-	} else if e.pending != nil {
-		e.retainPending(c)
-	}
-	return c.rec, nil
+	b, fetchErr := e.fetcher.Fetch(ctx, d.Path(), int64(d.StoredSize))
+	return waiting.accept(ctx, b, fetchErr)
 }
 
 // tree describes the context of a directory tree.
@@ -279,6 +237,7 @@ type tree struct {
 	leaf    format.Kind
 	profile string
 	field   string // sort-column field
+	hotKey  string // exact key for a document-ID postings block tree
 }
 
 func (t tree) docs() bool {
@@ -294,7 +253,21 @@ func isDocKey(s string) bool {
 			return false
 		}
 	}
-	return true
+	return s <= "4294967295"
+}
+
+// docKeyEquals compares a canonical document range endpoint without allocation.
+func docKeyEquals(s string, id uint32) bool {
+	if !isDocKey(s) {
+		return false
+	}
+	for i := len(s) - 1; i >= 0; i-- {
+		if s[i] != byte('0'+id%10) {
+			return false
+		}
+		id /= 10
+	}
+	return id == 0
 }
 
 // checkDir checks a directory against its role and its parent entry's
@@ -305,11 +278,15 @@ func (e *Engine) checkDir(t tree, parent *format.DirEntry) func(format.Record) e
 		if !ok {
 			return fmt.Errorf("%w: expected a directory", errInconsistent)
 		}
+		if t.hotKey != "" && t.leaf != format.KindPostings {
+			return fmt.Errorf("%w: hot blocks outside a postings tree", errInconsistent)
+		}
 		for i, en := range dir.Entries {
-			if en.Kind != format.KindDirectory && en.Kind != t.leaf {
+			wrapper := en.Kind == format.KindPostingsRoot && t.leaf == format.KindPostings && t.hotKey == "" && e.manifest.Schema == "tsuri-manifest-v3"
+			if en.Kind != format.KindDirectory && en.Kind != t.leaf && !wrapper {
 				return fmt.Errorf("%w: entry %d of kind %d in a tree of kind %d", errInconsistent, i, en.Kind, t.leaf)
 			}
-			if t.docs() && (!isDocKey(en.Low) || !isDocKey(en.High)) {
+			if (t.docs() || t.hotKey != "") && (!isDocKey(en.Low) || !isDocKey(en.High)) {
 				return fmt.Errorf("%w: entry %d range %q..%q is not ten-digit document IDs", errInconsistent, i, en.Low, en.High)
 			}
 		}
@@ -332,7 +309,34 @@ func (e *Engine) checkLeaf(t tree, en format.DirEntry) func(format.Record) error
 			if err := leaf.RequireAnalyser(e.manifest.Analyser, t.profile); err != nil {
 				return err
 			}
-			first, last = leaf.Terms[0].Key, leaf.Terms[len(leaf.Terms)-1].Key
+			if t.hotKey != "" {
+				if len(leaf.Terms) != 1 || leaf.Terms[0].Key != t.hotKey {
+					return fmt.Errorf("%w: hot block does not contain exactly key %q", errInconsistent, t.hotKey)
+				}
+				term := &leaf.Terms[0]
+				var lastID uint32
+				for _, doc := range term.Docs {
+					lastID += doc.DocDelta
+				}
+				if !docKeyEquals(en.Low, term.Docs[0].DocDelta) || !docKeyEquals(en.High, lastID) {
+					return fmt.Errorf("%w: hot block document bounds differ from entry %q..%q", errInconsistent, en.Low, en.High)
+				}
+				return nil
+			} else {
+				first, last = leaf.Terms[0].Key, leaf.Terms[len(leaf.Terms)-1].Key
+			}
+		case *format.PostingsRoot:
+			if t.leaf != format.KindPostings || t.hotKey != "" || e.manifest.Schema != "tsuri-manifest-v3" {
+				return fmt.Errorf("%w: postings root outside a wrapper-capable lexical tree", errInconsistent)
+			}
+			if err := leaf.RequireAnalyser(e.manifest.Analyser, t.profile); err != nil {
+				return err
+			}
+			profile, ok := e.manifest.Language(t.profile)
+			if !ok || leaf.DF > profile.Documents {
+				return fmt.Errorf("%w: postings root DF exceeds live profile count", errInconsistent)
+			}
+			first, last = leaf.Key, leaf.Key
 		case *format.DocValues:
 			if t.leaf != format.KindDocValues {
 				return fmt.Errorf("%w: document values in a postings or filter tree", errInconsistent)
@@ -367,28 +371,22 @@ var errInconsistent = errors.New("context check")
 // route descends from root to the leaf whose range contains key. It
 // returns nil when no range contains the key.
 func (e *Engine) route(ctx context.Context, root format.Descriptor, key string, t tree) (format.Record, format.Descriptor, error) {
-	d := root
-	var parent *format.DirEntry
-	for depth := 0; ; depth++ {
-		if depth > 32 {
-			return nil, d, inconsistent(d.Path(), "directory deeper than 32 levels")
-		}
-		r, err := e.load(ctx, d, e.checkDir(t, parent))
+	c := newRouteCursor(e, root, key, t)
+	defer c.close()
+	for {
+		step, err := c.advance(ctx, false)
 		if err != nil {
-			return nil, d, err
+			return nil, step.Desc, err
 		}
-		dir := r.(*format.Directory)
-		i := sort.Search(len(dir.Entries), func(i int) bool { return dir.Entries[i].High >= key })
-		if i == len(dir.Entries) || dir.Entries[i].Low > key {
-			return nil, d, nil
-		}
-		entry := dir.Entries[i]
-		if entry.Kind == format.KindDirectory {
-			d, parent = entry.Descriptor(), &entry
+		if step.Need != nil {
+			n := *step.Need
+			b, fetchErr := e.fetcher.Fetch(ctx, n.Desc.Path(), int64(n.Desc.StoredSize))
+			if err := c.supply(ctx, n, b, fetchErr); err != nil {
+				return nil, n.Desc, err
+			}
 			continue
 		}
-		leaf, err := e.load(ctx, entry.Descriptor(), e.checkLeaf(t, entry))
-		return leaf, entry.Descriptor(), err
+		return step.Record, step.Desc, nil
 	}
 }
 
@@ -398,6 +396,9 @@ type Result struct {
 	URL       string
 	Score     float64
 	Positions []uint32
+	// Weights align with Positions and hold the maximum counted effective
+	// occurrence weight across query words, for excerpt selection only.
+	Weights   []float64
 	fragment  format.Descriptor
 	profile   string
 	wordCount uint32
@@ -410,49 +411,6 @@ type Result struct {
 func (e *Engine) Search(ctx context.Context, query, profile string) ([]Result, error) {
 	resp, err := e.Query(ctx, Request{Text: query, Profile: profile})
 	return resp.Results, err
-}
-
-// matchWords ranks complete matches, then filters before loading values.
-// Results retain their unfiltered scores and counted positions.
-func (e *Engine) matchWords(ctx context.Context, lang format.LanguageRoot, clauses []clause, fs *filterSets, filters []Filter) (results []Result, err error) {
-	profile := lang.Profile
-	m := &matcher{e: e, lang: lang, words: map[uint32]uint32{}, terms: map[string]*format.TermPostings{}}
-	var units []hits
-	for _, c := range clauses {
-		u, err := m.units(ctx, c)
-		if err != nil {
-			return nil, err
-		}
-		units = append(units, u...)
-	}
-	wordCount := m.words
-	for id, ds := range rank(units, lang, wordCount) {
-		pass, err := fs.pass(ctx, filters, id)
-		if err != nil {
-			return nil, err
-		}
-		if !pass {
-			continue
-		}
-		r := Result{DocID: id, Score: ds.score}
-		for p := range ds.positions {
-			r.Positions = append(r.Positions, p)
-		}
-		sort.Slice(r.Positions, func(i, j int) bool { return r.Positions[i] < r.Positions[j] })
-		results = append(results, r)
-	}
-	sort.Slice(results, func(i, j int) bool { return results[i].DocID < results[j].DocID })
-	for i := range results {
-		v, err := e.queryValue(ctx, lang.Profile, results[i].DocID)
-		if err != nil {
-			return nil, err
-		}
-		if v.Language != profile || v.WordCount != wordCount[v.DocID] {
-			return nil, inconsistent(e.manifest.Documents.Path(), "document %d values disagree with its postings", v.DocID)
-		}
-		results[i].setValues(v)
-	}
-	return results, nil
 }
 
 func (r *Result) setValues(v format.DocValue) {
@@ -470,7 +428,10 @@ func (e *Engine) term(ctx context.Context, lang format.LanguageRoot, key string)
 	if err != nil || r == nil {
 		return nil, err
 	}
-	leaf := r.(*format.PostingsLeaf)
+	leaf, ok := r.(*format.PostingsLeaf)
+	if !ok {
+		return nil, inconsistent(lang.Postings.Path(), "chunked term requires staged matching")
+	}
 	i := sort.Search(len(leaf.Terms), func(i int) bool { return leaf.Terms[i].Key >= key })
 	if i == len(leaf.Terms) || leaf.Terms[i].Key != key {
 		return nil, nil
@@ -494,43 +455,9 @@ func (e *Engine) docValue(ctx context.Context, id uint32) (format.DocValue, erro
 }
 
 // Fragment loads a result's fragment.
-func (e *Engine) Fragment(ctx context.Context, r Result) (f *format.Fragment, err error) {
-	if err := e.refresh(ctx); err != nil {
-		return nil, err
-	}
-	if err := e.current(r); err != nil {
-		return nil, err
-	}
-	e.begin()
-	defer func() {
-		if err != nil {
-			f = nil
-		}
-		e.end(err)
-	}()
-	if e.manifest.Schema == format.ColumnManifestSchema {
-		r.fragment, err = e.fragmentRef(ctx, r.profile, r.DocID)
-		if err != nil {
-			return nil, err
-		}
-	}
-	rec, err := e.load(ctx, r.fragment, func(rec format.Record) error {
-		f, ok := rec.(*format.Fragment)
-		if !ok {
-			return fmt.Errorf("%w: expected a fragment", errInconsistent)
-		}
-		if e.manifest.Schema == format.ColumnManifestSchema && len(f.Spans) != int(r.wordCount) {
-			return fmt.Errorf("%w: fragment word count", errInconsistent)
-		}
-		if f.DocID != r.DocID || f.URL != r.URL {
-			return fmt.Errorf("%w: fragment of document %d at %q, want %d at %q", errInconsistent, f.DocID, f.URL, r.DocID, r.URL)
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return rec.(*format.Fragment), nil
+func (e *Engine) Fragment(ctx context.Context, r Result) (*format.Fragment, error) {
+	_, f, err := newDataCursor(e, dataFragment, ResultReference{}, r).run(ctx)
+	return f, err
 }
 
 // Verify loads the whole generation with the in-context checks and also

@@ -49,9 +49,10 @@ const (
 	KindQueryValues  Kind = 6
 	KindFragmentRefs Kind = 7
 	KindSortValues   Kind = 8
+	KindPostingsRoot Kind = 9
 )
 
-func (k Kind) valid() bool { return k >= KindPostings && k <= KindSortValues }
+func (k Kind) valid() bool { return k >= KindPostings && k <= KindPostingsRoot }
 
 // Descriptor names a stored object and the limits its reader enforces.
 type Descriptor struct {
@@ -163,6 +164,10 @@ type Record interface {
 	Validate() error
 }
 
+// One idle compressor avoids allocating work buffers for every object.
+// Concurrent encoders own separate writers; only the idle cache is bounded.
+var idleCompressor = make(chan *gzip.Writer, 1)
+
 // Encode validates r and returns its stored bytes and descriptor.
 func Encode(r Record) ([]byte, Descriptor, error) {
 	if err := r.Validate(); err != nil {
@@ -184,16 +189,35 @@ func Encode(r Record) ([]byte, Descriptor, error) {
 		return nil, Descriptor{}, err
 	}
 	var buf bytes.Buffer
-	zw, err := gzip.NewWriterLevel(&buf, compressionMode)
-	if err != nil {
-		return nil, Descriptor{}, err
+	var zw *gzip.Writer
+	select {
+	case zw = <-idleCompressor:
+		zw.Reset(&buf)
+	default:
+		zw, err = gzip.NewWriterLevel(&buf, compressionMode)
+		if err != nil {
+			return nil, Descriptor{}, err
+		}
 	}
+	closed := false
+	defer func() {
+		// Detach caller-owned output on error and panic as well. Reset is
+		// not secure erasure of the compressor's private work buffers.
+		zw.Reset(io.Discard)
+		if closed {
+			select {
+			case idleCompressor <- zw:
+			default:
+			}
+		}
+	}()
 	if _, err := zw.Write(raw); err != nil {
 		return nil, Descriptor{}, err
 	}
 	if err := zw.Close(); err != nil {
 		return nil, Descriptor{}, err
 	}
+	closed = true
 	if buf.Len() > MaxStoredSize {
 		return nil, Descriptor{}, fail(CodeSize, "stored size %d exceeds %d", buf.Len(), MaxStoredSize)
 	}
@@ -252,23 +276,63 @@ func Decode(d Descriptor, stored []byte, r Record) error {
 	return r.Validate()
 }
 
+// The wrapper owns the reader referenced by both gzip and flate. Resetting its
+// input detaches caller storage without parsing a second gzip header.
+type gzipDecoder struct {
+	input  bytes.Reader
+	reader gzip.Reader
+}
+
+var idleDecoder = make(chan *gzipDecoder, 1)
+
 func gunzip(stored []byte, decodedSize uint32) ([]byte, error) {
-	br := bytes.NewReader(stored)
-	zr, err := gzip.NewReader(br)
-	if err != nil {
+	var decoder *gzipDecoder
+	select {
+	case decoder = <-idleDecoder:
+	default:
+		decoder = &gzipDecoder{}
+	}
+	success := false
+	defer func() {
+		decoder.input.Reset(nil)
+		decoder.reader.Header = gzip.Header{}
+		if success {
+			select {
+			case idleDecoder <- decoder:
+			default:
+			}
+		}
+	}()
+	br, zr := &decoder.input, &decoder.reader
+	br.Reset(stored)
+	if err := zr.Reset(br); err != nil {
 		return nil, &Error{Code: CodeTruncated, Msg: "gzip header", Err: err}
 	}
 	zr.Multistream(false)
-	raw, err := io.ReadAll(io.LimitReader(zr, int64(decodedSize)+1))
-	if err != nil {
-		return nil, &Error{Code: CodeTruncated, Msg: "gzip stream", Err: err}
+	// Reserve the declared bound plus one probe byte, with no growth buffers.
+	// Do not use ReadFull: reaching its bound can hide a simultaneous CRC error.
+	raw := make([]byte, int(decodedSize)+1)
+	used := 0
+	for used < len(raw) {
+		n, err := zr.Read(raw[used:])
+		used += n
+		if err != nil && err != io.EOF {
+			return nil, &Error{Code: CodeTruncated, Msg: "gzip stream", Err: err}
+		}
+		if err == io.EOF {
+			break
+		}
+		if n == 0 {
+			return nil, &Error{Code: CodeTruncated, Msg: "gzip stream", Err: io.ErrNoProgress}
+		}
 	}
-	if len(raw) > int(decodedSize) {
+	if used > int(decodedSize) {
 		return nil, fail(CodeSize, "decoded data exceeds declared %d bytes", decodedSize)
 	}
-	if len(raw) != int(decodedSize) {
-		return nil, fail(CodeTruncated, "decoded %d bytes, declared %d", len(raw), decodedSize)
+	if used != int(decodedSize) {
+		return nil, fail(CodeTruncated, "decoded %d bytes, declared %d", used, decodedSize)
 	}
+	raw = raw[:used:used]
 	// Read to the end of the member so that its checksum is verified.
 	if n, err := zr.Read(make([]byte, 1)); n != 0 || err != io.EOF {
 		return nil, &Error{Code: CodeTruncated, Msg: "gzip trailer", Err: err}
@@ -276,6 +340,7 @@ func gunzip(stored []byte, decodedSize uint32) ([]byte, error) {
 	if br.Len() != 0 {
 		return nil, fail(CodeMalformed, "%d bytes after gzip member", br.Len())
 	}
+	success = true
 	return raw, nil
 }
 
@@ -321,6 +386,8 @@ func NewRecord(k Kind) Record {
 		return &FragmentRefs{}
 	case KindSortValues:
 		return &SortValues{}
+	case KindPostingsRoot:
+		return &PostingsRoot{}
 	}
 	return nil
 }

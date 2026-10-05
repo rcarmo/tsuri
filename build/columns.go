@@ -167,10 +167,27 @@ func CheckColumns(st *state.State) (query, refs map[string]format.Descriptor, so
 	if _, err = SortTypes(st.Docs); err != nil {
 		return nil, nil, nil, err
 	}
+	p := validationPreparer(st)
+	query, refs, sorts, err = checkColumns(p, st)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	if err = p.checkEncodedInventory(); err != nil {
+		return nil, nil, nil, err
+	}
+	return query, refs, sorts, nil
+}
+
+// checkColumns derives leaves into scratch maps; documents and inventory stay read-only.
+func checkColumns(p *preparer, st *state.State) (query, refs map[string]format.Descriptor, sorts map[string]map[string]format.Descriptor, err error) {
+	query, refs = map[string]format.Descriptor{}, map[string]format.Descriptor{}
+	sorts = map[string]map[string]format.Descriptor{}
+	if st.QueryValues == nil {
+		return query, refs, sorts, nil
+	}
 	if err = checkDocuments(st); err != nil {
 		return nil, nil, nil, err
 	}
-	p := &preparer{cand: st.Clone(), plan: &Plan{}, encoded: map[string][]byte{}}
 	if err = p.columns(); err != nil {
 		return nil, nil, nil, err
 	}
@@ -192,9 +209,6 @@ func CheckColumns(st *state.State) (query, refs map[string]format.Descriptor, so
 				}
 			}
 		}
-	}
-	if err := p.checkEncodedInventory(); err != nil {
-		return nil, nil, nil, err
 	}
 	return query, refs, sorts, nil
 }

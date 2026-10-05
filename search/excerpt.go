@@ -1,6 +1,7 @@
 package search
 
 import (
+	"math"
 	"net/url"
 	"sort"
 	"strings"
@@ -63,19 +64,59 @@ func distinctIn(positions []uint32, lo, hi uint32) []uint32 {
 // MakeExcerpt selects a window of display tokens from f around positions.
 // A fragment that fails validation gives an empty excerpt.
 func MakeExcerpt(f *format.Fragment, positions []uint32, window int) Excerpt {
-	if f == nil || f.Validate() != nil {
-		return Excerpt{}
-	}
-	return excerptIn(f, positions, window, 0, uint32(len(f.Spans)))
+	return MakeWeightedExcerpt(f, positions, nil, window)
 }
 
-func excerptIn(f *format.Fragment, positions []uint32, window int, lo, hi uint32) Excerpt {
+// MakeWeightedExcerpt selects the earliest window with the greatest sum of
+// weights. Weights align with positions; duplicates use their maximum. Nil
+// weights give unit weights. Sums compare the represented finite float64 values
+// exactly, without rounding or a cumulative cap. Invalid weights or fragments
+// give an empty excerpt.
+func MakeWeightedExcerpt(f *format.Fragment, positions []uint32, weights []float64, window int) Excerpt {
+	if f == nil || f.Validate() != nil || !validWeights(positions, weights) {
+		return Excerpt{}
+	}
+	return excerptIn(f, positions, weights, window, 0, uint32(len(f.Spans)))
+}
+
+// Excerpt selects a weighted excerpt for a native search result.
+func (r Result) Excerpt(f *format.Fragment, window int) Excerpt {
+	return MakeWeightedExcerpt(f, r.Positions, r.Weights, window)
+}
+
+func validWeights(positions []uint32, weights []float64) bool {
+	if weights == nil {
+		return true
+	}
+	if len(weights) != len(positions) {
+		return false
+	}
+	for _, w := range weights {
+		if w < 0 || math.IsNaN(w) || math.IsInf(w, 0) {
+			return false
+		}
+	}
+	return true
+}
+
+func excerptIn(f *format.Fragment, positions []uint32, weights []float64, window int, lo, hi uint32) Excerpt {
 	if window <= 0 {
 		window = DefaultWindow
 	}
 	sorted := append([]uint32(nil), positions...)
 	sort.Slice(sorted, func(i, j int) bool { return sorted[i] < sorted[j] })
 	ps := distinctIn(sorted, lo, hi)
+	byPosition := make(map[uint32]float64, len(ps))
+	for i, p := range positions {
+		if p < lo || p >= hi {
+			continue
+		}
+		weight := 1.0
+		if weights != nil {
+			weight = weights[i]
+		}
+		byPosition[p] = max(byPosition[p], weight)
+	}
 	n := hi - lo
 	w := n
 	if uint64(window) < uint64(n) {
@@ -83,22 +124,33 @@ func excerptIn(f *format.Fragment, positions []uint32, window int, lo, hi uint32
 	}
 	start := lo
 	if n > w && len(ps) > 0 {
-		// A best window can be shifted to start at one of the positions it
-		// holds (or at the last possible start). For each such window,
-		// take the earliest start that holds the same positions; the
-		// earliest start wins a tie. O(len(ps) log len(ps)).
-		best := -1
+		// Entry starts are monotone. Between them the sum cannot increase.
+		// Include lo so an all-zero window keeps the earliest start.
+		var current, best excerptSum
+		left, right := 0, 0
+		evaluate := func(s uint32) {
+			// Add before removing: a disjoint jump must not subtract a
+			// position that has never been added.
+			for right < len(ps) && ps[right] < s+w {
+				current.add(byPosition[ps[right]])
+				right++
+			}
+			for left < right && ps[left] < s {
+				current.remove(byPosition[ps[left]])
+				left++
+			}
+			if current.compare(&best) > 0 {
+				best, start = current, s
+			}
+		}
+		evaluate(lo)
 		for _, p := range ps {
-			s := min(p, hi-w)
-			first := sort.Search(len(ps), func(k int) bool { return ps[k] >= s })
-			j := sort.Search(len(ps), func(k int) bool { return ps[k] >= s+w })
-			e := max(int64(lo), int64(ps[j-1])+1-int64(w))
-			if first > 0 {
-				e = max(e, int64(ps[first-1])+1)
+			// Widen p+1 to avoid uint32 overflow at the upper bound.
+			s := uint64(lo)
+			if uint64(p)+1 > uint64(w) {
+				s = max(s, uint64(p)+1-uint64(w))
 			}
-			if count := j - first; count > best || (count == best && uint32(e) < start) {
-				best, start = count, uint32(e)
-			}
+			evaluate(uint32(min(s, uint64(hi-w))))
 		}
 	}
 	end := min(start+w, hi)
@@ -167,7 +219,13 @@ func isHeading(element string) bool {
 // SubResults returns one sub-result per heading section that holds a
 // position, in document order.
 func SubResults(f *format.Fragment, positions []uint32, window int) []SubResult {
-	if f == nil || f.Validate() != nil {
+	return WeightedSubResults(f, positions, nil, window)
+}
+
+// WeightedSubResults selects weighted excerpts within matched heading sections.
+// Invalid weights or fragments give no sub-results.
+func WeightedSubResults(f *format.Fragment, positions []uint32, weights []float64, window int) []SubResult {
+	if f == nil || f.Validate() != nil || !validWeights(positions, weights) {
 		return nil
 	}
 	var heads []format.FragmentAnchor
@@ -191,7 +249,7 @@ func SubResults(f *format.Fragment, positions []uint32, window int) []SubResult 
 			return nil
 		}
 		u.Fragment, u.RawFragment = a.ID, ""
-		out = append(out, SubResult{ID: a.ID, Title: a.Text, URL: u.String(), Excerpt: excerptIn(f, positions, window, a.Start, end)})
+		out = append(out, SubResult{ID: a.ID, Title: a.Text, URL: u.String(), Excerpt: excerptIn(f, positions, weights, window, a.Start, end)})
 	}
 	return out
 }

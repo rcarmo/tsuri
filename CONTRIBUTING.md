@@ -14,7 +14,7 @@ Run `make check` for the current scaffold. `make verify` is the release gate and
 
 Keep externally hosted application tests outside the standalone release gate. Public fixtures must be small, synthetic or appropriately licensed. Do not regenerate goldens merely to clear a test failure; review the semantic change, upstream version and licence first.
 
-Use the Make targets, Go 1.27.1 or newer compatible patched release, `gofmt` and focused commits. Keep a clean checkout when capturing final evidence. Retain output under an ignored `.artifacts/` directory while working; check in compact reviewed evidence descriptions or publish CI artefacts with hashes and retention appropriate to the claim.
+Use the Make targets, Go 1.27.1 or newer compatible patched release, `gofmt` and focused commits. Keep a clean checkout when capturing final evidence. Retain maintainer output under `<base>/tsuri/worktrees/<stable-key>/{build,tests,logs,runs}` and reproducible caches in its `cache/`; Make exports the owning tool cache variables. `WORKSPACE_TMP_BASE` overrides base selection; otherwise CI uses runner/inherited/system temp and local work uses usable `/workspace/tmp` or system temp. See `AGENTS.md` and `tools/workpaths.sh`. Keep unique runs beneath that scoped root. Existing active `.artifacts/` are preserved until consumers and provenance are checked, but new scratch must not use them. Check in compact reviewed evidence descriptions or publish CI artefacts with hashes and retention appropriate to the claim.
 
 ## Review checklist
 
