@@ -443,10 +443,11 @@ func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]b
 	if !slices.Equal(c.Client, m.Client) {
 		return bad("candidate state client does not match the manifest")
 	}
-	docsRoot, postings, filters, err := build.Check(c)
+	validation, err := build.CheckWithColumns(c)
 	if err != nil {
 		return bad("candidate state: %v", err)
 	}
+	docsRoot, postings, filters := validation.Documents, validation.Postings, validation.Filters
 	if err := build.CheckPostings(c, func(p string) bool { _, ok := uploads[p]; return ok }); err != nil {
 		return bad("candidate postings: %v", err)
 	}
@@ -457,10 +458,7 @@ func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]b
 	if columns != (c.QueryValues != nil) {
 		return bad("candidate metadata layout does not match the manifest schema")
 	}
-	query, refs, sorts, err := build.CheckColumns(c)
-	if err != nil {
-		return bad("candidate columns: %v", err)
-	}
+	query, refs, sorts := validation.QueryValues, validation.FragmentRefs, validation.SortValues
 	if columns && (len(query) != len(m.Languages) || len(refs) != len(m.Languages)) {
 		return bad("candidate column profiles do not match the manifest")
 	}
