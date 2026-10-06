@@ -2,6 +2,12 @@
 
 This document refines [SPEC.md §3, §4 and §8](../SPEC.md) for packages `state`, `build` and `publish`. It covers explicit upserts and removals with persisted document IDs and lexical partitions, the private state store, the publication plan, conditional head-last publication with a durable journal, receipts and promotion. Directory scanning, the CLI, metadata, filters, sorts, large-term document-range splits and garbage collection are specified separately; filters and sorts in [TSURI-009](TSURI-009-query.md), deletion and garbage collection in [TSURI-008](TSURI-008-deletion.md).
 
+## Candidate searchable-field state
+
+The optional private `field_trees` checkpoint has layout `tsuri-field-trees-v1`, a sorted unique explicit `metadata` selection, per-profile `roots` and an exact `objects` size map. It is a candidate checkpoint, not part of the current v4 manifest or its public inventory. It does not enable publication of v5 or alter the no-op behaviour of ordinary v4 builds.
+
+`build.PrepareFieldTrees` derives this checkpoint and its complete object bytes from live private documents, preserving the supplied state. `build.CheckFieldTrees` reconstructs every field from those documents and compares all roots and exact object sizes. Missing/extra objects, false lengths, mismatched roots or a changed selection fail with zero output. The checkpoint persists through private state marshal/clone. Unrecognised layout identifiers, invalid selections, malformed descriptors or unsized roots are rejected by structural state validation; reconstruction is still required to establish corpus agreement. This work is corpus-wide, not delta-bounded. `build.WithSearchableFields(names)` explicitly requests candidate v5 emission. The checkpoint's `published` flag distinguishes public field state from a private v4 checkpoint; later builds preserve a public selection unless explicitly replaced. An unchanged v4 batch migrates once when explicitly requested; unchanged public field batches remain no-ops. V5's public inventory contains all field dependencies and lazy columns, not obsolete language-level postings. Validation reconstructs the field closure instead of trusting the checkpoint. This candidate API does not enable the body-only reader or declare field-aware search complete. `CheckPlan` can verify candidate field dependencies and dry-run publication can validate a plan; non-dry v5 publication rejects before host writes until field-aware closure verification is implemented.
+
 ## Requirements
 
 | ID | Requirement | Basis |
@@ -32,6 +38,14 @@ This document refines [SPEC.md §3, §4 and §8](../SPEC.md) for packages `state
 ## Deviation from SPEC.md
 
 [SPEC.md](../SPEC.md) proposes SQLite through `modernc.org/sqlite` for local state. This slice stores each state as gzip-compressed JSON (`tsuri-state-v1`) instead, to avoid the dependency while the schema settles. The `DirStore` contract (atomic files, fail-closed loading, receipts, journal) is the same, so a SQLite store can replace it behind the same API.
+
+## Private hot-postings validation
+
+`A-SC026-023` declares private posting layout `tsuri-hot-postings-v1` in persisted partition options before permitting kind-9 entries. An undeclared wrapper, unsupported kind, empty or multi-key wrapper range, false lexical bounds, or missing root inventory entry fails state/build validation. Private hot entries are reconstructed from every live analysed occurrence and checked against the shared assembler's root and complete sized closure, including when a caller classifies the root as reused. Changed positions, surfaces, weights, word counts and document membership cannot be hidden by reuse. This private validation precedes public plan validation. New v3 generations declare this layout; public schema and private layout must agree in both directions.
+
+`A-SC007-007` requires publication to verify all posting/filter ranges against candidate analyses; parent byte presence alone cannot exempt a range. Every reached uploaded or reused descriptor must occur with its exact size in the candidate inventory. Reused directory descendants additionally remain covered by reconstructed private trees. These checks protect later inventory-based retained-generation GC; they do not authorise deletion. This safety baseline re-encodes all posting/filter ranges during publication, so validation CPU is corpus-wide, not delta-bounded. A later optimisation may skip ranges only after comparing their candidate inputs against verified parent state; reused byte presence is insufficient. Historical state decoders reject the added option through unknown-field validation. Partition options are pinned to the declared private tree: changing an option that changes encoded partition identity requires reconstructing the complete wrapper closure, never merely relabelling an existing root.
+
+`A-SC026-024` requires a separately callable complete private inventory check. Independently reconstructed columns, lexical/filter roots, every analysed posting or wrapper dependency, each fragment, client assets and the immutable manifest must equal the state's sized inventory exactly. Missing entries, wrong sizes and unreachable extra entries fail. Validation returns no successful inventory on failure and never mutates state. A private hot candidate is eligible only after obsolete ordinary posting paths have been replaced, not retained alongside the new closure. Public plan validation uses this complete check before trusting retained-generation inventories.
 
 ## Failure codes
 

@@ -352,16 +352,21 @@ func addExactHits(tp *format.TermPostings, variant bool, into hits) {
 	if tp == nil {
 		return
 	}
+	reserveTermPositions(tp, into)
 	var id uint32
 	for _, d := range tp.Docs {
 		id += d.DocDelta
+		count := 0
+		for _, r := range d.Runs {
+			count += len(r.Positions)
+		}
 		for _, r := range d.Runs {
 			v := variant || r.Flags&format.VariantFlag != 0
 			x := hit{variant: v, value: float64(r.Weight) * factorFor(v)}
 			var pos uint32
 			for _, delta := range r.Positions {
 				pos += delta
-				into.add(id, pos, x)
+				into.addSized(id, pos, x, count)
 			}
 		}
 	}
@@ -371,6 +376,10 @@ func addPrefixHits(tp *format.TermPostings, prefix string, inverse bool, into hi
 	var id uint32
 	for _, d := range tp.Docs {
 		id += d.DocDelta
+		count := 0
+		for _, r := range d.Runs {
+			count += len(r.Positions)
+		}
 		for _, r := range d.Runs {
 			s := analysis.Fold(tp.Surfaces[r.Surface])
 			var f float64
@@ -387,7 +396,7 @@ func addPrefixHits(tp *format.TermPostings, prefix string, inverse bool, into hi
 			var pos uint32
 			for _, delta := range r.Positions {
 				pos += delta
-				into.add(id, pos, x)
+				into.addSized(id, pos, x, count)
 			}
 		}
 	}
@@ -398,16 +407,18 @@ func phraseUnits(all []hits) []hits {
 		out[i] = hits{}
 	}
 	for doc, first := range all[0] {
-		for p := range first {
-			ok := true
+		for _, occurrence := range first {
+			p := occurrence.position
+			ok := uint64(p)+uint64(len(all)-1) <= uint64(^uint32(0))
 			for i := 1; i < len(all) && ok; i++ {
-				_, ok = all[i][doc][p+uint32(i)]
+				_, ok = all[i][doc].lookup(p + uint32(i))
 			}
 			if !ok {
 				continue
 			}
 			for i := range all {
-				out[i].add(doc, p+uint32(i), all[i][doc][p+uint32(i)])
+				h, _ := all[i][doc].lookup(p + uint32(i))
+				out[i].add(doc, p+uint32(i), h)
 			}
 		}
 	}

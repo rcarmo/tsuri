@@ -1,6 +1,6 @@
 // Package client embeds the prebuilt browser client, its bootstrap and the
 // preview page (TSURI-012). The assets in dist are built by
-// cmd/client-build with TinyGo; PROVENANCE.json records how.
+// cmd/client-build with Go 1.27.1; PROVENANCE.json records how.
 package client
 
 import (
@@ -16,7 +16,7 @@ import (
 	"gitea.local/rcarmo/tsuri/format"
 )
 
-//go:embed src/bootstrap.js src/sha256.js src/tsuri.js src/worker.js src/preview.html
+//go:embed src/bootstrap.js src/sha256.js src/tsuri.js src/worker.js src/wasm_exec.js src/preview.html
 var src embed.FS
 
 //go:embed dist
@@ -35,16 +35,15 @@ type Asset struct {
 type Provenance struct {
 	Schema  string           `json:"schema"`
 	BuildID string           `json:"build_id"`
-	TinyGo  string           `json:"tinygo"`
+	Runtime string           `json:"runtime"`
 	Go      string           `json:"go"`
-	LLVM    string           `json:"llvm"`
 	Command []string         `json:"command"`
 	Sources string           `json:"sources"`
 	Assets  map[string]Asset `json:"assets"`
 }
 
 // ProvenanceSchema is the schema of PROVENANCE.json.
-const ProvenanceSchema = "tsuri-client-provenance-v1"
+const ProvenanceSchema = "tsuri-client-provenance-v2"
 
 func mustSource(name string) []byte {
 	b, err := src.ReadFile("src/" + name)
@@ -125,6 +124,9 @@ func ReadProvenance() (Provenance, error) {
 	}
 	if p.Schema != ProvenanceSchema {
 		return p, fmt.Errorf("client: provenance schema %q", p.Schema)
+	}
+	if p.Runtime != "go-wasip1-jspi" || p.Go != "go1.27.1" || len(p.Command) == 0 {
+		return p, errors.New("client: unsupported runtime provenance")
 	}
 	return p, nil
 }

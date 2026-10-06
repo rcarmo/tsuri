@@ -46,10 +46,10 @@ func dataBaseline(t *testing.T, columns bool) (*Engine, *MapFetcher, ResultRefer
 	if err != nil {
 		t.Fatal(err)
 	}
-	if e.manifest.Schema != format.ColumnManifestSchema {
-		t.Fatal("fixture builder no longer emits v2 columns")
+	if !format.IsColumnManifest(e.manifest.Schema) {
+		t.Fatal("fixture does not emit profile columns")
 	}
-	ref := ResultReference{DocID: id, URL: "/a", Profile: "en", WordCount: 3,
+	ref := ResultReference{DocID: id, Profile: "en", WordCount: 3,
 		Generation: e.head.Manifest.Digest, Positions: []uint32{0, 2}, Weights: []float64{0, 7}}
 	// Obtain only the descriptor from a valid preflight, then make the test cold.
 	r, err := e.ResolveReference(ctx, ref)
@@ -92,7 +92,7 @@ func dataWantFragment(t *testing.T, f *format.Fragment, id uint32) {
 func TestDataCharacterizationValidation(t *testing.T) {
 	for _, columns := range []bool{false, true} {
 		t.Run(map[bool]string{false: "index-v2", true: "prepare-v2"}[columns], func(t *testing.T) {
-			for _, name := range []string{"generation", "profile", "alignment", "position", "weight", "id", "url", "word-count"} {
+			for _, name := range []string{"generation", "profile", "alignment", "position", "weight", "id", "word-count"} {
 				t.Run(name, func(t *testing.T) {
 					e, fetch, ref, fragment := dataBaseline(t, columns)
 					want := format.CodeInvalid
@@ -111,8 +111,6 @@ func TestDataCharacterizationValidation(t *testing.T) {
 					case "id":
 						ref.DocID = 99
 						want = CodeInconsistent
-					case "url":
-						ref.URL = "/forged"
 					case "word-count":
 						ref.WordCount = 4
 					}
@@ -200,7 +198,7 @@ func TestDataCharacterizationTwoRefreshCheckpoints(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			ref := ResultReference{DocID: 1, URL: "/a", Profile: "en", WordCount: 3,
+			ref := ResultReference{DocID: 1, Profile: "en", WordCount: 3,
 				Generation: e.head.Manifest.Digest, Positions: []uint32{0, 2}, Weights: []float64{0, 7}}
 			fetch.Requests, fetch.calls = nil, nil
 			samples = 0

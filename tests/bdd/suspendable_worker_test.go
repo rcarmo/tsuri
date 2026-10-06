@@ -92,6 +92,7 @@ removeEventListener('message', fixtureStubControl);
 Object.assign(counts, {liveFunctions: 0, peakFunctions: 0, entries: [], returns: [], events: [], calls: {}});
 e.reactor_collect = () => 0;
 e.reactor_heap_alloc = () => 73;
+e.reactor_gc_cycles = () => 0;
 let gate = null;
 const pause = () => new Promise(resolve => setTimeout(resolve, 2));
 const wrap = (name, raw) => async (...args) => {

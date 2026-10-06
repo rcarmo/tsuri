@@ -71,7 +71,7 @@ func TestPrefixConsumesLeaves(t *testing.T) {
 			t.Fatalf("positions for %d: %v", id, h[id])
 		}
 		for p := uint32(0); p < 32; p++ {
-			if h[id][p] != (hit{value: 18}) {
+			if x, ok := h[id].lookup(p); !ok || x != (hit{value: 18}) {
 				t.Fatalf("position %d/%d: %v", id, p, h[id][p])
 			}
 		}

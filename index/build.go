@@ -109,7 +109,7 @@ func Build(docs []Document, opt Options) (*Output, error) {
 	}
 
 	m := &format.Manifest{
-		Schema: format.ColumnManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor},
+		Schema: format.QueryManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor},
 		Analyser: analysis.AnalyserVersion, Ranking: RankingVersion, Lineage: opt.Lineage, Revision: opt.Revision,
 	}
 	profiles := make([]string, 0, len(byProfile))
@@ -133,7 +133,11 @@ func Build(docs []Document, opt Options) (*Output, error) {
 		for _, a := range byProfile[p] {
 			words += uint64(a.Analysis.WordCount)
 		}
-		m.Languages = append(m.Languages, format.LanguageRoot{Profile: p, Documents: uint32(len(byProfile[p])), TotalWords: words, Postings: root, QueryValues: &q, FragmentRefs: &refs})
+		stats, err := b.queryStats(p, values[p])
+		if err != nil {
+			return nil, err
+		}
+		m.Languages = append(m.Languages, format.LanguageRoot{QueryStats: &stats, Profile: p, Documents: uint32(len(byProfile[p])), TotalWords: words, Postings: root, QueryValues: &q, FragmentRefs: &refs})
 	}
 	if err := m.Validate(); err != nil {
 		return nil, err
@@ -192,7 +196,14 @@ func (b *builder) directory(entries []format.DirEntry) (format.Descriptor, error
 }
 
 // DocKey writes a document ID as a directory range key.
-func DocKey(id uint32) string { return fmt.Sprintf("%010d", id) }
+func DocKey(id uint32) string {
+	var key [10]byte
+	for i := len(key) - 1; i >= 0; i-- {
+		key[i] = byte('0' + id%10)
+		id /= 10
+	}
+	return string(key[:])
+}
 
 func (b *builder) postings(docs []Analysed) (format.Descriptor, error) {
 	terms, err := Postings(docs)
@@ -200,15 +211,41 @@ func (b *builder) postings(docs []Analysed) (format.Descriptor, error) {
 		return format.Descriptor{}, err
 	}
 	a := docs[0].Analysis
+	return b.postingTerms(a.Version, a.Profile, terms)
+}
+
+func (b *builder) postingTerms(analyser, profile string, terms []format.TermPostings) (format.Descriptor, error) {
 	var entries []format.DirEntry
 	flush := func(leaf []format.TermPostings) error {
-		e, err := b.entry(leaf[0].Key, leaf[len(leaf)-1].Key, &format.PostingsLeaf{Analyser: a.Version, Profile: a.Profile, Terms: leaf})
+		e, err := b.entry(leaf[0].Key, leaf[len(leaf)-1].Key, &format.PostingsLeaf{Analyser: analyser, Profile: profile, Terms: leaf})
 		entries = append(entries, e)
 		return err
 	}
 	var leaf []format.TermPostings
 	size := 0
 	for _, t := range terms {
+		hot, err := HotPostings(analyser, profile, t, b.opt.LeafBytes)
+		if err != nil {
+			return format.Descriptor{}, err
+		}
+		if hot {
+			if len(leaf) > 0 {
+				if err := flush(leaf); err != nil {
+					return format.Descriptor{}, err
+				}
+				leaf, size = nil, 0
+			}
+			tree, err := AssemblePostings(analyser, profile, t, b.opt.LeafBytes, b.opt.DocsPerLeaf, b.opt.Fanout)
+			if err != nil {
+				return format.Descriptor{}, err
+			}
+			for path, data := range tree.Files {
+				b.files[path] = data
+			}
+			d := tree.Root
+			entries = append(entries, format.DirEntry{Low: t.Key, High: t.Key, Kind: d.Kind, Digest: d.Digest, StoredSize: d.StoredSize, DecodedSize: d.DecodedSize})
+			continue
+		}
 		n, err := format.PayloadSize(t)
 		if err != nil {
 			return format.Descriptor{}, err
@@ -222,8 +259,10 @@ func (b *builder) postings(docs []Analysed) (format.Descriptor, error) {
 		leaf = append(leaf, t)
 		size += n
 	}
-	if err := flush(leaf); err != nil {
-		return format.Descriptor{}, err
+	if len(leaf) > 0 {
+		if err := flush(leaf); err != nil {
+			return format.Descriptor{}, err
+		}
 	}
 	return b.directory(entries)
 }

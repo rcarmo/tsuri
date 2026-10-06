@@ -157,7 +157,11 @@ func (w *publishWorld) urls(s *site, query string) ([]string, error) {
 	}
 	var out []string
 	for _, r := range rs {
-		out = append(out, r.URL)
+		resolved, err := e.ResolveReference(context.Background(), r.Reference())
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, resolved.URL)
 	}
 	return out, nil
 }
@@ -226,14 +230,46 @@ func (w *publishWorld) unrelatedSegment(doc string) error {
 			if err != nil {
 				return err
 			}
-			for _, t := range r.(*format.PostingsLeaf).Terms {
-				var doc uint32
-				for _, p := range t.Docs {
-					doc += p.DocDelta
-					if doc == id {
-						return errors.New("unrelated segment references document a")
-					}
+			var inspect func(format.Record) error
+			var load func(format.Descriptor) error
+			load = func(d format.Descriptor) error {
+				bytes, err := w.site.host.Get(context.Background(), d.Path(), int64(d.StoredSize))
+				if err != nil {
+					return err
 				}
+				child, err := format.DecodeRecord(d, bytes)
+				if err != nil {
+					return err
+				}
+				return inspect(child)
+			}
+			inspect = func(record format.Record) error {
+				switch v := record.(type) {
+				case *format.PostingsRoot:
+					return load(v.Blocks.Descriptor())
+				case *format.Directory:
+					for _, entry := range v.Entries {
+						if err := load(entry.Descriptor()); err != nil {
+							return err
+						}
+					}
+				case *format.PostingsLeaf:
+					for _, term := range v.Terms {
+						var doc uint32
+						for _, posting := range term.Docs {
+							doc += posting.DocDelta
+							if doc == id {
+								return errors.New("unrelated segment references document a")
+							}
+						}
+					}
+				default:
+					return errors.New("unexpected unrelated postings record")
+				}
+				return nil
+			}
+			if err := inspect(r); err != nil {
+				return err
 			}
 			w.unrel = e
 			return nil

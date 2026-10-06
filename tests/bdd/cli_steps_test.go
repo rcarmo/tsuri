@@ -521,7 +521,11 @@ func (w *cliWorld) fixtureQueriesSucceed() error {
 		}
 		got := []string{}
 		for _, r := range resp.Results {
-			got = append(got, r.URL)
+			resolved, err := e.ResolveReference(ctx, r.Reference())
+			if err != nil {
+				return err
+			}
+			got = append(got, resolved.URL)
 		}
 		sort.Strings(got)
 		if !slices.Equal(got, q.URLs) {

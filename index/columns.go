@@ -49,6 +49,31 @@ func (b *builder) columns(profile string, values []format.DocValue) (format.Desc
 	return q, r, err
 }
 
+func (b *builder) queryStats(profile string, values []format.DocValue) (format.Descriptor, error) {
+	nodes := map[uint32]format.DirEntry{}
+	for i := 0; i < len(values); {
+		bucket := values[i].DocID / uint32(b.opt.DocsPerLeaf)
+		end := i + 1
+		for end < len(values) && values[end].DocID/uint32(b.opt.DocsPerLeaf) == bucket {
+			end++
+		}
+		q := &format.QueryStats{Profile: profile}
+		var prev uint32
+		for _, v := range values[i:end] {
+			q.Docs = append(q.Docs, v.DocID-prev)
+			prev = v.DocID
+			q.WordCounts = append(q.WordCounts, v.WordCount)
+		}
+		entry, err := b.entry(DocKey(values[i].DocID), DocKey(values[end-1].DocID), q)
+		if err != nil {
+			return format.Descriptor{}, err
+		}
+		nodes[bucket] = entry
+		i = end
+	}
+	return b.columnDirectory(nodes)
+}
+
 func columnBucketKeys(nodes map[uint32]format.DirEntry) []uint32 {
 	keys := make([]uint32, 0, len(nodes))
 	for k := range nodes {

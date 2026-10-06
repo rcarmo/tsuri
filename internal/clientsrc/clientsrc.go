@@ -18,12 +18,12 @@ import (
 const Module = "gitea.local/rcarmo/tsuri"
 
 // Files lists, relative to root and sorted, every input of the client
-// build: the module's Go files in packages the core imports for js/wasm,
+// build: the module's Go files in packages the core imports for wasip1/wasm,
 // go.mod, go.sum and the client/src files built into dist.
 func Files(root string) ([]string, error) {
-	cmd := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}\t{{.Dir}}", "./client/core")
+	cmd := exec.Command("go", "list", "-deps", "-f", "{{.ImportPath}}\t{{.Dir}}", "./client/go-core")
 	cmd.Dir = root
-	cmd.Env = append(os.Environ(), "GOOS=js", "GOARCH=wasm", "CGO_ENABLED=0")
+	cmd.Env = append(os.Environ(), "GOOS=wasip1", "GOARCH=wasm", "CGO_ENABLED=0")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -34,7 +34,7 @@ func Files(root string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	files := []string{"go.mod", "go.sum"}
+	files := []string{"go.mod", "go.sum", "cmd/client-build/main.go", "internal/clientsrc/clientsrc.go"}
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
 		pkg, dir, _ := strings.Cut(line, "\t")
 		if pkg != Module && !strings.HasPrefix(pkg, Module+"/") {
@@ -55,7 +55,7 @@ func Files(root string) ([]string, error) {
 			}
 		}
 	}
-	for _, n := range []string{"sha256.js", "tsuri.js", "worker.js"} {
+	for _, n := range []string{"sha256.js", "tsuri.js", "worker.js", "wasm_exec.js"} {
 		files = append(files, "client/src/"+n)
 	}
 	sort.Strings(files)

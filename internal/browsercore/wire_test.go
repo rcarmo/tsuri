@@ -34,10 +34,10 @@ func assertJSON(t *testing.T, got any, want string) {
 func TestQueryWire(t *testing.T) {
 	assertJSON(t, Query(search.Response{}), `{"total":0,"results":[],"facets":{}}`)
 	r := search.Result{DocID: 7, URL: "/a", Score: 2.5, Positions: []uint32{0, 2}, Weights: []float64{24, 7}}
-	v := Query(search.Response{Results: []search.Result{r}, Facets: map[string]map[string]int{"tag": {"fish": 1, "empty": 0}}})
+	v := Query(search.Response{Total: 1, Results: []search.Result{r}, Facets: map[string]map[string]int{"tag": {"fish": 1, "empty": 0}}})
 	r.Positions[0] = 99
 	r.Weights[0] = 99
-	assertJSON(t, v, `{"total":1,"results":[{"doc":7,"url":"/a","score":2.5,"ref":{"d":7,"u":"/a","p":[0,2],"w":[24,7],"l":"","n":0,"g":""}}],"facets":{"tag":{"fish":1,"empty":0}}}`)
+	assertJSON(t, v, `{"total":1,"results":[{"doc":7,"url":"/a","score":2.5,"ref":{"d":7,"p":[0,2],"w":[24,7],"l":"","n":0,"g":""}}],"facets":{"tag":{"fish":1,"empty":0}}}`)
 }
 
 func TestDataWire(t *testing.T) {
@@ -57,8 +57,8 @@ func TestWireParsing(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(r, want) {
 		t.Fatalf("options: %#v %v", r, err)
 	}
-	ref, err := ParseReference(`{"d":7,"u":"/a","p":[0],"w":[24],"l":"en","n":1,"g":"g"}`)
-	if err != nil || !reflect.DeepEqual(ref, search.ResultReference{DocID: 7, URL: "/a", Positions: []uint32{0}, Weights: []float64{24}, Profile: "en", WordCount: 1, Generation: "g"}) {
+	ref, err := ParseReference(`{"d":7,"p":[0],"w":[24],"l":"en","n":1,"g":"g"}`)
+	if err != nil || !reflect.DeepEqual(ref, search.ResultReference{DocID: 7, Positions: []uint32{0}, Weights: []float64{24}, Profile: "en", WordCount: 1, Generation: "g"}) {
 		t.Fatalf("reference: %#v %v", ref, err)
 	}
 	for _, tc := range []struct {

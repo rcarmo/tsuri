@@ -29,13 +29,23 @@ func characterizationWord(key string) analysis.QueryWord {
 	return analysis.QueryWord{Terms: []analysis.Term{{Key: key}}}
 }
 
-func characterizationUnits(t *testing.T, m *matcher, c clause, want []hits) {
+func characterizationUnits(t *testing.T, m *matcher, c clause, want []map[uint32]map[uint32]hit) {
 	t.Helper()
 	got, err := m.units(context.Background(), c)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(got, want) {
+	actual := make([]map[uint32]map[uint32]hit, len(got))
+	for i, unit := range got {
+		actual[i] = map[uint32]map[uint32]hit{}
+		for id, occurrences := range unit {
+			actual[i][id] = map[uint32]hit{}
+			for _, x := range occurrences {
+				actual[i][id][x.position] = x.counted()
+			}
+		}
+	}
+	if !reflect.DeepEqual(actual, want) {
 		t.Fatalf("units: %#v; want %#v", got, want)
 	}
 	if len(m.e.fetcher.(*MapFetcher).Requests) == 0 {
@@ -65,7 +75,7 @@ func TestMatcherCharacterizationExact(t *testing.T) {
 				terms[0], terms[1] = terms[1], terms[0]
 			}
 			terms = append(terms, analysis.Term{Key: "base"}, analysis.Term{Key: "absent", Kind: analysis.KindCompound})
-			characterizationUnits(t, m, clause{words: []analysis.QueryWord{{Terms: terms}}}, []hits{
+			characterizationUnits(t, m, clause{words: []analysis.QueryWord{{Terms: terms}}}, []map[uint32]map[uint32]hit{
 				{7: {0: {value: 24}, 2: {value: 24}, 3: {variant: true, value: 48}, 4: {variant: true, value: 60}},
 					0xffffffff: {1: {variant: true, value: 8}}},
 			})
@@ -99,7 +109,7 @@ func TestMatcherCharacterizationPrefix(t *testing.T) {
 	)
 	defer m.e.end(nil)
 	// Three prefix runes / four surface runes gives 12 (inverse) and 6 (variant).
-	characterizationUnits(t, m, clause{words: []analysis.QueryWord{characterizationWord("pre")}, prefix: "pre"}, []hits{
+	characterizationUnits(t, m, clause{words: []analysis.QueryWord{characterizationWord("pre")}, prefix: "pre"}, []map[uint32]map[uint32]hit{
 		{7: {0: {value: 12}, 1: {value: 12}, 2: {value: 24}, 3: {value: 12}, 4: {variant: true, value: 6}},
 			0xffffffff: {1: {value: 24}}},
 	})
@@ -144,16 +154,16 @@ func TestMatcherCharacterizationRepeatedWords(t *testing.T) {
 	}})
 	defer m.e.end(nil)
 	w := characterizationWord("echo")
-	characterizationUnits(t, m, clause{words: []analysis.QueryWord{w, w}}, []hits{
+	characterizationUnits(t, m, clause{words: []analysis.QueryWord{w, w}}, []map[uint32]map[uint32]hit{
 		{7: {0: {value: 24}, 1: {value: 24}}},
 		{7: {1: {value: 24}, 2: {value: 24}}},
 	})
-	characterizationUnits(t, m, clause{words: []analysis.QueryWord{w, w, w}}, []hits{
+	characterizationUnits(t, m, clause{words: []analysis.QueryWord{w, w, w}}, []map[uint32]map[uint32]hit{
 		{7: {0: {value: 24}}},
 		{7: {1: {value: 24}}},
 		{7: {2: {value: 24}}},
 	})
-	characterizationUnits(t, m, clause{words: []analysis.QueryWord{w}}, []hits{
+	characterizationUnits(t, m, clause{words: []analysis.QueryWord{w}}, []map[uint32]map[uint32]hit{
 		{7: {0: {value: 24}, 1: {value: 24}, 2: {value: 24}, 5: {value: 24}},
 			0xffffffff: {3: {value: 12}, 5: {value: 12}}},
 	})

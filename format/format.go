@@ -50,9 +50,10 @@ const (
 	KindFragmentRefs Kind = 7
 	KindSortValues   Kind = 8
 	KindPostingsRoot Kind = 9
+	KindQueryStats   Kind = 10
 )
 
-func (k Kind) valid() bool { return k >= KindPostings && k <= KindPostingsRoot }
+func (k Kind) valid() bool { return k >= KindPostings && k <= KindQueryStats }
 
 // Descriptor names a stored object and the limits its reader enforces.
 type Descriptor struct {
@@ -388,6 +389,8 @@ func NewRecord(k Kind) Record {
 		return &SortValues{}
 	case KindPostingsRoot:
 		return &PostingsRoot{}
+	case KindQueryStats:
+		return &QueryStats{}
 	}
 	return nil
 }

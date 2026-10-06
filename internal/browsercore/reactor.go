@@ -39,6 +39,7 @@ type Reactor struct {
 	sequence     uint32
 	inputHandle  uint32
 	input        []byte
+	inputSpare   []byte
 	outputHandle uint32
 	output       []byte
 	op           uint32
@@ -74,7 +75,12 @@ func (r *Reactor) InputAlloc(length uint32) uint32 {
 	if h == 0 {
 		return 0
 	}
-	r.input = make([]byte, int(length))
+	if cap(r.inputSpare) < int(length) {
+		r.input = make([]byte, int(length))
+	} else {
+		r.input = r.inputSpare[:int(length)]
+	}
+	r.inputSpare = nil
 	r.inputHandle = h
 	return h
 }
@@ -86,7 +92,12 @@ func (r *Reactor) Input(handle uint32) []byte {
 }
 func (r *Reactor) InputRelease(handle uint32) {
 	if !r.busy && handle != 0 && handle == r.inputHandle {
-		r.inputHandle, r.input = 0, nil
+		r.inputHandle = 0
+		if cap(r.input) <= 1<<20 {
+			clear(r.input)
+			r.inputSpare = r.input[:0]
+		}
+		r.input = nil
 	}
 }
 func (r *Reactor) Handle() uint32       { return r.op }
@@ -292,7 +303,7 @@ func (r *Reactor) Next(op uint32) uint32 {
 		r.engine = step.Output.Engine
 		value = r.profiles()
 	case QueryKind, FilterValues:
-		value = Query(step.Output.Response)
+		value = queryBorrowed(step.Output.Response)
 	case DataKind:
 		if step.Output.Fragment == nil {
 			return r.fail(h, errors.New("reactor data returned no fragment"))

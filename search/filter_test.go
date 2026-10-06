@@ -50,7 +50,11 @@ func TestQueryFiltersSortsAndFacets(t *testing.T) {
 	urls := func(rs []Result) []string {
 		var out []string
 		for _, r := range rs {
-			out = append(out, r.URL)
+			resolved, err := eng.ResolveReference(context.Background(), r.Reference())
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, resolved.URL)
 		}
 		return out
 	}

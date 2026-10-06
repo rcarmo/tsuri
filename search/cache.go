@@ -184,6 +184,8 @@ func recordBytes(rec format.Record) int64 {
 			n += int64(len(f.Field)) + stringBytes(f.Values)
 		}
 		return n
+	case *format.QueryStats:
+		return int64(unsafe.Sizeof(*r)) + int64(len(r.Profile)) + sliceBytes(r.Docs) + sliceBytes(r.WordCounts)
 	case *format.QueryValues:
 		return int64(unsafe.Sizeof(*r)) + int64(len(r.Profile)) + sliceBytes(r.Docs) + stringBytes(r.URLs) + sliceBytes(r.WordCounts)
 	case *format.FragmentRefs:

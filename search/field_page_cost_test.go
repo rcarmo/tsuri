@@ -1,0 +1,70 @@
+package search
+
+import (
+	"testing"
+
+	"gitea.local/rcarmo/tsuri/format"
+)
+
+func fieldPageCostFixture(n int) [][]fieldClauseMatch {
+	fields := []fieldClauseMatch{}
+	for _, name := range []string{"body", "title"} {
+		unit := hits{}
+		words := map[uint32]uint32{}
+		for i := 0; i < n; i++ {
+			id := uint32(i)
+			unit[id] = positionHits{{position: 0, value: 24}}
+			words[id] = 1
+		}
+		fields = append(fields, fieldClauseMatch{Field: format.FieldRoot{Name: name, Documents: uint32(n), TotalWords: uint64(n)}, Units: []hits{unit}, Words: words})
+	}
+	return [][]fieldClauseMatch{fields}
+}
+
+func fieldPageCostRun(clauses [][]fieldClauseMatch, eager bool) []Result {
+	work := rankFieldWork(clauses)
+	selector := newPageSelector(&Page{Limit: 20}, nil, nil, len(work))
+	for id, d := range work {
+		r := Result{DocID: id, Score: d.score}
+		if eager {
+			d.materialise(&r)
+		}
+		selector.offer(r)
+	}
+	if !eager {
+		for i := range selector.items {
+			work[selector.items[i].DocID].materialise(&selector.items[i])
+		}
+	}
+	return selector.items
+}
+
+func TestFieldPageAllocationCost(t *testing.T) {
+	clauses := fieldPageCostFixture(10000)
+	eager := testing.AllocsPerRun(3, func() { fieldPageCostRun(clauses, true) })
+	selected := testing.AllocsPerRun(3, func() { fieldPageCostRun(clauses, false) })
+	t.Logf("A-SC029-029 10k matches/page20: eager %.0f allocations; selected %.0f allocations", eager, selected)
+	if eager-selected < 7*(10000-20)-100 {
+		t.Fatalf("field paging saves only %.0f allocations", eager-selected)
+	}
+	for _, r := range fieldPageCostRun(clauses, false) {
+		if r.DocID >= 20 || len(r.Locations) != 2 || len(r.Positions) != 1 {
+			t.Fatalf("ties/locations: %+v", r)
+		}
+	}
+}
+
+func BenchmarkFieldPageLocations10k(b *testing.B) {
+	clauses := fieldPageCostFixture(10000)
+	for _, tc := range []struct {
+		name  string
+		eager bool
+	}{{"eager", true}, {"selected", false}} {
+		b.Run(tc.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				fieldPageCostRun(clauses, tc.eager)
+			}
+		})
+	}
+}

@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -339,9 +340,23 @@ func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint3
 		}
 		reached++
 	}
+	visited := map[string]format.Descriptor{}
 	var walk func(d format.Descriptor) error
 	walk = func(d format.Descriptor) error {
 		p := d.Path()
+		if old, ok := visited[p]; ok {
+			if old != d {
+				return bad("conflicting dependency descriptor %s", p)
+			}
+			return nil
+		}
+		visited[p] = d
+		if plan.Candidate == nil || plan.Candidate.Inventory[p] != d.StoredSize {
+			return bad("reachable dependency %s absent or wrongly sized in candidate inventory", p)
+		}
+		if d.Kind == format.KindPostingsRoot && !format.HasHotPostings(m.Schema) {
+			return bad("hot postings wrapper requires an explicit hot manifest")
+		}
 		b, uploaded := uploads[p]
 		if !uploaded {
 			if _, ok := parent[p]; !ok {
@@ -355,6 +370,10 @@ func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint3
 			return bad("%s: %v", p, err)
 		}
 		switch r := r.(type) {
+		case *format.PostingsRoot:
+			if err := walk(r.Blocks.Descriptor()); err != nil {
+				return err
+			}
 		case *format.Directory:
 			for _, e := range r.Entries {
 				if err := walk(e.Descriptor()); err != nil {
@@ -376,12 +395,26 @@ func CheckPlan(plan *build.Plan, src build.ObjectSource, parent map[string]uint3
 		}
 		return nil
 	}
-	if m.Schema != format.ColumnManifestSchema {
+	if !format.IsColumnManifest(m.Schema) {
 		if err := walk(m.Documents); err != nil {
 			return err
 		}
 	}
 	for _, l := range m.Languages {
+		for _, field := range l.Fields {
+			for _, d := range []format.Descriptor{field.Postings, field.QueryStats} {
+				if d != (format.Descriptor{}) {
+					if err := walk(d); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		if l.QueryStats != nil {
+			if err := walk(*l.QueryStats); err != nil {
+				return err
+			}
+		}
 		if l.QueryValues != nil {
 			for _, d := range []format.Descriptor{*l.QueryValues, *l.FragmentRefs} {
 				if err := walk(d); err != nil {
@@ -419,8 +452,17 @@ func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]b
 	if c == nil {
 		return bad("plan has no candidate state")
 	}
+	if format.HasHotPostings(m.Schema) != (c.Options.PostingsLayout == state.HotPostingsLayout) {
+		return bad("candidate postings layout does not match manifest schema")
+	}
+	if (m.Schema == format.QueryManifestSchema || m.Schema == format.FieldManifestSchema) != (c.QueryStats != nil) {
+		return bad("candidate query stats layout does not match manifest schema")
+	}
 	if err := c.Validate(); err != nil {
 		return bad("candidate state: %v", err)
+	}
+	if (m.Schema == format.FieldManifestSchema) != (c.FieldTrees != nil && c.FieldTrees.Published) {
+		return bad("candidate field layout does not match manifest schema")
 	}
 	if c.Lineage != plan.Lineage || c.Revision != plan.Revision || c.Manifest != plan.Manifest || !bytes.Equal(c.Head, plan.Head) {
 		return bad("candidate state is %s revision %d, plan %s revision %d", c.Lineage, c.Revision, plan.Lineage, plan.Revision)
@@ -448,13 +490,10 @@ func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]b
 		return bad("candidate state: %v", err)
 	}
 	docsRoot, postings, filters := validation.Documents, validation.Postings, validation.Filters
-	if err := build.CheckPostings(c, func(p string) bool { _, ok := uploads[p]; return ok }); err != nil {
-		return bad("candidate postings: %v", err)
-	}
 	if docsRoot != m.Documents {
 		return bad("candidate documents root does not match the manifest")
 	}
-	columns := m.Schema == format.ColumnManifestSchema
+	columns := format.IsColumnManifest(m.Schema)
 	if columns != (c.QueryValues != nil) {
 		return bad("candidate metadata layout does not match the manifest schema")
 	}
@@ -477,8 +516,16 @@ func checkCandidate(plan *build.Plan, m *format.Manifest, uploads map[string][]b
 	}
 	nfilters := 0
 	for _, l := range m.Languages {
+		if !reflect.DeepEqual(validation.Fields[l.Profile], l.Fields) {
+			return bad("candidate field roots for %s differ", l.Profile)
+		}
 		if root, ok := postings[l.Profile]; (!columns && !ok) || root != l.Postings {
 			return bad("candidate postings root for %s does not match the manifest", l.Profile)
+		}
+		if m.Schema == format.QueryManifestSchema || m.Schema == format.FieldManifestSchema {
+			if l.QueryStats == nil || validation.QueryStats[l.Profile] != *l.QueryStats {
+				return bad("candidate query stats root for %s does not match manifest", l.Profile)
+			}
 		}
 		if columns {
 			if l.QueryValues == nil || l.FragmentRefs == nil || query[l.Profile] != *l.QueryValues || refs[l.Profile] != *l.FragmentRefs {
@@ -638,6 +685,9 @@ func Publish(ctx context.Context, store state.DirStore, host Host, plan *build.P
 	var none state.Receipt
 	if err := checkPrivate(store, host); err != nil {
 		return none, rep, err
+	}
+	if !opt.DryRun && plan != nil && plan.Candidate != nil && plan.Candidate.FieldTrees != nil && plan.Candidate.FieldTrees.Published {
+		return none, rep, fail(CodeInvalidPlan, fmt.Errorf("field-aware publication verification is not implemented"))
 	}
 	// A dry run only reads; a publication holds the store lock throughout.
 	if !opt.DryRun {

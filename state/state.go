@@ -24,11 +24,15 @@ import (
 // Schema names the state layout.
 const Schema = "tsuri-state-v1"
 
+// HotPostingsLayout names the private, publication-gated wrapper layout.
+const HotPostingsLayout = "tsuri-hot-postings-v1"
+
 // Options are the persisted partition options.
 type Options struct {
-	LeafBytes   int `json:"leaf_bytes"`
-	DocsPerLeaf int `json:"docs_per_leaf"`
-	Fanout      int `json:"fanout"`
+	PostingsLayout string `json:"postings_layout,omitempty"`
+	LeafBytes      int    `json:"leaf_bytes"`
+	DocsPerLeaf    int    `json:"docs_per_leaf"`
+	Fanout         int    `json:"fanout"`
 }
 
 // Doc is one live document.
@@ -70,6 +74,7 @@ type State struct {
 	DocValues map[uint32]format.DirEntry `json:"doc_values"`
 	// QueryValues and FragmentRefs map profile and fixed ID bucket to leaves.
 	// They are absent in retained v1 snapshots.
+	QueryStats   map[string]map[uint32]format.DirEntry `json:"query_stats,omitempty"`
 	QueryValues  map[string]map[uint32]format.DirEntry `json:"query_values,omitempty"`
 	FragmentRefs map[string]map[uint32]format.DirEntry `json:"fragment_refs,omitempty"`
 	// SortValues maps profile, field and fixed ID bucket to sparse leaves.
@@ -83,7 +88,8 @@ type State struct {
 	Head      []byte            `json:"head,omitempty"`
 	Manifest  format.FileRef    `json:"manifest"`
 	// Client lists the published browser client assets (TSURI-012.3).
-	Client []format.FileRef `json:"client,omitempty"`
+	Client     []format.FileRef `json:"client,omitempty"`
+	FieldTrees *FieldTrees      `json:"field_trees,omitempty"`
 }
 
 // New returns an empty state for a new lineage.
@@ -130,7 +136,13 @@ func (s *State) Validate() error {
 	if s.IDs == nil || s.Docs == nil || s.Bounds == nil || s.Postings == nil || s.DocValues == nil || s.Inventory == nil {
 		return fail(CodeCorrupt, "missing maps")
 	}
+	if err := validateFieldTrees(s.FieldTrees); err != nil {
+		return err
+	}
 	o := s.Options
+	if o.PostingsLayout != "" && o.PostingsLayout != HotPostingsLayout {
+		return fail(CodeCorrupt, "unsupported postings layout %q", o.PostingsLayout)
+	}
 	if o.LeafBytes < 1 || o.LeafBytes > MaxLeafBytes || o.DocsPerLeaf < 1 || o.DocsPerLeaf > MaxDocsPerLeaf || o.Fanout < 2 || o.Fanout > MaxFanout {
 		return fail(CodeCorrupt, "options %+v outside leaf bytes 1..%d, documents per leaf 1..%d, fanout 2..%d", o, MaxLeafBytes, MaxDocsPerLeaf, MaxFanout)
 	}
@@ -174,6 +186,27 @@ func (s *State) Validate() error {
 	}
 	if err := checkTree("postings", s.Bounds, s.Postings); err != nil {
 		return err
+	}
+	for profile, leaves := range s.Postings {
+		bounds := s.Bounds[profile]
+		for bound, entry := range leaves {
+			if entry.Kind != format.KindPostings && (entry.Kind != format.KindPostingsRoot || o.PostingsLayout != HotPostingsLayout) {
+				return fail(CodeCorrupt, "profile %s unsupported postings kind %d", profile, entry.Kind)
+			}
+			if err := (&format.Directory{Entries: []format.DirEntry{entry}}).Validate(); err != nil {
+				return fail(CodeCorrupt, "profile %s postings descriptor: %v", profile, err)
+			}
+			i := sort.SearchStrings(bounds, bound)
+			if entry.Low < bound || (i+1 < len(bounds) && entry.High >= bounds[i+1]) {
+				return fail(CodeCorrupt, "profile %s postings outside lexical range", profile)
+			}
+			if entry.Kind == format.KindPostingsRoot && entry.Low != entry.High {
+				return fail(CodeCorrupt, "profile %s wrapper spans multiple keys", profile)
+			}
+			if s.Inventory[entry.Descriptor().Path()] != entry.StoredSize {
+				return fail(CodeCorrupt, "profile %s postings absent from inventory", profile)
+			}
+		}
 	}
 	if len(s.Client) > 0 {
 		if err := format.CheckClient(s.Client); err != nil {

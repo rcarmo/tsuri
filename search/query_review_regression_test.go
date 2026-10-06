@@ -28,7 +28,7 @@ func TestQueryReviewChildClose(t *testing.T) {
 			t.Run(fmt.Sprintf("%s/%d", stage, check), func(t *testing.T) {
 				e, f := queryCursorFixture(t)
 				req := Request{Profile: "en", Text: "salmon"}
-				if stage == "predicate" {
+				if stage == "predicate" || stage == "route" {
 					req.Text = ""
 					req.Filters = []Filter{{Field: "tag", Any: []string{"keep"}}}
 				}
@@ -84,7 +84,7 @@ func TestQueryReviewCancellationRoot(t *testing.T) {
 				e, f = queryCursorFixture(t)
 			}
 			req := Request{Profile: "en", Text: "salmon"}
-			if stage == "predicate" {
+			if stage == "predicate" || stage == "values" {
 				req.Text = ""
 				req.Filters = []Filter{{Field: "tag", Any: []string{"keep"}}}
 			}
@@ -104,7 +104,7 @@ func TestQueryReviewCancellationRoot(t *testing.T) {
 			case "predicate", "facets":
 				root = *lang.Filters
 			case "values":
-				root = *lang.QueryValues
+				root = *lang.QueryStats
 			case "sort":
 				root = lang.SortValues["rank"]
 			}

@@ -26,19 +26,27 @@ type Sort struct {
 	Descending bool
 }
 
-// Request is a query with optional filters, sort and facets.
+// Page selects a bounded window; a zero limit means 20 results.
+type Page struct {
+	Offset int
+	Limit  int
+}
+
+// Request is a query with optional filters, sort, facets and result page.
 type Request struct {
 	Text    string
 	Profile string
 	Filters []Filter
 	Sort    *Sort
 	Facets  bool
+	Page    *Page
 }
 
 // Response holds a request's results and, when requested, facet counts:
 // for every filter field and value of the profile, the number of results
 // with it.
 type Response struct {
+	Total   int
 	Results []Result
 	Facets  map[string]map[string]int
 }
@@ -118,7 +126,7 @@ func (e *Engine) order(results []Result, s *Sort) error {
 			if results[i].Score != results[j].Score {
 				return results[i].Score > results[j].Score
 			}
-			return results[i].URL < results[j].URL
+			return results[i].DocID < results[j].DocID
 		})
 		return nil
 	}
@@ -179,7 +187,7 @@ func (e *Engine) order(results []Result, s *Sort) error {
 				return c < 0
 			}
 		}
-		return results[idx[a]].URL < results[idx[b]].URL
+		return results[idx[a]].DocID < results[idx[b]].DocID
 	})
 	sorted := make([]Result, len(results))
 	for i, j := range idx {

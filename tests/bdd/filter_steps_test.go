@@ -199,6 +199,14 @@ func checkRequests(eng *search.Engine, profile string, rs []filterRequest, facet
 			bad = append(bad, fmt.Sprintf("%s: %v", r.ID, err))
 			continue
 		}
+		for i := range resp.Results {
+			resolved, err := eng.ResolveReference(context.Background(), resp.Results[i].Reference())
+			if err != nil {
+				bad = append(bad, fmt.Sprintf("%s lazy data: %v", r.ID, err))
+				continue
+			}
+			resp.Results[i].URL = resolved.URL
+		}
 		got := urlsOf(resp.Results)
 		want := append([]string{}, r.Results...)
 		if !r.Ordered {
@@ -362,6 +370,20 @@ func (w *filterWorld) equalsFullRebuild() error {
 			bad = append(bad, fmt.Sprintf("%s: %v / %v", r.ID, errA, errB))
 			continue
 		}
+		for i := range a.Results {
+			resolved, err := w.after.ResolveReference(context.Background(), a.Results[i].Reference())
+			if err != nil {
+				return err
+			}
+			a.Results[i].URL = resolved.URL
+		}
+		for i := range b.Results {
+			resolved, err := full.ResolveReference(context.Background(), b.Results[i].Reference())
+			if err != nil {
+				return err
+			}
+			b.Results[i].URL = resolved.URL
+		}
 		if !reflect.DeepEqual(urlsOf(a.Results), urlsOf(b.Results)) || !reflect.DeepEqual(a.Facets, b.Facets) {
 			bad = append(bad, fmt.Sprintf("%s: incremental %v %v, full %v %v", r.ID, urlsOf(a.Results), a.Facets, urlsOf(b.Results), b.Facets))
 		}
@@ -428,7 +450,7 @@ func (w *filterWorld) occurrenceStorage() error {
 			return fmt.Errorf("A-SC027-009 got %d results", len(rs))
 		}
 		for i, r := range rs {
-			if r.URL != []string{"/alpha.html", "/bravo.html"}[i] || len(r.Positions) != 5 || cap(r.Positions) != 5 || len(r.Weights) != 5 || cap(r.Weights) != 5 {
+			if r.DocID != uint32(i) || r.URL != "" || len(r.Positions) != 5 || cap(r.Positions) != 5 || len(r.Weights) != 5 || cap(r.Weights) != 5 {
 				return fmt.Errorf("A-SC027-009 result %d URL %s positions len/cap=%d/%d weights=%d/%d", i, r.URL, len(r.Positions), cap(r.Positions), len(r.Weights), cap(r.Weights))
 			}
 			for j, p := range r.Positions {

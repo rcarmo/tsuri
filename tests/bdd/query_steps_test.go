@@ -134,6 +134,13 @@ func (w *queryWorld) runQueries() error {
 		if err != nil {
 			return fmt.Errorf("%s %q: %w", q.ID, q.Query, err)
 		}
+		for i := range rs {
+			resolved, err := w.engine.ResolveReference(context.Background(), rs[i].Reference())
+			if err != nil {
+				return err
+			}
+			rs[i].URL = resolved.URL
+		}
 		w.got[q.ID] = rs
 	}
 	return nil

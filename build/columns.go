@@ -14,6 +14,10 @@ import (
 // descriptors independently, so changing one table does not upload another.
 func (p *preparer) columns() error {
 	oldQ, oldR, oldS := p.cand.QueryValues, p.cand.FragmentRefs, p.cand.SortValues
+	oldStats := p.cand.QueryStats
+	if oldStats != nil {
+		p.cand.QueryStats = map[string]map[uint32]format.DirEntry{}
+	}
 	p.cand.QueryValues = map[string]map[uint32]format.DirEntry{}
 	p.cand.FragmentRefs = map[string]map[uint32]format.DirEntry{}
 	p.cand.SortValues = nil
@@ -40,6 +44,9 @@ func (p *preparer) columns() error {
 		return e, nil
 	}
 	for _, pr := range sortedKeys(groups) {
+		if oldStats != nil {
+			p.cand.QueryStats[pr] = map[uint32]format.DirEntry{}
+		}
 		p.cand.QueryValues[pr] = map[uint32]format.DirEntry{}
 		p.cand.FragmentRefs[pr] = map[uint32]format.DirEntry{}
 		for _, b := range bucketKeys(groups[pr]) {
@@ -47,6 +54,7 @@ func (p *preparer) columns() error {
 			sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 			q := &format.QueryValues{Profile: pr}
 			r := &format.FragmentRefs{Profile: pr}
+			stats := &format.QueryStats{Profile: pr}
 			sorts := map[string]*format.SortValues{}
 			sortIDs := map[string][]uint32{}
 			var prev uint32
@@ -57,6 +65,8 @@ func (p *preparer) columns() error {
 				q.Docs = append(q.Docs, delta)
 				q.URLs = append(q.URLs, doc.URL)
 				q.WordCounts = append(q.WordCounts, doc.Analysis.WordCount)
+				stats.Docs = append(stats.Docs, delta)
+				stats.WordCounts = append(stats.WordCounts, doc.Analysis.WordCount)
 				r.Docs = append(r.Docs, delta)
 				r.Digests = append(r.Digests, doc.Fragment.Digest)
 				r.StoredSizes = append(r.StoredSizes, doc.Fragment.StoredSize)
@@ -75,6 +85,11 @@ func (p *preparer) columns() error {
 				}
 			}
 			var err error
+			if oldStats != nil {
+				if p.cand.QueryStats[pr][b], err = emit(stats, ids, oldStats[pr][b]); err != nil {
+					return err
+				}
+			}
 			if p.cand.QueryValues[pr][b], err = emit(q, ids, oldQ[pr][b]); err != nil {
 				return err
 			}
@@ -191,8 +206,14 @@ func checkColumns(p *preparer, st *state.State) (query, refs map[string]format.D
 	if err = p.columns(); err != nil {
 		return nil, nil, nil, err
 	}
-	if !reflect.DeepEqual(p.cand.QueryValues, st.QueryValues) || !reflect.DeepEqual(p.cand.FragmentRefs, st.FragmentRefs) || !reflect.DeepEqual(p.cand.SortValues, st.SortValues) {
+	if !reflect.DeepEqual(p.cand.QueryStats, st.QueryStats) || !reflect.DeepEqual(p.cand.QueryValues, st.QueryValues) || !reflect.DeepEqual(p.cand.FragmentRefs, st.FragmentRefs) || !reflect.DeepEqual(p.cand.SortValues, st.SortValues) {
 		return nil, nil, nil, &Error{CodeInvalidState, fmt.Errorf("column leaves do not match live records")}
+	}
+	p.statsRoots = map[string]format.Descriptor{}
+	for _, pr := range sortedKeys(st.QueryStats) {
+		if p.statsRoots[pr], err = p.columnDirectory(st.QueryStats[pr]); err != nil {
+			return nil, nil, nil, err
+		}
 	}
 	for _, pr := range sortedKeys(st.QueryValues) {
 		if query[pr], err = p.columnDirectory(st.QueryValues[pr]); err != nil {
@@ -218,6 +239,32 @@ func (p *preparer) checkEncodedInventory() error {
 	for path, b := range p.encoded {
 		if size, ok := p.cand.Inventory[path]; !ok || size != uint32(len(b)) {
 			return &Error{CodeInvalidState, fmt.Errorf("reachable rebuilt object %s missing or mis-sized in inventory", path)}
+		}
+	}
+	return nil
+}
+
+// checkExactInventory requires checkPostings's rebuilt callback to return true
+// for every leaf, after complete posting/column/root derivation.
+func (p *preparer) checkExactInventory() error {
+	st := p.cand
+	want := make(map[string]uint32, len(p.encoded)+len(st.Docs)+len(st.Client)+1)
+	for path, data := range p.encoded {
+		want[path] = uint32(len(data))
+	}
+	for _, document := range st.Docs {
+		want[document.Fragment.Path()] = document.Fragment.StoredSize
+	}
+	for _, asset := range st.Client {
+		want[asset.Path] = asset.Size
+	}
+	want[st.Manifest.Path] = st.Manifest.Size
+	if len(want) != len(st.Inventory) {
+		return &Error{CodeInvalidState, fmt.Errorf("inventory contains %d paths, complete live closure %d", len(st.Inventory), len(want))}
+	}
+	for path, size := range want {
+		if st.Inventory[path] != size {
+			return &Error{CodeInvalidState, fmt.Errorf("inventory dependency %s absent or wrongly sized", path)}
 		}
 	}
 	return nil

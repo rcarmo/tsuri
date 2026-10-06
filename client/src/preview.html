@@ -29,6 +29,7 @@
 </form>
 <div id="status" role="status">Loading the search client…</div>
 <ul id="results" data-state="idle"></ul>
+<button id="more" type="button" hidden>Load more</button>
 <script>/*@BOOTSTRAP*/</script>
 <script>
 (() => {
@@ -37,8 +38,9 @@
   const sel = document.getElementById('profile');
   const list = document.getElementById('results');
   const status = document.getElementById('status');
-  const MAX = 20;
-  let tsuri = null, seq = 0, timer = 0;
+  const more = document.getElementById('more');
+  const PAGE = 5;
+  let tsuri = null, seq = 0, timer = 0, current = null, shown = 0;
 
   const link = (url, text) => {
     const a = document.createElement('a');
@@ -59,21 +61,15 @@
     status.textContent = message || '';
   };
 
-  async function run() {
-    const mine = ++seq;
-    const text = q.value.trim();
-    if (!tsuri) return;
-    if (!text) {
-      list.replaceChildren();
-      return setState('idle');
-    }
-    setState('loading', 'Searching…');
+  async function showNext(mine) {
+    const response = current;
+    const start = shown;
+    more.disabled = true;
     try {
-      const r = await tsuri.search(text, { profile: sel.value });
-      const items = await Promise.all(r.results.slice(0, MAX).map(async x => {
+      const items = await Promise.all(response.results.slice(start, start + PAGE).map(async x => {
         const d = await x.data();
         const li = document.createElement('li');
-        li.append(link(x.url, d.title || x.url), excerpt(d.excerpt, d.highlights));
+        li.append(link(d.url, d.title || d.url), excerpt(d.excerpt, d.highlights));
         if (d.subResults.length) {
           const ul = document.createElement('ul');
           for (const s of d.subResults) {
@@ -85,10 +81,39 @@
         }
         return li;
       }));
+      if (mine !== seq || response !== current) return;
+      list.append(...items);
+      shown += items.length;
+      more.hidden = shown >= response.results.length;
+      const n = response.total;
+      setState('done', n === 0 ? 'No results.' : n + (n === 1 ? ' result' : ' results') + (shown < n ? ', showing ' + shown : '') + '.');
+    } catch (e) {
+      if (mine !== seq || response !== current) return;
+      more.hidden = shown >= response.results.length;
+      setState('error', 'Result data failed: ' + (e.code ? e.code + ': ' : '') + e.message);
+    } finally {
+      if (mine === seq) more.disabled = false;
+    }
+  }
+
+  async function run() {
+    const mine = ++seq;
+    const text = q.value.trim();
+    current = null;
+    shown = 0;
+    more.hidden = true;
+    list.replaceChildren();
+    if (!tsuri) return;
+    if (!text) {
+      list.replaceChildren();
+      return setState('idle');
+    }
+    setState('loading', 'Searching…');
+    try {
+      const r = await tsuri.search(text, { profile: sel.value });
       if (mine !== seq) return;
-      list.replaceChildren(...items);
-      const n = r.results.length;
-      setState('done', n === 0 ? 'No results.' : n + (n === 1 ? ' result' : ' results') + (n > MAX ? ', showing ' + MAX : '') + '.');
+      current = r;
+      await showNext(mine);
     } catch (e) {
       if (mine !== seq) return;
       list.replaceChildren();
@@ -96,6 +121,9 @@
     }
   }
 
+  more.addEventListener('click', () => {
+    if (current && !more.disabled) showNext(seq);
+  });
   q.addEventListener('input', () => {
     clearTimeout(timer);
     timer = setTimeout(run, 120);

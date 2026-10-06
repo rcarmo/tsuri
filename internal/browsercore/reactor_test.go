@@ -172,7 +172,7 @@ func TestReactorFixtureQueryAndLazyData(t *testing.T) {
 	hit := q.Results[0]
 	ref := hit.Ref
 	// Independent oracle from the retained fixture: one English word in doc 0.
-	if hit.DocID != 0 || hit.URL != "/a" || ref.DocID != 0 || ref.URL != "/a" || ref.Profile != "en" || ref.WordCount != 1 || ref.Generation == "" || !reflect.DeepEqual(ref.Positions, []uint32{0}) || !reflect.DeepEqual(ref.Weights, []float64{24}) {
+	if hit.DocID != 0 || hit.URL != "" || ref.DocID != 0 || ref.Profile != "en" || ref.WordCount != 1 || ref.Generation == "" || !reflect.DeepEqual(ref.Positions, []uint32{0}) || !reflect.DeepEqual(ref.Weights, []float64{24}) {
 		t.Fatalf("hit: %+v", hit)
 	}
 	encoded, err := json.Marshal(ref)
@@ -617,6 +617,30 @@ func TestReactorImmediateSourceTable(t *testing.T) {
 				t.Fatalf("immediate output: %s, %v", b, paths)
 			}
 		})
+	}
+}
+
+func TestReactorWarmInputNoAllocation(t *testing.T) {
+	var r Reactor
+	h := r.InputAlloc(4096)
+	r.InputRelease(h)
+	n := testing.AllocsPerRun(20, func() {
+		h := r.InputAlloc(4096)
+		if h == 0 || len(r.Input(h)) != 4096 {
+			t.Fatal("input slot")
+		}
+		r.InputRelease(h)
+	})
+	if n != 0 {
+		t.Fatalf("warm input allocations %.0f, want0", n)
+	}
+	if r.Input(h) != nil {
+		t.Fatal("released handle remains usable")
+	}
+	large := r.InputAlloc(2 << 20)
+	r.InputRelease(large)
+	if r.input != nil || r.inputSpare != nil {
+		t.Fatal("oversized input retained")
 	}
 }
 

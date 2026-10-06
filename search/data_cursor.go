@@ -44,6 +44,7 @@ type dataCursor struct {
 	owned    *requestState
 	mode     dataMode
 	phase    uint8
+	field    int
 	ref      ResultReference
 	result   Result
 	fragment *format.Fragment
@@ -65,16 +66,21 @@ func newDataCursor(e *Engine, mode dataMode, ref ResultReference, r Result) *dat
 	e.dataOwner = o
 	ref.Positions = append([]uint32(nil), ref.Positions...)
 	ref.Weights = append([]float64(nil), ref.Weights...)
+	ref.Locations = cloneFieldLocations(ref.Locations)
 	r = copyDataResult(r)
 	phase := uint8(0)
-	if mode == dataFragment {
+	if mode == dataFragment && r.URL != "" {
 		phase = 3
+	}
+	if mode == dataFragment && r.URL == "" {
+		ref = r.Reference()
 	}
 	return &dataCursor{e: e, owner: o, expected: e.transition, mode: mode, phase: phase, ref: ref, result: r, path: "head.json"}
 }
 func copyDataResult(r Result) Result {
 	r.Positions = append([]uint32(nil), r.Positions...)
 	r.Weights = append([]float64(nil), r.Weights...)
+	r.Locations = cloneFieldLocations(r.Locations)
 	return r
 }
 func cloneDataNeed(n *dataNeed) *dataNeed {
@@ -214,6 +220,10 @@ func (c *dataCursor) advance(ctx context.Context, host bool) (dataStep, error) {
 					return c.fail(err)
 				}
 				c.begin()
+				if len(c.ref.Locations) != 0 {
+					c.phase = 6
+					continue
+				}
 				root, tr, err := c.e.queryRoute(c.ref.Profile)
 				if err != nil {
 					return c.fail(err)
@@ -225,7 +235,7 @@ func (c *dataCursor) advance(ctx context.Context, host bool) (dataStep, error) {
 					return c.fail(err)
 				}
 				c.begin()
-				if c.e.manifest.Schema == format.ColumnManifestSchema {
+				if format.IsColumnManifest(c.e.manifest.Schema) {
 					l, ok := c.e.manifest.Language(c.result.profile)
 					if !ok || l.FragmentRefs == nil {
 						return c.fail(inconsistent(c.e.head.Manifest.Path, "no reference root for %s", c.result.profile))
@@ -236,6 +246,51 @@ func (c *dataCursor) advance(ctx context.Context, host bool) (dataStep, error) {
 					c.phase = 5
 				}
 			}
+		case 6:
+			if c.field == len(c.ref.Locations) {
+				root, tr, err := c.e.queryRoute(c.ref.Profile)
+				if err != nil {
+					return c.fail(err)
+				}
+				c.route = newRouteCursor(c.e, root, index.DocKey(c.ref.DocID), tr)
+				c.phase = 1
+				continue
+			}
+			loc := c.ref.Locations[c.field]
+			lang, _ := c.e.manifest.Language(c.ref.Profile)
+			for _, field := range lang.Fields {
+				if field.Name == loc.Field {
+					c.route = newRouteCursor(c.e, field.QueryStats, index.DocKey(c.ref.DocID), tree{leaf: format.KindQueryStats, profile: c.ref.Profile})
+					break
+				}
+			}
+			c.phase = 7
+		case 7:
+			step, err := c.route.advance(ctx, false)
+			if err != nil {
+				return c.fail(err)
+			}
+			if !c.live() || c.e.request != c.owned {
+				return c.fail(inconsistent(c.path, "field data operation replaced"))
+			}
+			if step.Need != nil {
+				c.path = step.Need.Desc.Path()
+				c.need = &dataNeed{Record: step.Need, owner: c.owner}
+				return dataStep{Need: cloneDataNeed(c.need)}, nil
+			}
+			loc := c.ref.Locations[c.field]
+			q, ok := step.Record.(*format.QueryStats)
+			if !ok {
+				return c.fail(&format.Error{Code: format.CodeInvalid, Msg: "field stats missing"})
+			}
+			i := columnRow(q.Docs, c.ref.DocID)
+			if i < 0 || q.WordCounts[i] != loc.WordCount {
+				return c.fail(&format.Error{Code: format.CodeInvalid, Msg: "field reference length or membership"})
+			}
+			c.route.close()
+			c.route = nil
+			c.field++
+			c.phase = 6
 		case 1, 4:
 			step, err := c.route.advance(ctx, false)
 			if err != nil {
@@ -259,10 +314,15 @@ func (c *dataCursor) advance(ctx context.Context, host bool) (dataStep, error) {
 				if err != nil {
 					return c.fail(err)
 				}
-				if v.DocID != c.ref.DocID || v.URL != c.ref.URL || v.Language != c.ref.Profile || v.WordCount != c.ref.WordCount {
+				if v.DocID != c.ref.DocID || v.Language != c.ref.Profile || (len(c.ref.Locations) == 0 && v.WordCount != c.ref.WordCount) {
 					return c.fail(&format.Error{Code: format.CodeInvalid, Msg: "invalid result reference"})
 				}
-				c.result = Result{DocID: c.ref.DocID, Positions: append([]uint32(nil), c.ref.Positions...), Weights: append([]float64(nil), c.ref.Weights...), generation: c.ref.Generation}
+				for _, loc := range c.ref.Locations {
+					if loc.Field == "body" && loc.WordCount != v.WordCount {
+						return c.fail(&format.Error{Code: format.CodeInvalid, Msg: "body reference length"})
+					}
+				}
+				c.result = Result{DocID: c.ref.DocID, Positions: append([]uint32(nil), c.ref.Positions...), Weights: append([]float64(nil), c.ref.Weights...), Locations: cloneFieldLocations(c.ref.Locations), generation: c.ref.Generation}
 				c.result.setValues(v)
 				c.commit()
 				if c.mode == dataResolve {
@@ -299,6 +359,11 @@ func (c *dataCursor) advance(ctx context.Context, host bool) (dataStep, error) {
 				return c.fail(inconsistent(c.path, "data operation replaced"))
 			}
 			c.fragment = c.ready.(*format.Fragment)
+			if len(c.result.Locations) != 0 {
+				if _, err := FieldDisplays(c.fragment, c.result.Locations, c.result.profile); err != nil {
+					return c.fail(wrap(c.path, err))
+				}
+			}
 			c.ready = nil
 			c.commit()
 			return c.finish(), nil
@@ -359,6 +424,9 @@ func (c *dataCursor) run(ctx context.Context) (Result, *format.Fragment, error) 
 }
 
 func (e *Engine) validateReference(ref ResultReference) error {
+	if err := e.validateFieldReference(ref); err != nil {
+		return err
+	}
 	if err := e.current(Result{generation: ref.Generation}); err != nil {
 		return err
 	}
@@ -380,7 +448,7 @@ func (e *Engine) validateReference(ref ResultReference) error {
 	return nil
 }
 func (e *Engine) queryRoute(profile string) (format.Descriptor, tree, error) {
-	if e.manifest.Schema != format.ColumnManifestSchema {
+	if !format.IsColumnManifest(e.manifest.Schema) {
 		return e.manifest.Documents, tree{leaf: format.KindDocValues}, nil
 	}
 	l, ok := e.manifest.Language(profile)
@@ -390,7 +458,7 @@ func (e *Engine) queryRoute(profile string) (format.Descriptor, tree, error) {
 	return *l.QueryValues, tree{leaf: format.KindQueryValues, profile: profile}, nil
 }
 func (e *Engine) queryRow(r format.Record, d format.Descriptor, profile string, id uint32) (format.DocValue, error) {
-	if e.manifest.Schema != format.ColumnManifestSchema {
+	if !format.IsColumnManifest(e.manifest.Schema) {
 		if r != nil {
 			docs := r.(*format.DocValues).Docs
 			i := sort.Search(len(docs), func(i int) bool { return docs[i].DocID >= id })
@@ -425,7 +493,7 @@ func (e *Engine) checkFragment(r Result) func(format.Record) error {
 		if !ok {
 			return fmt.Errorf("%w: expected a fragment", errInconsistent)
 		}
-		if e.manifest.Schema == format.ColumnManifestSchema && len(f.Spans) != int(r.wordCount) {
+		if format.IsColumnManifest(e.manifest.Schema) && len(f.Spans) != int(r.wordCount) {
 			return fmt.Errorf("%w: fragment word count", errInconsistent)
 		}
 		if f.DocID != r.DocID || f.URL != r.URL {

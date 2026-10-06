@@ -35,7 +35,8 @@
       "scenarios": [
         "SC-003",
         "SC-021",
-        "SC-024"
+        "SC-024",
+        "SC-029"
       ],
       "profile": "tsuri-standalone"
     },
@@ -46,7 +47,8 @@
       "scenarios": [
         "SC-004",
         "SC-021",
-        "SC-024"
+        "SC-024",
+        "SC-029"
       ],
       "profile": "tsuri-standalone"
     },
@@ -67,7 +69,8 @@
       "status": "planned",
       "scenarios": [
         "SC-006",
-        "SC-026"
+        "SC-026",
+        "SC-028"
       ],
       "profile": "tsuri-standalone"
     },
@@ -80,7 +83,8 @@
         "SC-008",
         "SC-011",
         "SC-020",
-        "SC-027"
+        "SC-027",
+        "SC-026"
       ],
       "profile": "tsuri-standalone"
     },
@@ -103,7 +107,8 @@
         "SC-011",
         "SC-021",
         "SC-026",
-        "SC-027"
+        "SC-027",
+        "SC-030"
       ],
       "profile": "tsuri-standalone"
     },
@@ -136,7 +141,9 @@
       "title": "Runtime and performance choice",
       "status": "planned",
       "scenarios": [
-        "SC-016"
+        "SC-016",
+        "SC-028",
+        "SC-030"
       ],
       "profile": "tsuri-standalone"
     },
@@ -481,7 +488,8 @@
       "title": "A fixture corpus builds deterministically and answers reviewed queries",
       "requirements": [
         "TSURI-006",
-        "TSURI-009"
+        "TSURI-009",
+        "TSURI-007"
       ],
       "feature": "specs/features/index.feature",
       "profile": "tsuri-standalone",
@@ -497,6 +505,42 @@
         "TSURI-007",
         "TSURI-009"
       ],
+      "feature": "specs/features/query.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-028",
+      "title": "Hot-block searches preserve complete results and recover after late faults",
+      "requirements": [
+        "TSURI-006",
+        "TSURI-012"
+      ],
+      "feature": "specs/features/hot-browser.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-029",
+      "title": "Plain-text field analysis preserves local spans and shared linguistic rules",
+      "requirements": [
+        "TSURI-003",
+        "TSURI-004"
+      ],
+      "feature": "specs/features/searchable-text.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-030",
+      "title": "Compact text results defer all page data until requested",
+      "requirements": ["TSURI-009", "TSURI-012"],
       "feature": "specs/features/query.feature",
       "profile": "tsuri-standalone",
       "status": "specified-not-implemented",

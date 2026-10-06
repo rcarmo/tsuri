@@ -75,6 +75,11 @@ func TestFixtureExpectations(t *testing.T) {
 			continue
 		}
 		for i, r := range res {
+			resolved, err := e.ResolveReference(context.Background(), r.Reference())
+			if err != nil {
+				t.Fatal(err)
+			}
+			r.URL = resolved.URL
 			w := q.Results[i]
 			if r.URL != w.URL || math.Abs(r.Score-w.Score) > 1e-9 || len(r.Positions) != len(w.Positions) {
 				t.Errorf("%s/%s #%d: %s %.12f %v, want %s %.12f %v", q.Query, q.Profile, i, r.URL, r.Score, r.Positions, w.URL, w.Score, w.Positions)

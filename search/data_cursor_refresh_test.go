@@ -18,7 +18,7 @@ func TestDataCursorTwoRefreshes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		ref := ResultReference{DocID: 1, URL: "/a", Profile: "en", WordCount: 3, Generation: e.head.Manifest.Digest, Positions: []uint32{0, 2}, Weights: []float64{0, 7}}
+		ref := ResultReference{DocID: 1, Profile: "en", WordCount: 3, Generation: e.head.Manifest.Digest, Positions: []uint32{0, 2}, Weights: []float64{0, 7}}
 		f.Requests = nil
 		now = now.Add(time.Minute)
 		c := newDataCursor(e, dataCombined, ref, Result{})

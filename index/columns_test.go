@@ -29,7 +29,7 @@ func columnBuild(t *testing.T, docs []index.Document, opt index.Options) *index.
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.Manifest.Schema != format.ColumnManifestSchema || out.Manifest.Documents != (format.Descriptor{}) {
+	if out.Manifest.Schema != format.QueryManifestSchema || out.Manifest.Documents != (format.Descriptor{}) {
 		t.Fatalf("legacy manifest: %+v", out.Manifest)
 	}
 	if len(out.Manifest.Sorts) != 0 {
@@ -144,7 +144,7 @@ func TestBuildColumnsSparseLazyAndComplete(t *testing.T) {
 	}
 	for _, result := range results {
 		f, err := eng.Fragment(ctx, result)
-		if err != nil || f.DocID != result.DocID || f.URL != result.URL {
+		if err != nil || f.DocID != result.DocID || f.URL != map[uint32]string{0: "/zero", math.MaxUint32: "/high"}[result.DocID] {
 			t.Fatalf("fragment: %v %v", f, err)
 		}
 	}

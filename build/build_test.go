@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 
@@ -74,9 +75,15 @@ func (s *site) results(t *testing.T, word string) string {
 			t.Fatal(err)
 		}
 		for _, r := range rs {
-			out = append(out, fmt.Sprintf("%s:%s:%.9f", profile, r.URL, r.Score))
+			resolved, err := e.ResolveReference(context.Background(), r.Reference())
+			if err != nil {
+				t.Fatal(err)
+			}
+			out = append(out, fmt.Sprintf("%s:%s:%.9f", profile, resolved.URL, r.Score))
 		}
 	}
+	// Fresh lineages may assign different IDs, so compare URL/score membership.
+	sort.Strings(out)
 	return strings.Join(out, " ")
 }
 

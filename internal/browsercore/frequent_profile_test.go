@@ -144,7 +144,7 @@ func frequentOracle(tb testing.TB, q QueryResponse, n int) {
 			tb.Fatalf("hit %d score %.17g, want %.17g", i, h.Score, wantScore)
 		}
 		id := uint32(i)
-		if h.DocID != id || h.URL != frequentURL(id) || h.Ref.DocID != id || h.Ref.URL != h.URL || h.Ref.Profile != "en" || h.Ref.Generation == "" || h.Ref.WordCount != 3*frequentRepeats || h.Score <= 0 {
+		if h.DocID != id || h.URL != "" || h.Ref.DocID != id || h.Ref.Profile != "en" || h.Ref.Generation == "" || h.Ref.WordCount != 3*frequentRepeats || h.Score <= 0 {
 			tb.Fatalf("hit %d: %+v", i, h)
 		}
 		if len(h.Ref.Positions) != frequentRepeats || len(h.Ref.Weights) != frequentRepeats {
@@ -220,7 +220,7 @@ func BenchmarkFrequentQuery(b *testing.B) {
 	// Share one warmed immutable fixture across sequential sub-benchmarks.
 	// Building it inside each calibration would dominate maintainer turnaround.
 	f := frequentWarm(b, 10000)
-	for _, name := range []string{"Search", "Conversion", "JSON", "Reactor"} {
+	for _, name := range []string{"Search", "Page20", "Conversion", "JSON", "Reactor"} {
 		b.Run(name, func(b *testing.B) {
 			frequentSearchSink, frequentWireSink, frequentJSONSink = search.Response{}, QueryResponse{}, nil
 			consume := func(out []byte) { frequentBytesSink = len(out) }
@@ -230,6 +230,14 @@ func BenchmarkFrequentQuery(b *testing.B) {
 				switch name {
 				case "Search":
 					resp, err := f.query()
+					if err != nil {
+						b.Fatal(err)
+					}
+					frequentSearchSink = resp
+				case "Page20":
+					req := f.request
+					req.Page = &search.Page{Limit: 20}
+					resp, err := f.engine.Query(context.Background(), req)
 					if err != nil {
 						b.Fatal(err)
 					}
@@ -252,6 +260,10 @@ func BenchmarkFrequentQuery(b *testing.B) {
 			switch name {
 			case "Search":
 				frequentOracle(b, Query(frequentSearchSink), 10000)
+			case "Page20":
+				if frequentSearchSink.Total != 10000 || len(frequentSearchSink.Results) != 20 {
+					b.Fatal("incorrect page count")
+				}
 			case "Conversion":
 				frequentOracle(b, frequentWireSink, 10000)
 			case "JSON":
@@ -308,7 +320,10 @@ func TestFrequentQueryOwnership(t *testing.T) {
 					}
 				}
 			})
-			t.Logf("%s: %.2f allocs/op (128 documents, 3 runs; no unmeasured ceiling)", name, allocs)
+			t.Logf("%s: %.2f allocs/op (128 documents, 3 runs)", name, allocs)
+			if name == "Search" && allocs > 150 {
+				t.Errorf("warm Search allocations %.0f exceed 150 for 128 documents", allocs)
+			}
 			switch name {
 			case "Search":
 				frequentOracle(t, Query(frequentSearchSink), 128)

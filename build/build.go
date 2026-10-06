@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"sort"
 	"strings"
@@ -193,11 +194,12 @@ func Defaults(o state.Options) state.Options {
 }
 
 type preparer struct {
-	cand    *state.State
-	parent  *state.State
-	sink    ObjectSink
-	plan    *Plan
-	encoded map[string][]byte
+	cand       *state.State
+	parent     *state.State
+	sink       ObjectSink
+	plan       *Plan
+	encoded    map[string][]byte
+	statsRoots map[string]format.Descriptor
 	// client lists the client assets of the candidate, if any.
 	client []format.FileRef
 }
@@ -206,7 +208,9 @@ type preparer struct {
 type Option func(*config)
 
 type config struct {
-	client []format.ClientFile
+	client          []format.ClientFile
+	fieldsRequested bool
+	metadata        []string
 }
 
 // WithClient publishes the browser client assets with the generation
@@ -241,6 +245,17 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 	for _, o := range opts {
 		o(&cfg)
 	}
+	publicFields := cfg.fieldsRequested || (st.FieldTrees != nil && st.FieldTrees.Published)
+	if publicFields && !cfg.fieldsRequested {
+		cfg.metadata = append([]string{}, st.FieldTrees.Metadata...)
+	}
+	if publicFields {
+		sort.Strings(cfg.metadata)
+		if _, err := index.AnalyseDocumentFields(index.Document{}, cfg.metadata); err != nil {
+			return nil, err
+		}
+	}
+	migrateFields := publicFields && (st.FieldTrees == nil || !st.FieldTrees.Published || !reflect.DeepEqual(cfg.metadata, st.FieldTrees.Metadata))
 	p := &preparer{cand: st.Clone(), parent: st, sink: sink, encoded: map[string][]byte{}}
 	if cfg.client != nil {
 		refs, err := format.ClientRefs(cfg.client)
@@ -264,6 +279,12 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 		return nil, &Error{CodeRevisionExhausted, fmt.Errorf("lineage %s is at the last revision; start a new lineage", st.Lineage)}
 	}
 	p.plan = &Plan{Lineage: st.Lineage, Revision: st.Revision, Parent: st.Manifest, ParentHead: st.Head}
+	migratePostings := st.Options.PostingsLayout != state.HotPostingsLayout
+	p.cand.Options.PostingsLayout = state.HotPostingsLayout
+	migrateStats := st.QueryStats == nil
+	if migrateStats {
+		p.cand.QueryStats = map[string]map[uint32]format.DirEntry{}
+	}
 
 	final := map[string]Change{}
 	for _, c := range changes {
@@ -374,7 +395,14 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 	if _, err := SortTypes(p.cand.Docs); err != nil {
 		return nil, err
 	}
-	if len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 && len(dirtyFilters) == 0 && st.QueryValues != nil && slices.Equal(p.client, st.Client) {
+	if migratePostings {
+		p.cand.Postings = map[string]map[string]format.DirEntry{}
+		p.cand.Bounds = map[string][]string{}
+		for _, document := range p.cand.Docs {
+			dirty(document.Analysis)
+		}
+	}
+	if !migrateFields && !migratePostings && !migrateStats && len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 && len(dirtyFilters) == 0 && st.QueryValues != nil && slices.Equal(p.client, st.Client) {
 		p.plan.Unchanged = true
 		p.plan.Manifest = st.Manifest
 		return p.plan, nil
@@ -423,8 +451,23 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 			return nil, fmt.Errorf("build: profile %s filters: %w", pr, err)
 		}
 	}
+	// Current v4 emission cannot carry a checkpoint derived from an older corpus.
+	p.cand.FieldTrees = nil
 	if err := p.columns(); err != nil {
 		return nil, err
+	}
+	if publicFields {
+		checkpoint, files, err := deriveFieldTrees(p.cand, cfg.metadata)
+		if err != nil {
+			return nil, err
+		}
+		checkpoint.Published = true
+		p.cand.FieldTrees = checkpoint
+		p.cand.Postings = map[string]map[string]format.DirEntry{}
+		p.cand.Bounds = map[string][]string{}
+		for path, data := range files {
+			p.encoded[path] = data
+		}
 	}
 	if err := p.manifest(); err != nil {
 		return nil, err
@@ -758,7 +801,13 @@ func (p *preparer) nextBound(profile, b string) (string, bool) {
 func (p *preparer) emit(profile, bound string, a analysis.Analysis, terms []format.TermPostings) error {
 	sizes := make([]int, len(terms))
 	total := 0
+	hasHot := false
 	for i, t := range terms {
+		hot, err := index.HotPostings(a.Version, a.Profile, t, p.cand.Options.LeafBytes)
+		if err != nil {
+			return err
+		}
+		hasHot = hasHot || hot
 		n, err := format.PayloadSize(t)
 		if err != nil {
 			return err
@@ -766,7 +815,7 @@ func (p *preparer) emit(profile, bound string, a analysis.Analysis, terms []form
 		sizes[i] = n
 		total += n
 	}
-	if total > p.cand.Options.LeafBytes && len(terms) > 1 {
+	if (total > p.cand.Options.LeafBytes || hasHot) && len(terms) > 1 {
 		k, run := 1, sizes[0]
 		for ; k < len(terms)-1 && run+sizes[k] <= total/2; k++ {
 			run += sizes[k]
@@ -779,6 +828,24 @@ func (p *preparer) emit(profile, bound string, a analysis.Analysis, terms []form
 			return err
 		}
 		return p.emit(profile, split, a, terms[k:])
+	}
+	if len(terms) == 1 {
+		hot, err := index.HotPostings(a.Version, a.Profile, terms[0], p.cand.Options.LeafBytes)
+		if err != nil {
+			return err
+		}
+		if hot {
+			tree, err := index.AssemblePostings(a.Version, a.Profile, terms[0], p.cand.Options.LeafBytes, p.cand.Options.DocsPerLeaf, p.cand.Options.Fanout)
+			if err != nil {
+				return err
+			}
+			for path, data := range tree.Files {
+				p.encoded[path] = data
+			}
+			p.plan.Counters.LeavesEncoded++
+			p.cand.Postings[profile][bound] = entry(terms[0].Key, terms[0].Key, tree.Root)
+			return nil
+		}
 	}
 	d, err := p.encode(&format.PostingsLeaf{Analyser: a.Version, Profile: a.Profile, Terms: terms})
 	if err != nil {
@@ -834,11 +901,51 @@ func (p *preparer) directory(entries []format.DirEntry) (format.Descriptor, erro
 	}
 }
 
+// materialiseHotClosure reconstructs reused hot dependencies from live analyses.
+// This safety baseline is corpus-wide; immutable descriptors still reuse bytes.
+func (p *preparer) materialiseHotClosure(profile string, e format.DirEntry) error {
+	var docs []index.Analysed
+	for id, document := range p.cand.Docs {
+		if document.Analysis.Profile != profile {
+			continue
+		}
+		a := document.Analysis
+		var terms []analysis.Term
+		for _, term := range a.Terms {
+			if term.Key == e.Low {
+				terms = append(terms, term)
+			}
+		}
+		if len(terms) != 0 {
+			a.Terms = terms
+			docs = append(docs, index.Analysed{ID: id, Analysis: a})
+		}
+	}
+	terms, err := index.Postings(docs)
+	if err != nil || len(terms) != 1 {
+		return fmt.Errorf("build: hot key %q live terms: %v", e.Low, err)
+	}
+	tree, err := index.AssemblePostings(p.cand.Analyser, profile, terms[0], p.cand.Options.LeafBytes, p.cand.Options.DocsPerLeaf, p.cand.Options.Fanout)
+	if err != nil {
+		return err
+	}
+	if tree.Root != e.Descriptor() {
+		return fmt.Errorf("build: hot key %q differs from live analyses", e.Low)
+	}
+	for path, data := range tree.Files {
+		p.encoded[path] = data
+	}
+	return nil
+}
+
 func (p *preparer) manifest() error {
 	c := p.cand
 	m := &format.Manifest{
-		Schema: format.ColumnManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor},
+		Schema: format.QueryManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor},
 		Analyser: analysis.AnalyserVersion, Ranking: index.RankingVersion, Lineage: c.Lineage, Revision: c.Revision + 1,
+	}
+	if c.FieldTrees != nil && c.FieldTrees.Published {
+		m.Schema = format.FieldManifestSchema
 	}
 	inventory := map[string]uint32{}
 	add := func(d format.Descriptor) { inventory[d.Path()] = d.StoredSize }
@@ -860,6 +967,11 @@ func (p *preparer) manifest() error {
 		sort.Strings(bounds)
 		var entries []format.DirEntry
 		for _, b := range bounds {
+			if c.Postings[pr][b].Kind == format.KindPostingsRoot {
+				if err := p.materialiseHotClosure(pr, c.Postings[pr][b]); err != nil {
+					return err
+				}
+			}
 			entries = append(entries, c.Postings[pr][b])
 			add(c.Postings[pr][b].Descriptor())
 		}
@@ -880,6 +992,9 @@ func (p *preparer) manifest() error {
 			}
 		}
 		lr := format.LanguageRoot{Profile: pr, Documents: docs, TotalWords: words, Postings: root}
+		if m.Schema == format.FieldManifestSchema {
+			lr.Fields = c.FieldTrees.Roots[pr]
+		}
 		q, err := p.columnDirectory(c.QueryValues[pr])
 		if err != nil {
 			return err
@@ -889,6 +1004,11 @@ func (p *preparer) manifest() error {
 			return err
 		}
 		lr.QueryValues, lr.FragmentRefs = &q, &r
+		stats, err := p.columnDirectory(c.QueryStats[pr])
+		if err != nil {
+			return err
+		}
+		lr.QueryStats = &stats
 		if len(c.SortValues[pr]) > 0 {
 			lr.SortValues = map[string]format.Descriptor{}
 			for _, field := range sortedKeys(c.SortValues[pr]) {
@@ -928,7 +1048,7 @@ func (p *preparer) manifest() error {
 			return nil
 		}
 		add(d)
-		if d.Kind != format.KindDirectory {
+		if d.Kind != format.KindDirectory && d.Kind != format.KindPostingsRoot {
 			return nil
 		}
 		b, ok := p.encoded[d.Path()]
@@ -939,10 +1059,15 @@ func (p *preparer) manifest() error {
 		if err != nil {
 			return err
 		}
-		for _, e := range r.(*format.Directory).Entries {
-			if err := walk(e.Descriptor()); err != nil {
-				return err
+		switch record := r.(type) {
+		case *format.Directory:
+			for _, e := range record.Entries {
+				if err := walk(e.Descriptor()); err != nil {
+					return err
+				}
 			}
+		case *format.PostingsRoot:
+			return walk(record.Blocks.Descriptor())
 		}
 		return nil
 	}
@@ -950,10 +1075,18 @@ func (p *preparer) manifest() error {
 		return err
 	}
 	for _, l := range m.Languages {
+		for _, field := range l.Fields {
+			if err := walk(field.Postings); err != nil {
+				return err
+			}
+			if err := walk(field.QueryStats); err != nil {
+				return err
+			}
+		}
 		if err := walk(l.Postings); err != nil {
 			return err
 		}
-		for _, d := range []format.Descriptor{*l.QueryValues, *l.FragmentRefs} {
+		for _, d := range []format.Descriptor{*l.QueryValues, *l.FragmentRefs, *l.QueryStats} {
 			if err := walk(d); err != nil {
 				return err
 			}
@@ -1043,7 +1176,9 @@ type Validation struct {
 	Documents                 format.Descriptor
 	Postings, Filters         map[string]format.Descriptor
 	QueryValues, FragmentRefs map[string]format.Descriptor
+	QueryStats                map[string]format.Descriptor
 	SortValues                map[string]map[string]format.Descriptor
+	Fields                    map[string][]format.FieldRoot
 	Counters                  Counters
 }
 
@@ -1056,9 +1191,15 @@ func Check(st *state.State) (docs format.Descriptor, postings, filters map[strin
 	return v.Documents, v.Postings, v.Filters, err
 }
 
-// CheckWithColumns performs Check and CheckColumns in one validation pass.
+// CheckWithColumns derives columns once and reconstructs all postings/filters.
+// It verifies the exact private inventory; validation CPU is corpus-wide.
 // Callers must not modify st during validation. No result is cached in st.
 func CheckWithColumns(st *state.State) (v Validation, err error) {
+	defer func() {
+		if err != nil {
+			v = Validation{}
+		}
+	}()
 	if err = st.Validate(); err != nil {
 		return v, &Error{CodeInvalidState, err}
 	}
@@ -1069,10 +1210,29 @@ func CheckWithColumns(st *state.State) (v Validation, err error) {
 	if v.QueryValues, v.FragmentRefs, v.SortValues, err = checkColumns(p, st); err != nil {
 		return v, err
 	}
+	v.QueryStats = p.statsRoots
 	if v.Documents, v.Postings, v.Filters, err = checkRoots(p, st); err != nil {
 		return v, err
 	}
-	if err = p.checkEncodedInventory(); err != nil {
+	if st.FieldTrees != nil && st.FieldTrees.Published {
+		var files map[string][]byte
+		if files, err = CheckFieldTrees(st); err != nil {
+			return v, err
+		}
+		v.Fields = map[string][]format.FieldRoot{}
+		for profile, roots := range st.FieldTrees.Roots {
+			v.Fields[profile] = append([]format.FieldRoot(nil), roots...)
+		}
+		for path, data := range files {
+			p.encoded[path] = data
+		}
+		if err = checkFilters(p, st, func(string) bool { return true }); err != nil {
+			return v, err
+		}
+	} else if err = checkPostings(st, func(string) bool { return true }, p); err != nil {
+		return v, err
+	}
+	if err = p.checkExactInventory(); err != nil {
 		return v, err
 	}
 	v.Counters = p.plan.Counters
@@ -1168,12 +1328,23 @@ func checkRoots(p *preparer, st *state.State) (docs format.Descriptor, postings,
 // analyses: a range has a leaf exactly when live keys fall in it, and each
 // leaf whose path satisfies rebuilt is re-encoded from the analyses and
 // must equal its entry. Leaves taken unchanged from a verified parent may
-// be skipped. The caller and rebuilt callback must not mutate st during
+// be skipped only when their logical analyses are proven unchanged. Hot roots
+// are always reconstructed with complete inventory checks. The caller and
+// rebuilt callback must not mutate st during
 // validation. Encoding uses private scratch and never modifies st.
 func CheckPostings(st *state.State, rebuilt func(path string) bool) error {
+	if err := st.Validate(); err != nil {
+		return &Error{CodeInvalidState, fmt.Errorf("postings state: %v", err)}
+	}
+	p := validationPreparer(st)
+	return checkPostings(st, rebuilt, p)
+}
+
+func checkPostings(st *state.State, rebuilt func(path string) bool, p *preparer) error {
 	bad := func(f string, args ...any) error { return &Error{CodeInvalidState, fmt.Errorf(f, args...)} }
-	p := &preparer{encoded: map[string][]byte{}}
 	profiles := map[string]bool{}
+	p.plan.Counters.CorpusScans++
+	p.plan.Counters.CorpusRecordsRead += len(st.Docs)
 	for _, d := range st.Docs {
 		profiles[d.Analysis.Profile] = true
 	}
@@ -1181,6 +1352,8 @@ func CheckPostings(st *state.State, rebuilt func(path string) bool) error {
 		profiles[pr] = true
 	}
 	for pr := range profiles {
+		p.plan.Counters.CorpusScans++
+		p.plan.Counters.CorpusRecordsRead += len(st.Docs)
 		members := map[string][]uint32{}
 		for id, d := range st.Docs {
 			if d.Analysis.Profile != pr {
@@ -1213,7 +1386,13 @@ func CheckPostings(st *state.State, rebuilt func(path string) bool) error {
 			if ok != (hi > lo) {
 				return bad("profile %s range %q: leaf present %v with %d keys", pr, b, ok, hi-lo)
 			}
-			if !ok || !rebuilt(e.Descriptor().Path()) {
+			if !ok {
+				continue
+			}
+			if e.Low != keys[lo] || e.High != keys[hi-1] || (e.Kind == format.KindPostingsRoot && hi-lo != 1) {
+				return bad("profile %s range %q lexical identity", pr, b)
+			}
+			if e.Kind != format.KindPostingsRoot && !rebuilt(e.Descriptor().Path()) {
 				continue
 			}
 			want := map[string]bool{}
@@ -1240,8 +1419,30 @@ func CheckPostings(st *state.State, rebuilt func(path string) bool) error {
 			if err != nil {
 				return bad("profile %s range %q: %v", pr, b, err)
 			}
-			a := docs[0].Analysis
-			d, err := p.encode(&format.PostingsLeaf{Analyser: a.Version, Profile: a.Profile, Terms: terms})
+			for _, document := range docs {
+				if document.Analysis.Version != st.Analyser || document.Analysis.Profile != pr {
+					return bad("profile %s range %q inconsistent analyser identity", pr, b)
+				}
+			}
+			if e.Kind == format.KindPostingsRoot {
+				if len(terms) != 1 {
+					return bad("profile %s range %q wrapper has multiple logical keys", pr, b)
+				}
+				tree, err := index.AssemblePostings(st.Analyser, pr, terms[0], st.Options.LeafBytes, st.Options.DocsPerLeaf, st.Options.Fanout)
+				if err != nil || tree.Root != e.Descriptor() {
+					return bad("profile %s range %q wrapper differs from analysed postings: %v", pr, b, err)
+				}
+				p.plan.Counters.LeavesEncoded++
+				for path, data := range tree.Files {
+					p.encoded[path] = data
+					if st.Inventory[path] != uint32(len(data)) {
+						return bad("wrapper dependency %s absent or wrongly sized in inventory", path)
+					}
+				}
+				continue
+			}
+			p.plan.Counters.LeavesEncoded++
+			d, err := p.encode(&format.PostingsLeaf{Analyser: st.Analyser, Profile: pr, Terms: terms})
 			if err != nil {
 				return bad("profile %s range %q: %v", pr, b, err)
 			}
@@ -1250,7 +1451,10 @@ func CheckPostings(st *state.State, rebuilt func(path string) bool) error {
 			}
 		}
 	}
-	return checkFilters(p, st, rebuilt)
+	if err := checkFilters(p, st, rebuilt); err != nil {
+		return err
+	}
+	return p.checkEncodedInventory()
 }
 
 // checkFilters verifies filter leaves against the documents' fields like
@@ -1258,6 +1462,8 @@ func CheckPostings(st *state.State, rebuilt func(path string) bool) error {
 func checkFilters(p *preparer, st *state.State, rebuilt func(path string) bool) error {
 	bad := func(f string, args ...any) error { return &Error{CodeInvalidState, fmt.Errorf(f, args...)} }
 	profiles := map[string]bool{}
+	p.plan.Counters.CorpusScans++
+	p.plan.Counters.CorpusRecordsRead += len(st.Docs)
 	for _, d := range st.Docs {
 		profiles[d.Analysis.Profile] = true
 	}
@@ -1265,6 +1471,8 @@ func checkFilters(p *preparer, st *state.State, rebuilt func(path string) bool) 
 		profiles[pr] = true
 	}
 	for pr := range profiles {
+		p.plan.Counters.CorpusScans++
+		p.plan.Counters.CorpusRecordsRead += len(st.Docs)
 		members := filterMembers(st, pr)
 		keys := sortedKeys(members)
 		bounds := st.FilterBounds[pr]
@@ -1290,6 +1498,7 @@ func checkFilters(p *preparer, st *state.State, rebuilt func(path string) bool) 
 				continue
 			}
 			ms := memberships(keys[lo:hi], members)
+			p.plan.Counters.LeavesEncoded++
 			d, err := p.encode(&format.FilterLeaf{Memberships: ms})
 			if err != nil {
 				return bad("profile %s filter range %q: %v", pr, b, err)

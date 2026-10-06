@@ -48,7 +48,7 @@ func loadingGeneration(t *testing.T) (map[string][]byte, map[uint32]string) {
 	for _, res := range rs {
 		id := res.DocID
 		lang, _ := eng.manifest.Language("en")
-		_, d, err := eng.route(context.Background(), *lang.QueryValues, index.DocKey(id), tree{leaf: format.KindQueryValues, profile: "en"})
+		_, d, err := eng.route(context.Background(), *lang.QueryStats, index.DocKey(id), tree{leaf: format.KindQueryStats, profile: "en"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -84,7 +84,7 @@ func TestQueryLoadingFiltersBeforeValues(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(resp.Results) != 1 || resp.Results[0].URL != "/a" {
+			if len(resp.Results) != 1 || resp.Results[0].DocID != 0 || resp.Results[0].URL != "" {
 				t.Fatalf("results: %+v", resp.Results)
 			}
 			if !reflect.DeepEqual(resp.Facets, map[string]map[string]int{"tag": {"keep": 1, "drop": 0}}) {
@@ -123,7 +123,8 @@ func TestQueryLoadingStreamsRuns(t *testing.T) {
 		if err := m.exact(context.Background(), w, h); err != nil {
 			t.Fatal(err)
 		}
-		if len(h[7]) != 2 || h[7][2].value != 24 {
+		x, ok := h[7].lookup(2)
+		if len(h[7]) != 2 || !ok || x.value != 24 {
 			t.Fatal(h)
 		}
 	})
@@ -157,7 +158,7 @@ func TestQueryLoadingEmptyAndNegatedSelections(t *testing.T) {
 			}
 			var got []string
 			for _, r := range resp.Results {
-				got = append(got, r.URL)
+				got = append(got, "/"+string(rune('a'+r.DocID)))
 			}
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("URLs %v, want %v", got, tc.want)
@@ -187,7 +188,7 @@ func TestQueryLoadingValueFailureDoesNotCache(t *testing.T) {
 	p := paths[0]
 	saved := files[p]
 	delete(files, p)
-	req := Request{Text: "salmon", Profile: "en", Filters: []Filter{{Field: "tag", All: []string{"keep"}}}}
+	req := Request{Profile: "en", Filters: []Filter{{Field: "tag", All: []string{"keep"}}}}
 	resp, err := eng.Query(ctx, req)
 	if err == nil || len(resp.Results) != 0 {
 		t.Fatalf("missing selected values: %v %v", resp, err)
@@ -221,8 +222,8 @@ func TestQueryLoadingRunSemantics(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := hits{
-		2:  {0: {value: 12}, 3: {value: 24}, 5: {value: 24}},
-		11: {1: {value: 24}, 4: {value: 24}},
+		2:  {{position: 0, value: 12}, {position: 3, value: 24}, {position: 5, value: 24}},
+		11: {{position: 1, value: 24}, {position: 4, value: 24}},
 	}
 	if !reflect.DeepEqual(h, want) {
 		t.Fatalf("hits: %v, want %v", h, want)

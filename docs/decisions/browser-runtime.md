@@ -2,7 +2,66 @@
 
 Status: **proposed**. Nothing here is ratified; SC-016 stays red until `browser-benchmark.json` is agreed and `browser-budgets.json` is ratified.
 
-The [architecture audit](pagefind-architecture-audit.md) still defines the remaining layout, loading and relevance repairs. Stock Go with JSPI is now a measured runtime candidate. Production assets and the current build target are unchanged.
+The [architecture audit](pagefind-architecture-audit.md) defines the remaining layout, loading and relevance repairs. The normal build now uses Go 1.27.1 WASI/JSPI after the TinyGo workload reached 2.5 GiB. This integration has not been published or independently approved.
+
+## Integrated Go 1.27.1 runtime (6 October 2026)
+
+`make client` produces client `6bc2c451b361e608`, source digest `7e470760c23722c64a91633b8f2d73f975a13746e9c4a5ed9665bf13ed27f95c`. The source-controlled Preview1 adapter awaits clock deadlines through JSPI, reacquires memory views after suspension and initialises once. Missing JSPI rejects startup. Ordinary WASM has no heap-counter or forced-collection exports. Provenance v2 records the runtime, exact Go version, flags, assets and source closure, including the adapter and build command.
+
+Native and race checks pass for search, browsercore, client and clientsrc. Ordinary Chromium SC-003/004/006/022/028 passes seven scenarios / 43 steps. Worker and suspendable-export lifecycle tests pass. Chromium 151, Firefox 153 and WebKit 26.5 each pass 100 real-WASM analysis operations without isolation, including stale-handle, duplicate-initialisation and missing-JSPI checks. This is an adapter smoke test; full Firefox/WebKit search parity has not been run. The engine probe required `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1` because Playwright host validation followed a stale symlink inside its shared Firefox install; the browsers themselves launched and completed the checks.
+
+The unchanged 10k corpus and query suite, without COOP/COEP, measures 72 MiB peak WASM capacity, cold-first-result p95 2,099.80 ms, warm p95 728.50 ms and 2,148,254 gzip client bytes (14 cold and 140 warm samples, HeadlessChrome 153.0.8010.12). The earlier candidate measured 74 MiB. These different runs do not establish a latency improvement. Memory excludes the JavaScript heap; the non-isolated report is diagnostic-only and grants no budget acceptance.
+
+The reactor borrows selected occurrence slices only during synchronous JSON encoding, before the host output's deferred release. Public owned wire conversion still copies. The 1,000-hit allocation contract failed at five allocations and passes at three after eliminating duplicate position/weight arrays. Equal-fixture 10k encoding samples measure owned 4.23–5.28 MB / 20–28 allocations and borrowed 3.33–4.12 MB / 14–20 allocations; JSON encoder pool variation affects these short runs. Warm input reuse remains zero-allocation with a 1 MiB retained-capacity ceiling.
+
+Evidence is under the portable work root's `logs/`: `go1271-production-{build,native,race,browser,lifecycle,suspension,engines}.log`, `go1271-production10k.{log,json}`, `go1271-borrow-{red,green}.log` and `go1271-wire-measurements.log`. No raw profile captures were created for these tests.
+
+## V4 automatic-GC pacing (6 October 2026)
+
+The first ordinary v4 build `b06b42574a5d785d` plateaued at 254.31 MiB, compared with 72 MiB in the earlier run. Native Search allocation remained 6.39 MB / 375 objects; page20 remained 3.66 MB / 434 objects. Heap-only diagnostic build `f45582fedeb3a0a2` plateaued at 221.5 MiB while sampled post-GC heap was about 25–40 MiB. Increasing linear capacity was not equivalent to retained query data.
+
+A 64 MiB soft memory target alone produced divergent results: diagnostic build `76d99c9f554ec3b8` held 77 MiB, but ordinary build `22b1eeed159540cd` reached 256 MiB. Runtime counter reads affect execution; diagnostic results cannot substitute for ordinary-build measurements. The current ordinary adapter sets the soft target and GC percentage 50. Client `bcf91b05cb9497b7` measures 90.5 MiB peak WASM capacity, cold-first-result p95 1,580.70 ms, warm p95 407.60 ms and 2,152,744 gzip bytes over 14 cold and 140 warm samples. Capacity plateaued during the warm workload. This uses automatic GC only; there is no collection export or operation-boundary GC. The soft target is not a hard capacity ceiling and other corpora can need more.
+
+The current client passes seven Chromium scenarios / 43 steps and native client/format/browsercore/search suites. Format/publication/CLI/search/client race suites passed before the last GC pacing adjustment. The unchanged non-isolated profile remains diagnostic-only, with unratified budgets. Latency/download targets remain unmet. Evidence: `query-stats-{current,heap,softlimit,gc50-ordinary}10k.{log,json}`, `query-stats-softlimit-ordinary10k.{log,json}`, and `query-stats-gc50-{build,browser,native}.log` under the portable work root's logs. These repeated runs used the same corpus/query profile; timing variation prevents attributing every difference to GC pacing.
+
+## Current v3 TinyGo reactor measurement (6 October 2026)
+
+The ordinary scheduler-free client `fcfcc0fdf4b22036` was rebuilt with TinyGo 0.42.0, Go 1.27.1 and LLVM 22.1.4, without diagnostic collection exports. Chromium v3 parity and multi-block missing/corrupt/retry checks pass eight scenarios / 52 steps. Source: `50d63b43e83abf7802c8ccf99a14f50d7e580dd5` plus the uncommitted public integration and SC-028 tests.
+
+`make bench-browser BENCH_REPORT=/workspace/tmp/tsuri/worktrees/3588875573/runs/public-v3-10k-browser.json` completed the unmodified proposed profile: 10,000 pages, 18,029,416 source bytes, 14 cold samples and 140 measured warm samples. HeadlessChrome 153.0.8010.12, Intel N100, two CPUs, loopback; actual cross-origin isolation was enabled.
+
+| Measurement | Value | Proposed target |
+|---|---:|---:|
+| Client gzip bytes | 696,214 | 307,200 |
+| Cold first-result p95, including startup and first data | 1,584.52 ms | 1,000 ms |
+| Warm query and first data p95 | 734.32 ms | 100 ms |
+| Peak WASM capacity | 2,684,354,560 bytes (2.5 GiB) | No ratified memory budget |
+
+The memory measurement is the worker's linear-memory high-water capacity and excludes the JavaScript heap. The run completes but does not resolve the earlier capacity problem. All three proposed numerical targets are exceeded; the report verdict is `unratified_budgets`. Report generation passes independently of that verdict. The report and log are retained in the scoped worktree paths; further allocation/lifetime analysis and searchable-field/loading repairs are required.
+
+## Query working-set repair and GC controls (6 October 2026)
+
+The current ordinary client is `63096ea4f6c7d34d`. Query storage now uses matched-document counts, single-unit ranking borrows private matching positions, results own copied occurrences, completed ranking scratch is released before value loading, and unfiltered queries create no per-document predicates. Canonical document-key formatting uses one owned string allocation. Full index/search/reactor native and race suites pass; Chromium parity and late-hot-block fault recovery pass eight scenarios / 52 steps.
+
+The uniform native 10k fixture measures 12.7 MB / 110,334 allocations per warm search, down from 23.5 MB / 169,652. The unchanged proposed browser profile still reaches 2.5 GiB capacity and records 3,518.03 ms cold-first-result p95, 840.28 ms warm p95 and 696,891 gzip client bytes. This sample establishes no browser improvement.
+
+A separate heap-only diagnostic, with automatic collection and no forced-GC export, ends at about 2.10 GB allocated blocks, 17 completed collections and 2.38 GB cumulative allocation. These counters include garbage since collection. A forced-between-operation control still ends at about 699 MB allocated blocks and 1.25 GiB capacity, with warm calls reaching about 11 seconds. Surviving-root analysis remains necessary; forced collection is not a production repair. Both controls retain the same 10k corpus and carry diagnostic-only verdicts.
+
+Commands, source hashes, before/after measurements and control reports are retained under the scoped worktree logs/runs paths in `working-set-checkpoint.md`. Native raw captures and disposable diagnostic asset copies are removed after analysis.
+
+## Shard-sized query-values traversal (6 October 2026)
+
+Standard-Go retained-heap profiles of twenty repeated uniform-10k Search, Conversion, JSON and Reactor operations plateau at about 9.9 MB after collection. Cache accounting stays fixed. The shared fixture shows allocation churn without a growing application result history; it does not establish TinyGo retained-heap behaviour.
+
+Queries now borrow one validated query-values shard for increasing candidate IDs, advance through typed rows and release it before routing outside its range or completing the values stage. Reused rows retain cancellation/ownership checks. Sparse IDs, missing-row errors, cache admission and public result ownership remain unchanged. Full search/browsercore native/race suites and five selected contract scenarios / 47 steps pass.
+
+Ordinary client `02f3376eb21e045c` passes eight Chromium scenarios / 52 steps. Native uniform-10k Search measures 6,810,195 bytes / 50,654 allocations and 16–17 ms per operation, compared with 23,472,360 bytes / 169,652 allocations and 49–54 ms at the starting baseline. The unchanged proposed browser profile records 1,452.65 ms cold-first-result p95, 707.75 ms warm p95, 697,952 gzip bytes and 2.5 GiB peak WASM capacity. Proposed targets remain exceeded; capacity is unresolved. Evidence and commands are retained in the scoped `logs/column-window-checkpoint.md` and `runs/column-window-10k-browser.json`.
+
+## Packed and flat counted positions (6 October 2026)
+
+Packed exact-term occurrences, rank-state storage and isolated result-array views reduce uniform native-10k Search allocation objects to 697. Flattening counted-position records from 24 to 16 bytes then reduces bytes from 7,063,171 to 6,423,171 per operation. Full native/race search/browsercore and four contract scenarios / 39 steps pass. Profiled timing varies between runs; the final layout samples do not establish a latency improvement.
+
+Current ordinary client `1dd18dd3c373a4ba` passes provenance and eight Chromium scenarios / 52 steps. The unchanged proposed 10k profile completes with 4,089.43 ms cold-first-result p95, 520.75 ms warm p95, 698,323 gzip client bytes and 2.5 GiB peak WASM capacity. Warm p95 is lower than the previous completed sample; cold p95 is higher. All proposed targets remain exceeded. Native allocation improvements have not resolved target-runtime capacity. Exact commands, source hashes and reports are retained in scoped `logs/flat-position-checkpoint.md` and `runs/flat-position-10k-browser.json`.
 
 ## Standard Go reactor diagnostics
 

@@ -230,7 +230,7 @@ func TestDataCursorLegacyV1Bundle(t *testing.T) {
 	if e.manifest.Schema != "tsuri-manifest-v1" {
 		t.Fatalf("not legacy: %s", e.manifest.Schema)
 	}
-	ref := ResultReference{DocID: 0, URL: "/a", Profile: "en", WordCount: 1,
+	ref := ResultReference{DocID: 0, Profile: "en", WordCount: 1,
 		Generation: e.head.Manifest.Digest, Positions: []uint32{0}, Weights: []float64{7}}
 	e.resetCache()
 	f.Requests = nil

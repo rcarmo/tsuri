@@ -8,6 +8,67 @@ import (
 	"gitea.local/rcarmo/tsuri/index"
 )
 
+// queryValuesWindow borrows one validated leaf for increasing candidate IDs.
+// It never owns a cache transaction or keeps a previous leaf.
+type queryValuesWindow struct {
+	values   *format.QueryValues
+	stats    *format.QueryStats
+	desc     format.Descriptor
+	path     string
+	row      int
+	id, high uint32
+}
+
+func newQueryValuesWindow(q *format.QueryValues, d format.Descriptor) *queryValuesWindow {
+	w := &queryValuesWindow{values: q, desc: d, path: d.Path(), id: q.Docs[0]}
+	for _, delta := range q.Docs {
+		w.high += delta
+	}
+	return w
+}
+
+func (w *queryValuesWindow) value(want uint32) (format.DocValue, error) {
+	docs, profile, words := w.valuesDocs()
+	for w.row+1 < len(docs) && w.id < want {
+		w.row++
+		w.id += docs[w.row]
+	}
+	if w.id != want {
+		return format.DocValue{}, inconsistent(w.path, "no query values for document %d", want)
+	}
+	v := format.DocValue{DocID: want, Language: profile, WordCount: words[w.row]}
+	if w.values != nil {
+		v.URL = w.values.URLs[w.row]
+	}
+	return v, nil
+}
+
+func (w *queryValuesWindow) valuesDocs() ([]uint32, string, []uint32) {
+	if w.stats != nil {
+		return w.stats.Docs, w.stats.Profile, w.stats.WordCounts
+	}
+	return w.values.Docs, w.values.Profile, w.values.WordCounts
+}
+
+func newQueryStatsWindow(q *format.QueryStats, d format.Descriptor) *queryValuesWindow {
+	w := &queryValuesWindow{stats: q, desc: d, path: d.Path(), id: q.Docs[0]}
+	for _, delta := range q.Docs {
+		w.high += delta
+	}
+	return w
+}
+
+func (e *Engine) queryStatsRoute(profile string) (format.Descriptor, tree, error) {
+	if e.manifest.Schema != format.QueryManifestSchema {
+		return e.queryRoute(profile)
+	}
+	l, ok := e.manifest.Language(profile)
+	if !ok || l.QueryStats == nil {
+		return format.Descriptor{}, tree{}, inconsistent(e.head.Manifest.Path, "no stats root for %s", profile)
+	}
+	return *l.QueryStats, tree{leaf: format.KindQueryStats, profile: profile}, nil
+}
+
 func columnRow(deltas []uint32, want uint32) int {
 	var id uint32
 	for i, delta := range deltas {
@@ -47,7 +108,7 @@ func (e *Engine) fragmentRef(ctx context.Context, profile string, id uint32) (fo
 }
 
 func (e *Engine) sortRoute(profile string, s *Sort) (format.Descriptor, tree, bool) {
-	if s == nil || e.manifest.Schema != format.ColumnManifestSchema {
+	if s == nil || !format.IsColumnManifest(e.manifest.Schema) {
 		return format.Descriptor{}, tree{}, false
 	}
 	l, _ := e.manifest.Language(profile)
@@ -71,6 +132,8 @@ func (e *Engine) checkColumn(t tree, r format.Record) (string, string, error) {
 	var deltas []uint32
 	switch v := r.(type) {
 	case *format.QueryValues:
+		profile, deltas = v.Profile, v.Docs
+	case *format.QueryStats:
 		profile, deltas = v.Profile, v.Docs
 	case *format.FragmentRefs:
 		profile, deltas = v.Profile, v.Docs

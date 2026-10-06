@@ -103,7 +103,7 @@ func reactorRetentionWarm(tb testing.TB) (*Reactor, []byte, []byte) {
 		if err := json.Unmarshal(out, &q); err != nil {
 			tb.Fatal(err)
 		}
-		if q.Total != 1 || len(q.Results) != 1 || q.Results[0].URL != "/a" {
+		if q.Total != 1 || len(q.Results) != 1 || q.Results[0].DocID != 0 || q.Results[0].URL != "" {
 			tb.Fatalf("query: %s", out)
 		}
 		ref, err := json.Marshal(q.Results[0].Ref)

@@ -8,7 +8,7 @@ import (
 )
 
 func (s *State) checkColumns() error {
-	columns := s.QueryValues != nil || s.FragmentRefs != nil || s.SortValues != nil
+	columns := s.QueryStats != nil || s.QueryValues != nil || s.FragmentRefs != nil || s.SortValues != nil
 	if !columns {
 		return nil
 	}
@@ -31,6 +31,21 @@ func (s *State) checkColumns() error {
 			}
 		}
 		return nil
+	}
+	if s.QueryStats != nil {
+		if len(s.QueryStats) != len(s.QueryValues) {
+			return fail(CodeCorrupt, "query stats profiles differ")
+		}
+		for pr := range s.QueryValues {
+			if s.QueryStats[pr] == nil {
+				return fail(CodeCorrupt, "missing query stats profile %s", pr)
+			}
+		}
+		for pr, bs := range s.QueryStats {
+			if err := check(pr, bs, format.KindQueryStats); err != nil {
+				return err
+			}
+		}
 	}
 	for pr, bs := range s.QueryValues {
 		if err := check(pr, bs, format.KindQueryValues); err != nil {

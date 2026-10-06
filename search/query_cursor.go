@@ -2,7 +2,6 @@ package search
 
 import (
 	"context"
-	"slices"
 	"sort"
 
 	"gitea.local/rcarmo/tsuri/format"
@@ -18,39 +17,49 @@ type queryStep struct {
 // queryCursor owns refresh, one record transaction and private response state.
 // dataOwner is shared with result-data operations so either can supersede it.
 type queryCursor struct {
-	e             *Engine
-	owner         *dataState
-	expected      *engineTransition
-	owned         *requestState
-	req           Request
-	valuesOnly    bool
-	phase         uint8
-	lang          format.LanguageRoot
-	clauses       []clause
-	clause        int
-	matcher       *matcher
-	match         *matcherCursor
-	units         []hits
-	ranked        map[uint32]*scored
-	ids           []uint32
-	candidate     map[uint32]bool
-	pos           int
-	filter        int
-	filterPhase   uint8
-	value         int
-	sets          *filterSets
-	predicate     *filterCursor
-	resultPending Result
-	results       []Result
-	counts        map[string]map[string]int
-	snapshot      *snapshotCursor
-	route         *routeCursor
-	facets        *facetCursor
-	need          *dataNeed
-	path          string
-	busy          bool
-	done          bool
-	terminal      error
+	e                *Engine
+	owner            *dataState
+	expected         *engineTransition
+	owned            *requestState
+	req              Request
+	valuesOnly       bool
+	phase            uint8
+	lang             format.LanguageRoot
+	clauses          []clause
+	clause           int
+	matcher          *matcher
+	match            *matcherCursor
+	fieldMatch       *fieldMatcherCursor
+	fieldClauses     [][]fieldClauseMatch
+	units            []hits
+	ranked           map[uint32]*scored
+	ids              []uint32
+	candidate        map[uint32]bool
+	pos              int
+	filter           int
+	filterPhase      uint8
+	value            int
+	sets             *filterSets
+	predicate        *filterCursor
+	resultPending    Result
+	valuesWindow     *queryValuesWindow
+	positions        []uint32
+	weights          []float64
+	occurrenceOffset int
+	results          []Result
+	total            int
+	allMatches       map[uint32]bool
+	selector         *pageSelector
+	selectReturn     uint8
+	counts           map[string]map[string]int
+	snapshot         *snapshotCursor
+	route            *routeCursor
+	facets           *facetCursor
+	need             *dataNeed
+	path             string
+	busy             bool
+	done             bool
+	terminal         error
 }
 
 func newQueryCursor(e *Engine, req Request, valuesOnly bool) *queryCursor {
@@ -60,6 +69,10 @@ func newQueryCursor(e *Engine, req Request, valuesOnly bool) *queryCursor {
 	o := &dataState{live: true}
 	e.dataOwner = o
 	copyReq := req
+	if req.Page != nil {
+		p := *req.Page
+		copyReq.Page = &p
+	}
 	copyReq.Filters = make([]Filter, len(req.Filters))
 	for i, f := range req.Filters {
 		copyReq.Filters[i] = Filter{Field: f.Field, Any: append([]string(nil), f.Any...), All: append([]string(nil), f.All...), None: append([]string(nil), f.None...)}
@@ -82,6 +95,11 @@ func (c *queryCursor) clearWork() {
 		c.match.close()
 		c.match = nil
 	}
+	if c.fieldMatch != nil {
+		c.fieldMatch.close()
+		c.fieldMatch = nil
+	}
+	c.fieldClauses = nil
 	if c.predicate != nil {
 		c.predicate.close()
 		c.predicate = nil
@@ -96,7 +114,12 @@ func (c *queryCursor) clearWork() {
 	}
 	c.need, c.matcher, c.sets, c.units, c.ranked, c.ids, c.candidate, c.clauses = nil, nil, nil, nil, nil, nil, nil, nil
 	c.req = Request{}
+	c.allMatches = nil
+	c.selector = nil
 	c.resultPending = Result{}
+	c.valuesWindow = nil
+	c.positions, c.weights = nil, nil
+	c.occurrenceOffset = 0
 }
 func (c *queryCursor) close() {
 	c.clearWork()
@@ -120,7 +143,10 @@ func (c *queryCursor) fail(err error) (queryStep, error) {
 	return queryStep{}, c.terminal
 }
 func (c *queryCursor) finish() queryStep {
-	resp := Response{Facets: c.counts}
+	resp := Response{Facets: c.counts, Total: c.total}
+	if c.req.Page == nil {
+		resp.Total = len(c.results)
+	}
 	if len(c.results) > 0 {
 		resp.Results = c.results
 	}
@@ -152,6 +178,16 @@ func (c *queryCursor) childError() error {
 	if c.snapshot != nil {
 		if err := closed(c.snapshot.done, c.snapshot.terminal); err != nil {
 			return err
+		}
+	}
+	if c.fieldMatch != nil {
+		if err := closed(c.fieldMatch.done, c.fieldMatch.terminal); err != nil {
+			return err
+		}
+		if c.fieldMatch.child != nil {
+			if err := closed(c.fieldMatch.child.done, c.fieldMatch.child.terminal); err != nil {
+				return err
+			}
 		}
 	}
 	if c.match != nil {
@@ -198,6 +234,9 @@ func (c *queryCursor) childError() error {
 func (c *queryCursor) cancellationPath() string {
 	if c.snapshot != nil {
 		return c.path
+	}
+	if c.fieldMatch != nil && c.fieldMatch.child != nil {
+		return c.fieldMatch.child.m.lang.Postings.Path()
 	}
 	if c.match != nil {
 		return c.match.m.lang.Postings.Path()
@@ -269,6 +308,9 @@ func (c *queryCursor) advance(ctx context.Context, host bool) (queryStep, error)
 	for {
 		switch c.phase {
 		case 0:
+			if c.req.Page != nil && (c.req.Page.Offset < 0 || c.req.Page.Limit < 0 || c.req.Page.Limit > 1000) {
+				return c.fail(&format.Error{Code: format.CodeInvalid, Msg: "invalid result page"})
+			}
 			if c.snapshot == nil {
 				c.snapshot = newSnapshotCursor(c.e, snapshotRefresh, format.FileRef{})
 				c.snapshot.parentDataOwner = c.owner
@@ -314,11 +356,47 @@ func (c *queryCursor) advance(ctx context.Context, host bool) (queryStep, error)
 			}
 		case 1:
 			if c.clause == len(c.clauses) {
-				c.ranked = rank(c.units, c.lang, c.matcher.words)
+				if len(c.lang.Fields) != 0 {
+					c.ranked = map[uint32]*scored{}
+					for id, work := range rankFieldWork(c.fieldClauses) {
+						c.ranked[id] = &scored{score: work.score, bodyWords: work.words["body"], fieldWork: work}
+					}
+					c.fieldClauses = nil
+				} else {
+					c.ranked = rank(c.units, c.lang, c.matcher.words)
+				}
+				c.units = nil
+				c.ids = make([]uint32, 0, len(c.ranked))
+				if c.req.Page == nil {
+					c.results = make([]Result, 0, len(c.ranked))
+				}
+				if n, fits := rankedOccurrenceCount(c.ranked); fits && len(c.req.Filters) == 0 && c.req.Page == nil {
+					c.positions = make([]uint32, n)
+					c.weights = make([]float64, n)
+				}
 				for id := range c.ranked {
 					c.ids = append(c.ids, id)
 				}
 				c.phase = 2
+				continue
+			}
+			if len(c.lang.Fields) != 0 {
+				if c.fieldMatch == nil {
+					c.fieldMatch = newFieldMatcherCursor(c.e, c.lang, c.clauses[c.clause])
+				}
+				step, err := c.fieldMatch.next(ctx)
+				if err != nil {
+					return c.fail(err)
+				}
+				if !c.live() {
+					return c.fail(inconsistent(c.path, "field query replaced"))
+				}
+				if step.Need != nil {
+					return c.waiting(step.Need), nil
+				}
+				c.fieldClauses = append(c.fieldClauses, step.Fields)
+				c.fieldMatch = nil
+				c.clause++
 				continue
 			}
 			if c.match == nil {
@@ -340,49 +418,77 @@ func (c *queryCursor) advance(ctx context.Context, host bool) (queryStep, error)
 			c.clause++
 		case 2:
 			if c.pos == len(c.ids) {
+				c.ids = nil
+				if c.req.Page == nil {
+					c.ranked = nil
+				}
+				c.positions, c.weights = nil, nil
 				sort.Slice(c.results, func(i, j int) bool { return c.results[i].DocID < c.results[j].DocID })
 				c.pos = 0
-				c.phase = 5
+				c.phase = 6
 				continue
 			}
 			id := c.ids[c.pos]
-			if c.predicate == nil {
-				c.predicate = borrowFilterCursor(c.sets, c.req.Filters, id)
-			}
-			s, err := c.predicate.advance(ctx, false)
-			if err != nil {
-				return c.fail(err)
-			}
-			if !c.live() {
-				return c.fail(inconsistent(c.path, "query operation replaced"))
-			}
-			if s.Need != nil {
-				return c.waiting(s.Need), nil
-			}
-			c.predicate.close()
-			c.predicate = nil
-			c.pos++
-			if !s.Pass {
-				continue
-			}
-			ds := c.ranked[id]
-			r := Result{DocID: id, Score: ds.score}
-			if len(ds.positions) != 0 {
-				r.Positions = make([]uint32, 0, len(ds.positions))
-				r.Weights = make([]float64, len(ds.positions))
-			}
-			for p := range ds.positions {
-				r.Positions = append(r.Positions, p)
-			}
-			slices.Sort(r.Positions)
-			for i, p := range r.Positions {
-				w := 0.0
-				for _, u := range c.units {
-					w = max(w, u[id][p].value)
+			if len(c.req.Filters) > 0 {
+				if c.predicate == nil {
+					c.predicate = borrowFilterCursor(c.sets, c.req.Filters, id)
 				}
-				r.Weights[i] = w
+				s, err := c.predicate.advance(ctx, false)
+				if err != nil {
+					return c.fail(err)
+				}
+				if !c.live() {
+					return c.fail(inconsistent(c.path, "query operation replaced"))
+				}
+				if s.Need != nil {
+					return c.waiting(s.Need), nil
+				}
+				c.predicate.close()
+				c.predicate = nil
+				if !s.Pass {
+					c.pos++
+					*c.ranked[id] = scored{}
+					delete(c.ranked, id)
+					continue
+				}
 			}
-			c.results = append(c.results, r)
+			c.pos++
+			ds := c.ranked[id]
+			r := Result{DocID: id, Score: ds.score, profile: c.lang.Profile, wordCount: c.matcher.words[id], Locations: ds.locations}
+			if len(c.lang.Fields) != 0 {
+				r.wordCount = ds.bodyWords
+			}
+			if n := len(ds.positions); n != 0 && c.req.Page == nil {
+				if c.positions != nil {
+					start, end := c.occurrenceOffset, c.occurrenceOffset+n
+					r.Positions = c.positions[start:start:end]
+					r.Weights = c.weights[start:end:end]
+					c.occurrenceOffset = end
+				} else {
+					r.Positions = make([]uint32, 0, n)
+					r.Weights = make([]float64, n)
+				}
+			}
+			if c.req.Page == nil {
+				for i, occurrence := range ds.positions {
+					r.Positions = append(r.Positions, occurrence.position)
+					r.Weights[i] = occurrence.value
+				}
+			}
+			if c.req.Page == nil {
+				if ds.fieldWork != nil {
+					ds.fieldWork.materialise(&r)
+				}
+				*ds = scored{}
+				delete(c.ranked, id)
+			}
+			if c.req.Page != nil {
+				c.resultPending = r
+				c.selectReturn = 2
+				c.phase = 9
+			} else {
+				c.results = append(c.results, r)
+			}
 		case 3:
 			if c.filter == len(c.req.Filters) {
 				for id := range c.candidate {
@@ -428,6 +534,7 @@ func (c *queryCursor) advance(ctx context.Context, host bool) (queryStep, error)
 			c.value++
 		case 4:
 			if c.pos == len(c.ids) {
+				c.valuesWindow = nil
 				c.pos = 0
 				c.phase = 6
 				continue
@@ -457,6 +564,7 @@ func (c *queryCursor) advance(ctx context.Context, host bool) (queryStep, error)
 		case 5:
 			text := len(c.clauses) > 0
 			if text && c.pos == len(c.results) {
+				c.valuesWindow = nil
 				c.pos = 0
 				c.phase = 6
 				continue
@@ -465,29 +573,51 @@ func (c *queryCursor) advance(ctx context.Context, host bool) (queryStep, error)
 			if text {
 				id = c.results[c.pos].DocID
 			}
-			if c.route == nil {
-				root, tr, err := c.e.queryRoute(c.lang.Profile)
-				if err != nil {
-					return c.fail(err)
+			var v format.DocValue
+			var err error
+			if c.valuesWindow != nil && id >= c.valuesWindow.id && id <= c.valuesWindow.high {
+				c.path = c.valuesWindow.path
+				if err := ctx.Err(); err != nil {
+					return c.fail(wrap(c.path, err))
 				}
-				c.route = newRouteCursor(c.e, root, index.DocKey(id), tr)
+				if !c.live() {
+					return c.fail(inconsistent(c.path, "query operation replaced"))
+				}
+				v, err = c.valuesWindow.value(id)
+			} else {
+				c.valuesWindow = nil
+				if c.route == nil {
+					root, tr, routeErr := c.e.queryStatsRoute(c.lang.Profile)
+					if routeErr != nil {
+						return c.fail(routeErr)
+					}
+					c.route = newRouteCursor(c.e, root, index.DocKey(id), tr)
+				}
+				s, routeErr := c.route.advance(ctx, false)
+				if routeErr != nil {
+					return c.fail(routeErr)
+				}
+				if !c.live() {
+					return c.fail(inconsistent(c.path, "query operation replaced"))
+				}
+				if s.Need != nil {
+					return c.waiting(s.Need), nil
+				}
+				if q, ok := s.Record.(*format.QueryStats); ok {
+					c.valuesWindow = newQueryStatsWindow(q, s.Desc)
+					v, err = c.valuesWindow.value(id)
+				} else if q, ok := s.Record.(*format.QueryValues); ok {
+					c.valuesWindow = newQueryValuesWindow(q, s.Desc)
+					v, err = c.valuesWindow.value(id)
+				} else {
+					v, err = c.e.queryRow(s.Record, s.Desc, c.lang.Profile, id)
+				}
+				c.route.close()
+				c.route = nil
 			}
-			s, err := c.route.advance(ctx, false)
 			if err != nil {
 				return c.fail(err)
 			}
-			if !c.live() {
-				return c.fail(inconsistent(c.path, "query operation replaced"))
-			}
-			if s.Need != nil {
-				return c.waiting(s.Need), nil
-			}
-			v, err := c.e.queryRow(s.Record, s.Desc, c.lang.Profile, id)
-			if err != nil {
-				return c.fail(err)
-			}
-			c.route.close()
-			c.route = nil
 			if text {
 				if v.Language != c.lang.Profile || v.WordCount != c.matcher.words[v.DocID] {
 					return c.fail(inconsistent(c.e.manifest.Documents.Path(), "document %d values disagree with its postings", v.DocID))
@@ -497,13 +627,26 @@ func (c *queryCursor) advance(ctx context.Context, host bool) (queryStep, error)
 				if v.Language != c.lang.Profile {
 					return c.fail(inconsistent(c.e.manifest.Documents.Path(), "filter document %d has values in profile %s, not %s", id, v.Language, c.lang.Profile))
 				}
-				c.resultPending.setValues(v)
-				c.results = append(c.results, c.resultPending)
-				c.resultPending = Result{}
-				c.phase = 4
+				c.resultPending.profile, c.resultPending.wordCount = v.Language, v.WordCount
+				if c.req.Page != nil {
+					c.selectReturn = 4
+					c.phase = 9
+				} else {
+					c.results = append(c.results, c.resultPending)
+					c.resultPending = Result{}
+					c.phase = 4
+				}
 			}
 			c.pos++
 		case 6:
+			if c.req.Page != nil {
+				if c.selector != nil {
+					c.results = c.selector.items
+					c.selector.items = nil
+				}
+				c.phase = 7
+				continue
+			}
 			root, tr, ok := c.e.sortRoute(c.lang.Profile, c.req.Sort)
 			if !ok || c.pos == len(c.results) {
 				c.phase = 7
@@ -530,6 +673,39 @@ func (c *queryCursor) advance(ctx context.Context, host bool) (queryStep, error)
 			if err := c.e.order(c.results, c.req.Sort); err != nil {
 				return c.fail(err)
 			}
+			if c.req.Page == nil {
+				c.total = len(c.results)
+			}
+			if c.req.Page != nil {
+				start := c.req.Page.Offset
+				if start > len(c.results) {
+					start = len(c.results)
+				}
+				limit := c.req.Page.Limit
+				if limit == 0 {
+					limit = 20
+				}
+				end := len(c.results)
+				if limit < end-start {
+					end = start + limit
+				}
+				selected := append([]Result(nil), c.results[start:end]...)
+				for i := range selected {
+					if ds := c.ranked[selected[i].DocID]; ds != nil {
+						if ds.fieldWork != nil {
+							ds.fieldWork.materialise(&selected[i])
+							continue
+						}
+						selected[i].Positions = make([]uint32, len(ds.positions))
+						selected[i].Weights = make([]float64, len(ds.positions))
+						for j, p := range ds.positions {
+							selected[i].Positions[j], selected[i].Weights[j] = p.position, p.value
+						}
+					}
+				}
+				c.results = selected
+				c.ranked = nil
+			}
 			for i := range c.results {
 				c.results[i].generation = c.e.head.Manifest.Digest
 			}
@@ -537,11 +713,61 @@ func (c *queryCursor) advance(ctx context.Context, host bool) (queryStep, error)
 				return c.finish(), nil
 			}
 			c.phase = 8
+		case 9:
+			if err := ctx.Err(); err != nil {
+				return c.fail(wrap(c.cancellationPath(), err))
+			}
+			if !c.live() {
+				return c.fail(inconsistent(c.path, "query operation replaced"))
+			}
+			if c.selector == nil {
+				c.selector = newPageSelector(c.req.Page, c.req.Sort, c.e.manifest.Sorts, int(c.lang.Documents))
+			}
+			if root, tr, ok := c.e.sortRoute(c.lang.Profile, c.req.Sort); ok {
+				if c.route == nil {
+					c.route = newRouteCursor(c.e, root, index.DocKey(c.resultPending.DocID), tr)
+				}
+				s, err := c.route.advance(ctx, false)
+				if err != nil {
+					return c.fail(err)
+				}
+				if !c.live() {
+					return c.fail(inconsistent(c.path, "query operation replaced"))
+				}
+				if s.Need != nil {
+					return c.waiting(s.Need), nil
+				}
+				applySortRow(&c.resultPending, s.Record, c.req.Sort.Field)
+				c.route.close()
+				c.route = nil
+				if err := c.e.order([]Result{c.resultPending}, c.req.Sort); err != nil {
+					return c.fail(err)
+				}
+			}
+			c.total++
+			if c.req.Facets {
+				if c.allMatches == nil {
+					c.allMatches = map[uint32]bool{}
+				}
+				c.allMatches[c.resultPending.DocID] = true
+			}
+			if id, dropped := c.selector.offer(c.resultPending); dropped {
+				if ds := c.ranked[id]; ds != nil {
+					*ds = scored{}
+					delete(c.ranked, id)
+				}
+			}
+			c.resultPending = Result{}
+			c.phase = c.selectReturn
+			continue
 		case 8:
 			if c.facets == nil {
-				in := map[uint32]bool{}
-				for _, r := range c.results {
-					in[r.DocID] = true
+				in := c.allMatches
+				if in == nil {
+					in = map[uint32]bool{}
+					for _, r := range c.results {
+						in[r.DocID] = true
+					}
 				}
 				all := c.valuesOnly
 				c.facets = newFacetCursor(c.e, c.lang, func(id uint32) bool { return all || in[id] })
@@ -585,6 +811,8 @@ func (c *queryCursor) accept(ctx context.Context, n *dataNeed, b []byte, fetchEr
 	switch {
 	case n.Metadata != nil:
 		err = c.snapshot.accept(ctx, *n.Metadata, b, fetchErr, host)
+	case c.fieldMatch != nil:
+		err = c.fieldMatch.supply(ctx, *n.Record, b, fetchErr)
 	case c.match != nil:
 		err = c.match.supply(ctx, *n.Record, b, fetchErr)
 	case c.predicate != nil:

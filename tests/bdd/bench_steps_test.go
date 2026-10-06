@@ -260,7 +260,7 @@ const queryJS = `(async () => {
   if (r.results.length) await r.results[0].data();
   const ms = performance.now() - t0;
   const stats = await tsuri.stats();
-  return { ms, results: r.results.length, wasmMemory: stats.wasmMemory, diagnosticHeap: stats.diagnosticHeap || 0 };
+  return { ms, results: r.results.length, wasmMemory: stats.wasmMemory, diagnosticHeap: stats.diagnosticHeap || 0, diagnosticGC: stats.diagnosticGC || 0, diagnosticTotal: stats.diagnosticTotal || 0, diagnosticCache: stats.diagnosticCache || 0, diagnosticPending: stats.diagnosticPending || 0, diagnosticBuffers: stats.diagnosticBuffers || 0, diagnosticActive: stats.diagnosticActive || 0 };
 })()`
 
 // memoryJS prefers the page's whole memory measurement and falls back to
@@ -459,14 +459,20 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 	for pass := -1; pass < p.WarmRepeats; pass++ {
 		for _, qs := range queries {
 			var q struct {
-				MS             float64 `json:"ms"`
-				WASMMemory     int64   `json:"wasmMemory"`
-				DiagnosticHeap int64   `json:"diagnosticHeap"`
+				MS                float64 `json:"ms"`
+				WASMMemory        int64   `json:"wasmMemory"`
+				DiagnosticHeap    int64   `json:"diagnosticHeap"`
+				DiagnosticGC      uint32  `json:"diagnosticGC"`
+				DiagnosticTotal   uint64  `json:"diagnosticTotal"`
+				DiagnosticCache   uint64  `json:"diagnosticCache"`
+				DiagnosticPending uint64  `json:"diagnosticPending"`
+				DiagnosticBuffers uint64  `json:"diagnosticBuffers"`
+				DiagnosticActive  uint32  `json:"diagnosticActive"`
 			}
 			if err := pg.eval(fmt.Sprintf(queryJS, jsLiteral(qs)), &q); err != nil {
 				return nil, fmt.Errorf("warm pass %d query %q: %w", pass, qs, err)
 			}
-			logf("warm pass %d: %q %.0f ms, WASM %d bytes, diagnostic heap %d bytes", pass, qs, q.MS, q.WASMMemory, q.DiagnosticHeap)
+			logf("warm pass %d: %q %.0f ms, WASM %d bytes, diagnostic heap %d bytes, GC %d, total allocated %d, cache %d, pending %d, buffers %d, active %d", pass, qs, q.MS, q.WASMMemory, q.DiagnosticHeap, q.DiagnosticGC, q.DiagnosticTotal, q.DiagnosticCache, q.DiagnosticPending, q.DiagnosticBuffers, q.DiagnosticActive)
 			if pass >= 0 { // the first pass warms the caches
 				warms = append(warms, q.MS)
 			}

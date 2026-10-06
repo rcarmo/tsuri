@@ -109,11 +109,13 @@ func TestValidationSharedPass(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v.Counters.CorpusScans != 1 || v.Counters.CorpusRecordsRead != 65 {
-		t.Fatalf("repeated column derivation: %+v", v.Counters)
+	// One column scan, then profile discovery and per-profile membership scans
+	// for postings and filters; the fixture has one profile.
+	if v.Counters.CorpusScans != 5 || v.Counters.CorpusRecordsRead != 5*65 {
+		t.Fatalf("unexpected full validation scans: %+v", v.Counters)
 	}
 	// Three occupied buckets: two column directories and one postings directory.
-	if v.Counters.DirectoriesEncoded != 3 {
+	if v.Counters.DirectoriesEncoded != 4 {
 		t.Fatalf("repeated directory encoding: %+v", v.Counters)
 	}
 	docs, postings, filters, err := Check(st)
@@ -297,8 +299,8 @@ func TestCheckPostingsImmutableInput(t *testing.T) {
 			e.StoredSize++
 			s.Postings["en"][""] = e
 		}},
-		// A verified parent descriptor may be skipped, but range occupancy may not.
-		{name: "postings-descriptor-reused", mutate: func(s *state.State) {
+		// Reuse never exempts sized inventory identity or range occupancy.
+		{name: "postings-descriptor-reused", invalid: true, mutate: func(s *state.State) {
 			e := s.Postings["en"][""]
 			e.StoredSize++
 			s.Postings["en"][""] = e

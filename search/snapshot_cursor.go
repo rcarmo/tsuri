@@ -258,6 +258,9 @@ func decodeReaderManifest(ref format.FileRef, b []byte) (*format.Manifest, error
 	if err != nil {
 		return nil, wrap(ref.Path, err)
 	}
+	if m.Schema == format.FieldManifestSchema {
+		return nil, &Error{Path: ref.Path, Code: format.CodeUnsupportedSchema, Err: fmt.Errorf("field-aware query reader is not implemented")}
+	}
 	if m.Analyser != analysis.AnalyserVersion {
 		return nil, &Error{Path: ref.Path, Code: format.CodeAnalyser, Err: fmt.Errorf("analyser %s, reader %s", m.Analyser, analysis.AnalyserVersion)}
 	}

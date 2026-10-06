@@ -85,11 +85,15 @@ profile-validation:
 	@mkdir -p '$(PROFILE_DIR)'
 	$(PROFILE_HARNESS) bash -c 'exec "$$@" -o "$$TSURI_SCRATCH_DIR/profile.test"' sh $(GO) test ./build -run '^$$' -bench '$(PROFILE_BENCH)' -benchtime '$(PROFILE_TIME)' -benchmem -count=1 -cpuprofile '$(PROFILE_DIR)/cpu.pprof' -memprofile '$(PROFILE_DIR)/allocs.pprof'
 
-# Source component tests use Chromium, not a TinyGo rebuild or corpus publish.
+# Source component tests use Chromium without a WASM rebuild or corpus publish.
 # Profiles cover setup too; benchmark timers exclude fixture construction.
 profile-reactor:
 	@mkdir -p $(TSURI_TMP_ROOT)/build/profiles/reactor
 	$(PROFILE_HARNESS) bash -c 'exec "$$@" -o "$$TSURI_SCRATCH_DIR/profile.test"' sh $(GO) test ./internal/browsercore -run '^$$' -bench '^BenchmarkReactor' -benchtime=200ms -count=3 -benchmem -cpuprofile=$(TSURI_TMP_ROOT)/build/profiles/reactor/cpu.pprof -memprofile=$(TSURI_TMP_ROOT)/build/profiles/reactor/alloc.pprof
+
+# Real-WASM adapter smoke check; full browser scenarios remain separate.
+browser-runtime-check:
+	$(HARNESS) browser-runtime tests bun tools/browser-runtime-check.ts
 
 worker-test:
 	$(HARNESS) bdd tests $(GO) test -tags bdd ./tests/bdd -count=1 -timeout 3m -run '^TestWorkerLifecycle$$' -v
@@ -97,7 +101,7 @@ worker-test:
 check: lint spec-check test
 
 # Replace blockers with real suites and assertions, never success stubs.
-build differential fuzz cross-build assets release-check:
+build differential fuzz cross-build assets:
 	@echo 'BLOCKED: $@ is not implemented. Scaffold checks are not search acceptance evidence.' >&2
 	@exit 1
 
@@ -129,7 +133,7 @@ stemmers:
 	for l in english portuguese; do $(SNOWBALL_SRC)/snowball $(SNOWBALL_SRC)/algorithms/$$l.sbl -go -gop $$l -gor gitea.local/rcarmo/tsuri/internal/stem/snowball -o internal/stem/$$l/$$l; done
 	gofmt -w internal/stem
 
-# client rebuilds client/dist with TinyGo; commit the result.
+# client rebuilds client/dist with Go 1.27.1 and source provenance.
 client:
 	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) client build $(GO) run ./cmd/client-build
 
@@ -139,6 +143,10 @@ BENCH_REPORT ?= $(TSURI_TMP_ROOT)/runs/browser-report.json
 bench-browser:
 	@mkdir -p $(dir $(BENCH_REPORT))
 	TSURI_HARNESS_EXCLUSIVE=1 TSURI_BENCH_REPORT=$(abspath $(BENCH_REPORT)) $(HARNESS) benchmark tests $(GO) test -tags bdd -count=1 -timeout 60m -run TestBrowserBenchmark -v ./tests/bdd
+
+RELEASE_REPORT ?= tests/release-report.json
+release-check: | temp-dirs
+	$(HARNESS) native build $(GO) run ./cmd/release-check -root . -report '$(RELEASE_REPORT)'
 
 verify: check bdd browser differential fuzz cross-build assets release-check
 

@@ -59,7 +59,7 @@ func TestColumnsLoadOnlyRequestedData(t *testing.T) {
 		t.Fatalf("query: %v %v", results, err)
 	}
 	got := kinds()
-	if got[format.KindQueryValues] != 2 || got[format.KindFragmentRefs] != 0 || got[format.KindFragment] != 0 || got[format.KindSortValues] != 0 {
+	if got[format.KindQueryValues] != 0 || got[format.KindFragmentRefs] != 0 || got[format.KindFragment] != 0 || got[format.KindSortValues] != 0 {
 		t.Fatalf("unsorted fetches: %v", got)
 	}
 	fetch.Requests = nil
@@ -67,7 +67,7 @@ func TestColumnsLoadOnlyRequestedData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(sorted.Results) != 2 || sorted.Results[0].URL != "/b" || sorted.Facets["tag"]["fish"] != 2 {
+	if len(sorted.Results) != 2 || sorted.Results[0].DocID != 1 || sorted.Facets["tag"]["fish"] != 2 {
 		t.Fatalf("sorted/facets: %+v", sorted)
 	}
 	got = kinds()
@@ -81,11 +81,11 @@ func TestColumnsLoadOnlyRequestedData(t *testing.T) {
 	}
 	fetch.Requests = nil
 	f, err := e.Fragment(ctx, results[0])
-	if err != nil || f.URL != results[0].URL {
+	if err != nil || f.URL != "/a" {
 		t.Fatalf("fragment: %v %v", f, err)
 	}
 	got = kinds()
-	if got[format.KindFragmentRefs] != 1 || got[format.KindFragment] != 1 || got[format.KindQueryValues] != 0 || got[format.KindSortValues] != 0 {
+	if got[format.KindFragmentRefs] != 1 || got[format.KindFragment] != 1 || got[format.KindQueryValues] != 1 || got[format.KindSortValues] != 0 {
 		t.Fatalf("data fetches: %v", got)
 	}
 }

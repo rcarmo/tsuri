@@ -89,7 +89,7 @@ func TestHostFilesAndOwnership(t *testing.T) {
 		o := e.BeginQuery(req)
 		req.Filters[0].Any[0] = "drop"
 		out := hostDrive(t, o, files)
-		hostReject(t, len(out.Response.Results) != 1 || out.Response.Results[0].URL != "/a" || !reflect.DeepEqual(out.Response.Results[0].Positions, []uint32{0, 2}) || !reflect.DeepEqual(out.Response.Facets, map[string]map[string]int{"tag": {"keep": 1, "drop": 0}}), "query: %+v", out.Response)
+		hostReject(t, len(out.Response.Results) != 1 || out.Response.Results[0].DocID != 0 || out.Response.Results[0].URL != "" || !reflect.DeepEqual(out.Response.Results[0].Positions, []uint32{0, 2}) || !reflect.DeepEqual(out.Response.Facets, map[string]map[string]int{"tag": {"keep": 1, "drop": 0}}), "query: %+v", out.Response)
 		ref := out.Response.Results[0].Reference()
 		saved := out.Response
 		out.Release()
@@ -148,7 +148,7 @@ func TestHostDataFixtures(t *testing.T) {
 	}
 	e = hostDrive(t, BeginOpen(Options{}), files).Engine
 	hostReject(t, e.manifest.Schema != "tsuri-manifest-v1", "schema %s", e.manifest.Schema)
-	ref = ResultReference{DocID: 0, URL: "/a", Profile: "en", WordCount: 1, Generation: e.head.Manifest.Digest, Positions: []uint32{0}, Weights: []float64{7}}
+	ref = ResultReference{DocID: 0, Profile: "en", WordCount: 1, Generation: e.head.Manifest.Digest, Positions: []uint32{0}, Weights: []float64{7}}
 	out = hostDrive(t, e.BeginData(ref), files)
 	hostReject(t, out.Result.URL != "/a" || !reflect.DeepEqual(out.Result.Positions, ref.Positions) || !reflect.DeepEqual(out.Result.Weights, ref.Weights) || out.Fragment == nil || out.Fragment.Text != "heron" || !reflect.DeepEqual(out.Fragment.Spans, []format.Span{{Start: 0, End: 5}}), "legacy: %+v", out)
 	hostClean(t, e)

@@ -241,7 +241,7 @@ type tree struct {
 }
 
 func (t tree) docs() bool {
-	return t.leaf == format.KindDocValues || t.leaf == format.KindQueryValues || t.leaf == format.KindFragmentRefs || t.leaf == format.KindSortValues
+	return t.leaf == format.KindDocValues || t.leaf == format.KindQueryValues || t.leaf == format.KindFragmentRefs || t.leaf == format.KindSortValues || t.leaf == format.KindQueryStats
 }
 
 func isDocKey(s string) bool {
@@ -282,7 +282,7 @@ func (e *Engine) checkDir(t tree, parent *format.DirEntry) func(format.Record) e
 			return fmt.Errorf("%w: hot blocks outside a postings tree", errInconsistent)
 		}
 		for i, en := range dir.Entries {
-			wrapper := en.Kind == format.KindPostingsRoot && t.leaf == format.KindPostings && t.hotKey == "" && e.manifest.Schema == "tsuri-manifest-v3"
+			wrapper := en.Kind == format.KindPostingsRoot && t.leaf == format.KindPostings && t.hotKey == "" && format.HasHotPostings(e.manifest.Schema)
 			if en.Kind != format.KindDirectory && en.Kind != t.leaf && !wrapper {
 				return fmt.Errorf("%w: entry %d of kind %d in a tree of kind %d", errInconsistent, i, en.Kind, t.leaf)
 			}
@@ -326,7 +326,7 @@ func (e *Engine) checkLeaf(t tree, en format.DirEntry) func(format.Record) error
 				first, last = leaf.Terms[0].Key, leaf.Terms[len(leaf.Terms)-1].Key
 			}
 		case *format.PostingsRoot:
-			if t.leaf != format.KindPostings || t.hotKey != "" || e.manifest.Schema != "tsuri-manifest-v3" {
+			if t.leaf != format.KindPostings || t.hotKey != "" || !format.HasHotPostings(e.manifest.Schema) {
 				return fmt.Errorf("%w: postings root outside a wrapper-capable lexical tree", errInconsistent)
 			}
 			if err := leaf.RequireAnalyser(e.manifest.Analyser, t.profile); err != nil {
@@ -347,7 +347,7 @@ func (e *Engine) checkLeaf(t tree, en format.DirEntry) func(format.Record) error
 				return fmt.Errorf("%w: filter leaf outside a filter tree", errInconsistent)
 			}
 			first, last = leaf.Memberships[0].Key(), leaf.Memberships[len(leaf.Memberships)-1].Key()
-		case *format.QueryValues, *format.FragmentRefs, *format.SortValues:
+		case *format.QueryValues, *format.FragmentRefs, *format.SortValues, *format.QueryStats:
 			if r.Kind() != t.leaf {
 				return fmt.Errorf("%w: wrong column kind", errInconsistent)
 			}
@@ -399,6 +399,7 @@ type Result struct {
 	// Weights align with Positions and hold the maximum counted effective
 	// occurrence weight across query words, for excerpt selection only.
 	Weights   []float64
+	Locations []FieldLocation
 	fragment  format.Descriptor
 	profile   string
 	wordCount uint32
@@ -501,7 +502,7 @@ func sortedSet(m map[string]bool) []string {
 }
 
 func (e *Engine) verify(ctx context.Context) (paths []string, err error) {
-	if e.manifest.Schema == format.ColumnManifestSchema {
+	if format.IsColumnManifest(e.manifest.Schema) {
 		return e.verifyColumns(ctx)
 	}
 	e.begin()

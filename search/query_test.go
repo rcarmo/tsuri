@@ -61,7 +61,7 @@ func TestPrefixRouting(t *testing.T) {
 	}
 	got := map[string]bool{}
 	for _, r := range rs {
-		got[r.URL] = true
+		got[fmt.Sprintf("/d%d", r.DocID)] = true
 	}
 	// Reviewed: heron, hermit, hero and herring (key "her") start with "her".
 	for _, u := range []string{"/d0", "/d1", "/d3"} {

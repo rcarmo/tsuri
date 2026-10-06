@@ -105,8 +105,9 @@ func TestHotMatcherExactAndPrefix(t *testing.T) {
 					if len(got) != len(positions) {
 						t.Fatalf("doc%d positions%v want%v", id, got, positions)
 					}
-					for pos, w := range positions {
-						g, ok := got[pos]
+					for _, occurrence := range positions {
+						pos, w := occurrence.position, occurrence.counted()
+						g, ok := got.lookup(pos)
 						if !ok || g.variant != w.variant || math.IsNaN(g.value) || math.Abs(g.value-w.value) > 1e-12 {
 							t.Fatalf("doc%d position%d hit%v want%v", id, pos, g, w)
 						}
@@ -153,7 +154,8 @@ func TestHotMatcherPhraseAndSchemaGate(t *testing.T) {
 			t.Fatal("phrase document loss")
 		}
 		for _, id := range []uint32{8, 4294967295} {
-			if len(u[id]) != 1 || u[id][uint32(i+1)].value != 24 {
+			x, ok := u[id].lookup(uint32(i + 1))
+			if len(u[id]) != 1 || !ok || x.value != 24 {
 				t.Fatalf("phrase unit%d doc%d: %v", i, id, u[id])
 			}
 		}

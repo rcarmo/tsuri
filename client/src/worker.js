@@ -1,4 +1,4 @@
-// Tsuri search worker (TSURI-012.5). The entry runs it after TinyGo's
+// Tsuri search worker (TSURI-012.5). The entry runs it after the Preview1
 // wasm_exec.js in one blob worker. It fetches index objects below the
 // index base for the core and relays the entry's calls to it.
 'use strict';
@@ -7,7 +7,7 @@
   let memory = null;
   let core = null;
   // Optional diagnostic exports are absent from the ordinary client build.
-  let diagnosticCollect = null, diagnosticHeap = null;
+  let diagnosticHeap = null;
   let runtimeText = '';
   const fetchAbort = new AbortController();
   const stats = { requests: 0, bytes: 0 };
@@ -85,51 +85,55 @@
     queue.length = queueHead = 0;
   };
 
-  // Synchronous exports never retain JS views. Only ordinary JS byte arrays and
+  // Awaited exports never retain JS views. Only ordinary JS byte arrays and
   // copied JSON strings survive a fetch await. An export trap kills the instance.
   const reactorCore = (exports, headText) => {
     const e = exports, encoder = new TextEncoder(), decoder = new TextDecoder('utf-8', { fatal: true });
     let bootstrap = encoder.encode(headText);
     const fatal = message => { terminalise(fail('worker_failed', message)); throw terminal; };
-    const invoke = (name, ...args) => {
+    const invoke = async (name, ...args) => {
       if (terminal) throw terminal;
-      try { return e[name](...args); }
+      try {
+        const value = await e[name](...args);
+        if (terminal) throw terminal;
+        return value;
+      }
       catch (error) {
         terminalise(fail('worker_failed', name + ': ' + errorEnvelope(error).message + ' (WASM bytes: ' + memory.buffer.byteLength + ')' + (runtimeText ? ': ' + runtimeText : '')));
         throw terminal;
       }
     };
     const integer = n => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
-    const coordinates = (prefix, handle) => {
-      const length = invoke(prefix + '_len', handle) >>> 0;
-      const pointer = invoke(prefix + '_ptr', handle) >>> 0;
+    const coordinates = async (prefix, handle) => {
+      const length = (await invoke(prefix + '_len', handle)) >>> 0;
+      const pointer = (await invoke(prefix + '_ptr', handle)) >>> 0;
       if (length && (!pointer || pointer + length > memory.buffer.byteLength)) fatal('invalid reactor buffer span');
       return { pointer, length };
     };
-    const withInput = (bytes, fn) => {
+    const withInput = async (bytes, fn) => {
       if (bytes.byteLength > 0x7fffffff) fatal('reactor input exceeds wasm32 signed int');
-      const handle = invoke('input_alloc', bytes.byteLength) >>> 0;
+      const handle = (await invoke('input_alloc', bytes.byteLength)) >>> 0;
       if (!handle) fatal('reactor input refused');
       try {
-        const { pointer, length } = coordinates('input', handle);
+        const { pointer, length } = await coordinates('input', handle);
         if (length !== bytes.byteLength) fatal('reactor input length changed');
         new Uint8Array(memory.buffer, pointer, length).set(bytes);
-        return fn(handle);
-      } finally { if (!terminal) invoke('input_release', handle); }
+        return await fn(handle);
+      } finally { if (!terminal) await invoke('input_release', handle); }
     };
-    const readOutput = () => {
-      const handle = invoke('output_handle') >>> 0;
+    const readOutput = async () => {
+      const handle = (await invoke('output_handle')) >>> 0;
       if (!handle) fatal('reactor output missing');
       try {
-        const { pointer, length } = coordinates('output', handle);
+        const { pointer, length } = await coordinates('output', handle);
         try { return decoder.decode(new Uint8Array(memory.buffer, pointer, length)); }
         catch (_) { fatal('invalid reactor UTF-8'); }
-      } finally { if (!terminal) invoke('output_release', handle); }
+      } finally { if (!terminal) await invoke('output_release', handle); }
     };
     const parse = text => { try { return JSON.parse(text); } catch (_) { fatal('invalid reactor JSON'); } };
-    const status = code => {
+    const status = async code => {
       if (code === 4) {
-        const error = parse(readOutput());
+        const error = parse(await readOutput());
         if (!error || typeof error.code !== 'string' || !error.code || typeof error.message !== 'string' || !error.message) fatal('invalid reactor error');
         throw error;
       }
@@ -139,14 +143,14 @@
     const drive = async (kind, args) => {
       let op = 0;
       try {
-        const start = withInput(encoder.encode(JSON.stringify(args)), input => invoke('begin', kind, input));
-        op = invoke('operation_handle') >>> 0;
-        if (status(start) !== 1 || !op) fatal('invalid reactor begin');
+        const start = await withInput(encoder.encode(JSON.stringify(args)), input => invoke('begin', kind, input));
+        op = (await invoke('operation_handle')) >>> 0;
+        if (await status(start) !== 1 || !op) fatal('invalid reactor begin');
         for (;;) {
-          const code = status(invoke('next', op));
-          if (code === 3) return readOutput();
+          const code = await status(await invoke('next', op));
+          if (code === 3) return await readOutput();
           if (code !== 2) fatal('reactor finished without a result');
-          const need = parse(readOutput());
+          const need = parse(await readOutput());
           if (!need || !integer(need.kind) || !integer(need.tokenLow) || !integer(need.tokenHigh) ||
               !Number.isSafeInteger(need.limit) || need.limit < 1 || typeof need.path !== 'string' || !PATH.test(need.path)) fatal('invalid reactor need');
           let bytes, mode = 0;
@@ -157,14 +161,13 @@
             catch (error) { bytes = encoder.encode(JSON.stringify(errorEnvelope(error, 'fetch_failed'))); mode = 1; }
           }
           if (terminal) throw terminal;
-          const supplied = withInput(bytes, input => invoke('supply', op, need.kind, need.tokenLow, need.tokenHigh, input, mode));
-          if (status(supplied) !== 1) fatal('invalid reactor supply');
+          const supplied = await withInput(bytes, input => invoke('supply', op, need.kind, need.tokenLow, need.tokenHigh, input, mode));
+          if (await status(supplied) !== 1) fatal('invalid reactor supply');
         }
       } finally {
         if (kind === 1) bootstrap = null;
         if (op && !terminal) {
-          invoke('close_operation', op);
-          if (diagnosticCollect) invoke('reactor_collect');
+          await invoke('close_operation', op);
         }
       }
     };
@@ -174,15 +177,10 @@
       data: reference => drive(3, [reference]),
       analyseDocument: json => drive(4, [json]),
       analyseQuery: (text, profile) => drive(5, [text, profile]),
-      diagnosticHeap: () => Number(invoke('reactor_heap_alloc')),
+      diagnosticHeap: async () => Number(await invoke('reactor_heap_alloc')), diagnosticGC: async () => await invoke('reactor_gc_cycles'),
     };
   };
-  const runtimeImports = new Set([
-    'wasi_snapshot_preview1.fd_write', 'wasi_snapshot_preview1.random_get',
-    'gojs.runtime.ticks', 'gojs.syscall/js.valueGet', 'gojs.syscall/js.valuePrepareString',
-    'gojs.syscall/js.valueLoadString', 'gojs.syscall/js.finalizeRef',
-    'gojs.syscall/js.valueNew', 'gojs.syscall/js.valueCall',
-  ]);
+  const runtimeImports = new Set(["wasi_snapshot_preview1.sched_yield","wasi_snapshot_preview1.proc_exit","wasi_snapshot_preview1.args_get","wasi_snapshot_preview1.args_sizes_get","wasi_snapshot_preview1.clock_time_get","wasi_snapshot_preview1.environ_get","wasi_snapshot_preview1.environ_sizes_get","wasi_snapshot_preview1.fd_write","wasi_snapshot_preview1.random_get","wasi_snapshot_preview1.poll_oneoff","wasi_snapshot_preview1.fd_close","wasi_snapshot_preview1.fd_read","wasi_snapshot_preview1.fd_write","wasi_snapshot_preview1.fd_fdstat_get","wasi_snapshot_preview1.fd_fdstat_set_flags","wasi_snapshot_preview1.fd_prestat_get","wasi_snapshot_preview1.fd_prestat_dir_name"]);
 
   const ops = {
     async init(module, indexBase, headText) {
@@ -213,17 +211,17 @@
         };
         const inst = await WebAssembly.instantiate(module, go.importObject);
         if (terminal) throw terminal;
-        const e = inst.exports;
+        let e = inst.exports;
         for (const name of ['_initialize','reactor_version','input_alloc','input_ptr','input_len','input_release','begin','operation_handle','next','supply','output_handle','output_ptr','output_len','output_release','close_operation','cancel_operation']) {
           if (typeof e[name] !== 'function') throw fail('worker_failed', 'missing reactor export: ' + name);
         }
         if (e._start || !(e.memory instanceof WebAssembly.Memory)) throw fail('worker_failed', 'not a reactor');
         memory = e.memory;
-        // The matched TinyGo shim calls _initialize exactly once and returns.
+        // The matched JSPI adapter wraps every function and awaits initialisation.
         await go.run(inst);
         if (terminal) throw terminal;
-        if (e.reactor_version() !== 1) throw fail('worker_failed', 'unsupported reactor ABI');
-        diagnosticCollect = typeof e.reactor_collect === 'function' ? e.reactor_collect : null;
+        e = go.exports;
+        if (await e.reactor_version() !== 1) throw fail('worker_failed', 'unsupported reactor ABI');
         diagnosticHeap = typeof e.reactor_heap_alloc === 'function' ? e.reactor_heap_alloc : null;
         core = reactorCore(e, headText);
       } catch (error) {
@@ -234,7 +232,7 @@
     },
     // wasmMemory is the core linear memory, which only grows: its peak.
     stats: async () => ({ requests: stats.requests, bytes: stats.bytes, wasmMemory: memory ? memory.buffer.byteLength : 0,
-      ...(diagnosticHeap ? { diagnosticHeap: core.diagnosticHeap() } : {}) }),
+      ...(diagnosticHeap ? { diagnosticHeap: await core.diagnosticHeap(), diagnosticGC: await core.diagnosticGC() } : {}) }),
     search: (text, opts) => core.search(text, opts),
     data: reference => core.data(reference),
     analyseDocument: json => core.analyseDocument(json),

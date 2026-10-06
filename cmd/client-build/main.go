@@ -1,5 +1,5 @@
 // Command client-build builds the browser client into client/dist with
-// TinyGo and records its provenance (TSURI-012.2). Run it from the module
+// Go 1.27.1 and records its provenance (TSURI-012.2). Run it from the module
 // root, or through make client.
 package main
 
@@ -12,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"gitea.local/rcarmo/tsuri/client"
@@ -20,14 +19,12 @@ import (
 	"gitea.local/rcarmo/tsuri/internal/clientsrc"
 )
 
-// tinygoArgs are the core's build flags after "build -o <file>".
-var tinygoArgs = []string{"-target", "wasm", "-opt", "z", "-no-debug", "-scheduler", "none", "-buildmode", "c-shared", "./client/core"}
-
-var versionRE = regexp.MustCompile(`tinygo version (\S+) .*\(using go version (go\S+) and LLVM version (\S+)\)`)
+var goArgs = []string{"build", "-buildmode=c-shared", "-ldflags=-s -w"}
 
 func run(dir, name string, args ...string) ([]byte, error) {
 	cmd := exec.Command(name, args...)
 	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GOOS=wasip1", "GOARCH=wasm", "CGO_ENABLED=0")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -37,32 +34,34 @@ func run(dir, name string, args ...string) ([]byte, error) {
 	return out, nil
 }
 
-func build(root, tinygo string) error {
-	ver, err := run(root, tinygo, "version")
+func build(root, goTool string, diagnostic bool) error {
+	ver, err := run(root, goTool, "version")
 	if err != nil {
 		return err
 	}
-	m := versionRE.FindStringSubmatch(string(ver))
-	if m == nil {
-		return fmt.Errorf("unrecognised tinygo version %q", ver)
-	}
-	troot, err := run(root, tinygo, "env", "TINYGOROOT")
-	if err != nil {
-		return err
+	parts := strings.Fields(string(ver))
+	if len(parts) < 3 || parts[2] != "go1.27.1" {
+		return fmt.Errorf("client requires Go 1.27.1, got %q", ver)
 	}
 	tmp := os.Getenv("TSURI_SCRATCH_DIR")
 	if !filepath.IsAbs(tmp) {
 		return fmt.Errorf("client build requires absolute harness scratch")
 	}
 	wasmPath := filepath.Join(tmp, "core.wasm")
-	if _, err := run(root, tinygo, append([]string{"build", "-o", wasmPath}, tinygoArgs...)...); err != nil {
+	args := append([]string{}, goArgs...)
+	args = append(args, "-o", wasmPath)
+	if diagnostic {
+		args = append(args, "-tags=tsurireactorheap")
+	}
+	args = append(args, "./client/go-core")
+	if _, err := run(root, goTool, args...); err != nil {
 		return err
 	}
 	files := map[string][]byte{}
 	if files["core.wasm"], err = os.ReadFile(wasmPath); err != nil {
 		return err
 	}
-	if files["wasm_exec.js"], err = os.ReadFile(filepath.Join(strings.TrimSpace(string(troot)), "targets", "wasm_exec.js")); err != nil {
+	if files["wasm_exec.js"], err = client.Source("wasm_exec.js"); err != nil {
 		return err
 	}
 	if files["worker.js"], err = client.Source("worker.js"); err != nil {
@@ -79,8 +78,14 @@ func build(root, tinygo string) error {
 	if err != nil {
 		return err
 	}
-	p := client.Provenance{Schema: client.ProvenanceSchema, TinyGo: m[1], Go: m[2], LLVM: m[3],
-		Command: append([]string{"tinygo", "build", "-o", "core.wasm"}, tinygoArgs...), Sources: sources, Assets: map[string]client.Asset{}}
+	p := client.Provenance{Schema: client.ProvenanceSchema, Runtime: "go-wasip1-jspi", Go: parts[2],
+		Command: append([]string{"go"}, args...), Sources: sources, Assets: map[string]client.Asset{}}
+	// Scratch paths do not identify reproducible build inputs.
+	for i := range p.Command {
+		if p.Command[i] == wasmPath {
+			p.Command[i] = "core.wasm"
+		}
+	}
 	digests := map[string]string{}
 	for _, n := range format.ClientNames {
 		p.Assets[n] = client.AssetOf(files[n])
@@ -103,19 +108,16 @@ func build(root, tinygo string) error {
 	if err := os.WriteFile(filepath.Join(dist, "PROVENANCE.json"), append(pj, '\n'), 0o644); err != nil {
 		return err
 	}
-	fmt.Printf("client %s: core.wasm %d bytes, tinygo %s\n", p.BuildID, len(files["core.wasm"]), m[1])
+	fmt.Printf("client %s: core.wasm %d bytes, Go %s\n", p.BuildID, len(files["core.wasm"]), parts[2])
 	return nil
 }
 
 func main() {
 	root := flag.String("root", ".", "module root")
-	tinygo := flag.String("tinygo", "tinygo", "TinyGo executable")
-	diagnosticGC := flag.Bool("diagnostic-gc", false, "diagnostic-only reactor collection and heap scalar exports")
+	goTool := flag.String("go", "go", "Go 1.27.1 executable")
+	diagnostic := flag.Bool("diagnostic-heap", false, "diagnostic-only heap and automatic GC counters")
 	flag.Parse()
-	if *diagnosticGC {
-		tinygoArgs = append(tinygoArgs[:len(tinygoArgs)-1], "-tags", "tsurireactorgc", "./client/core")
-	}
-	if _, err := os.Stat(filepath.Join(*root, "client", "core", "main.go")); err != nil {
+	if _, err := os.Stat(filepath.Join(*root, "client", "go-core", "main.go")); err != nil {
 		fmt.Fprintln(os.Stderr, errors.New("client-build: run from the module root"))
 		os.Exit(2)
 	}
@@ -133,7 +135,7 @@ func main() {
 		}
 		return
 	}
-	if err := build(*root, *tinygo); err != nil {
+	if err := build(*root, *goTool, *diagnostic); err != nil {
 		fmt.Fprintln(os.Stderr, "client-build:", err)
 		os.Exit(1)
 	}

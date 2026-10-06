@@ -58,7 +58,7 @@ func newLayoutCensus(name, scope string, n, target int) *layoutCensus {
 		seen:    map[string]format.Descriptor{}, roles: map[string]map[string]bool{},
 		fragments: map[uint32]*format.Fragment{}, refs: map[uint32]format.Descriptor{},
 	}
-	for k := format.KindPostings; k <= format.KindSortValues; k++ {
+	for k := format.KindPostings; k <= format.KindQueryStats; k++ {
 		c.profile.Kinds = append(c.profile.Kinds, &layoutKindCost{Kind: k})
 	}
 	return c
@@ -124,6 +124,9 @@ func (c *layoutCensus) walk(t *testing.T, files map[string][]byte, d format.Desc
 					}
 				}
 			}
+		case *format.PostingsRoot:
+			m.Terms++
+			m.DocTerms += uint64(v.DF)
 		case *format.Directory:
 			m.Rows += uint64(len(v.Entries))
 		case *format.DocValues:
@@ -132,6 +135,8 @@ func (c *layoutCensus) walk(t *testing.T, files map[string][]byte, d format.Desc
 			for _, membership := range v.Memberships {
 				m.Rows += uint64(len(membership.Docs))
 			}
+		case *format.QueryStats:
+			m.Rows += uint64(len(v.Docs))
 		case *format.QueryValues:
 			m.Rows += uint64(len(v.Docs))
 		case *format.FragmentRefs:
@@ -149,6 +154,8 @@ func (c *layoutCensus) walk(t *testing.T, files map[string][]byte, d format.Desc
 		}
 	}
 	switch v := r.(type) {
+	case *format.PostingsRoot:
+		c.walk(t, files, v.Blocks.Descriptor(), "hot-blocks")
 	case *format.Directory:
 		for _, e := range v.Entries {
 			c.walk(t, files, e.Descriptor(), role)
@@ -202,12 +209,13 @@ func TestBinaryLayoutProfile(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if out.Manifest.Schema != format.ColumnManifestSchema {
+			if out.Manifest.Schema != format.QueryManifestSchema {
 				t.Fatalf("schema %s", out.Manifest.Schema)
 			}
-			c := newLayoutCensus(fmt.Sprintf("docs_%d", n), "index.Build-v2-generation", n, target)
+			c := newLayoutCensus(fmt.Sprintf("docs_%d", n), "index.Build-v4-generation", n, target)
 			for _, l := range out.Manifest.Languages {
 				c.walk(t, out.Files, l.Postings, "postings/"+l.Profile)
+				c.walk(t, out.Files, *l.QueryStats, "query_stats/"+l.Profile)
 				c.walk(t, out.Files, *l.QueryValues, "query_values/"+l.Profile)
 				c.walk(t, out.Files, *l.FragmentRefs, "fragment_refs/"+l.Profile)
 			}
@@ -247,10 +255,22 @@ func TestBinaryLayoutProfile(t *testing.T) {
 			if n > 1 {
 				profiles = 2
 			}
-			if p.Terms != profiles || p.Surfaces != profiles || p.DocTerms != uint64(n) || p.Runs != uint64(2*n) || p.Positions != uint64(2*n) {
-				t.Fatalf("hand-counted postings mismatch: %+v", p)
+			wrappers := c.profile.Kinds[int(format.KindPostingsRoot)-1]
+			// Target64 splits this two-run fixture into singleton hot blocks
+			// at n128. Local surface dictionaries repeat across blocks.
+			physicalTerms := profiles
+			if n == 128 {
+				physicalTerms = uint64(n)
+				if wrappers.Terms != profiles || wrappers.DocTerms != uint64(n) {
+					t.Fatalf("logical wrapper counts %+v", wrappers)
+				}
+			} else if wrappers.Objects != 0 {
+				t.Fatalf("unexpected singleton hot wrapper %+v", wrappers)
 			}
-			for _, k := range []format.Kind{format.KindQueryValues, format.KindFragmentRefs, format.KindFragment} {
+			if p.Terms != physicalTerms || p.Surfaces != physicalTerms || p.DocTerms != uint64(n) || p.Runs != uint64(2*n) || p.Positions != uint64(2*n) {
+				t.Fatalf("hand-counted physical postings mismatch: %+v", p)
+			}
+			for _, k := range []format.Kind{format.KindQueryStats, format.KindQueryValues, format.KindFragmentRefs, format.KindFragment} {
 				if c.profile.Kinds[int(k)-1].Rows != uint64(n) {
 					t.Fatalf("kind %d rows", k)
 				}

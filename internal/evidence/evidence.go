@@ -38,6 +38,7 @@ type Run struct {
 	Assertions  map[string]string `json:"assertions"`
 	Steps       Steps             `json:"steps"`
 	Note        string            `json:"note"`
+	Runtimes    []Runtime         `json:"runtimes,omitempty"`
 }
 
 // Environment identifies the toolchain and runner of a run.
@@ -45,6 +46,14 @@ type Environment struct {
 	OSArch string `json:"os_arch"`
 	Go     string `json:"go"`
 	Runner string `json:"runner"`
+}
+
+// Runtime identifies actual scenario execution, separately from compilation.
+type Runtime struct {
+	Name          string `json:"name"`
+	Version       string `json:"version"`
+	ClientBuildID string `json:"client_build_id,omitempty"`
+	ClientSources string `json:"client_sources,omitempty"`
 }
 
 // Steps counts step results reported by the runner.

@@ -42,7 +42,7 @@ func columnPlan(t *testing.T, termless bool) (*build.Plan, build.MemorySink, *fo
 func TestColumnCandidateRootsAndTermlessProfiles(t *testing.T) {
 	for _, termless := range []bool{false, true} {
 		p, sink, m := columnPlan(t, termless)
-		if m.Schema != format.ColumnManifestSchema || m.Documents != (format.Descriptor{}) {
+		if m.Schema != format.QueryManifestSchema || m.Documents != (format.Descriptor{}) {
 			t.Fatal("not a column manifest")
 		}
 		if termless && m.Languages[0].Postings != (format.Descriptor{}) {

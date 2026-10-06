@@ -12,6 +12,9 @@ import (
 const (
 	ManifestSchema       = "tsuri-manifest-v1"
 	ColumnManifestSchema = "tsuri-manifest-v2"
+	HotManifestSchema    = "tsuri-manifest-v3"
+	QueryManifestSchema  = "tsuri-manifest-v4"
+	FieldManifestSchema  = "tsuri-manifest-v5"
 	HeadSchema           = "tsuri-head-v1"
 
 	MaxHeadSize     = 4 << 10
@@ -57,9 +60,20 @@ type LanguageRoot struct {
 	// Filters is the filter directory root, absent when the profile has
 	// no filter memberships (TSURI-009.20).
 	Filters      *Descriptor           `json:"filters,omitempty"`
+	QueryStats   *Descriptor           `json:"query_stats,omitempty"`
 	QueryValues  *Descriptor           `json:"query_values,omitempty"`
 	FragmentRefs *Descriptor           `json:"fragment_refs,omitempty"`
 	SortValues   map[string]Descriptor `json:"sort_values,omitempty"`
+	Fields       []FieldRoot           `json:"fields,omitempty"`
+}
+
+// FieldRoot binds independent postings and length statistics to a field identity.
+type FieldRoot struct {
+	Name       string     `json:"name"`
+	Documents  uint32     `json:"documents"`
+	TotalWords uint64     `json:"total_words"`
+	Postings   Descriptor `json:"postings"`
+	QueryStats Descriptor `json:"query_stats"`
 }
 
 // Head points to the current manifest.
@@ -78,9 +92,19 @@ type FileRef struct {
 	Size   uint32 `json:"size"`
 }
 
+// IsColumnManifest reports schemas with per-profile query/display columns.
+func IsColumnManifest(schema string) bool {
+	return schema == ColumnManifestSchema || schema == HotManifestSchema || schema == QueryManifestSchema || schema == FieldManifestSchema
+}
+
+// HasHotPostings reports schemas that explicitly admit document-block wrappers.
+func HasHotPostings(schema string) bool {
+	return schema == HotManifestSchema || schema == QueryManifestSchema || schema == FieldManifestSchema
+}
+
 // Validate checks the manifest's own fields and descriptor syntax.
 func (m *Manifest) Validate() error {
-	if m.Schema != ManifestSchema && m.Schema != ColumnManifestSchema {
+	if m.Schema != ManifestSchema && !IsColumnManifest(m.Schema) {
 		return fail(CodeUnsupportedSchema, "manifest schema %q", m.Schema)
 	}
 	if m.Format.Major != Major {
@@ -89,7 +113,7 @@ func (m *Manifest) Validate() error {
 	if m.Analyser == "" || m.Ranking == "" || m.Lineage == "" {
 		return fail(CodeInvalid, "manifest without analyser, ranking or lineage")
 	}
-	columns := m.Schema == ColumnManifestSchema
+	columns := IsColumnManifest(m.Schema)
 	if columns {
 		if m.Documents != (Descriptor{}) || len(m.Languages) == 0 {
 			return fail(CodeInvalid, "column manifest has legacy documents or no profiles")
@@ -104,10 +128,30 @@ func (m *Manifest) Validate() error {
 		if l.Documents == 0 {
 			return fail(CodeInvalid, "language %q without documents", l.Profile)
 		}
+		if m.Schema == FieldManifestSchema {
+			if l.Postings != (Descriptor{}) {
+				return fail(CodeInvalid, "field profile %q has language-level postings", l.Profile)
+			}
+			if err := validateFieldRoots(l); err != nil {
+				return err
+			}
+		} else if len(l.Fields) != 0 {
+			return fail(CodeInvalid, "manifest %q has field roots", m.Schema)
+		}
 		if !columns || l.Postings != (Descriptor{}) {
 			if err := checkDescriptor(l.Postings, KindDirectory); err != nil {
 				return err
 			}
+		}
+		if m.Schema == QueryManifestSchema || m.Schema == FieldManifestSchema {
+			if l.QueryStats == nil {
+				return fail(CodeInvalid, "profile %q lacks query stats root", l.Profile)
+			}
+			if err := checkDescriptor(*l.QueryStats, KindDirectory); err != nil {
+				return err
+			}
+		} else if l.QueryStats != nil {
+			return fail(CodeInvalid, "manifest %q has query stats root", m.Schema)
 		}
 		if columns {
 			if l.QueryValues == nil || l.FragmentRefs == nil {

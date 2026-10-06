@@ -205,20 +205,48 @@ func covering(entries map[string]format.DirEntry, key string) (format.DirEntry, 
 	return format.DirEntry{}, false
 }
 
-func postingsDocs(rec format.Record, key string) ([]uint32, int) {
-	leaf := rec.(*format.PostingsLeaf)
-	var docs []uint32
-	for _, t := range leaf.Terms {
-		if t.Key != key {
-			continue
-		}
-		for _, o := range t.Occurrences() {
-			if !slices.Contains(docs, o.DocID) {
-				docs = append(docs, o.DocID)
+func postingsDocs(rec format.Record, key string, load func(format.Descriptor) (format.Record, error)) ([]uint32, int, error) {
+	var ids []uint32
+	keys := map[string]bool{}
+	var walk func(format.Record) error
+	walk = func(rec format.Record) error {
+		switch r := rec.(type) {
+		case *format.PostingsRoot:
+			child, err := load(r.Blocks.Descriptor())
+			if err != nil {
+				return err
 			}
+			return walk(child)
+		case *format.Directory:
+			for _, e := range r.Entries {
+				child, err := load(e.Descriptor())
+				if err != nil {
+					return err
+				}
+				if err := walk(child); err != nil {
+					return err
+				}
+			}
+		case *format.PostingsLeaf:
+			for _, t := range r.Terms {
+				keys[t.Key] = true
+				if t.Key == key {
+					for _, o := range t.Occurrences() {
+						if !slices.Contains(ids, o.DocID) {
+							ids = append(ids, o.DocID)
+						}
+					}
+				}
+			}
+		default:
+			return fmt.Errorf("unexpected postings dependency %T", rec)
 		}
+		return nil
 	}
-	return docs, len(leaf.Terms)
+	if err := walk(rec); err != nil {
+		return nil, 0, err
+	}
+	return ids, len(keys), nil
 }
 
 func filterDocs(rec format.Record, key string) []uint32 {
@@ -260,6 +288,14 @@ func (w *deletionWorld) checkRequests(e *search.Engine, after bool) []string {
 		if err != nil {
 			bad = append(bad, fmt.Sprintf("%s: %v", q.ID, err))
 			continue
+		}
+		for i := range resp.Results {
+			resolved, err := e.ResolveReference(context.Background(), resp.Results[i].Reference())
+			if err != nil {
+				bad = append(bad, fmt.Sprintf("%s lazy data: %v", q.ID, err))
+				continue
+			}
+			resp.Results[i].URL = resolved.URL
 		}
 		if got := urlsOf(resp.Results); !sameURLs(got, want, q.Ordered) {
 			bad = append(bad, fmt.Sprintf("%s (%s): got %v, want %v", q.ID, q.Kind, got, want))
@@ -314,7 +350,10 @@ func (w *deletionWorld) aloneInLeaf(doc string) error {
 	if err != nil {
 		return err
 	}
-	docs, terms := postingsDocs(rec, w.exp.OnlyTerm)
+	docs, terms, err := postingsDocs(rec, w.exp.OnlyTerm, func(d format.Descriptor) (format.Record, error) { return w.read(w.site, d) })
+	if err != nil {
+		return err
+	}
 	if terms != 1 || !slices.Equal(docs, []uint32{pub.IDs[doc]}) {
 		return fmt.Errorf("the %q leaf holds %d terms and documents %v", w.exp.OnlyTerm, terms, docs)
 	}
@@ -338,7 +377,11 @@ func (w *deletionWorld) sharedLeaves(doc string) error {
 	if err != nil {
 		return err
 	}
-	if docs, _ := postingsDocs(rec, w.exp.SharedTerm); len(docs) < 2 || !slices.Contains(docs, id) {
+	docs, _, err := postingsDocs(rec, w.exp.SharedTerm, func(d format.Descriptor) (format.Record, error) { return w.read(w.site, d) })
+	if err != nil {
+		return err
+	}
+	if len(docs) < 2 || !slices.Contains(docs, id) {
 		return fmt.Errorf("%q is not shared by %q: %v", w.exp.SharedTerm, doc, docs)
 	}
 	key := format.FilterKey(w.exp.Filter.Field, w.exp.Filter.Value)
@@ -445,12 +488,23 @@ func (w *deletionWorld) sharedReplaced(doc string) error {
 	type pair struct {
 		old, new map[string]format.DirEntry
 		key      string
-		docs     func(format.Record, string) []uint32
+		docs     func(format.Record, string) ([]uint32, error)
 	}
-	pdocs := func(r format.Record, k string) []uint32 { d, _ := postingsDocs(r, k); return d }
+	load := func(d format.Descriptor) (format.Record, error) {
+		b, ok := w.sink[d.Path()]
+		if !ok {
+			return w.read(w.site, d)
+		}
+		return format.DecodeRecord(d, b)
+	}
+	pdocs := func(r format.Record, k string) ([]uint32, error) {
+		ids, _, err := postingsDocs(r, k, load)
+		return ids, err
+	}
+	fdocs := func(r format.Record, k string) ([]uint32, error) { return filterDocs(r, k), nil }
 	for _, p := range []pair{
 		{w.parent.Postings[w.exp.Profile], c.Postings[w.exp.Profile], w.exp.SharedTerm, pdocs},
-		{w.parent.Filters[w.exp.Profile], c.Filters[w.exp.Profile], key, filterDocs},
+		{w.parent.Filters[w.exp.Profile], c.Filters[w.exp.Profile], key, fdocs},
 	} {
 		oe, _ := covering(p.old, p.key)
 		ne, ok := covering(p.new, p.key)
@@ -464,7 +518,11 @@ func (w *deletionWorld) sharedReplaced(doc string) error {
 		if err != nil {
 			return fmt.Errorf("A-SC009-003 %q: %v", p.key, err)
 		}
-		if docs := p.docs(rec, p.key); len(docs) == 0 || slices.Contains(docs, id) {
+		docs, err := p.docs(rec, p.key)
+		if err != nil {
+			return err
+		}
+		if len(docs) == 0 || slices.Contains(docs, id) {
 			return fmt.Errorf("A-SC009-003 the new leaf for %q holds %v", p.key, docs)
 		}
 	}
@@ -585,7 +643,12 @@ func (w *deletionWorld) oldTabLazyRequest() (err error) {
 	if err != nil {
 		return err
 	}
-	for _, r := range w.oldHits {
+	for i, r := range w.oldHits {
+		resolved, err := w.old.ResolveReference(context.Background(), r.Reference())
+		if err != nil {
+			return err
+		}
+		w.oldHits[i].URL = resolved.URL
 		if _, err := w.old.Fragment(context.Background(), r); err != nil {
 			return err
 		}
@@ -644,6 +707,13 @@ func (w *deletionWorld) refreshesFirst() error {
 	rs, err := w.old.Search(context.Background(), "marsh", "en")
 	if err != nil {
 		return fmt.Errorf("A-SC010-003 %v", err)
+	}
+	for i := range rs {
+		resolved, err := w.old.ResolveReference(context.Background(), rs[i].Reference())
+		if err != nil {
+			return err
+		}
+		rs[i].URL = resolved.URL
 	}
 	if got := urlsOf(rs); !sameURLs(got, []string{"/b.html", "/c.html"}, false) {
 		return fmt.Errorf("A-SC010-003 after expiry the old tab found %v", got)
@@ -799,6 +869,11 @@ func observe(e *search.Engine, q queryJSON) (observed, error) {
 	}
 	o.Facets = resp.Facets
 	for _, r := range resp.Results {
+		resolved, err := e.ResolveReference(context.Background(), r.Reference())
+		if err != nil {
+			return o, err
+		}
+		r.URL = resolved.URL
 		f, err := e.Fragment(context.Background(), r)
 		if err != nil {
 			return o, err

@@ -86,6 +86,18 @@ These cases are recorded in the Portuguese fixture:
 - Surfaces are recorded for every term, not only when folding changes the spelling.
 - Portuguese stems before folding, prepares endings and adds variant keys. The reference folds before stemming in every language.
 
+## Searchable-field derivation
+
+`SC-029` also specifies the input to public field emission. `index.AnalyseDocumentFields` derives one `FieldDocument` from an `index.Document` and an explicit list of searchable metadata names. This derivation does not emit a manifest or change query ranking.
+
+- `body` uses the existing extraction and weights without rewriting its positions.
+- `title` uses non-empty `Extraction.Fields.Meta["title"]` before the supplied document title. It is analysed as plain text with weight 48. An empty title remains an empty field.
+- Selected metadata uses `meta:<name>`, plain-text analysis and weight 24. Absent selected values create no field; unselected metadata cannot retrieve a document. `title` is reserved and cannot also be selected as metadata.
+- Fields are sorted by identity and use the body's language profile. Their display coordinates and lengths are independent; no separator positions join fields.
+- Empty, duplicate, malformed UTF-8 or NUL-bearing metadata names fail without partial output. Malformed UTF-8 in selected values or the effective title also fails without partial output.
+
+Public field roots, field-aware compact matching locations, per-field ranking and lazy field display remain separate pending integration work. The title weight above is an input weight, not a performance or relevance acceptance claim.
+
 ## Stemmer provenance
 
 The generated stemmers, the Snowball runtime and their digests are listed in [internal/stem/README.md](../../internal/stem/README.md). `analysis.TestSnowballConformance` checks 1,868 words against [Snowball reference data](../../testdata/snowball/README.md).

@@ -17,3 +17,13 @@ Feature: TSURI-009 filters, negation, facets and typed sorts
     Then the reviewed post-update requests and counts are returned
     And every reviewed request returns the same results as a full rebuild of the updated pages
     And giving a live number sort field a string value fails with "sort_type_conflict"
+
+  @TSURI-009 @TSURI-012 @SC-030 @compact @native
+  Scenario: Compact text results defer all page data until requested
+    Given a compact query fixture with three identical matching pages
+    When I query every matching page without a display lookup
+    Then initial results contain document IDs scores and owned matching locations but no URLs
+    And equal scores are ordered by document ID ascending
+    And a filter-only engine page loads query-only stats without page values
+    And requesting one result resolves only its page data with the original generation reference
+    And an explicit engine page returns only selected matching locations while retaining the exact total

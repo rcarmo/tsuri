@@ -31,8 +31,8 @@ func TestColumnsSparseAndTermless(t *testing.T) {
 	st.NextID = math.MaxUint32
 	c := upsert(t, "last", "en", nil)
 	p, sink, m := columnPlan(t, st, c)
-	if m.Schema != format.ColumnManifestSchema || m.Documents != (format.Descriptor{}) {
-		t.Fatalf("want v2 with zero documents root, got %s / %+v", m.Schema, m.Documents)
+	if m.Schema != format.QueryManifestSchema || m.Documents != (format.Descriptor{}) {
+		t.Fatalf("want v4 with zero documents root, got %s / %+v", m.Schema, m.Documents)
 	}
 	if len(m.Languages) != 1 || m.Languages[0].Postings != (format.Descriptor{}) {
 		t.Fatal("termless profile lost or has postings")

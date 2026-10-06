@@ -374,12 +374,12 @@ func runSearch(ctx context.Context, args []string, stdout io.Writer) error {
 		if i == n {
 			break
 		}
-		fr, err := e.Fragment(ctx, r)
+		resolved, fr, err := e.Data(ctx, r.Reference())
 		if err != nil {
 			return err
 		}
-		x := search.MakeExcerpt(fr, r.Positions, 30)
-		hits = append(hits, hit{URL: r.URL, Title: fr.Title, Score: r.Score, Positions: r.Positions, Excerpt: x.Text, Highlights: x.UTF16})
+		x := search.MakeExcerpt(fr, resolved.Positions, 30)
+		hits = append(hits, hit{URL: resolved.URL, Title: fr.Title, Score: r.Score, Positions: resolved.Positions, Excerpt: x.Text, Highlights: x.UTF16})
 	}
 	result := map[string]any{"query": req.Text, "profile": req.Profile, "total": len(resp.Results), "results": hits}
 	if *facets {

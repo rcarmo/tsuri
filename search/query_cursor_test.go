@@ -116,7 +116,7 @@ func TestQueryCursorModes(t *testing.T) {
 					t.Fatal(resp)
 				}
 			} else {
-				if len(resp.Results) != 1 || resp.Results[0].URL != "/a" {
+				if len(resp.Results) != 1 || resp.Results[0].DocID != 0 || resp.Results[0].URL != "" {
 					t.Fatal(resp)
 				}
 				r := resp.Results[0]

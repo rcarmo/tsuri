@@ -18,9 +18,11 @@ import (
 	"strings"
 
 	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
 	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/state"
 	"github.com/cucumber/godog"
 )
 
@@ -133,7 +135,16 @@ func (w *defectWorld) generation(cases map[string]formatCase, defect *formatCase
 	if err != nil {
 		return nil, err
 	}
-	f3, err := encode(&format.Fragment{DocID: 3, URL: "/pt/maos.html", Title: "Mãos"})
+	f3record := &format.Fragment{DocID: 3, URL: "/pt/maos.html", Title: "Mãos"}
+	for i := uint32(0); i < words[3]; i++ {
+		if i > 0 {
+			f3record.Text += " "
+		}
+		start := uint32(len(f3record.Text))
+		f3record.Text += "a"
+		f3record.Spans = append(f3record.Spans, format.Span{Start: start, End: start + 1})
+	}
+	f3, err := encode(f3record)
 	if err != nil {
 		return nil, err
 	}
@@ -256,8 +267,13 @@ func (w *defectWorld) noPartialResult() error {
 				return fmt.Errorf("A-SC005-002 fragment of document %d returned for document %d", f.DocID, w.results[i].DocID)
 			}
 		}
-		if failed != 1 {
-			return fmt.Errorf("A-SC005-002 %d result data requests returned nothing, want 1", failed)
+		wantFailed := 1
+		if w.defect.Descriptor.Kind == format.KindDocValues {
+			// Both references resolve through the same defective values shard.
+			wantFailed = len(w.results)
+		}
+		if failed != wantFailed {
+			return fmt.Errorf("A-SC005-002 %d result data requests returned nothing, want %d", failed, wantFailed)
 		}
 	default:
 		return fmt.Errorf("A-SC005-002 failure at stage %q", w.stage)
@@ -272,8 +288,12 @@ func (w *defectWorld) notRetained() error {
 	}
 	before := w.fetcher.Fetched(p)
 	w.run()
-	if after := w.fetcher.Fetched(p); after != before+1 {
-		return fmt.Errorf("A-SC005-003 repeating the request fetched %s %d times, want 1", p, after-before)
+	wantFetches := 1
+	if w.stage == "fragment" && w.defect.Descriptor.Kind == format.KindDocValues {
+		wantFetches = len(w.results)
+	}
+	if after := w.fetcher.Fetched(p); after != before+wantFetches {
+		return fmt.Errorf("A-SC005-003 repeating the request fetched %s %d times, want %d", p, after-before, wantFetches)
 	}
 	if string(search.CodeOf(w.err)) != code || w.engine.Cached(w.defect.Descriptor.Digest) {
 		return fmt.Errorf("A-SC005-003 repeated request: %v", w.err)
@@ -415,6 +435,8 @@ func (w *indexWorld) reachable() error {
 		w.kinds[d.Path()] = d.Kind
 		r, _ := format.DecodeRecord(d, files[d.Path()])
 		switch r := r.(type) {
+		case *format.PostingsRoot:
+			walk(r.Blocks.Descriptor())
 		case *format.Directory:
 			for _, e := range r.Entries {
 				walk(e.Descriptor())
@@ -429,7 +451,7 @@ func (w *indexWorld) reachable() error {
 			}
 		}
 	}
-	if w.out.Manifest.Schema == format.ColumnManifestSchema {
+	if format.IsColumnManifest(w.out.Manifest.Schema) {
 		for _, l := range w.out.Manifest.Languages {
 			walk(*l.QueryValues)
 			walk(*l.FragmentRefs)
@@ -485,7 +507,11 @@ func (w *indexWorld) reviewedQueries(p string) error {
 		}
 		var got, want []string
 		for _, r := range res {
-			got = append(got, fmt.Sprintf("%s %.9f %v", r.URL, r.Score, r.Positions))
+			resolved, err := e.ResolveReference(context.Background(), r.Reference())
+			if err != nil {
+				return err
+			}
+			got = append(got, fmt.Sprintf("%s %.9f %v", resolved.URL, r.Score, r.Positions))
 		}
 		for _, r := range q.Results {
 			want = append(want, fmt.Sprintf("%s %.9f %v", r.URL, r.Score, r.Positions))
@@ -522,7 +548,7 @@ func (w *indexWorld) segmented(query, profile string) error {
 	}
 	got := w.count(w.fetcher.Requests)
 	if got[format.KindPostings] != 1 || total[format.KindPostings] < 2 ||
-		got[format.KindQueryValues] != 1 || total[format.KindQueryValues] < 2 || got[format.KindFragment] != 0 || got[format.KindFragmentRefs] != 0 || got[format.KindSortValues] != 0 {
+		got[format.KindQueryValues] != 0 || total[format.KindQueryValues] < 2 || got[format.KindFragment] != 0 || got[format.KindFragmentRefs] != 0 || got[format.KindSortValues] != 0 {
 		return fmt.Errorf("A-SC026-004 fetched %v of %v: %v", got, total, w.fetcher.Requests)
 	}
 	return nil
@@ -535,7 +561,7 @@ func (w *indexWorld) dataFetchesFragment() error {
 		return fmt.Errorf("A-SC026-005 %w", err)
 	}
 	counts := w.count(w.fetcher.Requests)
-	if counts[format.KindFragment] != 1 || counts[format.KindFragmentRefs] != 1 || counts[format.KindPostings] != 0 || counts[format.KindQueryValues] != 0 || counts[format.KindSortValues] != 0 || f.URL != w.results[0].URL {
+	if counts[format.KindFragment] != 1 || counts[format.KindFragmentRefs] != 1 || counts[format.KindPostings] != 0 || counts[format.KindQueryValues] != 1 || counts[format.KindSortValues] != 0 || f.URL == "" || f.DocID != w.results[0].DocID {
 		return fmt.Errorf("A-SC026-005 fetched %v for %s", w.fetcher.Requests, w.results[0].URL)
 	}
 	return nil
@@ -647,6 +673,128 @@ func (w *indexWorld) hotPostingsPartition() error {
 	return nil
 }
 
+func (w *indexWorld) privateHotValidation() error {
+	const id = "A-SC026-023"
+	st := state.New("private-hot-fixture", state.Options{LeafBytes: 1, DocsPerLeaf: 2, Fanout: 2})
+	var changes []build.Change
+	for i, body := range []string{"heron heron", "heron"} {
+		key := fmt.Sprintf("doc%d", i)
+		e, err := analysis.ExtractHTML(key, []byte(`<html lang="en"><body><p>`+body+`</p></body></html>`))
+		if err != nil {
+			return err
+		}
+		changes = append(changes, build.Change{Upsert: &build.Upsert{SourceKey: key, URL: "/" + key, Extraction: e}})
+	}
+	sink := build.MemorySink{}
+	p, err := build.Prepare(context.Background(), st, changes, sink)
+	if err != nil {
+		return err
+	}
+	st = p.Candidate
+	validation, err := build.CheckWithColumns(st)
+	if err != nil {
+		return err
+	}
+	var remove func(format.Descriptor) error
+	remove = func(d format.Descriptor) error {
+		delete(st.Inventory, d.Path())
+		r, err := format.DecodeRecord(d, sink[d.Path()])
+		if err != nil {
+			return err
+		}
+		switch record := r.(type) {
+		case *format.Directory:
+			for _, child := range record.Entries {
+				if err := remove(child.Descriptor()); err != nil {
+					return err
+				}
+			}
+		case *format.PostingsRoot:
+			return remove(record.Blocks.Descriptor())
+		}
+		return nil
+	}
+	if err := remove(validation.Postings["en"]); err != nil {
+		return err
+	}
+	var docs []index.Analysed
+	for docID, d := range st.Docs {
+		docs = append(docs, index.Analysed{ID: docID, Analysis: d.Analysis})
+	}
+	terms, err := index.Postings(docs)
+	if err != nil || len(terms) != 1 {
+		return fmt.Errorf("%s single-key fixture: %v", id, err)
+	}
+	tree, err := index.AssemblePostings(st.Analyser, "en", terms[0], 1, 2, 2)
+	if err != nil {
+		return err
+	}
+	d := tree.Root
+	st.Postings["en"] = map[string]format.DirEntry{"": {Low: terms[0].Key, High: terms[0].Key, Kind: d.Kind, Digest: d.Digest, StoredSize: d.StoredSize, DecodedSize: d.DecodedSize}}
+	for path, data := range tree.Files {
+		st.Inventory[path] = uint32(len(data))
+	}
+	lexicalBytes, lexicalRoot, err := format.Encode(&format.Directory{Entries: []format.DirEntry{st.Postings["en"][""]}})
+	if err != nil {
+		return err
+	}
+	st.Inventory[lexicalRoot.Path()] = uint32(len(lexicalBytes))
+	st.Options.PostingsLayout = ""
+	if err := st.Validate(); state.CodeOf(err) != state.CodeCorrupt {
+		return fmt.Errorf("%s undeclared wrapper admitted: %v", id, err)
+	}
+	st.Options.PostingsLayout = state.HotPostingsLayout
+	if err := build.CheckPostings(st, func(string) bool { return false }); err != nil {
+		return fmt.Errorf("%s complete private closure: %v", id, err)
+	}
+	// A-SC026-024: exact sized closure rejects unreachable leftovers.
+	if _, err := build.CheckWithColumns(st); err != nil {
+		return fmt.Errorf("A-SC026-024 exact private closure: %v", err)
+	}
+	orphan := st.Clone()
+	orphan.Inventory["objects/unreachable.cbor.gz"] = 1
+	if _, err := build.CheckWithColumns(orphan); build.CodeOf(err) != build.CodeInvalidState {
+		return fmt.Errorf("A-SC026-024 orphan admitted: %v", err)
+	}
+	for _, defect := range []string{"weight", "dependency"} {
+		bad := st.Clone()
+		if defect == "weight" {
+			bad.Docs[0].Analysis.Terms[0].Weight++
+		} else {
+			for path := range tree.Files {
+				if path != tree.Root.Path() {
+					delete(bad.Inventory, path)
+					break
+				}
+			}
+		}
+		if err := build.CheckPostings(bad, func(string) bool { return false }); build.CodeOf(err) != build.CodeInvalidState {
+			return fmt.Errorf("%s reused %s admitted: %v", id, defect, err)
+		}
+	}
+	noop, err := build.Prepare(context.Background(), st, nil, build.MemorySink{})
+	if err != nil || !noop.Unchanged {
+		return fmt.Errorf("%s declared layout no-op changed: %v", id, err)
+	}
+	return nil
+}
+
+func (w *indexWorld) publicHotGeneration() error {
+	if w.out.Manifest.Schema != format.QueryManifestSchema {
+		return errors.New("A-SC026-025 current generation is not v4")
+	}
+	var wrappers int
+	for _, kind := range w.kinds {
+		if kind == format.KindPostingsRoot {
+			wrappers++
+		}
+	}
+	if wrappers == 0 {
+		return errors.New("A-SC026-025 no emitted hot wrappers")
+	}
+	return nil
+}
+
 func initializeSearchSteps(ctx *godog.ScenarioContext, root string) {
 	d := &defectWorld{root: root}
 	ctx.Step(`^a valid manifest whose next required object has "([^"]+)"$`, d.given)
@@ -664,6 +812,8 @@ func initializeSearchSteps(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^searching "([^"]+)" in "([^"]+)" fetches one postings leaf, one query-value leaf and no fragment reference, fragment or sort leaf$`, w.segmented)
 	ctx.Step(`^requesting the first result's data fetches only its reference path and fragment$`, w.dataFetchesFragment)
 	ctx.Step(`^partitioning sparse hot postings preserves the reviewed complete occurrences and unrelated bucket bytes$`, w.hotPostingsPartition)
+	ctx.Step(`^private hot postings validate complete reused closure and reject undeclared layout or stale occurrences$`, w.privateHotValidation)
+	ctx.Step(`^the current generation emits verified v3 hot wrappers and complete document block trees$`, w.publicHotGeneration)
 }
 
 func sha256Hex(b []byte) string {

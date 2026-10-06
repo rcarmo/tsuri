@@ -55,6 +55,7 @@ type searchOptions struct {
 	Filters []search.Filter `json:"filters"`
 	Sort    *search.Sort    `json:"sort"`
 	Facets  bool            `json:"facets"`
+	Page    *search.Page    `json:"page"`
 }
 
 // ParseRequest accepts the existing optional JSON options string.
@@ -65,7 +66,7 @@ func ParseRequest(text, opts string) (search.Request, error) {
 			return search.Request{}, &format.Error{Code: format.CodeInvalid, Msg: "search options: " + err.Error()}
 		}
 	}
-	return search.Request{Text: text, Profile: o.Profile, Filters: o.Filters, Sort: o.Sort, Facets: o.Facets}, nil
+	return search.Request{Text: text, Profile: o.Profile, Filters: o.Filters, Sort: o.Sort, Facets: o.Facets, Page: o.Page}, nil
 }
 
 func ParseReference(text string) (search.ResultReference, error) {
@@ -86,7 +87,7 @@ func AnalyseDocument(text string) (any, error) {
 
 type Hit struct {
 	DocID uint32                 `json:"doc"`
-	URL   string                 `json:"url"`
+	URL   string                 `json:"url,omitempty"`
 	Score float64                `json:"score"`
 	Ref   search.ResultReference `json:"ref"`
 }
@@ -117,18 +118,30 @@ type QueryResponse struct {
 // view so appending to one reference cannot overwrite the next. Facets are borrowed
 // until the caller serialises them. Overflow falls back to per-result copies.
 func Query(resp search.Response) QueryResponse {
+	return queryWire(resp, false)
+}
+
+// queryBorrowed is valid only until the host output is released. The reactor
+// serialises it synchronously while that output still owns the result slices.
+func queryBorrowed(resp search.Response) QueryResponse {
+	return queryWire(resp, true)
+}
+
+func queryWire(resp search.Response, borrow bool) QueryResponse {
 	hits := make([]Hit, len(resp.Results))
 	np, nw, fits := referenceSizes(resp.Results)
 	var positions []uint32
 	var weights []float64
-	if fits {
+	if fits && !borrow {
 		positions = make([]uint32, np)
 		weights = make([]float64, nw)
 	}
 	pi, wi := 0, 0
 	for i, r := range resp.Results {
 		var ref search.ResultReference
-		if fits {
+		if borrow {
+			ref = r.BorrowedReference()
+		} else if fits {
 			pe, we := pi+len(r.Positions), wi+len(r.Weights)
 			ref = r.ReferenceInto(positions[pi:pe:pe], weights[wi:we:we])
 			pi, wi = pe, we
@@ -141,7 +154,7 @@ func Query(resp search.Response) QueryResponse {
 	if facets == nil {
 		facets = map[string]map[string]int{}
 	}
-	return QueryResponse{Total: len(hits), Results: hits, Facets: facets}
+	return QueryResponse{Total: resp.Total, Results: hits, Facets: facets}
 }
 
 func referenceSizes(results []search.Result) (np, nw int, fits bool) {

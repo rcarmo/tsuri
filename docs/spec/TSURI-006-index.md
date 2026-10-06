@@ -46,19 +46,25 @@ Reuse the staged directory cursor to enumerate all leaves under the wrapper's do
 
 Exact, forward-prefix, inverse-prefix and phrase matching consume complete hot-document blocks through the same staged loader. Keep logical-key identity until every block is consumed; deduplicate logical terms only after completion. Do not flatten all blocks into a retained `TermPostings`; exact lookups may remember a wrapper descriptor, but not its decoded blocks outside the bounded cache. Preserve complete hit positions/weights and per-document word-count agreement; ranking DF remains the union of matched document IDs, not a sum of block DFs. A late corrupt block or DF mismatch fails the whole operation and leaves no successful query output or newly committed cache records.
 
-**A-SC026-020:** use handwritten two-block sparse postings to verify exact, both prefix directions and phrases, including local surfaces, repeated logical-key lookup, disabled caching, stable needs, stale supplies, cancellation, late corruption and wrong DF. Wrappers are admitted into lexical trees only for the proposed `tsuri-manifest-v3` schema; the public manifest validator still rejects that schema until closure/publication integration is ready. Current-schema trees reject kind 9 in context even though the isolated directory codec can describe it.
+**A-SC026-020:** use handwritten two-block sparse postings to verify exact, both prefix directions and phrases, including local surfaces, repeated logical-key lookup, disabled caching, stable needs, stale supplies, cancellation, late corruption and wrong DF. Wrappers are admitted into lexical trees only for `tsuri-manifest-v3`; v1/v2 trees reject kind 9 in context even though the isolated directory codec can describe it. Public v3 acceptance requires complete private logical/inventory validation and schema-matched state.
 
 ### Hot-wrapper closure verification (TSURI-006.24)
 
-Whole-generation column verification follows each lexical wrapper into its document-range directory, independently validates every referencing context even on cache hits, sums document counts in u64 and requires equality to the wrapper DF. Every posting document belongs to that live profile's query values and its word count matches. Reachability includes wrapper, every inner directory and each block; any late error returns no successful path inventory and rolls back newly loaded records. **A-SC026-021** covers an independently constructed complete closure, wrong DF, foreign document, word-count mismatch and missing/corrupt late block. Public schema acceptance and publication/build-state validation remain separate integration obligations.
+Whole-generation column verification follows each lexical wrapper into its document-range directory, independently validates every referencing context even on cache hits, sums document counts in u64 and requires equality to the wrapper DF. Every posting document belongs to that live profile's query values and its word count matches. Reachability includes wrapper, every inner directory and each block; any late error returns no successful path inventory and rolls back newly loaded records. **A-SC026-021** covers an independently constructed complete closure, wrong DF, foreign document, word-count mismatch and missing/corrupt late block. Public schema acceptance and publication/build-state validation additionally bind the complete logical and sized closure as defined by TSURI-007.
 
 ### Shared hot-tree assembly (TSURI-006.25)
 
 A selected hot logical key is assembled by one shared index component: complete document blocks, document-range directories and the kind-9 wrapper. The component returns the root descriptor and complete encoded closure, or no output on failure. Group directory children by numeric document-ID prefixes in the configured fanout, never occupied ordinal; only occupied groups exist. Unary numeric groups may promote their single child rather than encode a chain; the wrapper's block root remains a directory. Each parent range equals its actual first/last descendant IDs. Wrapper DF is checked in u64 before conversion to u32. Callers choose whether a key is hot and separately enable the current manifest schema; the assembler does not publish a head. **A-SC026-022** compares complete independently decoded closure, deterministic bytes, sparse-ID bounds and unrelated-bucket object reuse after an insertion. Full and incremental builders must share this component rather than independently approximate its format.
 
+### Public hot-tree integration (TSURI-006.26)
+
+`A-SC026-025` requires new full and incremental generations to emit `tsuri-manifest-v4`, using the per-profile query/reference/sort column structure. A single key is hot when its complete ordinary posting-leaf payload exceeds the configured soft leaf target. Full and incremental builders use the same predicate and shared deterministic assembler; cold multi-key leaves remain lexically packed. New private states pin `tsuri-hot-postings-v1`; existing states migrate all posting profiles before their first hot generation, including no-op batches, and a subsequent identical batch does not rewrite the head. Termless profiles retain their columns and filters.
+
+Publication validates complete logical postings and exact inventory before switching the head. Its reachability walk follows every wrapper's block directory and descendants; v1/v2 manifests reject wrapper entries. Whole-generation verification and full export follow the same complete closure. Retained-generation inventories include every wrapper dependency; GC protects those dependencies while that generation is retained and never deletes shared current paths. These behaviours require fault and historical-generation tests before emission is accepted.
+
 ## Manifest
 
-New builds emit `tsuri-manifest-v2` with per-profile column roots, as defined in [query metadata layout](../decisions/query-metadata-layout.md). Its global `documents` descriptor is zero; `query_values` and `fragment_refs` are required per profile, and `sort_values` maps fields to optional roots. Numeric routing groups fixed logical buckets by fanout and allows at most 32 directory levels. Whole-generation verification checks exact query/reference membership and every reachable directory, including reused subtrees, against candidate inventory before publication.
+New builds emit `tsuri-manifest-v4` with hot-key wrappers and per-profile column roots, as defined in [query metadata layout](../decisions/query-metadata-layout.md). Its global `documents` descriptor is zero; `query_stats`, `query_values` and `fragment_refs` are required per profile, and `sort_values` maps fields to optional roots. Numeric routing groups fixed logical buckets by fanout and allows at most 32 directory levels. Whole-generation verification checks exact query/reference membership and every reachable directory, including reused subtrees, against candidate inventory before publication.
 
 Readers retain this v1 representation for older generations:
 
@@ -88,9 +94,19 @@ $$
 \mathrm{score}(d) = \sum_{w} \ln\!\left(1 + \frac{N - n(w) + 0.5}{n(w) + 0.5}\right) \cdot \frac{\mathrm{tf}(w,d)\,(k_1 + 1)}{\mathrm{tf}(w,d) + k_1\left(1 - b + b\,\frac{|d|}{\mathrm{avgdl}}\right)}
 $$
 
-with *k*₁ = 1.2 and *b* = 0.75. Results are ordered by descending score, then ascending URL. Each result lists its matched positions in ascending order.
+with *k*₁ = 1.2 and *b* = 0.75. Results are ordered by descending score, then ascending document ID. Each result lists its matched positions in ascending order.
 
 Prefixes, phrases, filters, sorts, excerpts and sub-results are specified in TSURI-009. Searchable title and metadata fields are the next architecture repair.
+
+## Searchable-field manifest contract
+
+The candidate `tsuri-manifest-v5` schema adds `fields` to each language root. V4 emission remains current until public field readers and publication validation are integrated. V1–v4 reject field roots rather than silently treating them as body postings.
+
+Each field root contains `name`, `documents`, `total_words`, `postings` and `query_stats`. Names are sorted and unique: `body`, `title`, or non-empty `meta:<name>` with valid UTF-8 and no NUL. Body and title are required and each covers all profile documents, including empty fields; metadata may cover only documents that contain the selected value. Metadata `title` is reserved. Counts are positive and cannot exceed the profile document count. A field without vocabulary has a zero postings descriptor, not an empty postings object. Every field has a directory-rooted stats tree of URL-free `QueryStats` leaves with field-local lengths. The enclosing field root defines the leaf's field identity; its profile remains the language profile.
+
+`index.BuildFieldTrees` assembles a single profile's independently analysed `FieldDocument` inputs into sorted field roots and their complete object map. It uses the existing hot-key assembler for each vocabulary and fixed logical-ID buckets for stats. Sparse IDs must not allocate gaps; an empty field still has lengths, but no postings object. Duplicate documents/fields, incompatible profiles and invalid options fail with no roots or object map. The assembler does not publish a manifest, retain caller slices or imply incremental delta bounds.
+
+V5 has no language-level postings root: text routing uses field roots, and the legacy root must be zero. Language-level query stats, lazy query values, fragment references, filters and sort columns remain present under their v4 rules. Body `documents` and `total_words` equal the enclosing profile statistics. Other fields have independent lengths and vocabulary. Field-aware compact locations and ranking, lazy field display, state migration and exact publication closure remain pending; schema admission alone is not end-to-end acceptance.
 
 ## Acceptance
 

@@ -278,6 +278,33 @@ func TestPrepareStagesAndCompleteRemoves(t *testing.T) {
 	}
 }
 
+// A-SC014-003: the CLI resolves selected compact references before rendering.
+func TestSearchResolvesCompactResults(t *testing.T) {
+	dir := t.TempDir()
+	site, st, out := filepath.Join(dir, "site"), filepath.Join(dir, "state"), filepath.Join(dir, "out")
+	writeFiles(t, site, map[string]string{"a.html": `<html lang="en"><head><title>Grey heron</title></head><body><p>heron at dusk</p></body></html>`})
+	for _, args := range [][]string{
+		{"prepare", "--state", st, "--site", site},
+		{"publish", "--state", st, "--out", out},
+	} {
+		if _, code := cli(t, args...); code != "" {
+			t.Fatal(code)
+		}
+	}
+	res, code := cli(t, "search", "--out", out, "--limit", "1", "heron")
+	if code != "" || res["total"] != float64(1) {
+		t.Fatalf("search: %v %q", res, code)
+	}
+	hits := res["results"].([]any)
+	if len(hits) != 1 {
+		t.Fatalf("results: %v", hits)
+	}
+	hit := hits[0].(map[string]any)
+	if hit["url"] != "/a.html" || hit["title"] != "Grey heron" || hit["score"].(float64) <= 0 || !strings.Contains(hit["excerpt"].(string), "heron") {
+		t.Fatalf("unresolved CLI result: %v", hit)
+	}
+}
+
 func TestExportAndCheck(t *testing.T) {
 	dir := t.TempDir()
 	site, st, out, dest := filepath.Join(dir, "site"), filepath.Join(dir, "state"), filepath.Join(dir, "out"), filepath.Join(dir, "dest")

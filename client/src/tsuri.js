@@ -190,6 +190,7 @@ async function startClient({ headURL, head, headText, assetBase }) {
       if (o.filters) opts.filters = o.filters;
       if (o.sort) opts.sort = o.sort;
       if (o.facets) opts.facets = true;
+ if (o.page) opts.page = o.page;
       const r = JSON.parse(await call('search', String(text), JSON.stringify(opts)));
       return {
         total: r.total,
@@ -198,7 +199,7 @@ async function startClient({ headURL, head, headText, assetBase }) {
           const ref = JSON.stringify(h.ref);
           let cached;
           return {
-            id: h.doc, url: h.url, score: h.score,
+            id: h.doc, score: h.score,
             data: () => {
               if (!cached) {
                 cached = call('data', ref).then(JSON.parse);

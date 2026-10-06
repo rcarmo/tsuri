@@ -90,18 +90,57 @@ func better(a, b hit) bool {
 	return a.value > b.value
 }
 
-// hits maps document → position → counted occurrence.
-type hits map[uint32]map[uint32]hit
+type positionHit struct {
+	value    float64
+	position uint32
+	variant  bool
+}
+
+func (h positionHit) counted() hit { return hit{variant: h.variant, value: h.value} }
+
+// positionHits owns sorted, unique occurrences for one document.
+type positionHits []positionHit
+
+func (h positionHits) lookup(pos uint32) (hit, bool) {
+	i := sort.Search(len(h), func(i int) bool { return h[i].position >= pos })
+	if i < len(h) && h[i].position == pos {
+		return h[i].counted(), true
+	}
+	return hit{}, false
+}
+
+func (h positionHits) insert(pos uint32, x hit, maximum bool) positionHits {
+	i := len(h)
+	if i > 0 && h[i-1].position >= pos {
+		i = sort.Search(len(h), func(i int) bool { return h[i].position >= pos })
+	}
+	if i < len(h) && h[i].position == pos {
+		if maximum {
+			h[i].value = max(h[i].value, x.value)
+		} else if better(x, h[i].counted()) {
+			h[i].variant, h[i].value = x.variant, x.value
+		}
+		return h
+	}
+	h = append(h, positionHit{})
+	copy(h[i+1:], h[i:len(h)-1])
+	h[i] = positionHit{position: pos, variant: x.variant, value: x.value}
+	return h
+}
+
+// hits maps sparse document IDs to compact occurrence storage.
+type hits map[uint32]positionHits
 
 func (h hits) add(doc, pos uint32, x hit) {
-	m := h[doc]
-	if m == nil {
-		m = map[uint32]hit{}
-		h[doc] = m
+	h[doc] = h[doc].insert(pos, x, false)
+}
+
+func (h hits) addSized(doc, pos uint32, x hit, count int) {
+	positions := h[doc]
+	if positions == nil {
+		positions = make(positionHits, 0, count)
 	}
-	if old, ok := m[pos]; !ok || better(x, old) {
-		m[pos] = x
-	}
+	h[doc] = positions.insert(pos, x, false)
 }
 
 // matcher accumulates hits and the word counts seen in postings.
@@ -262,29 +301,51 @@ func (e *Engine) visitPrefixTerms(ctx context.Context, lang format.LanguageRoot,
 }
 
 type scored struct {
+	fieldWork *fieldRankWork
+	locations []FieldLocation
+	bodyWords uint32
 	score     float64
-	positions map[uint32]bool
+	positions positionHits
 	units     int
 }
 
 // rank scores units with BM25 (TSURI-009.10) and keeps documents that
 // match every unit.
 func rank(units []hits, lang format.LanguageRoot, words map[uint32]uint32) map[uint32]*scored {
-	docs := map[uint32]*scored{}
+	if len(units) == 0 {
+		return map[uint32]*scored{}
+	}
+	docs := make(map[uint32]*scored, len(units[0]))
+	storage := make([]scored, len(units[0]))
+	next := 0
 	avg := float64(lang.TotalWords) / float64(lang.Documents)
-	for _, u := range units {
+	for unit, u := range units {
 		n := float64(len(u))
 		idf := math.Log(1 + (float64(lang.Documents)-n+0.5)/(n+0.5))
 		for id, positions := range u {
 			var tf float64
 			ds := docs[id]
 			if ds == nil {
-				ds = &scored{positions: map[uint32]bool{}}
+				if unit != 0 {
+					continue
+				}
+				ds = &storage[next]
+				next++
 				docs[id] = ds
+				if len(units) == 1 {
+					// Matching scratch stays private until results copy it.
+					ds.positions = positions
+				} else {
+					ds.positions = make(positionHits, 0, len(positions))
+				}
 			}
-			for p, h := range positions {
+			for _, occurrence := range positions {
+				h := occurrence.counted()
 				tf += h.value / BodyWeight
-				ds.positions[p] = true
+				if len(units) > 1 {
+					// Excerpts use maximum weight, irrespective of variant status.
+					ds.positions = ds.positions.insert(occurrence.position, h, true)
+				}
 			}
 			norm := K1 * (1 - B + B*float64(words[id])/avg)
 			ds.score += idf * tf * (K1 + 1) / (tf + norm)
@@ -293,6 +354,7 @@ func rank(units []hits, lang format.LanguageRoot, words map[uint32]uint32) map[u
 	}
 	for id, ds := range docs {
 		if ds.units != len(units) {
+			*ds = scored{}
 			delete(docs, id)
 		}
 	}

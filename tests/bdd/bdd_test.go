@@ -84,17 +84,23 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^I extract it with the Tsuri HTML extractor$`, w.extract)
 	ctx.Step(`^the extraction record equals the reviewed vector$`, w.equalsExpected)
 	ctx.Step(`^ignored, script and style text contributes no searchable occurrence$`, w.excludesHiddenText)
+	initializeExtractionProfileSteps(ctx, w)
 	initializeAnalysisSteps(ctx, w)
 	initializeFormatSteps(ctx, w.root)
 	initializeSearchSteps(ctx, w.root)
 	initializePublishSteps(ctx, w.root)
 	initializeQuerySteps(ctx, w.root)
 	initializeFilterSteps(ctx, w.root)
+	initializeCompactSteps(ctx)
 	initializeDeletionSteps(ctx, w.root)
 	initializeCLISteps(ctx, w.root)
 	initializeBrowserSteps(ctx, w.root)
+	initializeHotBrowserSteps(ctx)
+	initializePlainFieldSteps(ctx)
+	initializeDocumentFieldSteps(ctx)
 	initializeStandaloneSteps(ctx, w.root)
 	initializeBenchSteps(ctx, w.root)
+	initializeReleaseSteps(ctx)
 }
 
 func TestFeatures(t *testing.T) {

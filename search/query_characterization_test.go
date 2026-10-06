@@ -34,7 +34,11 @@ func TestQueryCharacterizationEmptyAndFilterOnly(t *testing.T) {
 			}
 			var urls []string
 			for _, r := range resp.Results {
-				urls = append(urls, r.URL)
+				resolved, err := e.ResolveReference(context.Background(), r.Reference())
+				if err != nil {
+					t.Fatal(err)
+				}
+				urls = append(urls, resolved.URL)
 				if r.Score != 0 || len(r.Positions) != 0 || len(r.Weights) != 0 || r.generation != e.head.Manifest.Digest {
 					t.Fatalf("result %+v", r)
 				}
@@ -76,7 +80,7 @@ func TestQueryCharacterizationTextHydration(t *testing.T) {
 		t.Fatal(resp)
 	}
 	r := resp.Results[0]
-	if r.URL != "/a" || r.Score <= 0 || !reflect.DeepEqual(r.Positions, []uint32{0, 2}) || !reflect.DeepEqual(r.Weights, []float64{24, 24}) || r.wordCount != 3 || r.profile != "en" {
+	if r.URL != "" || r.DocID != 0 || r.Score <= 0 || !reflect.DeepEqual(r.Positions, []uint32{0, 2}) || !reflect.DeepEqual(r.Weights, []float64{24, 24}) || r.wordCount != 3 || r.profile != "en" {
 		t.Fatalf("result %+v", r)
 	}
 	if !reflect.DeepEqual(resp.Facets, map[string]map[string]int{"tag": {"drop": 0, "keep": 1}}) {
@@ -135,8 +139,8 @@ func TestQueryCharacterizationLateFacetFailure(t *testing.T) {
 			for _, p := range valuePaths {
 				valueReads += fetch.Fetched(p)
 			}
-			if valueReads == 0 {
-				t.Fatal("failure preceded hydration")
+			if valueReads != 0 {
+				t.Fatal("compact query loaded display values before facet failure")
 			}
 		}
 		if e.request != nil || e.pending != nil || len(e.cache) != 0 {

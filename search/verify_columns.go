@@ -77,6 +77,26 @@ func (e *Engine) verifyColumns(ctx context.Context) (paths []string, err error) 
 		if count != uint64(l.Documents) || words != l.TotalWords {
 			return nil, inconsistent(e.head.Manifest.Path, "profile %s declares %d documents and %d words, query values hold %d and %d", l.Profile, l.Documents, l.TotalWords, count, words)
 		}
+		if l.QueryStats != nil {
+			seen := map[uint32]bool{}
+			err = walk(*l.QueryStats, tree{leaf: format.KindQueryStats, profile: l.Profile}, nil, 0, func(r format.Record, p string) error {
+				q := r.(*format.QueryStats)
+				for i, id := range format.ColumnIDs(q.Docs) {
+					v, ok := values[id]
+					if !ok || v.Language != l.Profile || v.WordCount != q.WordCounts[i] || seen[id] {
+						return inconsistent(p, "query stats disagree with values for document %d", id)
+					}
+					seen[id] = true
+				}
+				return nil
+			})
+			if err != nil {
+				return nil, err
+			}
+			if uint64(len(seen)) != uint64(l.Documents) {
+				return nil, inconsistent(e.head.Manifest.Path, "query stats membership differs from profile %s", l.Profile)
+			}
+		}
 		err = walk(*l.FragmentRefs, tree{leaf: format.KindFragmentRefs, profile: l.Profile}, nil, 0, func(r format.Record, p string) error {
 			f := r.(*format.FragmentRefs)
 			for i, id := range format.ColumnIDs(f.Docs) {

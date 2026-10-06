@@ -27,7 +27,7 @@ func TestFilesMatchProvenance(t *testing.T) {
 	if !strings.HasPrefix(refs[0].Path, "client/"+p.BuildID+"/") {
 		t.Fatalf("refs %v, build %s", refs, p.BuildID)
 	}
-	if p.TinyGo == "" || p.Go == "" || p.LLVM == "" || len(p.Command) == 0 {
+	if p.Runtime != "go-wasip1-jspi" || p.Go != "go1.27.1" || len(p.Command) == 0 {
 		t.Fatalf("provenance lacks the toolchain: %+v", p)
 	}
 }
@@ -66,8 +66,10 @@ func TestDistIsCurrent(t *testing.T) {
 	if !bytes.Equal(entry, byName["tsuri.js"]) {
 		t.Fatal("dist/tsuri.js is not the entry assembled from client/src: run make client")
 	}
-	if worker, _ := Source("worker.js"); !bytes.Equal(worker, byName["worker.js"]) {
-		t.Fatal("dist/worker.js differs from client/src/worker.js: run make client")
+	for _, name := range []string{"worker.js", "wasm_exec.js"} {
+		if source, _ := Source(name); !bytes.Equal(source, byName[name]) {
+			t.Fatalf("dist/%s differs from source: run make client", name)
+		}
 	}
 }
 
@@ -85,9 +87,9 @@ func TestBootstrapAndPreview(t *testing.T) {
 // TestCoreHasNoHTTP keeps net/http, and with it crypto/tls, out of the
 // query path the browser core links (TSURI-012.5).
 func TestCoreHasNoHTTP(t *testing.T) {
-	for _, pkg := range []string{"../search", "../client/core"} {
+	for _, pkg := range []string{"../search", "../client/go-core"} {
 		cmd := exec.Command("go", "list", "-deps", pkg)
-		cmd.Env = append(cmd.Environ(), "GOOS=js", "GOARCH=wasm")
+		cmd.Env = append(cmd.Environ(), "GOOS=wasip1", "GOARCH=wasm")
 		out, err := cmd.Output()
 		if err != nil {
 			t.Fatal(err)

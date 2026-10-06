@@ -26,7 +26,7 @@ func TestMatcherReviewCachedExactWithoutEngine(t *testing.T) {
 	if err := m.exact(context.Background(), characterizationWord("echo"), h); err != nil {
 		t.Fatal(err)
 	}
-	if want := (hits{7: {0: {value: 24}, 2: {value: 24}}}); !reflect.DeepEqual(h, want) {
+	if want := (hits{7: {{position: 0, value: 24}, {position: 2, value: 24}}}); !reflect.DeepEqual(h, want) {
 		t.Fatalf("hits %v; want %v", h, want)
 	}
 }
@@ -47,7 +47,7 @@ func TestMatcherReviewDirectFailureRetainsHits(t *testing.T) {
 			files[last.Path()] = []byte("bad")
 			m := prefixMatcher(files, format.LanguageRoot{Profile: "en", Postings: root})
 			defer m.e.end(nil)
-			h := hits{9: {2: {value: 5}}}
+			h := hits{9: {{position: 2, value: 5}}}
 			var err error
 			if mode == "exact" {
 				err = m.exact(context.Background(), analysis.QueryWord{Terms: []analysis.Term{{Key: "pre"}, {Key: "prefix"}}}, h)
@@ -58,7 +58,7 @@ func TestMatcherReviewDirectFailureRetainsHits(t *testing.T) {
 			if m.words[7] != 32 {
 				t.Fatal("failure preceded acceptance of the first term")
 			}
-			want := hits{9: {2: {value: 5}}, 7: {0: {value: 12}}}
+			want := hits{9: {{position: 2, value: 5}}, 7: {{position: 0, value: 12}}}
 			if !reflect.DeepEqual(h, want) {
 				t.Fatalf("hits after late failure %v; want %v", h, want)
 			}
@@ -187,7 +187,7 @@ func TestMatcherReviewMultibyteInversePrefix(t *testing.T) {
 	defer m.e.end(nil)
 	c := newMatcherCursor(m, clause{words: []analysis.QueryWord{{}}, prefix: "猫犬"})
 	got, _ := matcherCursorDrive(t, c)
-	want := []hits{{7: {1: {value: 12}, 3: {value: 12}}}}
+	want := []hits{{7: {{position: 1, value: 12}, {position: 3, value: 12}}}}
 	if !reflect.DeepEqual(got, want) || len(m.terms) != 1 || m.terms["猫"] == nil {
 		t.Fatalf("multibyte prefix: units %v, cached keys %v; want %v and only 猫", got, m.terms, want)
 	}

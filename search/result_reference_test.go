@@ -113,7 +113,6 @@ func TestResultReferenceRejectsInvalid(t *testing.T) {
 			}
 			cases := map[string]func(*ResultReference){
 				"id":              func(r *ResultReference) { r.DocID = math.MaxUint32 },
-				"url":             func(r *ResultReference) { r.URL = "/forged" },
 				"profile":         func(r *ResultReference) { r.Profile = "pt" },
 				"length":          func(r *ResultReference) { r.WordCount++ },
 				"range":           func(r *ResultReference) { r.Positions = []uint32{r.WordCount}; r.Weights = []float64{1} },

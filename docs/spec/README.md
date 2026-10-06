@@ -14,3 +14,5 @@ The initial format records and performance figures are proposals. Ratify them ag
 - [TSURI-007 incremental builds, private state and publication](TSURI-007-incremental.md)
 - [TSURI-008 live-only deletion, retention and garbage collection](TSURI-008-deletion.md)
 - [TSURI-009 query syntax, phrases, prefixes, excerpts, filters and sorts](TSURI-009-query.md)
+- [TSURI-012 browser client and measurements](TSURI-012-browser.md)
+- [TSURI-014 release evidence and rejection checks](TSURI-014-release-evidence.md)

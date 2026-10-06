@@ -103,10 +103,10 @@ func TestMatcherCursorExactAndPhrase(t *testing.T) {
 		w := characterizationWord("echo")
 		w.Terms = append(w.Terms, analysis.Term{Key: "echo", Variant: true}, analysis.Term{Key: "absent", Kind: analysis.KindCompound})
 		words := []analysis.QueryWord{w}
-		want := []hits{{7: {0: {value: 24}, 1: {value: 24}, 2: {value: 24}, 5: {value: 24}}}}
+		want := []hits{{7: {{position: 0, value: 24}, {position: 1, value: 24}, {position: 2, value: 24}, {position: 5, value: 24}}}}
 		if phrase {
 			words = append(words, w)
-			want = []hits{{7: {0: {value: 24}, 1: {value: 24}}}, {7: {1: {value: 24}, 2: {value: 24}}}}
+			want = []hits{{7: {{position: 0, value: 24}, {position: 1, value: 24}}}, {7: {{position: 1, value: 24}, {position: 2, value: 24}}}}
 		}
 		c := newMatcherCursor(m, clause{words: words})
 		got, ds := matcherCursorDrive(t, c)
@@ -140,7 +140,7 @@ func TestMatcherCursorPrefix(t *testing.T) {
 	defer m.e.end(nil)
 	c := newMatcherCursor(m, clause{words: []analysis.QueryWord{characterizationWord("pre")}, prefix: "pre"})
 	got, _ := matcherCursorDrive(t, c)
-	want := []hits{{7: {0: {value: 12}, 1: {value: 12}, 3: {value: 12}}}}
+	want := []hits{{7: {{position: 0, value: 12}, {position: 1, value: 12}, {position: 3, value: 12}}}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("prefix %v; want %v", got, want)
 	}

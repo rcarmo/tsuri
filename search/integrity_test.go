@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
 )
@@ -33,7 +34,44 @@ func generation(t *testing.T) map[string][]byte {
 	for p, b := range out.Files {
 		files[p] = b
 	}
-	return files
+	// These faults specifically exercise ordinary lexical leaves. Preserve
+	// that shape explicitly; hot-wrapper faults have independent fixtures.
+	g := open(t, files)
+	for i := range g.m.Languages {
+		language := &g.m.Languages[i]
+		root := g.get(language.Postings).(*format.Directory)
+		for j := range root.Entries {
+			e := &root.Entries[j]
+			r, ok := g.get(e.Descriptor()).(*format.PostingsRoot)
+			if !ok {
+				t.Fatal("expected selected hot fixture key")
+			}
+			var selected []index.Analysed
+			for _, source := range docs {
+				a := analysis.AnalyseDocument(source.Extraction)
+				if a.Profile != r.Profile {
+					continue
+				}
+				var terms []analysis.Term
+				for _, term := range a.Terms {
+					if term.Key == r.Key {
+						terms = append(terms, term)
+					}
+				}
+				if len(terms) != 0 {
+					a.Terms = terms
+					selected = append(selected, index.Analysed{ID: source.ID, Analysis: a})
+				}
+			}
+			terms, err := index.Postings(selected)
+			if err != nil || len(terms) != 1 {
+				t.Fatalf("cold integrity fixture: %v", err)
+			}
+			setDescriptor(e, g.put(&format.PostingsLeaf{Analyser: r.Analyser, Profile: r.Profile, Terms: terms}))
+		}
+		language.Postings = g.put(root)
+	}
+	return g.commit()
 }
 
 type gen struct {
@@ -145,8 +183,16 @@ func TestCachedObjectWithConflictingKind(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	first := mustFail(t, "first search", func() ([]Result, error) { return e.Search(context.Background(), "boat", "en") })
-	second := mustFail(t, "repeated search", func() ([]Result, error) { return e.Search(context.Background(), "boat", "en") })
+	results, err := e.Search(context.Background(), "boat", "en")
+	if err != nil || len(results) != 1 {
+		t.Fatalf("compact search: %v %v", results, err)
+	}
+	resolve := func() ([]Result, error) {
+		_, err := e.ResolveReference(context.Background(), results[0].Reference())
+		return nil, err
+	}
+	first := mustFail(t, "first lazy resolution", resolve)
+	second := mustFail(t, "repeated lazy resolution", resolve)
 	if first != second {
 		t.Fatalf("codes %s then %s", first, second)
 	}
@@ -213,8 +259,15 @@ func TestInconsistentDocValuesAreNotCached(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	results, err := eng.Search(context.Background(), "boats", "en")
+	if err != nil || len(results) != 1 {
+		t.Fatalf("compact search: %v %v", results, err)
+	}
 	for i := 1; i <= 2; i++ {
-		mustFail(t, "boats", func() ([]Result, error) { return eng.Search(context.Background(), "boats", "en") })
+		mustFail(t, "boats lazy resolution", func() ([]Result, error) {
+			_, err := eng.ResolveReference(context.Background(), results[0].Reference())
+			return nil, err
+		})
 		if eng.Cached(bad.Digest) || f.Fetched(bad.Path()) != i {
 			t.Fatalf("attempt %d: cached %v, fetched %d times", i, eng.Cached(bad.Digest), f.Fetched(bad.Path()))
 		}

@@ -3,7 +3,7 @@
 package bdd
 
 // The fixture uses scalar exports and real growable memory. It checks worker
-// ownership and dispatch, not TinyGo code generation or browser performance.
+// ownership and dispatch, not WASM code generation or browser performance.
 // Status values: 0 misuse, 1 ok, 2 need, 3 result, 4 error, 5 done.
 const reactorStub = `
 const config = globalThis.fixtureConfig || {};
@@ -70,7 +70,11 @@ WebAssembly.instantiate = async (_, imports) => {
 };
 globalThis.Go = class {
   constructor() { this.importObject = {wasi_snapshot_preview1: {fd_write() { return 0; }}}; }
-  run(inst) { counts.runs++; inst.exports._initialize(); }
+  async run(inst) {
+    counts.runs++;
+    this.exports = inst.exports;
+    await this.exports._initialize();
+  }
 };
 let settleFetch;
 globalThis.tsuriFetch = undefined;

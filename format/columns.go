@@ -2,6 +2,20 @@ package format
 
 import "math"
 
+// QueryStats holds query-only document lengths, without URLs or display data.
+// Docs follow the same delta rules as the other profile columns.
+type QueryStats struct {
+	_          struct{} `cbor:",toarray"`
+	Profile    string
+	Docs       []uint32
+	WordCounts []uint32
+}
+
+func (*QueryStats) Kind() Kind { return KindQueryStats }
+func (v *QueryStats) Validate() error {
+	return validateColumns(v.Profile, v.Docs, len(v.WordCounts))
+}
+
 // QueryValues holds query metadata for one profile. Docs are document deltas:
 // the first is absolute and later entries are positive differences.
 type QueryValues struct {
@@ -116,7 +130,7 @@ func (v *SortValues) Validate() error {
 
 func directoryKind(k Kind) bool {
 	switch k {
-	case KindPostings, KindDirectory, KindDocValues, KindFilters, KindQueryValues, KindFragmentRefs, KindSortValues, KindPostingsRoot:
+	case KindPostings, KindDirectory, KindDocValues, KindFilters, KindQueryValues, KindFragmentRefs, KindSortValues, KindPostingsRoot, KindQueryStats:
 		return true
 	}
 	return false

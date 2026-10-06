@@ -37,7 +37,7 @@ func TestBuildAndSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res) != 2 || res[0].URL != "/b" || res[1].URL != "/a" {
+	if len(res) != 2 || res[0].DocID != 2 || res[1].DocID != 1 {
 		t.Fatalf("results %+v", res)
 	}
 	fr, err := e.Fragment(context.Background(), res[0])

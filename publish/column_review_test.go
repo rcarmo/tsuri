@@ -56,6 +56,14 @@ func TestReviewV1TermlessMigration(t *testing.T) {
 	if err := CheckPlan(p, sink, st.Inventory); err != nil {
 		t.Fatalf("migration of valid v1 generation must publish: %v", err)
 	}
+	manifest, err := format.DecodeManifest(p.Manifest, sink[p.Manifest.Path])
+	if err != nil || manifest.Schema != format.QueryManifestSchema || p.Candidate.Options.PostingsLayout != state.HotPostingsLayout {
+		t.Fatalf("no-op old-state migration did not declare current layout: %v", err)
+	}
+	noop, err := build.Prepare(ctx, p.Candidate, nil, build.MemorySink{})
+	if err != nil || !noop.Unchanged || noop.Candidate != nil {
+		t.Fatalf("second migrated no-op changed generation: %v", err)
+	}
 }
 func TestReviewReusedColumnClosureGC(t *testing.T) {
 	f := newGC(t)

@@ -104,21 +104,21 @@ func (c *typedCursor) integers() []uint32 {
 // The bool is false for caller-defined Record implementations.
 func decodeTyped(raw []byte, d Descriptor, r Record) (bool, error) {
 	switch r.(type) {
-	case *PostingsLeaf, *Directory, *DocValues, *Fragment, *FilterLeaf, *QueryValues, *FragmentRefs, *SortValues, *PostingsRoot:
+	case *PostingsLeaf, *Directory, *DocValues, *Fragment, *FilterLeaf, *QueryValues, *FragmentRefs, *SortValues, *PostingsRoot, *QueryStats:
 	default:
 		return false, nil
 	}
 	c := typedCursor{raw: raw}
 	c.array(5)
-	magic := c.text()
+	magic := c.textView()
 	major := c.unsigned(32)
 	c.unsigned(32) // Minor revisions do not change known layouts.
 	kind := Kind(c.unsigned(8))
 	if c.err != nil {
 		return true, c.err
 	}
-	if magic != Magic {
-		return true, fail(CodeMalformed, "magic %q", magic)
+	if string(magic) != Magic {
+		return true, fail(CodeMalformed, "magic %q", string(magic))
 	}
 	if major != Major {
 		return true, fail(CodeUnsupportedMajor, "format major %d, supported %d", major, Major)
@@ -152,6 +152,8 @@ func decodeTyped(raw []byte, d Descriptor, r Record) (bool, error) {
 		*v = c.readFilterLeaf()
 	case *QueryValues:
 		*v = c.readQueryValues()
+	case *QueryStats:
+		*v = c.readQueryStats()
 	case *FragmentRefs:
 		*v = c.readFragmentRefs()
 	case *SortValues:
@@ -398,6 +400,17 @@ func (c *typedCursor) readFilterMembership() (v FilterMembership) {
 	v.Field = c.text()
 	v.Value = c.text()
 	v.Docs = c.integers()
+	return
+}
+
+func (c *typedCursor) readQueryStats() (v QueryStats) {
+	c.array(3)
+	if c.err != nil {
+		return
+	}
+	v.Profile = c.text()
+	v.Docs = c.integers()
+	v.WordCounts = c.integers()
 	return
 }
 
