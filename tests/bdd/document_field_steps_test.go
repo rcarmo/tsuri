@@ -557,6 +557,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
 	})
+	ctx.Step(`^the active fuzz gate exercises record decoding and plain-text analysis$`, func() error {
+		command := exec.Command("make", "fuzz", "FUZZ_TIME=1x")
+		command.Dir = "../.."
+		output, err := command.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC029-060 active fuzz gate: %w\n%s", err, output)
+		}
+		return nil
+	})
 	ctx.Step(`^private scalar slice cloning uses at most one hundred allocations$`, func() error {
 		command := exec.Command("go", "test", "./state", "-count=1", "-run", "^TestCloneScalarSliceCost$")
 		command.Dir = "../.."

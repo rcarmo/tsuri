@@ -12,6 +12,10 @@ An evidence run's optional `runtimes` array records `{name, version, client_buil
 
 Unknown JSON fields, trailing data, unsafe evidence paths, invalid identities and duplicate receipts fail. An absent report fails; it is not generated from the existence of features or test functions. The checker validates recorded evidence, not the truth of externally supplied receipts; maintainers must preserve execution logs and review the report. Current missing suites, stale fixture evidence and unagreed performance budgets keep the complete release gate red.
 
+## Active fuzz gate
+
+`make fuzz` runs active Go fuzzing of public record decoding and plain-text analysis, not only their seed cases. `FUZZ_TIME` defaults to 10 seconds per target and can be extended for pre-release runs. Stored and decoded mutation inputs are bounded to 64 KiB in the decoder harness; the production decoder retains its separate format limits. Accepted records must re-encode and decode to the same typed value. Text inputs up to 64 KiB must preserve deterministic analysis and valid byte coordinates; malformed UTF-8 must return no partial output. The harness checks valid seeds and malformed inputs and uses the scoped Go fuzz cache. These targets do not cover publication interruption or replace independently reviewed relevance vectors.
+
 ## Behavioural acceptance
 
 - `A-SC017-001`: reject missing/duplicate scenarios, undefined/pending/skipped/failed runs, wrong revision, stale fixtures and absent required runtimes or suites.

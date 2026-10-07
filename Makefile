@@ -101,7 +101,12 @@ worker-test:
 check: lint spec-check test
 
 # Replace blockers with real suites and assertions, never success stubs.
-build differential fuzz cross-build assets:
+FUZZ_TIME ?= 10s
+fuzz:
+	$(HARNESS) fuzz-format tests $(GO) test ./format -run '^$$' -fuzz '^FuzzDecodeRecord$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
+	$(HARNESS) fuzz-analysis tests $(GO) test ./analysis -run '^$$' -fuzz '^FuzzAnalyseText$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
+
+build differential cross-build assets:
 	@echo 'BLOCKED: $@ is not implemented. Scaffold checks are not search acceptance evidence.' >&2
 	@exit 1
 
