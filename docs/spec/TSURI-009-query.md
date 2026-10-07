@@ -16,6 +16,8 @@ Single-unit field scores accumulate directly into private document records witho
 
 Matcher word-count storage reserves the first non-empty postings block's document count before recording its lengths. Later blocks still enforce exact cross-term length equality and may extend sparse membership; reservation does not cap membership. A focused 10k sparse-ID first-block fixture permits at most 200,000 allocated bytes for length recording and rejects a subsequent conflicting length without replacing the established entry.
 
+Forward-prefix matches reserve disjoint, capacity-limited document views in one term-local occurrence buffer, as exact matches do. Prefix factors, variants, sparse IDs, repeated-position merging and public ownership remain unchanged. Inverse-prefix matching does not reserve unmatched documents. A focused 10k forward-prefix fixture permits at most 11,000 allocations for matching, excluding fixture construction, and verifies neighbour isolation and repeated-prefix deduplication.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

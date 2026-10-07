@@ -372,6 +372,9 @@ func addExactHits(tp *format.TermPostings, variant bool, into hits) {
 	}
 }
 func addPrefixHits(tp *format.TermPostings, prefix string, inverse bool, into hits) {
+	if !inverse {
+		reserveTermPositions(tp, into)
+	}
 	p := float64(utf8.RuneCountInString(prefix))
 	var id uint32
 	for _, d := range tp.Docs {
