@@ -200,7 +200,7 @@ func TestFieldAnalysisInventoryMigrationAndIntegrity(t *testing.T) {
 	optionParent := p.Candidate.Clone()
 	optionParent.Options.LeafBytes++
 	// Private construction exercise: changed partition options must not force textual analysis.
-	_, _, analysed, rebuilt, err := prepareIncrementalFields(optionParent, p.Candidate, nil, map[string]bool{}, false, optionParent.FieldTrees.Documents, nil, nil, nil, nil)
+	_, _, analysed, rebuilt, err := prepareIncrementalFields(optionParent, p.Candidate, nil, map[string]bool{}, false, optionParent.FieldTrees.Documents, nil, nil, nil, nil, nil)
 	if err != nil || analysed != 0 || rebuilt != 1 {
 		t.Fatalf("partition-option derivation: %d/%d %v", analysed, rebuilt, err)
 	}
@@ -251,6 +251,34 @@ func TestFieldStatsChangedBucketRouting(t *testing.T) {
 		t.Fatalf("bucket migration: %+v", migration.Counters)
 	}
 	if _, err := CheckWithColumns(migration.Candidate); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFieldReuseSkipsPostingConstruction(t *testing.T) {
+	e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	u := Upsert{SourceKey: "a", URL: "/a", Title: "old title", Extraction: e}
+	sink := MemorySink{}
+	p, err := Prepare(context.Background(), state.New("posting-routing", state.Options{}), []Change{{Upsert: &u}}, sink, WithSearchableFields(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := p.Candidate.Clone()
+	u.Title = "new title"
+	next, err := Prepare(context.Background(), p.Candidate, []Change{{Upsert: &u}}, sink)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if next.Counters.FieldPostingsConstructed != 1 {
+		t.Fatalf("A-SC029-057 postings constructed%d;want1", next.Counters.FieldPostingsConstructed)
+	}
+	if !reflect.DeepEqual(before, p.Candidate) {
+		t.Fatal("parent changed")
+	}
+	if _, err := CheckWithColumns(next.Candidate); err != nil {
 		t.Fatal(err)
 	}
 }

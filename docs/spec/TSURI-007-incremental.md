@@ -83,6 +83,8 @@ Postings construction stores contiguous occurrence rows per retrieval key rather
 
 Posting output reserves exactly the number of distinct document IDs for each term's document array after occurrence sorting and deduplication. This avoids geometric document-array growth without reserving one document slot per occurrence. Canonical bytes and owned output remain unchanged.
 
+For unchanged fields with a validated complete object inventory, preparation reuses the field before constructing its postings. `field_postings_constructed` counts preparation fields passed to postings construction, separately from full reconstructed validation. A title-only update in a body/title profile constructs only title postings. Full reconstruction and missing-inventory/option migration still construct all required fields; invalid checkpoints cannot bypass validation.
+
 ## Acceptance
 
 | Scenario | Check |

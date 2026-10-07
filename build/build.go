@@ -57,6 +57,7 @@ type Counters struct {
 	FieldLexicalLeavesEncoded        int   `json:"field_lexical_leaves_encoded"`
 	FieldPostingBlocksEncoded        int   `json:"field_posting_blocks_encoded"`
 	FieldStatsBucketsEncoded         int   `json:"field_stats_buckets_encoded"`
+	FieldPostingsConstructed         int   `json:"field_postings_constructed"`
 	FieldTreesRebuilt                int   `json:"field_trees_rebuilt"`
 	FieldProfilesRebuilt             int   `json:"field_profiles_rebuilt"`
 	DocumentsAnalysed                int   `json:"documents_analysed"`
@@ -489,7 +490,7 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 		return nil, err
 	}
 	if publicFields {
-		checkpoint, files, analysed, rebuilt, err := prepareIncrementalFields(p.cand, st, cfg.metadata, dirtyFieldProfiles, migrateFields, cachedFieldDocuments, &p.plan.Counters.FieldTreesRebuilt, &p.plan.Counters.FieldStatsBucketsEncoded, &p.plan.Counters.FieldPostingBlocksEncoded, &p.plan.Counters.FieldLexicalLeavesEncoded)
+		checkpoint, files, analysed, rebuilt, err := prepareIncrementalFields(p.cand, st, cfg.metadata, dirtyFieldProfiles, migrateFields, cachedFieldDocuments, &p.plan.Counters.FieldTreesRebuilt, &p.plan.Counters.FieldStatsBucketsEncoded, &p.plan.Counters.FieldPostingBlocksEncoded, &p.plan.Counters.FieldLexicalLeavesEncoded, &p.plan.Counters.FieldPostingsConstructed)
 		if err != nil {
 			return nil, err
 		}

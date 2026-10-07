@@ -556,6 +556,29 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
 	})
+	ctx.Step(`^title-only updates construct postings only for the changed field$`, func() error {
+		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
+		if err != nil {
+			return err
+		}
+		u := build.Upsert{SourceKey: "a", URL: "/a", Title: "old title", Extraction: e}
+		sink := build.MemorySink{}
+		p, err := build.Prepare(context.Background(), state.New("posting-routing-bdd", state.Options{}), []build.Change{{Upsert: &u}}, sink, build.WithSearchableFields(nil))
+		if err != nil {
+			return err
+		}
+		before := p.Candidate.Clone()
+		u.Title = "new title"
+		next, err := build.Prepare(context.Background(), p.Candidate, []build.Change{{Upsert: &u}}, sink)
+		if err != nil {
+			return err
+		}
+		if next.Counters.FieldPostingsConstructed != 1 || !reflect.DeepEqual(before, p.Candidate) {
+			return fmt.Errorf("A-SC029-057 postings constructed%d;want1", next.Counters.FieldPostingsConstructed)
+		}
+		_, err = build.CheckWithColumns(next.Candidate)
+		return err
+	})
 	ctx.Step(`^posting document storage reserves distinct documents rather than occurrences$`, func() error {
 		var docs []index.Analysed
 		for _, id := range []uint32{9, 3, 20} {

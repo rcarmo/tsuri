@@ -56,6 +56,36 @@ func BenchmarkFieldPipelineCost(b *testing.B) {
 	}
 }
 
+func BenchmarkFieldDenseTitleUpdate1k(b *testing.B) {
+	var docs []Change
+	for i := 0; i < 1000; i++ {
+		var text strings.Builder
+		for j := 0; j < 300; j++ {
+			fmt.Fprintf(&text, "word%d ", (i*17+j)%2000)
+		}
+		key := fmt.Sprintf("doc%04d", i)
+		e, err := analysis.ExtractHTML(key, []byte(`<html lang="en"><body>`+text.String()+`</body></html>`))
+		if err != nil {
+			b.Fatal(err)
+		}
+		docs = append(docs, Change{Upsert: &Upsert{SourceKey: key, URL: "/" + key, Title: "heron title", Extraction: e}})
+	}
+	sink := MemorySink{}
+	p, err := Prepare(context.Background(), state.New("dense-title", state.Options{LeafBytes: 4096, DocsPerLeaf: 256, Fanout: 16}), docs, sink, WithSearchableFields(nil))
+	if err != nil {
+		b.Fatal(err)
+	}
+	u := *docs[0].Upsert
+	u.Title = "Changed title"
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := Prepare(context.Background(), p.Candidate, []Change{{Upsert: &u}}, sink); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
 func TestFieldSnapshotStreamingCost(t *testing.T) {
 	changes := make([]Change, 1000)
 	for i := range changes {

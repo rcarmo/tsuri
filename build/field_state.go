@@ -82,11 +82,11 @@ func CheckFieldTrees(st *state.State) (map[string][]byte, error) {
 }
 
 func deriveFieldTrees(st *state.State, metadata []string) (*state.FieldTrees, map[string][]byte, error) {
-	checkpoint, files, _, err := deriveSelectedFieldTrees(st, metadata, nil, nil, nil, nil, nil, nil, nil)
+	checkpoint, files, _, err := deriveSelectedFieldTrees(st, metadata, nil, nil, nil, nil, nil, nil, nil, nil)
 	return checkpoint, files, err
 }
 
-func deriveSelectedFieldTrees(st *state.State, metadata []string, selected map[string]bool, cached map[uint32]state.FieldDocumentAnalysis, reuse *state.FieldTrees, emitted *int, statsEncoded *int, blocksEncoded *int, lexicalEncoded *int) (*state.FieldTrees, map[string][]byte, int, error) {
+func deriveSelectedFieldTrees(st *state.State, metadata []string, selected map[string]bool, cached map[uint32]state.FieldDocumentAnalysis, reuse *state.FieldTrees, emitted *int, statsEncoded *int, blocksEncoded *int, lexicalEncoded *int, postingsConstructed *int) (*state.FieldTrees, map[string][]byte, int, error) {
 	names := append([]string{}, metadata...)
 	sort.Strings(names)
 	// Validate even absent selected metadata and empty corpora before emission.
@@ -123,10 +123,40 @@ func deriveSelectedFieldTrees(st *state.State, metadata []string, selected map[s
 	files := map[string][]byte{}
 	opt := index.Options{LeafBytes: st.Options.LeafBytes, DocsPerLeaf: st.Options.DocsPerLeaf, Fanout: st.Options.Fanout}
 	for _, profile := range sortedKeys(groups) {
-		fields, err := index.PostingsByField(groups[profile])
+		fieldNames := map[string]bool{}
+		for _, doc := range groups[profile] {
+			for _, field := range doc.Fields {
+				fieldNames[field.Name] = true
+			}
+		}
+		reusable := map[string]bool{}
+		if reuse != nil {
+			for _, old := range reuse.Roots[profile] {
+				if fieldNames[old.Name] && reuse.FieldObjects[profile][old.Name] != nil && sameFieldDocuments(documents, reuse.Documents, profile, old.Name) {
+					reusable[old.Name] = true
+				}
+			}
+		}
+		construction := make([]index.FieldDocument, len(groups[profile]))
+		for i, doc := range groups[profile] {
+			construction[i].ID = doc.ID
+			for _, field := range doc.Fields {
+				if !reusable[field.Name] {
+					construction[i].Fields = append(construction[i].Fields, field)
+				}
+			}
+		}
+		fields, err := index.PostingsByField(construction)
 		if err != nil {
 			return nil, nil, 0, err
 		}
+		if postingsConstructed != nil {
+			*postingsConstructed += len(fields)
+		}
+		for name := range reusable {
+			fields = append(fields, index.FieldPostings{Name: name})
+		}
+		sort.Slice(fields, func(i, j int) bool { return fields[i].Name < fields[j].Name })
 		checkpoint.ProfileObjects[profile] = map[string]uint32{}
 		checkpoint.FieldObjects[profile] = map[string]map[string]uint32{}
 		checkpoint.StatsBuckets[profile] = map[string]map[uint32]format.DirEntry{}
@@ -139,7 +169,7 @@ func deriveSelectedFieldTrees(st *state.State, metadata []string, selected map[s
 			var lexical []state.FieldLexicalLeaf
 			sizes := map[string]uint32{}
 			reused := false
-			if reuse != nil && sameFieldDocuments(documents, reuse.Documents, profile, field.Name) {
+			if reusable[field.Name] {
 				for _, old := range reuse.Roots[profile] {
 					if old.Name == field.Name && reuse.FieldObjects[profile][field.Name] != nil {
 						root = old
@@ -213,7 +243,7 @@ func deriveSelectedFieldTrees(st *state.State, metadata []string, selected map[s
 	return checkpoint, files, analysed, nil
 }
 
-func prepareIncrementalFields(candidate, parent *state.State, metadata []string, dirty map[string]bool, migrate bool, cached map[uint32]state.FieldDocumentAnalysis, emitted *int, statsEncoded *int, blocksEncoded *int, lexicalEncoded *int) (*state.FieldTrees, map[string][]byte, int, int, error) {
+func prepareIncrementalFields(candidate, parent *state.State, metadata []string, dirty map[string]bool, migrate bool, cached map[uint32]state.FieldDocumentAnalysis, emitted *int, statsEncoded *int, blocksEncoded *int, lexicalEncoded *int, postingsConstructed *int) (*state.FieldTrees, map[string][]byte, int, int, error) {
 	full := migrate || parent.FieldTrees == nil || len(parent.FieldTrees.ProfileObjects) != len(parent.FieldTrees.Roots) || parent.FieldTrees.FieldObjects == nil || parent.FieldTrees.StatsBuckets == nil || parent.FieldTrees.HotBlocks == nil || parent.FieldTrees.LexicalLeaves == nil || candidate.Options != parent.Options
 	selected := dirty
 	if full {
@@ -231,7 +261,7 @@ func prepareIncrementalFields(candidate, parent *state.State, metadata []string,
 			return nil
 		}
 		return parent.FieldTrees
-	}(), emitted, statsEncoded, blocksEncoded, lexicalEncoded)
+	}(), emitted, statsEncoded, blocksEncoded, lexicalEncoded, postingsConstructed)
 	if err != nil {
 		return nil, nil, 0, 0, err
 	}
