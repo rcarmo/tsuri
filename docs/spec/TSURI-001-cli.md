@@ -19,6 +19,8 @@ Every command takes flags only in `--name value` or `--name=value` form, then th
 | `serve` | `--out DIR`, optional `--addr HOST:PORT` (default `127.0.0.1:8080`) | Serves the public output with package `web` until interrupted. |
 | `version` | none | Prints the CLI, format, analyser and ranking versions. |
 
+The standalone checkout fixture builds its browser client from source using Go alone before preparing the example. Normal client builds use `-trimpath`; published WASM must not embed private checkout paths. Generated distribution files are not a substitute for this source-build check (SC-001).
+
 ## Requirements
 
 | ID | Requirement | Basis |

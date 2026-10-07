@@ -19,7 +19,7 @@ import (
 	"gitea.local/rcarmo/tsuri/internal/clientsrc"
 )
 
-var goArgs = []string{"build", "-buildmode=c-shared", "-ldflags=-s -w"}
+var goArgs = []string{"build", "-trimpath", "-buildmode=c-shared", "-ldflags=-s -w"}
 
 func run(dir, name string, args ...string) ([]byte, error) {
 	cmd := exec.Command(name, args...)

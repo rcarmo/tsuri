@@ -132,6 +132,17 @@ func (w *standaloneWorld) run(dir string, name string, args ...string) ([]byte, 
 }
 
 func (w *standaloneWorld) buildAndIndex() error {
+	// Generated distribution is not source evidence: build it inside the isolated
+	// disposable checkout with the same Go-only toolchain before preparing data.
+	clientScratch := filepath.Join(w.tmp, "client-build")
+	if err := os.MkdirAll(clientScratch, 0o700); err != nil {
+		return err
+	}
+	w.env = append(w.env, "TSURI_HARNESS=client", "TSURI_SCRATCH_DIR="+clientScratch, "PATH="+filepath.Dir(w.goExe))
+	if _, err := w.run(w.src, w.goExe, "run", "./cmd/client-build"); err != nil {
+		return err
+	}
+	w.env = append(w.env, "PATH=")
 	w.bin = filepath.Join(w.tmp, "bin", "tsuri")
 	if _, err := w.run(w.src, w.goExe, "build", "-o", w.bin, "./cmd/tsuri"); err != nil {
 		return err
