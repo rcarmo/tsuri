@@ -31,3 +31,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And document analysis uses at most 96 KiB for 300 plain-word tokens
     And posting document storage reserves distinct documents rather than occurrences
     And title-only updates construct postings only for the changed field
+    And exact field membership comparison allocates no temporary maps

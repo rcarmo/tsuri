@@ -255,6 +255,62 @@ func TestFieldStatsChangedBucketRouting(t *testing.T) {
 	}
 }
 
+func TestFieldMembershipComparison(t *testing.T) {
+	current := map[uint32]state.FieldDocumentAnalysis{}
+	previous := map[uint32]state.FieldDocumentAnalysis{}
+	for i := uint32(0); i < 1000; i++ {
+		r := state.FieldDocumentAnalysis{Fingerprint: "old", Fields: []state.FieldAnalysis{{Name: "body", Analysis: analysis.Analysis{Version: analysis.AnalyserVersion, Profile: "en", WordCount: 1, Terms: []analysis.Term{{Key: "heron", Surface: "heron", Position: 0, Weight: 24, Origin: "body", Kind: analysis.KindWord}}}}}}
+		current[i] = r
+		previous[i] = r
+	}
+	if !sameFieldDocuments(current, previous, "en", "body") {
+		t.Fatal("equal membership differs")
+	}
+	allocs := testing.AllocsPerRun(10, func() {
+		if !sameFieldDocuments(current, previous, "en", "body") {
+			panic("membership differs")
+		}
+	})
+	if allocs != 0 {
+		t.Fatalf("A-SC029-058 membership allocations%g;want0", allocs)
+	}
+	r := previous[1]
+	r.Fingerprint = "other-field"
+	previous[1] = r
+	if !sameFieldDocuments(current, previous, "en", "body") {
+		t.Fatal("unrelated fingerprint prevents reuse")
+	}
+	delete(previous, 1)
+	if sameFieldDocuments(current, previous, "en", "body") || sameFieldDocuments(previous, current, "en", "body") {
+		t.Fatal("changed membership reused")
+	}
+	previous[1] = r
+	r.Fields = append([]state.FieldAnalysis(nil), r.Fields...)
+	r.Fields[0].Analysis.Profile = "pt"
+	previous[1] = r
+	if sameFieldDocuments(current, previous, "en", "body") {
+		t.Fatal("profile move reused")
+	}
+	r.Fields[0].Analysis.Profile = "en"
+	for _, mutate := range []func(*analysis.Analysis){
+		func(a *analysis.Analysis) { a.Version = "changed" },
+		func(a *analysis.Analysis) { a.WordCount++ },
+		func(a *analysis.Analysis) { a.Terms[0].Position++ },
+		func(a *analysis.Analysis) { a.Terms[0].Weight++ },
+		func(a *analysis.Analysis) { a.Terms[0].Surface = "changed" },
+		func(a *analysis.Analysis) { a.Terms[0].Variant = true },
+	} {
+		copy := r
+		copy.Fields = append([]state.FieldAnalysis(nil), r.Fields...)
+		copy.Fields[0].Analysis.Terms = append([]analysis.Term(nil), r.Fields[0].Analysis.Terms...)
+		mutate(&copy.Fields[0].Analysis)
+		previous[1] = copy
+		if sameFieldDocuments(current, previous, "en", "body") {
+			t.Fatal("changed analysis reused")
+		}
+	}
+}
+
 func TestFieldReuseSkipsPostingConstruction(t *testing.T) {
 	e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
 	if err != nil {

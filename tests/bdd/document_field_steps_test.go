@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -555,6 +556,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
+	})
+	ctx.Step(`^exact field membership comparison allocates no temporary maps$`, func() error {
+		command := exec.Command("go", "test", "./build", "-count=1", "-run", "^TestFieldMembershipComparison$")
+		command.Dir = "../.."
+		output, err := command.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC029-058 membership driver: %w\n%s", err, output)
+		}
+		return nil
 	})
 	ctx.Step(`^title-only updates construct postings only for the changed field$`, func() error {
 		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))

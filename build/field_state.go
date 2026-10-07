@@ -3,8 +3,10 @@ package build
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"sort"
 
+	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
 	"gitea.local/rcarmo/tsuri/state"
@@ -304,19 +306,34 @@ func prepareIncrementalFields(candidate, parent *state.State, metadata []string,
 }
 
 func sameFieldDocuments(current, previous map[uint32]state.FieldDocumentAnalysis, profile, name string) bool {
-	membership := func(records map[uint32]state.FieldDocumentAnalysis) map[uint32]state.FieldAnalysis {
-		out := map[uint32]state.FieldAnalysis{}
-		for id, record := range records {
-			for _, field := range record.Fields {
-				if field.Name == name && field.Analysis.Profile == profile {
-					out[id] = field
-					break
-				}
+	find := func(record state.FieldDocumentAnalysis) *analysis.Analysis {
+		for i := range record.Fields {
+			field := &record.Fields[i]
+			if field.Name == name && field.Analysis.Profile == profile {
+				return &field.Analysis
 			}
 		}
-		return out
+		return nil
 	}
-	return reflect.DeepEqual(membership(current), membership(previous))
+	currentCount := 0
+	for id, record := range current {
+		field := find(record)
+		if field == nil {
+			continue
+		}
+		currentCount++
+		old := find(previous[id])
+		if old == nil || field.Version != old.Version || field.WordCount != old.WordCount || (field.Terms == nil) != (old.Terms == nil) || !slices.Equal(field.Terms, old.Terms) {
+			return false
+		}
+	}
+	previousCount := 0
+	for _, record := range previous {
+		if find(record) != nil {
+			previousCount++
+		}
+	}
+	return currentCount == previousCount
 }
 
 func cloneStatsBuckets(source map[uint32]format.DirEntry) map[uint32]format.DirEntry {

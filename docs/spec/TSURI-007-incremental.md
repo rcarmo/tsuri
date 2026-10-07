@@ -85,6 +85,8 @@ Posting output reserves exactly the number of distinct document IDs for each ter
 
 For unchanged fields with a validated complete object inventory, preparation reuses the field before constructing its postings. `field_postings_constructed` counts preparation fields passed to postings construction, separately from full reconstructed validation. A title-only update in a body/title profile constructs only title postings. Full reconstruction and missing-inventory/option migration still construct all required fields; invalid checkpoints cannot bypass validation.
 
+Field reuse compares membership by document ID and exact field analysis without materialising temporary membership maps. Added and removed members, changed profiles, lengths or occurrences prevent reuse; fingerprints of other fields do not. A focused 1k-document comparison has a zero-allocation regression bound. Full reconstructed validation remains separate.
+
 ## Acceptance
 
 | Scenario | Check |
