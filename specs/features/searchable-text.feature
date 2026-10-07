@@ -38,3 +38,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And private field ranking uses at most eleven thousand allocations for ten thousand documents
     And sparse multi-unit ranking allocates only for the document intersection
     And sparse cross-field clause ranking preserves full field frequencies within 512 KiB
+    And lazy title display extraction skips term analysis

@@ -8,6 +8,7 @@ Design reference: Pagefind v1.5.2, `pagefind/src/fossick/splitting.rs` and `mod.
 
 ```go
 func analysis.ProfileFor(language string) analysis.Profile
+func analysis.ExtractText(value, language string, weight uint8) (analysis.Extraction, error)
 func analysis.AnalyseDocument(e analysis.Extraction) analysis.Analysis
 func analysis.AnalyseQuery(query, language string) []analysis.QueryWord
 ```
@@ -85,6 +86,8 @@ These cases are recorded in the Portuguese fixture:
 - Emoji detection uses character categories and grapheme clusters rather than an emoji list, so symbols such as `©` are also emoji terms.
 - Surfaces are recorded for every term, not only when folding changes the spelling.
 - Portuguese stems before folding, prepares endings and adds variant keys. The reference folds before stemming in every language.
+
+Plain-text extraction is available separately as `ExtractText`, with identical field-local display text, tokens and coordinates to `AnalyseText` but without term generation or stemming. `AnalyseText` composes extraction and document analysis. Lazy field displays use extraction only; a 300-token title display has at most 500 allocations. Invalid UTF-8 produces no partial extraction.
 
 ## Analysis storage
 

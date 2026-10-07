@@ -62,7 +62,7 @@ func fieldDisplay(fragment *format.Fragment, field, profile string) (*format.Fra
 		if !found {
 			return nil, fmt.Errorf("missing field display %q", field)
 		}
-		e, _, err := analysis.AnalyseText(value, profile, 24)
+		e, err := analysis.ExtractText(value, profile, 24)
 		if err != nil {
 			return nil, err
 		}

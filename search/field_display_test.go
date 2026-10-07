@@ -2,10 +2,33 @@ package search
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/format"
 )
+
+func TestFieldDisplaySkipsTermAnalysis(t *testing.T) {
+	var text strings.Builder
+	for i := 0; i < 300; i++ {
+		fmt.Fprintf(&text, "word%d ", i)
+	}
+	f := &format.Fragment{Meta: []format.MetaField{{Key: "title", Value: text.String()}}}
+	locations := []FieldLocation{{Field: "title", WordCount: 300, Positions: []uint32{0}, Weights: []float64{48}}}
+	result := testing.Benchmark(func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			displays, err := FieldDisplays(f, locations, "en")
+			if err != nil || len(displays["title"].Spans) != 300 {
+				b.Fatal(err)
+			}
+		}
+	})
+	t.Logf("field display bytes=%d allocs=%d ns=%d", result.AllocedBytesPerOp(), result.AllocsPerOp(), result.NsPerOp())
+	if result.AllocsPerOp() > 500 {
+		t.Fatalf("A-SC029-065 field display allocations%d;want<=500", result.AllocsPerOp())
+	}
+}
 
 func TestFieldDisplayLazyLocalCoordinates(t *testing.T) {
 	e, _ := fieldQueryFixture(t)

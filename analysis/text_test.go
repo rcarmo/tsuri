@@ -5,6 +5,19 @@ import (
 	"testing"
 )
 
+func TestExtractTextMatchesAnalysisCoordinates(t *testing.T) {
+	for _, value := range []string{"", "heron  marsh", "ação HTTPServer 👩‍💻", "heron <tag>", string([]byte{0xff})} {
+		e, err := ExtractText(value, "pt", 48)
+		analysed, _, analysisErr := AnalyseText(value, "pt", 48)
+		if (err == nil) != (analysisErr == nil) || !reflect.DeepEqual(e, analysed) {
+			t.Fatal("plain extraction coordinates differ")
+		}
+		if err != nil && !reflect.DeepEqual(e, Extraction{}) {
+			t.Fatal("partial invalid extraction")
+		}
+	}
+}
+
 func TestAnalyseTextLocalCoordinates(t *testing.T) {
 	fields := []struct {
 		text, language, display string
