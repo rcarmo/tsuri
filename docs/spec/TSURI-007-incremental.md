@@ -79,6 +79,8 @@ Private state cloning copies mutable maps, slices and pointed records directly, 
 
 Private snapshot writes stream JSON directly into gzip with the existing v1 JSON semantics and no additional trailing item. They do not retain a whole uncompressed JSON byte buffer. Existing snapshots remain readable, failed encoding returns no snapshot, and deterministic decompressed bytes match the previous encoder. The representative 1k-page/300-word snapshot allocation regression permits at most 256 MiB; this is a focused engineering bound, not an agreed browser budget.
 
+Postings construction stores contiguous occurrence rows per retrieval key rather than per-document occurrence maps. Sort by document, weight, flags, surface and position, then merge only fully identical occurrences. Surface ordering, document and position deltas, distinct DF and owned output remain unchanged. The 10k-occurrence focused regression permits at most 4 MiB of postings allocation; this is not a browser acceptance budget.
+
 ## Acceptance
 
 | Scenario | Check |

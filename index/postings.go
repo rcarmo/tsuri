@@ -3,6 +3,7 @@ package index
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -15,22 +16,20 @@ type Analysed struct {
 	Analysis analysis.Analysis
 }
 
-type occurrence struct {
+type postingOccurrence struct {
+	id, words     uint32
 	weight, flags uint8
 	surface       string
 	position      uint32
 }
 
-// Postings converts documents analysed under one analyser version and
-// profile to postings terms in key order. Every term occurrence is kept;
-// only occurrences equal in key, document, position, weight, flags and
-// surface are merged.
+// Postings preserves every distinct occurrence; only fully identical rows merge.
 func Postings(docs []Analysed) ([]format.TermPostings, error) {
 	if len(docs) == 0 {
 		return nil, nil
 	}
 	version, profile := docs[0].Analysis.Version, docs[0].Analysis.Profile
-	byKey := map[string]map[uint32]map[occurrence]bool{}
+	byKey := map[string][]postingOccurrence{}
 	seen := map[uint32]bool{}
 	for _, d := range docs {
 		if d.Analysis.Version != version || d.Analysis.Profile != profile {
@@ -40,95 +39,99 @@ func Postings(docs []Analysed) ([]format.TermPostings, error) {
 			return nil, fmt.Errorf("duplicate document ID %d", d.ID)
 		}
 		seen[d.ID] = true
-		for _, t := range d.Analysis.Terms {
-			flags, err := termFlags(t)
+		for _, term := range d.Analysis.Terms {
+			flags, err := termFlags(term)
 			if err != nil {
 				return nil, fmt.Errorf("document %d: %w", d.ID, err)
 			}
-			if t.Position >= d.Analysis.WordCount {
-				return nil, fmt.Errorf("document %d: position %d outside %d words", d.ID, t.Position, d.Analysis.WordCount)
+			if term.Position >= d.Analysis.WordCount {
+				return nil, fmt.Errorf("document %d: position %d outside %d words", d.ID, term.Position, d.Analysis.WordCount)
 			}
-			if byKey[t.Key] == nil {
-				byKey[t.Key] = map[uint32]map[occurrence]bool{}
-			}
-			if byKey[t.Key][d.ID] == nil {
-				byKey[t.Key][d.ID] = map[occurrence]bool{}
-			}
-			byKey[t.Key][d.ID][occurrence{t.Weight, flags, t.Surface, t.Position}] = true
+			byKey[term.Key] = append(byKey[term.Key], postingOccurrence{id: d.ID, words: d.Analysis.WordCount, weight: term.Weight, flags: flags, surface: term.Surface, position: term.Position})
 		}
 	}
-	wordCount := map[uint32]uint32{}
-	for _, d := range docs {
-		wordCount[d.ID] = d.Analysis.WordCount
-	}
 	keys := make([]string, 0, len(byKey))
-	for k := range byKey {
-		keys = append(keys, k)
+	for key := range byKey {
+		keys = append(keys, key)
 	}
 	sort.Strings(keys)
 	out := make([]format.TermPostings, 0, len(keys))
-	for _, k := range keys {
-		out = append(out, term(k, byKey[k], wordCount))
+	for _, key := range keys {
+		out = append(out, postingTerm(key, byKey[key]))
 	}
 	return out, nil
 }
 
-func term(key string, docs map[uint32]map[occurrence]bool, wordCount map[uint32]uint32) format.TermPostings {
-	surfaceSet := map[string]bool{}
-	ids := make([]uint32, 0, len(docs))
-	for id, occ := range docs {
-		ids = append(ids, id)
-		for o := range occ {
-			surfaceSet[o.surface] = true
+func postingTerm(key string, rows []postingOccurrence) format.TermPostings {
+	slices.SortFunc(rows, func(a, b postingOccurrence) int {
+		if a.id != b.id {
+			if a.id < b.id {
+				return -1
+			}
+			return 1
 		}
+		if a.weight != b.weight {
+			return int(a.weight) - int(b.weight)
+		}
+		if a.flags != b.flags {
+			return int(a.flags) - int(b.flags)
+		}
+		if a.surface != b.surface {
+			if a.surface < b.surface {
+				return -1
+			}
+			return 1
+		}
+		if a.position < b.position {
+			return -1
+		}
+		if a.position > b.position {
+			return 1
+		}
+		return 0
+	})
+	rows = slices.Compact(rows)
+	surfaceSet := map[string]bool{}
+	for _, row := range rows {
+		surfaceSet[row.surface] = true
 	}
 	surfaces := make([]string, 0, len(surfaceSet))
-	for s := range surfaceSet {
-		surfaces = append(surfaces, s)
+	for surface := range surfaceSet {
+		surfaces = append(surfaces, surface)
 	}
 	sort.Strings(surfaces)
-	index := map[string]uint32{}
-	for i, s := range surfaces {
-		index[s] = uint32(i)
+	surfaceIndex := map[string]uint32{}
+	for i, surface := range surfaces {
+		surfaceIndex[surface] = uint32(i)
 	}
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	t := format.TermPostings{Key: key, Surfaces: surfaces}
-	var prev uint32
-	for _, id := range ids {
-		type runKey struct {
-			weight, flags uint8
-			surface       uint32
+	term := format.TermPostings{Key: key, Surfaces: surfaces}
+	var previousID uint32
+	for start := 0; start < len(rows); {
+		end := start + 1
+		for end < len(rows) && rows[end].id == rows[start].id {
+			end++
 		}
-		groups := map[runKey][]uint32{}
-		for o := range docs[id] {
-			rk := runKey{o.weight, o.flags, index[o.surface]}
-			groups[rk] = append(groups[rk], o.position)
+		doc := format.DocPosting{DocDelta: rows[start].id - previousID, WordCount: rows[start].words}
+		for runStart := start; runStart < end; {
+			runEnd := runStart + 1
+			first := rows[runStart]
+			for runEnd < end && rows[runEnd].weight == first.weight && rows[runEnd].flags == first.flags && rows[runEnd].surface == first.surface {
+				runEnd++
+			}
+			positions := make([]uint32, runEnd-runStart)
+			var previous uint32
+			for i, row := range rows[runStart:runEnd] {
+				positions[i] = row.position - previous
+				previous = row.position
+			}
+			doc.Runs = append(doc.Runs, format.Run{Weight: first.weight, Flags: first.flags, Surface: surfaceIndex[first.surface], Positions: positions})
+			runStart = runEnd
 		}
-		runs := make([]format.Run, 0, len(groups))
-		for rk, pos := range groups {
-			sort.Slice(pos, func(i, j int) bool { return pos[i] < pos[j] })
-			deltas := make([]uint32, len(pos))
-			var p uint32
-			for i, v := range pos {
-				deltas[i] = v - p
-				p = v
-			}
-			runs = append(runs, format.Run{Weight: rk.weight, Flags: rk.flags, Surface: rk.surface, Positions: deltas})
-		}
-		sort.Slice(runs, func(i, j int) bool {
-			a, b := runs[i], runs[j]
-			if a.Weight != b.Weight {
-				return a.Weight < b.Weight
-			}
-			if a.Flags != b.Flags {
-				return a.Flags < b.Flags
-			}
-			return a.Surface < b.Surface
-		})
-		t.Docs = append(t.Docs, format.DocPosting{DocDelta: id - prev, WordCount: wordCount[id], Runs: runs})
-		prev = id
+		term.Docs = append(term.Docs, doc)
+		previousID = rows[start].id
+		start = end
 	}
-	return t
+	return term
 }
 
 func termFlags(t analysis.Term) (uint8, error) {

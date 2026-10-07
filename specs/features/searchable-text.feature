@@ -27,3 +27,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And ordinary lexical posting leaves reuse unchanged canonical ranges
     And private field state clones own nested document and checkpoint storage
     And streamed private snapshots preserve state and canonical JSON
+    And dense posting construction uses at most four MiB for ten thousand occurrences

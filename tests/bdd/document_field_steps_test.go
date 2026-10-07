@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
@@ -554,6 +555,27 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
+	})
+	ctx.Step(`^dense posting construction uses at most four MiB for ten thousand occurrences$`, func() error {
+		docs := make([]index.Analysed, 100)
+		for i := range docs {
+			docs[i] = index.Analysed{ID: uint32(i), Analysis: analysis.Analysis{Version: analysis.AnalyserVersion, Profile: "en", WordCount: 100}}
+			for j := 0; j < 100; j++ {
+				key := fmt.Sprintf("word%d", (i+j)%200)
+				docs[i].Analysis.Terms = append(docs[i].Analysis.Terms, analysis.Term{Key: key, Surface: key, Position: uint32(j), Weight: 24, Origin: "body", Kind: analysis.KindWord})
+			}
+		}
+		result := testing.Benchmark(func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				if _, err := index.Postings(docs); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+		if result.AllocedBytesPerOp() > 4<<20 {
+			return fmt.Errorf("A-SC029-054 postings allocated%d;want<=4MiB", result.AllocedBytesPerOp())
+		}
+		return nil
 	})
 	ctx.Step(`^streamed private snapshots preserve state and canonical JSON$`, func() error {
 		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
