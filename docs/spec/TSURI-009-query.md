@@ -10,6 +10,8 @@ Multi-unit BM25 ranking intersects document IDs before allocating score and loca
 
 Field ranking intersects clause membership before constructing per-document work. Clause membership is the union of each field's complete unit intersection, so different clauses may match different fields. Field-local IDF retains full unit frequencies. A focused 10k-body-to-one-title cross-clause regression allocates at most 512 KiB, excluding public materialisation.
 
+Clause tracking uses the clause count on each private ranking record, without a separate document-membership map per clause. Multiple matching fields add their scores and locations but advance that record's clause count only once. Missing clauses still exclude a document. A focused single-clause, two-field 10k fixture permits at most 4,000,000 bytes of private ranking allocations, excluding public materialisation; this is a fixture bound, not a total query-memory budget.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

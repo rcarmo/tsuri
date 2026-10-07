@@ -566,6 +566,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		return nil
 	})
+	ctx.Step(`^dense field clause tracking stays within four million bytes without losing field matches$`, func() error {
+		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldClauseTrackingStorage$")
+		command.Dir = "../.."
+		output, err := command.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC029-067 clause tracking driver: %w\n%s", err, output)
+		}
+		return nil
+	})
 	ctx.Step(`^lazy title display extraction skips term analysis$`, func() error {
 		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldDisplaySkipsTermAnalysis$")
 		command.Dir = "../.."

@@ -62,6 +62,27 @@ func TestFieldRankSingleClauseBorrowsScratchCost(t *testing.T) {
 	}
 }
 
+func TestFieldClauseTrackingStorage(t *testing.T) {
+	clauses := fieldPageCostFixture(10000)
+	result := testing.Benchmark(func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			work := rankFieldWork(clauses)
+			if len(work) != 10000 {
+				b.Fatal("clause tracking lost documents")
+			}
+			for _, d := range work {
+				if d.clauses != 1 || len(d.fields) != 2 || len(d.fields[0].positions) != 1 || len(d.fields[1].positions) != 1 {
+					b.Fatal("clause tracking lost a field or counted it twice")
+				}
+			}
+		}
+	})
+	t.Logf("clause tracking bytes=%d allocs=%d ns=%d", result.AllocedBytesPerOp(), result.AllocsPerOp(), result.NsPerOp())
+	if result.AllocedBytesPerOp() > 4000000 {
+		t.Fatalf("A-SC029-067 clause tracking allocated%d;want<=4000000B", result.AllocedBytesPerOp())
+	}
+}
+
 func BenchmarkFieldPageLocations10k(b *testing.B) {
 	clauses := fieldPageCostFixture(10000)
 	for _, tc := range []struct {

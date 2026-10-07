@@ -115,7 +115,6 @@ func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 		fieldIndex[name] = i
 	}
 	for clause, fields := range clauses {
-		seen := map[uint32]bool{}
 		for _, field := range fields {
 			scores := rankSelected(field.Units, format.LanguageRoot{Documents: field.Field.Documents, TotalWords: field.Field.TotalWords}, field.Words, docs)
 			for id, score := range scores {
@@ -123,7 +122,9 @@ func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 				if d == nil {
 					continue
 				}
-				if d.clauses != clause && !seen[id] {
+				if d.clauses == clause {
+					d.clauses++
+				} else if d.clauses != clause+1 {
 					continue
 				}
 				d.score += score.score
@@ -140,14 +141,11 @@ func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 					slot.positions = p
 				}
 				slot.name, slot.words = field.Field.Name, field.Words[id]
-				seen[id] = true
 			}
 		}
 		for id, d := range docs {
-			if !seen[id] {
+			if d.clauses != clause+1 {
 				delete(docs, id)
-			} else {
-				d.clauses++
 			}
 		}
 	}
