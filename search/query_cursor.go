@@ -357,10 +357,7 @@ func (c *queryCursor) advance(ctx context.Context, host bool) (queryStep, error)
 		case 1:
 			if c.clause == len(c.clauses) {
 				if len(c.lang.Fields) != 0 {
-					c.ranked = map[uint32]*scored{}
-					for id, work := range rankFieldWork(c.fieldClauses) {
-						c.ranked[id] = &scored{score: work.score, bodyWords: work.body().words, fieldWork: work}
-					}
+					c.ranked = fieldRankCandidates(rankFieldWork(c.fieldClauses))
 					c.fieldClauses = nil
 				} else {
 					c.ranked = rank(c.units, c.lang, c.matcher.words)

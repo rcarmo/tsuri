@@ -26,6 +26,8 @@ Multi-unit ranking reserves merged-position capacity only for surviving document
 
 Multi-unit field ranking accumulates into existing document records without an intermediate score map. Each field accepts only document IDs present in every unit; full per-unit frequencies and original scoring order are retained. Merged positions use owned disjoint field-local buffers before repeated-clause merging. A focused overlapping two-unit/10k-document field fixture permits at most 1,900,000 allocated bytes and checks handwritten scores, maximum overlap weights and neighbour/input isolation.
 
+The field-ranking handoff to the query coordinator uses one owned contiguous candidate-record buffer. Records preserve scores, body lengths and private field-work references; changing a candidate record cannot alter a neighbour, another handoff or the original ranking record. A focused 10k sparse-ID handoff permits at most 100 allocations, excluding ranking construction. Selected-only field/body materialisation and completed-query scratch release remain unchanged.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

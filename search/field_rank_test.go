@@ -7,6 +7,28 @@ import (
 	"gitea.local/rcarmo/tsuri/format"
 )
 
+func TestFieldCandidateRecordStorage(t *testing.T) {
+	work := map[uint32]*fieldRankWork{}
+	for id := uint32(0); id < 10000; id++ {
+		work[id*3] = &fieldRankWork{score: float64(id + 1), fields: []fieldRankSlot{{name: "body", words: 4}}}
+	}
+	allocs := testing.AllocsPerRun(3, func() {
+		got := fieldRankCandidates(work)
+		if len(got) != 10000 || got[29997].score != 10000 || got[29997].bodyWords != 4 || got[29997].fieldWork != work[29997] {
+			t.Fatal("candidate handoff changed score, length or field work")
+		}
+	})
+	t.Logf("candidate handoff allocations=%g", allocs)
+	if allocs > 100 {
+		t.Fatalf("A-SC029-075 field candidate allocations%g;want<=100", allocs)
+	}
+	first, second := fieldRankCandidates(work), fieldRankCandidates(work)
+	first[0].score = -1
+	if first[3].score != 2 || second[0].score != 1 || work[0].score != 1 {
+		t.Fatal("candidate record aliases neighbour, another handoff or ranking work")
+	}
+}
+
 func TestFieldMultiUnitDirectStorage(t *testing.T) {
 	units := []hits{{}, {}}
 	words := map[uint32]uint32{}

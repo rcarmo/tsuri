@@ -48,3 +48,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And overlapping phrase output packs ten thousand documents within five hundred allocations
     And multi-unit ranking packs ten thousand documents within two hundred and fifty allocations
     And multi-unit field ranking stays within one million nine hundred thousand bytes
+    And field candidate handoff uses at most one hundred allocations for ten thousand documents

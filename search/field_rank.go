@@ -28,6 +28,18 @@ type fieldRankWork struct {
 	fields  []fieldRankSlot
 }
 
+func fieldRankCandidates(work map[uint32]*fieldRankWork) map[uint32]*scored {
+	out := make(map[uint32]*scored, len(work))
+	storage := make([]scored, len(work))
+	i := 0
+	for id, d := range work {
+		storage[i] = scored{score: d.score, bodyWords: d.body().words, fieldWork: d}
+		out[id] = &storage[i]
+		i++
+	}
+	return out
+}
+
 func (d *fieldRankWork) body() fieldRankSlot {
 	for _, field := range d.fields {
 		if field.name == "body" {
