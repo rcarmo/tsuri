@@ -57,6 +57,37 @@ func TestRankSparseConjunctionStorage(t *testing.T) {
 	}
 }
 
+func TestRankPackedMultiUnitStorage(t *testing.T) {
+	units := []hits{{}, {}}
+	words := map[uint32]uint32{}
+	for id := uint32(0); id < 10000; id++ {
+		units[0][id*3] = positionHits{{position: 0, value: 24}, {position: 2, value: 48}}
+		units[1][id*3] = positionHits{{position: 2, value: 168, variant: true}, {position: 3, value: 24}}
+		words[id*3] = 4
+	}
+	lang := format.LanguageRoot{Documents: 10000, TotalWords: 40000}
+	allocs := testing.AllocsPerRun(3, func() {
+		got := rank(units, lang, words)
+		if len(got) != 10000 || len(got[29997].positions) != 3 {
+			t.Fatal("multi-unit intersection or overlap changed")
+		}
+	})
+	t.Logf("multi-unit rank allocations=%g", allocs)
+	if allocs > 250 {
+		t.Fatalf("A-SC029-073 multi-unit rank allocations%g;want<=250", allocs)
+	}
+	got := rank(units, lang, words)
+	idf := math.Log(1 + 0.5/10000.5)
+	want := idf*3*2.2/4.2 + idf*8*2.2/9.2
+	if math.Abs(got[0].score-want) > 1e-15 || got[0].positions[1].value != 168 || got[0].positions[2].position != 3 {
+		t.Fatal("full-unit DF, score or max-weight merge changed")
+	}
+	got[0].positions[0].value = 99
+	if got[3].positions[0].value != 24 || units[0][0][0].value != 24 {
+		t.Fatal("multi-unit buffer aliases neighbour or input")
+	}
+}
+
 func TestRankWorkingSet(t *testing.T) {
 	const id = ^uint32(0)
 	lang := format.LanguageRoot{Documents: 2, TotalWords: 8}

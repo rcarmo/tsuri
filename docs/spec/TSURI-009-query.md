@@ -22,6 +22,8 @@ Prefix matching folds each term-block surface and derives its prefix factor once
 
 Phrase-unit output packs complete phrase matches into disjoint capacity-limited document slices, with one owned occurrence buffer per phrase unit. Only complete matches reserve output positions. Overlapping phrases retain each eligible position once per unit, including its counted variant and weight. A focused overlapping two-unit/10k-document fixture permits at most 500 allocations, excluding input construction; mutation must not affect inputs, neighbours or another phrase unit. Position overflow and missing units still produce no matches.
 
+Multi-unit ranking reserves merged-position capacity only for surviving document IDs, in one request-owned buffer with disjoint capacity-limited document views. Capacity is bounded by the sum of those documents' unit-position counts. Merging preserves sorted unique positions and maximum excerpt weights without mutating input hits; full unit frequencies and scoring order are unchanged. A focused overlapping two-unit/10k-document ranking fixture permits at most 250 allocations and checks handwritten scores and neighbour/input isolation.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

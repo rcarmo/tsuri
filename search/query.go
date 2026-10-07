@@ -356,6 +356,24 @@ func rankSelected(units []hits, lang format.LanguageRoot, words map[uint32]uint3
 			next++
 		}
 	}
+	if len(units) > 1 {
+		total := 0
+		for id := range docs {
+			for _, unit := range units {
+				total += len(unit[id])
+			}
+		}
+		positions := make(positionHits, total)
+		offset := 0
+		for id, ds := range docs {
+			capacity := 0
+			for _, unit := range units {
+				capacity += len(unit[id])
+			}
+			ds.positions = positions[offset : offset : offset+capacity]
+			offset += capacity
+		}
+	}
 	avg := float64(lang.TotalWords) / float64(lang.Documents)
 	for unit, u := range units {
 		n := float64(len(u))
@@ -366,13 +384,9 @@ func rankSelected(units []hits, lang format.LanguageRoot, words map[uint32]uint3
 			if ds == nil {
 				continue
 			}
-			if unit == 0 {
-				if len(units) == 1 {
-					// Matching scratch stays private until results copy it.
-					ds.positions = positions
-				} else {
-					ds.positions = make(positionHits, 0, len(positions))
-				}
+			if unit == 0 && len(units) == 1 {
+				// Matching scratch stays private until results copy it.
+				ds.positions = positions
 			}
 			for _, occurrence := range positions {
 				h := occurrence.counted()
