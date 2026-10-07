@@ -173,6 +173,9 @@ func (m *matcher) record(key string, tp *format.TermPostings) error {
 	if tp == nil {
 		return nil
 	}
+	if len(m.words) == 0 && len(tp.Docs) != 0 {
+		m.words = make(map[uint32]uint32, len(tp.Docs))
+	}
 	var id uint32
 	for _, d := range tp.Docs {
 		id += d.DocDelta

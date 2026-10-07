@@ -584,6 +584,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		return nil
 	})
+	ctx.Step(`^first-block word-count recording stays within two hundred thousand bytes and rejects conflicting lengths$`, func() error {
+		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestMatcherWordCountReservation$")
+		command.Dir = "../.."
+		output, err := command.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC029-069 word-count driver: %w\n%s", err, output)
+		}
+		return nil
+	})
 	ctx.Step(`^lazy title display extraction skips term analysis$`, func() error {
 		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldDisplaySkipsTermAnalysis$")
 		command.Dir = "../.."

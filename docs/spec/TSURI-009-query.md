@@ -14,6 +14,8 @@ Clause tracking uses the clause count on each private ranking record, without a 
 
 Single-unit field scores accumulate directly into private document records without constructing an intermediate score map. IDF uses the complete field unit frequency, including documents excluded by other clauses. Borrowed matching positions remain private until owned result materialisation; repeated-clause merges copy before mutation. The focused 10k/two-field private ranking fixture permits at most 2,500,000 allocated bytes for this path. Multi-unit scoring retains its unit-intersection and merged-location rules.
 
+Matcher word-count storage reserves the first non-empty postings block's document count before recording its lengths. Later blocks still enforce exact cross-term length equality and may extend sparse membership; reservation does not cap membership. A focused 10k sparse-ID first-block fixture permits at most 200,000 allocated bytes for length recording and rejects a subsequent conflicting length without replacing the established entry.
+
 ## Query syntax
 
 | ID | Requirement | Owner |
