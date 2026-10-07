@@ -2,6 +2,7 @@ package search
 
 import (
 	"gitea.local/rcarmo/tsuri/format"
+	"math"
 	"sort"
 )
 
@@ -116,31 +117,30 @@ func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 	}
 	for clause, fields := range clauses {
 		for _, field := range fields {
+			if len(field.Units) == 1 {
+				unit := field.Units[0]
+				n := float64(len(unit))
+				idf := math.Log(1 + (float64(field.Field.Documents)-n+0.5)/(n+0.5))
+				avg := float64(field.Field.TotalWords) / float64(field.Field.Documents)
+				for id, positions := range unit {
+					if d := docs[id]; d != nil {
+						var tf float64
+						for _, occurrence := range positions {
+							tf += occurrence.counted().value / BodyWeight
+						}
+						norm := K1 * (1 - B + B*float64(field.Words[id])/avg)
+						d.addField(clause, fieldIndex[field.Field.Name], field.Field.Name, field.Words[id], idf*tf*(K1+1)/(tf+norm), positions)
+					}
+				}
+				continue
+			}
 			scores := rankSelected(field.Units, format.LanguageRoot{Documents: field.Field.Documents, TotalWords: field.Field.TotalWords}, field.Words, docs)
 			for id, score := range scores {
 				d := docs[id]
 				if d == nil {
 					continue
 				}
-				if d.clauses == clause {
-					d.clauses++
-				} else if d.clauses != clause+1 {
-					continue
-				}
-				d.score += score.score
-				slot := &d.fields[fieldIndex[field.Field.Name]]
-				p := slot.positions
-				if len(p) == 0 {
-					slot.positions = score.positions
-				} else {
-					// A previous clause may borrow matcher scratch; merge into a private copy.
-					p = append(positionHits(nil), p...)
-					for _, hit := range score.positions {
-						p = p.insert(hit.position, hit.counted(), true)
-					}
-					slot.positions = p
-				}
-				slot.name, slot.words = field.Field.Name, field.Words[id]
+				d.addField(clause, fieldIndex[field.Field.Name], field.Field.Name, field.Words[id], score.score, score.positions)
 			}
 		}
 		for id, d := range docs {
@@ -150,6 +150,28 @@ func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 		}
 	}
 	return docs
+}
+
+func (d *fieldRankWork) addField(clause, index int, name string, words uint32, score float64, positions positionHits) {
+	if d.clauses == clause {
+		d.clauses++
+	} else if d.clauses != clause+1 {
+		return
+	}
+	d.score += score
+	slot := &d.fields[index]
+	p := slot.positions
+	if len(p) == 0 {
+		slot.positions = positions
+	} else {
+		// A previous clause may borrow matcher scratch; merge into a private copy.
+		p = append(positionHits(nil), p...)
+		for _, hit := range positions {
+			p = p.insert(hit.position, hit.counted(), true)
+		}
+		slot.positions = p
+	}
+	slot.name, slot.words = name, words
 }
 
 func (d *fieldRankWork) locations() []FieldLocation {

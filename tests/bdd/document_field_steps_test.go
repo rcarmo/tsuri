@@ -575,6 +575,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		return nil
 	})
+	ctx.Step(`^single-unit field ranking stays within two and a half million bytes$`, func() error {
+		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldSingleUnitDirectStorage$")
+		command.Dir = "../.."
+		output, err := command.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC029-068 direct field ranking driver: %w\n%s", err, output)
+		}
+		return nil
+	})
 	ctx.Step(`^lazy title display extraction skips term analysis$`, func() error {
 		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldDisplaySkipsTermAnalysis$")
 		command.Dir = "../.."

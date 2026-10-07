@@ -83,6 +83,22 @@ func TestFieldClauseTrackingStorage(t *testing.T) {
 	}
 }
 
+func TestFieldSingleUnitDirectStorage(t *testing.T) {
+	clauses := fieldPageCostFixture(10000)
+	result := testing.Benchmark(func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			work := rankFieldWork(clauses)
+			if len(work) != 10000 || work[9999].clauses != 1 || work[9999].score <= 0 {
+				b.Fatal("single-unit field matches changed")
+			}
+		}
+	})
+	t.Logf("direct field rank bytes=%d allocs=%d ns=%d", result.AllocedBytesPerOp(), result.AllocsPerOp(), result.NsPerOp())
+	if result.AllocedBytesPerOp() > 2500000 {
+		t.Fatalf("A-SC029-068 single-unit field rank allocated%d;want<=2500000B", result.AllocedBytesPerOp())
+	}
+}
+
 func BenchmarkFieldPageLocations10k(b *testing.B) {
 	clauses := fieldPageCostFixture(10000)
 	for _, tc := range []struct {

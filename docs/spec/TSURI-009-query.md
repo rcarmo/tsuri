@@ -12,6 +12,8 @@ Field ranking intersects clause membership before constructing per-document work
 
 Clause tracking uses the clause count on each private ranking record, without a separate document-membership map per clause. Multiple matching fields add their scores and locations but advance that record's clause count only once. Missing clauses still exclude a document. A focused single-clause, two-field 10k fixture permits at most 4,000,000 bytes of private ranking allocations, excluding public materialisation; this is a fixture bound, not a total query-memory budget.
 
+Single-unit field scores accumulate directly into private document records without constructing an intermediate score map. IDF uses the complete field unit frequency, including documents excluded by other clauses. Borrowed matching positions remain private until owned result materialisation; repeated-clause merges copy before mutation. The focused 10k/two-field private ranking fixture permits at most 2,500,000 allocated bytes for this path. Multi-unit scoring retains its unit-intersection and merged-location rules.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

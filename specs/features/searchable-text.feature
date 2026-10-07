@@ -41,3 +41,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And lazy title display extraction skips term analysis
     And browser query dependencies exclude runtime regular expressions
     And dense field clause tracking stays within four million bytes without losing field matches
+    And single-unit field ranking stays within two and a half million bytes
