@@ -9,6 +9,54 @@ import (
 	"gitea.local/rcarmo/tsuri/format"
 )
 
+func BenchmarkRankSparseConjunction(b *testing.B) {
+	first, second := hits{}, hits{}
+	words := map[uint32]uint32{}
+	for id := uint32(0); id < 10000; id++ {
+		first[id] = positionHits{{position: 0, value: 24}}
+		words[id] = 1
+	}
+	second[9999] = positionHits{{position: 0, value: 24}}
+	units := []hits{first, second}
+	lang := format.LanguageRoot{Documents: 10000, TotalWords: 10000}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if len(rank(units, lang, words)) != 1 {
+			b.Fatal("wrong conjunction")
+		}
+	}
+}
+
+func TestRankSparseConjunctionStorage(t *testing.T) {
+	first, second := hits{}, hits{}
+	words := map[uint32]uint32{}
+	for id := uint32(0); id < 10000; id++ {
+		first[id] = positionHits{{position: 0, value: 24}}
+		words[id] = 1
+	}
+	second[9999] = positionHits{{position: 0, value: 24}}
+	units := []hits{first, second}
+	lang := format.LanguageRoot{Documents: 10000, TotalWords: 10000}
+	allocations := testing.AllocsPerRun(3, func() {
+		got := rank(units, lang, words)
+		if len(got) != 1 || got[9999] == nil {
+			panic("wrong conjunction")
+		}
+	})
+	if allocations > 100 {
+		t.Fatalf("A-SC029-063 sparse conjunction allocations%.0f;want<=100", allocations)
+	}
+	got := rank(units, lang, words)
+	want := math.Log(1+0.5/10000.5) + math.Log(1+9999.5/1.5)
+	if math.Abs(got[9999].score-want) > 1e-12 {
+		t.Fatal("document frequencies changed")
+	}
+	if first[9999][0].value != 24 || second[9999][0].value != 24 {
+		t.Fatal("matching scratch changed")
+	}
+}
+
 func TestRankWorkingSet(t *testing.T) {
 	const id = ^uint32(0)
 	lang := format.LanguageRoot{Documents: 2, TotalWords: 8}

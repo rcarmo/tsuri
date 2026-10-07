@@ -557,6 +557,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
 	})
+	ctx.Step(`^sparse multi-unit ranking allocates only for the document intersection$`, func() error {
+		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestRankSparseConjunctionStorage$")
+		command.Dir = "../.."
+		output, err := command.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC029-063 sparse rank driver: %w\n%s", err, output)
+		}
+		return nil
+	})
 	ctx.Step(`^private field ranking uses at most eleven thousand allocations for ten thousand documents$`, func() error {
 		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldRankSingleClauseBorrowsScratchCost$")
 		command.Dir = "../.."

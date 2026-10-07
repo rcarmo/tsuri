@@ -315,9 +315,35 @@ func rank(units []hits, lang format.LanguageRoot, words map[uint32]uint32) map[u
 	if len(units) == 0 {
 		return map[uint32]*scored{}
 	}
-	docs := make(map[uint32]*scored, len(units[0]))
-	storage := make([]scored, len(units[0]))
+	candidates := units[0]
+	for _, unit := range units[1:] {
+		if len(unit) < len(candidates) {
+			candidates = unit
+		}
+	}
+	matches := func(id uint32) bool {
+		for _, unit := range units {
+			if _, ok := unit[id]; !ok {
+				return false
+			}
+		}
+		return true
+	}
+	count := 0
+	for id := range candidates {
+		if matches(id) {
+			count++
+		}
+	}
+	docs := make(map[uint32]*scored, count)
+	storage := make([]scored, count)
 	next := 0
+	for id := range candidates {
+		if matches(id) {
+			docs[id] = &storage[next]
+			next++
+		}
+	}
 	avg := float64(lang.TotalWords) / float64(lang.Documents)
 	for unit, u := range units {
 		n := float64(len(u))
@@ -326,12 +352,9 @@ func rank(units []hits, lang format.LanguageRoot, words map[uint32]uint32) map[u
 			var tf float64
 			ds := docs[id]
 			if ds == nil {
-				if unit != 0 {
-					continue
-				}
-				ds = &storage[next]
-				next++
-				docs[id] = ds
+				continue
+			}
+			if unit == 0 {
 				if len(units) == 1 {
 					// Matching scratch stays private until results copy it.
 					ds.positions = positions

@@ -6,6 +6,8 @@ This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native quer
 
 Private field-ranking work uses owned contiguous work and field-slot buffers for candidate IDs from the first clause. Each document's field-slot slice has its capacity restricted to its own range. Candidates that fail unit or clause conjunction are removed as before. This changes no scoring, location ownership or page-selection semantics. A focused 10k-document body/title regression permits at most 11,000 allocations for private ranking work, excluding public result materialisation.
 
+Multi-unit BM25 ranking intersects document IDs before allocating score and location storage. IDF still uses the complete per-unit document frequency, not the intersection size, and terms are accumulated in their original order. A focused 10k-to-one intersection uses at most 100 allocations while retaining exact scores and owned merged positions.
+
 ## Query syntax
 
 | ID | Requirement | Owner |
