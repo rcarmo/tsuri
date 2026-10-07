@@ -20,6 +20,8 @@ Forward-prefix matches reserve disjoint, capacity-limited document views in one 
 
 Prefix matching folds each term-block surface and derives its prefix factor once per call, reusing those factors across document runs. Forward fallback uses the term-key rune length; inverse matching excludes surfaces without the prefix. Run weights and variant factors are still applied independently. A mixed Unicode/variant/fallback 10k fixture permits at most 250 forward-matching allocations and checks handwritten forward and inverse factors.
 
+Phrase-unit output packs complete phrase matches into disjoint capacity-limited document slices, with one owned occurrence buffer per phrase unit. Only complete matches reserve output positions. Overlapping phrases retain each eligible position once per unit, including its counted variant and weight. A focused overlapping two-unit/10k-document fixture permits at most 500 allocations, excluding input construction; mutation must not affect inputs, neighbours or another phrase unit. Position overflow and missing units still produce no matches.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

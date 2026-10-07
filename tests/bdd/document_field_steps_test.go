@@ -611,6 +611,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		return nil
 	})
+	ctx.Step(`^overlapping phrase output packs ten thousand documents within five hundred allocations$`, func() error {
+		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^Test(PhrasePackedOutputStorage|PhrasePositionOverflow)$")
+		command.Dir = "../.."
+		output, err := command.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC029-072 phrase output driver: %w\n%s", err, output)
+		}
+		return nil
+	})
 	ctx.Step(`^lazy title display extraction skips term analysis$`, func() error {
 		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldDisplaySkipsTermAnalysis$")
 		command.Dir = "../.."

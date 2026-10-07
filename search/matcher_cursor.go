@@ -411,23 +411,46 @@ func addPrefixHits(tp *format.TermPostings, prefix string, inverse bool, into hi
 	}
 }
 func phraseUnits(all []hits) []hits {
-	out := make([]hits, len(all))
-	for i := range out {
-		out[i] = hits{}
+	complete := func(doc, p uint32) bool {
+		if uint64(p)+uint64(len(all)-1) > uint64(^uint32(0)) {
+			return false
+		}
+		for i := 1; i < len(all); i++ {
+			if _, ok := all[i][doc].lookup(p + uint32(i)); !ok {
+				return false
+			}
+		}
+		return true
 	}
+	counts := map[uint32]int{}
+	total := 0
 	for doc, first := range all[0] {
 		for _, occurrence := range first {
-			p := occurrence.position
-			ok := uint64(p)+uint64(len(all)-1) <= uint64(^uint32(0))
-			for i := 1; i < len(all) && ok; i++ {
-				_, ok = all[i][doc].lookup(p + uint32(i))
+			if complete(doc, occurrence.position) {
+				counts[doc]++
+				total++
 			}
-			if !ok {
+		}
+	}
+	out := make([]hits, len(all))
+	for i := range out {
+		out[i] = make(hits, len(counts))
+		storage := make(positionHits, total)
+		offset := 0
+		for doc, count := range counts {
+			out[i][doc] = storage[offset : offset : offset+count]
+			offset += count
+		}
+	}
+	for doc := range counts {
+		for _, occurrence := range all[0][doc] {
+			p := occurrence.position
+			if !complete(doc, p) {
 				continue
 			}
 			for i := range all {
 				h, _ := all[i][doc].lookup(p + uint32(i))
-				out[i].add(doc, p+uint32(i), h)
+				out[i][doc] = append(out[i][doc], positionHit{position: p + uint32(i), value: h.value, variant: h.variant})
 			}
 		}
 	}
