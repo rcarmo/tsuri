@@ -1,6 +1,14 @@
 # Implementation sequence
 
-## Current gate inventory (7 October 2026)
+## Current record-pipeline checkpoint (7 October 2026)
+
+The record/publication foundation is committed as `b2f8b183c5f8ef41cf3e4b5a300332a706b5254d`. This follow-on adds manifest registry deltas, field-aware CLI output and publication audit fixes (SC-054–056). Full build/publish/CLI suites, targeted races, native vet and three focused BDD scenarios pass. The earlier registry checkpoint also passed index tests. These runs use the working tree based on that commit; revision-linked release receipts have not been produced.
+
+Implemented: automatic v5 body/title/metadata/filter/sort generation; stable record IDs; changed-route registry refresh; safe head-last publication; blocking journal recovery; CLI field-local excerpts. Audit regressions reject forged no-ops, arbitrary staging writes and inconsistent persisted manifests. Prior generations validate their manifest/head binding and schema; revision exhaustion fails explicitly.
+
+Open: full startup/public closure scans, all-member affected-filter updates, empty generations, legacy-ID migration, record-specific retention/rollback, legacy prepare metadata selection, field-enabled LAN demonstration and end-to-end bounded-cost acceptance. The body-only LAN prototype and interrupted ranking-layout edits are unchanged. Use [record-store operations](RECORD-STORE.md) for commands and recovery.
+
+## Historical gate inventory (earlier 7 October 2026 checkpoint)
 
 A clean detached checkout of `aa5761489fb27e303805a98882788dcfb13f49b0` passed `make check`, `browser`, `differential`, `fuzz`, `cross-build` and `assets`. A Go build overlay supplied the ordinary source-built client `0bf40709dcaa7660` without modifying the checkout. The browser suite passed seven scenarios and 44 steps; differential checks passed native fixtures and ordinary/v5 Chromium, Firefox and WebKit parity/recovery. Cross-build compiled five CLI targets; it did not execute them on those platforms.
 
@@ -160,3 +168,12 @@ Commands and review records are retained under the worktree's scoped logs direct
 - Verified tagged module retrieval from the forge, including TLS/discovery; no external `replace` paths.
 
 External integration uses a standalone tagged release. Consumers own adapter tests and integration evidence.
+
+## Documentation reconciliation gate
+
+The documentation review found `make spec-check` rejects the record feature's
+shared SC-040 tag (`scenario missing SC tag or title`). Godog executes the focused
+record scenarios successfully; the planning parser/seed inventory requires
+reconciliation. [Scenario inventory](../specs/README.md) records the limitation.
+Historical browser, benchmark and receipt figures above retain their original
+revision scope. They are not current record-pipeline release results.

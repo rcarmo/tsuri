@@ -2,7 +2,7 @@
 
 Tsuri (釣り, “fishing”) is a Go static-site search project under development. The planned library and CLI generate live segmented indexes for a browser client served from ordinary static or blob hosting.
 
-**Current state:** the library, the `tsuri` CLI and the browser client are implemented: HTML extraction ([TSURI-002](docs/spec/TSURI-002-extraction.md)); English and Portuguese analysis ([TSURI-003](docs/spec/TSURI-003-analysis.md), Portuguese rules provisional); the public object codec ([TSURI-005](docs/spec/TSURI-005-format.md)); index build and query, including filters, sorts, prefix and phrase queries and excerpts; incremental builds with private state (gzip-compressed JSON rather than the proposed SQLite) and head-last conditional publication; garbage collection; the CLI; and the TinyGo browser client ([TSURI-012](docs/spec/TSURI-012-browser.md)). Every standalone scenario passes except three. SC-002 waits for a reviewed extraction fixture. SC-016 waits for the browser benchmark profile, budgets and runtime choice to be agreed ([measurements](docs/decisions/browser-runtime.md)). SC-017 belongs to the release work, which has not started. Publication supports local directories only; there are no remote host adapters. There are no tagged releases.
+**Current state:** the Go library, CLI and browser client implement extraction, EN/PT analysis, segmented indexing, filters/sorts, prefix/phrase queries and lazy display. Legacy incremental preparation uses gzip-compressed JSON snapshots; opt-in `record-update` uses immutable records and publishes v5 field-enabled generations. Local directory publication is implemented; remote host adapters and tagged releases are absent. Performance budgets, independent relevance approval and same-revision release receipts are incomplete. See [implementation status](docs/IMPLEMENTATION.md) for scoped test results and acceptance gaps.
 
 ## Planned contract
 
@@ -84,3 +84,23 @@ The package boundaries are provisional. Keep private content and generated index
 ## Licence
 
 MIT — Copyright (c) 2026 Rui Carmo. See [LICENSE](LICENSE). Preserve applicable upstream notices and record analyser, dictionary and generated-source provenance.
+
+## Opt-in record-tree workflow
+
+```sh
+tsuri record-update --state ./private-records --out ./public-search \
+  --site ./site --lineage example --metadata description,summary
+tsuri search --out ./public-search --profile en heron
+tsuri check --out ./public-search
+```
+
+This publishes a v5 body/title/selected-metadata generation with filters and
+sorts. CLI hits include field-local excerpts and highlights. Metadata comes from
+`data-tsuri-meta` attributes. A site scan does not infer removals on this path;
+use explicit remove records. Keep private state outside all served directories.
+
+See [CLI instructions](cmd/tsuri/README.md), [record-store operations](docs/RECORD-STORE.md)
+and [implementation status](docs/IMPLEMENTATION.md). Startup and public closure
+verification still scan complete closures; affected filter values scan all their
+members. Empty generations, legacy-ID migration and record-specific retention
+are unsupported. The body-only LAN prototype has not been replaced by this path.

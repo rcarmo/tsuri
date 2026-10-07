@@ -21,6 +21,33 @@ type privateRecordFixture struct {
 }
 
 func initializePrivateRecordSteps(sc *godog.ScenarioContext) {
+	sc.Step(`^the record audit fixture rejects forged noops manifest drift and extraneous paths$`, func() error {
+		cmd := exec.Command("go", "test", "./build", "./publish", "-count=1", "-run", "^TestRecordGenerationRejectsInconsistentPrior$|^TestRecordPublicationRejects")
+		cmd.Dir = filepath.Join("..", "..")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC056-001 %v\n%s", err, out)
+		}
+		return nil
+	})
+	sc.Step(`^the CLI field output fixture verifies body title and selected metadata displays$`, func() error {
+		cmd := exec.Command("go", "test", "./cmd/tsuri", "-count=1", "-run", "^TestRecordSearchCLIFields$")
+		cmd.Dir = filepath.Join("..", "..")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC055-001 %v\n%s", err, out)
+		}
+		return nil
+	})
+	sc.Step(`^the registry delta fixture verifies retained profiles and removed declarations$`, func() error {
+		cmd := exec.Command("go", "test", "./build", "./publish", "-count=1", "-run", "^TestRecordRegistryDelta$|^TestRecordRegistryPublicationSequence$")
+		cmd.Dir = filepath.Join("..", "..")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC054-001 %v\n%s", err, out)
+		}
+		return nil
+	})
 	sc.Step(`^the record publication fixture verifies generation search no-op conflicts and recovery$`, func() error {
 		cmd := exec.Command("go", "test", "./publish", "./cmd/tsuri", "-count=1", "-run", "TestRecordGenerationPublication|TestRecordPublicationFailureBeforeHead|TestRecordUpdateCLI")
 		cmd.Dir = filepath.Join("..", "..")

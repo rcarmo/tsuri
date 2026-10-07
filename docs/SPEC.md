@@ -363,3 +363,14 @@ Retain applicable Pagefind and Snowball notices when adapting source. Record lic
 ## 13. Licence and authorship
 
 MIT License — Copyright (c) 2026 Rui Carmo. See [LICENSE](../LICENSE) and [NOTICE](../NOTICE).
+
+## Implementation paths and acceptance
+
+The legacy snapshot pipeline and opt-in immutable record pipeline coexist.
+`record-update` reaches v5 publication/recovery and field-aware CLI search; see
+[record-store operations](RECORD-STORE.md). The full incremental requirements
+still require empty-corpus support, ID-preserving migration, bounded preparation
+and validation, and independent relevance review. Full startup/public closure
+scans and affected-filter membership scans still occur. The performance profile
+and budgets have not been agreed. Focused SC-040–056 checks are distinct from
+revision-linked acceptance and release receipts; see [implementation status](IMPLEMENTATION.md).

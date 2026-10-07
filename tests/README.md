@@ -26,3 +26,20 @@ Keep full logs bounded under ignored `.artifacts/` or CI artefacts. Retain compa
 The planning seed keeps `executable_test` and `evidence` null. Evidence records do not mark a requirement verified; release verification still requires every release-required scenario to pass.
 
 `make release-check` validates a `tsuri-release-report-v1` report at `tests/release-report.json` (or `RELEASE_REPORT`). The [TSURI-014 contract](../docs/spec/TSURI-014-release-evidence.md) requires complete standalone scenario/assertion mappings, current clean revision, fixture identities, required runtimes and eight passing suite receipts. Missing reports and stale evidence fail. SC-017 exercises negative claims and a synthetic complete report; it does not certify the actual repository release. Historical evidence may omit the new optional runtime fields, but cannot satisfy required release runtimes without them.
+
+## Record-pipeline verification
+
+```sh
+make test-focused TEST_PKGS='./build ./index ./publish ./cmd/tsuri' TEST_RUN=.
+make bdd BDD_TAGS=@SC-054,@SC-055,@SC-056
+```
+
+SC-054 verifies private registry deltas plus a native publication sequence with
+profile moves, removals and no-ops. SC-055 exercises scanned-site metadata selection
+and CLI field-local displays. SC-056 rejects forged no-ops, arbitrary staging
+paths and manifest drift during preparation/publication/recovery. Race checks
+use `CGO_ENABLED=1`; ordinary indexing remains CGO-free.
+
+`make spec-check` currently fails on the shared SC-040 feature tag; see
+[scenario inventory](../specs/README.md). No current-revision full release report
+has been generated. Historical fixture receipts remain historical.

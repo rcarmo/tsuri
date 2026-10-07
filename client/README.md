@@ -26,3 +26,9 @@ TsuriBootstrap.load({ head: '/search/head.json', trustedOrigin: location.origin,
 The bootstrap loads only `client/<16 hex>/tsuri.js` below the trusted prefix on the trusted origin, and only when its size and SHA-256 match the head. Errors carry a `code`: `upgrade_bootstrap` for a head it does not understand, `untrusted_client` for any other entry path, `client_digest` for a mismatch. `search(text, {profile, filters, sort, facets})` resolves to `{total, results, facets}`. Each result has a generation-bound lazy reference; the worker retains no result registry. The entry rejects an index of another format major with `incompatible_format`. The client also offers `profiles()`, `stats()`, `analyseDocument()`, `analyseQuery()` and `close()`.
 
 `client/dist` holds the built assets, committed so the CLI builds with Go alone. `make client` rebuilds them with Go 1.27.1 (`GOOS=wasip1 GOARCH=wasm -buildmode=c-shared`) and writes runtime, toolchain, flags and source hashes in `PROVENANCE.json`; `go test ./client` fails when they are stale. Missing JSPI rejects startup; cross-origin isolation and forced collection are not required. `make browser` runs the browser scenarios and `make bench-browser` writes a measurement report.
+
+Record-tree publication does not bundle client assets into its head. The public
+v5 format is readable by the native engine; this checkpoint has not redeployed
+the body-only LAN demo or generated a record-specific browser release receipt.
+Keep generated assets separate from record/CLI source commits until their source
+provenance is verified.

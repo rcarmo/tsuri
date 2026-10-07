@@ -1,12 +1,15 @@
 # TSURI-007 incremental builds, private state and publication
 
+Current paths: legacy snapshot preparation and opt-in immutable record preparation coexist. TSURI-007.22 onward defines the record pipeline; automatic v5 generation/publication is integrated through .35. Earlier experimental limitations are checkpoint history and are superseded by later clauses where explicitly stated. See [record-store operations](../RECORD-STORE.md) for supported commands, recovery and remaining gaps.
+
+
 This document refines [SPEC.md §3, §4 and §8](../SPEC.md) for packages `state`, `build` and `publish`. It covers explicit upserts and removals with persisted document IDs and lexical partitions, the private state store, the publication plan, conditional head-last publication with a durable journal, receipts and promotion. Directory scanning, the CLI, metadata, filters, sorts, large-term document-range splits and garbage collection are specified separately; filters and sorts in [TSURI-009](TSURI-009-query.md), deletion and garbage collection in [TSURI-008](TSURI-008-deletion.md).
 
 ## Candidate searchable-field state
 
 The optional private `field_trees` checkpoint has layout `tsuri-field-trees-v1`, a sorted unique explicit `metadata` selection, per-profile `roots` and an exact `objects` size map. It is a candidate checkpoint, not part of the current v4 manifest or its public inventory. It does not enable publication of v5 or alter the no-op behaviour of ordinary v4 builds.
 
-`build.PrepareFieldTrees` derives this checkpoint and its complete object bytes from live private documents, preserving the supplied state. `build.CheckFieldTrees` reconstructs every field from those documents and compares all roots and exact object sizes. Missing/extra objects, false lengths, mismatched roots or a changed selection fail with zero output. The checkpoint persists through private state marshal/clone. Unrecognised layout identifiers, invalid selections, malformed descriptors or unsized roots are rejected by structural state validation; reconstruction is still required to establish corpus agreement. This work is corpus-wide, not delta-bounded. `build.WithSearchableFields(names)` explicitly requests candidate v5 emission. The checkpoint's `published` flag distinguishes public field state from a private v4 checkpoint; later builds preserve a public selection unless explicitly replaced. An unchanged v4 batch migrates once when explicitly requested; unchanged public field batches remain no-ops. V5's public inventory contains all field dependencies and lazy columns, not obsolete language-level postings. Validation reconstructs the field closure instead of trusting the checkpoint. This candidate API does not enable the body-only reader or declare field-aware search complete. `CheckPlan` can verify candidate field dependencies and dry-run publication can validate a plan; non-dry v5 publication rejects before host writes until field-aware closure verification is implemented.
+`build.PrepareFieldTrees` derives this checkpoint and its complete object bytes from live private documents, preserving the supplied state. `build.CheckFieldTrees` reconstructs every field from those documents and compares all roots and exact object sizes. Missing/extra objects, false lengths, mismatched roots or a changed selection fail with zero output. The checkpoint persists through private state marshal/clone. Unrecognised layout identifiers, invalid selections, malformed descriptors or unsized roots are rejected by structural state validation; reconstruction is still required to establish corpus agreement. This work is corpus-wide, not delta-bounded. `build.WithSearchableFields(names)` explicitly requests candidate v5 emission. The checkpoint's `published` flag distinguishes public field state from a private v4 checkpoint; later builds preserve a public selection unless explicitly replaced. An unchanged v4 batch migrates once when explicitly requested; unchanged public field batches remain no-ops. V5's public inventory contains all field dependencies and lazy columns, not obsolete language-level postings. Validation reconstructs the field closure instead of trusting the checkpoint. This candidate API does not enable the body-only reader or declare field-aware search complete. `CheckPlan` can verify candidate field dependencies and dry-run publication can validate a plan; v5 publication now uses field-aware closure verification as specified in the later verification/publication clauses. The earlier admission restriction is superseded.
 
 ## Requirements
 
@@ -306,3 +309,25 @@ stale private parent. Recovery requires the journal head to match the candidate'
 persisted generation record. These checks do not grant a transaction-wide lock
 over arbitrary direct RecordStore writers; concurrent private changes fail final
 admission and leave explicit publication recovery required.
+
+## TSURI-007.36 Manifest registry deltas (SC-054)
+
+Record generation assembly inherits the compact profile/field/sort registry from
+the previous manifest and refreshes fields named by changed old/new routes.
+Sort declaration names come from the changed documents' old/new sort payloads.
+It does not enumerate private field-stat buckets or sort-count key ranges.
+Untouched field roots remain byte-identical. Removed fields/profiles and last
+sort declarations disappear. Serialising the compact manifest and refreshing
+profile column roots remain proportional to registry size, not document count;
+full startup/public verification scans are unchanged.
+
+## Record publication audit controls (SC-056)
+
+Publication and recovery bind the persisted manifest and head to the public
+manifest digest/size. Generation preparation validates the prior binding before
+reuse, rejects incompatible schemas, and fails on revision exhaustion rather
+than wrapping. No-op receipts require a store-bound, current delta and a valid
+persisted generation; matching absent public/private heads is insufficient.
+Staging permits only hash-matching object/fragment paths and the candidate
+manifest. Arbitrary paths and mismatched content fail before journal or writes.
+These controls do not replace full semantic closure verification.

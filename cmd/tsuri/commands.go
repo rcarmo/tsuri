@@ -361,7 +361,14 @@ func runSearch(ctx context.Context, args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	type fieldHit struct {
+		Name       string         `json:"name"`
+		Positions  []uint32       `json:"positions"`
+		Excerpt    string         `json:"excerpt"`
+		Highlights []search.Range `json:"highlights"`
+	}
 	type hit struct {
+		Fields     []fieldHit     `json:"fields,omitempty"`
 		URL        string         `json:"url"`
 		Title      string         `json:"title"`
 		Score      float64        `json:"score"`
@@ -378,8 +385,19 @@ func runSearch(ctx context.Context, args []string, stdout io.Writer) error {
 		if err != nil {
 			return err
 		}
-		x := search.MakeExcerpt(fr, resolved.Positions, 30)
-		hits = append(hits, hit{URL: resolved.URL, Title: fr.Title, Score: r.Score, Positions: resolved.Positions, Excerpt: x.Text, Highlights: x.UTF16})
+		x := resolved.Excerpt(fr, 30)
+		h := hit{URL: resolved.URL, Title: fr.Title, Score: r.Score, Positions: resolved.Positions, Excerpt: x.Text, Highlights: x.UTF16}
+		if len(resolved.Locations) > 0 {
+			displays, err := search.FieldDisplays(fr, resolved.Locations, req.Profile)
+			if err != nil {
+				return err
+			}
+			for _, location := range resolved.Locations {
+				excerpt := search.MakeWeightedExcerpt(displays[location.Field], location.Positions, location.Weights, 30)
+				h.Fields = append(h.Fields, fieldHit{Name: location.Field, Positions: location.Positions, Excerpt: excerpt.Text, Highlights: excerpt.UTF16})
+			}
+		}
+		hits = append(hits, h)
 	}
 	result := map[string]any{"query": req.Text, "profile": req.Profile, "total": len(resp.Results), "results": hits}
 	if *facets {

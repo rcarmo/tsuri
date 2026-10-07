@@ -45,3 +45,25 @@ The standalone checkout fixture builds its browser client from source using Go a
 | SC-014 | After a complete indexed publication, a `--complete` scan of a site whose subtree is unreadable fails with `incomplete_input`; documents under it still match, nothing is staged, and the head and published state are byte-identical. |
 | SC-019 | After three CLI publications in which later plans reuse earlier objects, `export` copied to a fresh directory serves every reachable object with its digest over HTTP, all fixture queries return the reviewed URLs through `web.Fetcher`, every request succeeds, and the export holds exactly the reachable paths. |
 | SC-020 | Running `examples/embed` twice, where the second record set changes one record and keeps another, analyses one document and skips one, writes only the state and output directories, promotes nothing in a dry run, and imports no package outside the standard library, the module and its declared requirements. |
+
+### Field-aware search output
+
+`search` over a field-enabled generation returns `fields` in each hit: sorted
+field names with local positions, excerpt and UTF-16 highlights. Body-only
+compatibility properties remain; title/metadata-only hits have no fabricated body
+positions or body highlights. Selected metadata is configured by `record-update
+--metadata NAME` (repeatable). Display derivation uses the loaded fragment and
+native FieldDisplays validation, not a second HTML parse or cross-field offsets.
+
+### Opt-in record-update command
+
+`record-update --state DIR --out DIR (--site DIR | --records FILE)
+[--lineage NAME] [--metadata NAME,NAME] [--leaf-bytes N] [--docs-per-leaf N]
+[--fanout N]` prepares and publishes a v5 generation using the separate immutable
+record store. `--recover` reconciles its blocking journal without input records.
+It emits a publication receipt with manifest, verified closure paths and private
+root. A no-op receipt can omit paths because no files are staged. It does not
+accept `--complete`, infer site removals, migrate legacy state or publish an empty
+generation. Metadata selection is comma-separated, not repeatable. Legacy
+`prepare` has no searchable-metadata selection flag yet. Operational constraints
+and recovery are in [record-store operations](../RECORD-STORE.md).

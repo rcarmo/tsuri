@@ -63,3 +63,15 @@ Feature: Private immutable records support path-local updates
   @SC-053
   Scenario: Record generations publish head-last and recover after interruption
     Then the record publication fixture verifies generation search no-op conflicts and recovery
+
+  @SC-054
+  Scenario: Generation registry updates do not enumerate private bucket records
+    Then the registry delta fixture verifies retained profiles and removed declarations
+
+  @SC-055
+  Scenario: CLI search returns field-local excerpts without fabricated body matches
+    Then the CLI field output fixture verifies body title and selected metadata displays
+
+  @SC-056
+  Scenario: Record publication rejects unbound generations and arbitrary staging writes
+    Then the record audit fixture rejects forged noops manifest drift and extraneous paths

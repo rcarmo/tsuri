@@ -45,3 +45,14 @@ verification before publication. Filter values currently rebuild all their
 members. Empty generations and migration of legacy IDs are not supported yet.
 These limits mean this is usable opt-in publication, not end-to-end incremental
 performance acceptance. Private state must not be served or manually changed.
+
+Field-enabled `search` results include `fields`, each with a name, local positions,
+excerpt and UTF-16 highlights. Title/metadata-only hits do not fabricate body
+positions or highlights. `record-update --metadata description,summary` selects
+metadata from `data-tsuri-meta` attributes; standard HTML `<meta name=...>` tags
+are not automatically searchable metadata.
+
+For record-store recovery and compatibility limits, see
+[record-store operations](../../docs/RECORD-STORE.md). Legacy `rollback`, `recover`
+and retention journals do not reconcile record-store private roots. Legacy
+`prepare` does not yet expose searchable-metadata selection.

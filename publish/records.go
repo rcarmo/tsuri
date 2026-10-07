@@ -1,7 +1,10 @@
 package publish
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -86,6 +89,15 @@ func PublishRecords(ctx context.Context, store state.RecordStore, plan build.Rec
 		return receipt, fmt.Errorf("conflict: private parent differs")
 	}
 	if plan.Unchanged {
+		if plan.Delta.Root() != plan.ParentRoot || plan.Delta.ParentRoot() != plan.ParentRoot {
+			return receipt, fmt.Errorf("invalid no-op delta")
+		}
+		if _, err = store.CheckDelta(ctx, plan.Delta); err != nil {
+			return receipt, err
+		}
+		if err = validateRecordGeneration(ctx, store, plan.ParentRoot, plan.Head, plan.Manifest); err != nil {
+			return receipt, err
+		}
 		head, tag, e := host.ReadHead(ctx)
 		if e != nil {
 			return receipt, e
@@ -105,13 +117,11 @@ func PublishRecords(ctx context.Context, store state.RecordStore, plan build.Rec
 	if err != nil || h.Manifest != plan.Manifest || plan.Delta.Root() == "" {
 		return receipt, fmt.Errorf("invalid record publication plan")
 	}
-	generation, _, err := store.Get(ctx, plan.Delta.Root(), "generation/current")
-	if err != nil {
+	if err = validateRecordGeneration(ctx, store, plan.Delta.Root(), plan.Head, plan.Manifest); err != nil {
 		return receipt, err
 	}
-	var persisted struct{ Head []byte }
-	if err = json.Unmarshal(generation, &persisted); err != nil || string(persisted.Head) != string(plan.Head) {
-		return receipt, fmt.Errorf("record plan differs from private candidate")
+	if err = validateRecordFiles(plan); err != nil {
+		return receipt, err
 	}
 	current, err := store.Head(ctx)
 	if err != nil {
@@ -209,13 +219,8 @@ func RecoverRecords(ctx context.Context, store state.RecordStore, host Host) (Re
 	if tag != state.HeadTag(j.Head) || string(head) != string(j.Head) {
 		return receipt, fmt.Errorf("conflict: foreign public head; journal retained")
 	}
-	generation, _, err := store.Get(ctx, j.Candidate, "generation/current")
-	if err != nil {
+	if err = validateRecordGeneration(ctx, store, j.Candidate, j.Head, j.Manifest); err != nil {
 		return receipt, err
-	}
-	var persisted struct{ Head []byte }
-	if err = json.Unmarshal(generation, &persisted); err != nil || string(persisted.Head) != string(j.Head) {
-		return receipt, fmt.Errorf("invalid journal: candidate generation differs")
 	}
 	paths, err := search.VerifyManifest(ctx, Fetcher(host), j.Manifest)
 	if err != nil {
@@ -235,4 +240,61 @@ func RecoverRecords(ctx context.Context, store state.RecordStore, host Host) (Re
 		return receipt, err
 	}
 	return RecordReceipt{Manifest: j.Manifest, Paths: paths, Verified: true, Root: j.Candidate}, nil
+}
+
+// Bind both persisted representations to the public manifest reference. The
+// caller-visible plan and recovery journal must not act as trust certificates.
+func validateRecordGeneration(ctx context.Context, store state.RecordStore, root string, head []byte, ref format.FileRef) error {
+	h, err := format.DecodeHead(head)
+	if err != nil || h.Manifest != ref {
+		return fmt.Errorf("invalid record generation head")
+	}
+	b, _, err := store.Get(ctx, root, "generation/current")
+	if err != nil {
+		return err
+	}
+	var persisted struct {
+		Manifest format.Manifest
+		Head     []byte
+	}
+	if err = json.Unmarshal(b, &persisted); err != nil {
+		return err
+	}
+	if !bytes.Equal(persisted.Head, head) {
+		return fmt.Errorf("record head differs from private candidate")
+	}
+	if err = persisted.Manifest.Validate(); err != nil {
+		return err
+	}
+	manifest, err := format.EncodeJSON(persisted.Manifest)
+	if err != nil {
+		return err
+	}
+	digest := sha256.Sum256(manifest)
+	if hex.EncodeToString(digest[:]) != ref.Digest || uint64(len(manifest)) != uint64(ref.Size) {
+		return fmt.Errorf("record manifest differs from private candidate")
+	}
+	return nil
+}
+
+// Only content-addressed record objects and the candidate manifest may be
+// staged. Reject before any write, including unreachable intermediate objects.
+func validateRecordFiles(plan build.RecordGeneration) error {
+	if _, ok := plan.Files[plan.Manifest.Path]; !ok {
+		return fmt.Errorf("manifest staging bytes absent")
+	}
+	for path, b := range plan.Files {
+		digest := sha256.Sum256(b)
+		name := hex.EncodeToString(digest[:])
+		if path == plan.Manifest.Path {
+			if name != plan.Manifest.Digest || uint64(len(b)) != uint64(plan.Manifest.Size) {
+				return fmt.Errorf("invalid manifest staging bytes")
+			}
+			continue
+		}
+		if path != "objects/"+name+".cbor.gz" && path != "fragments/"+name+".cbor.gz" {
+			return fmt.Errorf("invalid record staging path %q", path)
+		}
+	}
+	return nil
 }

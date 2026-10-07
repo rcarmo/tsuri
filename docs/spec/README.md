@@ -16,3 +16,12 @@ The initial format records and performance figures are proposals. Ratify them ag
 - [TSURI-009 query syntax, phrases, prefixes, excerpts, filters and sorts](TSURI-009-query.md)
 - [TSURI-012 browser client and measurements](TSURI-012-browser.md)
 - [TSURI-014 release evidence and rejection checks](TSURI-014-release-evidence.md)
+
+## Implemented paths
+
+[Record-store operations](../RECORD-STORE.md) describes the opt-in `record-update`
+workflow. TSURI-007.22–.36 and SC-040–056 cover its record foundation, automatic
+v5 generation, publication/recovery, registry refresh and audit controls.
+[Implementation status](../IMPLEMENTATION.md) separates focused test results
+from current-revision release evidence. Legacy snapshot preparation and the
+body-only LAN prototype remain separate.
