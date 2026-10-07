@@ -99,3 +99,210 @@ Private state cloning bulk-copies slices of scalar-only analysis terms, extracti
 | SC-013 | After an uncertain head write: candidate visible → continue; parent → retried; another generation → `conflict` without overwrite; dry-run or unverified receipts cannot promote. |
 | SC-018 | A failed smoke check after the head switch leaves a durable `head-visible-unverified` journal, blocks later publication, keeps candidate state, and verification-only recovery promotes; rollback is conditional. |
 | SC-011 | A sequence of insertion, replacement, removal, a language change and new metadata, filters and sorts, applied incrementally, agrees with the final records prepared from empty state for every query in `testdata/fixtures/differential/queries.json`: URLs, order, positions, excerpts and facet counts are equal, scores within 1e-9, and statistics describe only the final live documents, although the registries differ. |
+
+## TSURI-007.22 Private immutable record-tree foundation (SC-040)
+
+The replacement private store uses content-addressed immutable records and a
+canonical ordered tree. Applying changed keys reads and rebuilds their ancestor
+paths, not every record; deletions remove records without reusing document IDs.
+An unchanged value retains the root and writes no objects. Returned values are
+owned. Parent roots remain readable after updates. Each loaded node is bounded
+and digest-verified; malformed roots, records and cancelled operations fail.
+A locked compare-and-swap installs a small durable root pointer only after all
+new reachable objects are durable. Stale parents cannot replace the pointer.
+An explicit full audit checks the complete ordering, priorities and closure.
+The foundation initially uses this full audit for root admission; this is not
+routine delta validation or end-to-end incremental acceptance. Integration must
+replace admission with verified-parent delta closure checks, persist reverse
+memberships and eliminate whole-state snapshot reads/writes. Existing gzip
+state and published prototype files are unchanged by the foundation.
+
+## TSURI-007.23 Verified-parent private delta admission (SC-041)
+
+An opaque process-local verified-root handle is created by a full audit or by
+successful admission of a delta from such a handle. It is bound to its resolved
+store directory and cannot be constructed from a caller-supplied digest.
+Preparing a delta retains expected bytes for the touched parent nodes and new
+reachable nodes. Admission rechecks those nodes from disk, checks the durable
+parent pointer under the store lock, then installs the root last. Edit, delete,
+insert and no-op admission work is path-local. Cancellation, stale heads, a
+foreign store, invalid handles and corruption of checked nodes fail closed.
+Arbitrary roots still require full audit. Reopening a process requires a full
+audit before the first delta; durable trust receipts are not implemented yet.
+The guarantee assumes store-owned immutable objects are not externally changed
+after verification. Untouched latent disk corruption is detected on lookup or
+explicit full audit, not by scanning unrelated objects on each delta. No claim
+is made that path-local checks detect arbitrary post-audit disk mutation.
+
+## TSURI-007.24 Persistent document routing (SC-042)
+
+Private document transactions store a source-to-ID record retained after removal,
+a live document payload and its canonical profile/field/term reverse routes.
+IDs are monotonic and never reused. Each membership is an individual route/ID
+key, not a corpus-sized array. A changed document reads its own prior routes,
+removes obsolete memberships, inserts new memberships and reports the old/new
+route union for downstream partition work. Unchanged payload/routes retain the
+root; removal preserves the historical ID; reinsertion restores that ID.
+Profile moves remove old and add new memberships atomically with the document.
+Route lookup traverses only the ordered key prefix and its ancestor paths,
+returning sorted IDs. Empty term routes represent field membership (including
+empty fields). Payloads and routing are supplied by the preparation adapter;
+this storage layer does not analyse HTML or certify caller-supplied analysis.
+No whole-corpus document enumeration is used by routine transactions. Arbitrary
+caller-selected IDs are not accepted. Migration of legacy IDs and build/publish
+integration remain separate requirements.
+
+## TSURI-007.25 Analysed-document record adapter (SC-043)
+
+The opt-in preparation adapter accepts explicit extracted upserts/removals and
+an immutable metadata selection. It persists extraction, fingerprint and analysed
+fields as document payloads. Matching fingerprints skip field analysis. Body,
+title and selected metadata routes are derived from actual analysed term keys;
+field membership includes empty fields. The store retains a live ID-to-source
+lookup so affected-route member IDs resolve without a source-key scan. The
+adapter loads only those member payloads and returns their stable-ID field
+analyses for affected posting construction. Metadata selection/analyser identity
+are explicit; incompatible cached analysis fails closed rather than silently
+reusing it. This API does not yet replace legacy Prepare or publish public files.
+Changing selection across a corpus requires an explicit migration, not a normal
+single-document update.
+
+## TSURI-007.26 Routed term-tree preparation (SC-044)
+
+The opt-in analysed-record path rebuilds only nonempty old/new affected term
+routes. It resolves those term members, selects their matching analysed field,
+and uses the existing postings wrapper/document-block assembler. Private term
+checkpoints persist canonical blocks and exact roots; unchanged blocks retain
+their addresses. Removed last occurrences delete the term checkpoint. New
+immutable public objects are returned for staging, not published. Checkpoints
+and analysed records share one candidate root, admitted against the original
+verified parent. Partition options are corpus-bound and incompatible options
+require migration. This intermediate implementation reads every member of an
+affected term; common-term CPU and checkpoint size are not bucket-local yet.
+Field totals, lexical directories, manifests, fragments and publication remain
+outside this API. Exact-key wrappers are supported public objects, but no new
+complete public generation is claimed by this term-only preparation path.
+
+## TSURI-007.27 Bucket-local analysed postings (SC-045)
+
+Document routing reports sorted changed IDs for each affected old/new route.
+Inclusive member-ID lookup traverses only that interval and ancestor paths.
+The opt-in bucket preparer rebuilds only fixed numeric ID buckets containing
+changed IDs, using existing canonical posting partitioning. Bucket checkpoints
+are independent private records; removal of the last bucket occurrence removes
+its checkpoint. Returned public leaf bytes equal full partitioning of that
+bucket and unaffected bucket records remain untouched. Reads scale with changed
+buckets and their members, not a common term's complete membership. Wrapper,
+directory path updates and total DF are not yet assembled by this bucket API;
+complete public generations still require that integration.
+
+## TSURI-007.28 Fixed-radix public posting directory deltas (SC-046)
+
+The opt-in bucket path uses a fixed-depth numeric radix directory over absolute
+block lower bounds. Updating block entries reads only changed ancestor paths;
+unaffected children retain descriptors. Fanout determines numeric grouping and
+the root spans all uint32 IDs. Empty groups are removed; unary groups remain
+explicit for stable depth. This is a valid existing public directory encoding,
+not byte-identical to the legacy unary-promoting assembler. Exact term DF is
+updated from prior DF plus changed-bucket old/new counts. The new wrapper and
+its directory objects are staged with bucket leaves, while private root records
+are committed together. Parent directories are fetched from a supplied object
+source and digest/format/bounds-checked. No head or manifest is published here.
+
+## TSURI-007.29 Field total and query-stat deltas (SC-047)
+
+The opt-in wrapper preparation path computes field document/word totals from
+changed documents' old/new analysed field lengths. Empty fields count as live
+field documents with zero words. Query-stat leaves are rebuilt only for affected
+field/ID buckets and use existing QueryStats encoding; their fixed-radix directory
+paths reuse unrelated objects. A profile move subtracts old-profile counts and
+adds new-profile counts. Empty fields/profiles remove their private root records.
+Stats descriptors, counts and posting wrappers share one prepared private root.
+This remains partial public preparation; lexical directories, fragments, complete
+manifest/inventory and publication are not yet assembled.
+
+## TSURI-007.30 Incremental lexical wrapper directories (SC-048)
+
+The opt-in record path adds public lexical directories over exact-key wrappers.
+A byte-prefix trie uses existing Directory entries with actual subtree low/high
+keys; terminal entries point at PostingsRoot records. Insert/update/remove visits
+only the changed-key ancestor paths; unrelated descriptors remain unchanged.
+Prefix terms coexist with longer keys. UTF-8 retrieval keys are routed by their
+bytes, with a 15-byte key limit in this experimental layout (longer keys fail
+explicitly). Empty branches disappear and the root is always a directory.
+Field lexical roots are persisted with the candidate field statistics/postings
+state. This layout is not the legacy packed lexical directory layout; it uses
+existing public types but requires reader parity checks before integration.
+Fragments, filters/sorts, generation manifests and publication remain separate.
+
+This byte-per-level experiment is not sufficient for general corpus acceptance:
+the current lexical prefix reader permits 16 directory levels. The explicit
+15-byte limit prevents emitting an unreadable tree, but path compression or
+bounded lexical partitioning is required before replacing the normal build.
+
+## TSURI-007.31 Compressed lexical paths (SC-049)
+
+Lexical delta nodes infer their shared byte prefix from actual low/high keys and
+branch only at distinguishing bytes. A singleton key requires one directory,
+not one level per byte. Insertions split shared prefixes; removals collapse unary
+directory branches. Parent descriptors are unchanged outside affected paths.
+Keys up to 512 bytes are accepted; trees exceeding the existing 16-level prefix
+reader limit fail explicitly rather than increasing the reader limit. This
+removes the artificial 15-byte key limit, not all pathological branching-depth
+limits. Native search-engine exact/prefix parity is required before integration.
+
+## TSURI-007.32 Incremental result columns and fragments (SC-050)
+
+The opt-in record path rebuilds profile QueryValues and FragmentRefs only for
+changed document ID buckets. It derives URLs/body lengths and display fragments
+from persisted analysed payloads, reuses byte-identical fragment addresses and
+updates fixed-radix column directory paths. Removals and profile moves remove
+obsolete references; field title/metadata display remains derived by the existing
+reader from fragment metadata. Column roots and document/posting/stat records
+share the private candidate. This API explicitly rejects filter/sort data until
+those column adapters are implemented, rather than silently dropping features.
+Complete generation manifests and transactional publication remain pending.
+
+## TSURI-007.33 Sparse incremental sort columns (SC-051)
+
+The opt-in sort adapter derives old/new sort-field membership from changed
+payloads, keeps corpus-wide per-field numeric/text member counts, rejects live
+mixed types and rebuilds only affected profile/field ID buckets. Values remain
+sparse; documents without a sort value are absent from the leaf. Bucket roots
+and registry/count records share the prepared private root. Empty columns and
+last sort memberships are removed. Filters remain explicitly unsupported in
+this path; complete manifests/publication and sort declaration assembly remain
+pending. Result-columns-only preparation does not claim to include sort roots.
+
+## TSURI-007.34 Incremental filter membership and lookup (SC-052)
+
+The opt-in filter adapter persists individual profile/field/value/ID memberships,
+updates them from changed old/new payloads and rebuilds only affected filter
+values. A compressed lexical directory routes FilterKey entries to existing
+FilterLeaf records. Filters and sparse sorts share the same private candidate.
+This intermediate adapter scans all IDs of an affected filter value; oversized
+values fail codec/private size limits explicitly. Bucket-local filter splitting
+is not yet implemented and no end-to-end bounded-CPU claim is made. Native
+filter-only and sorted search parity, removals and profile moves are required.
+
+## TSURI-007.35 Record generation assembly and publication (SC-053)
+
+The opt-in record pipeline assembles v5 manifests from persisted live field,
+result, filter and sort roots, retains lineage and increments revision only on
+search changes. It stages immutable files and verifies the manifest closure
+before head-last conditional publication. A durable private journal records
+parent/candidate roots and heads before public writes. Verification failure or
+uncertain head visibility leaves the journal blocking new work; explicit recovery
+reconciles the public head and promotes the candidate or clears an unpublished
+candidate. Published private roots remain consistent after restart/recovery.
+Empty generations and legacy-root migration are explicitly rejected in this first
+integration. Assembly enumerates compact root records and full closure verification
+remains corpus-wide: this delivers safe publication, not final bounded delta
+validation acceptance. Existing legacy CLI/publication APIs are unchanged.
+
+Publication now preflights the opaque delta's bound parent and touched private
+closure before public staging/head changes. No-op publication also rejects a
+stale private parent. Recovery requires the journal head to match the candidate's
+persisted generation record. These checks do not grant a transaction-wide lock
+over arbitrary direct RecordStore writers; concurrent private changes fail final
+admission and leave explicit publication recovery required.

@@ -18,3 +18,30 @@ Every command prints one JSON object. Failures print `{"error":{"code":…,"mess
 - Keep the state directory private. The CLI refuses state, site, output and export directories that overlap.
 
 Each published generation includes the browser client ([`client`](../../client/README.md)). `serve` shows a search preview page at `/` when the output has no `index.html`. `cmd/client-build` rebuilds the client; `cmd/spec-check` and `cmd/analysis-eval` are also development tools, not the user CLI.
+
+### Opt-in record-tree update and publication
+
+For a fresh private store and output (not a legacy snapshot migration):
+
+```sh
+tsuri record-update --state ./private-records --out ./public-search \
+  --site ./site --lineage example --metadata description
+```
+
+This command prepares and publishes a v5 field-enabled generation, including
+body/title/selected metadata, filters and sorts. `--records FILE` accepts the
+existing explicit upsert/remove JSON format instead of scanning a site. A site
+scan does not infer removals; use explicit remove records. Partition flags are
+`--leaf-bytes`, `--docs-per-leaf` and `--fanout`; changing them or metadata selection
+requires migration. Interrupted publication blocks updates until:
+
+```sh
+tsuri record-update --state ./private-records --out ./public-search --recover
+```
+
+The existing `serve`, `search` and `check` commands can read the published output.
+This path retains a full private audit at process startup and full public closure
+verification before publication. Filter values currently rebuild all their
+members. Empty generations and migration of legacy IDs are not supported yet.
+These limits mean this is usable opt-in publication, not end-to-end incremental
+performance acceptance. Private state must not be served or manually changed.
