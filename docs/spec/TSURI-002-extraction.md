@@ -44,6 +44,8 @@ Each `data-tsuri-<name>` attribute below has a `data-pagefind-<name>` alias. Whe
 - U+2060 and U+FEFF are removed as well as U+200B.
 - One field per `meta`, `filter` or `sort` attribute; the reference's comma-separated lists and `[attribute]` forms are not supported. Sort types are inferred per value and must agree across live documents (TSURI-009.17); the reference sorts a field numerically only when every value parses as a number.
 
+The numeric sort grammar is recognised by an ASCII scanner rather than a runtime regexp. Syntax and finite-double canonicalisation remain exactly TSURI-002.14, including rejection of a leading plus, whitespace, incomplete decimals/exponents and non-ASCII digits. The browser core dependency gate rejects linked `regexp` and `regexp/syntax` packages; test-only grammar comparisons do not enter the production graph.
+
 ## Acceptance
 
 | Scenario | Fixture | Expected result |

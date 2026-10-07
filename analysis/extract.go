@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"errors"
 	"math"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -119,7 +118,38 @@ func ExtractHTML(sourceKey string, document []byte) (Extraction, error) {
 	return out, nil
 }
 
-var numberText = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$`)
+func isNumberText(s string) bool {
+	i := 0
+	if len(s) > 0 && s[0] == '-' {
+		i++
+	}
+	digits := func() bool {
+		start := i
+		for i < len(s) && s[i] >= '0' && s[i] <= '9' {
+			i++
+		}
+		return i > start
+	}
+	if !digits() {
+		return false
+	}
+	if i < len(s) && s[i] == '.' {
+		i++
+		if !digits() {
+			return false
+		}
+	}
+	if i < len(s) && (s[i] == 'e' || s[i] == 'E') {
+		i++
+		if i < len(s) && (s[i] == '+' || s[i] == '-') {
+			i++
+		}
+		if !digits() {
+			return false
+		}
+	}
+	return i == len(s)
+}
 
 // extractFields reads metadata, filter and sort attributes on every element
 // in document order (TSURI-002.12–002.15). It returns nil when there are none.
@@ -232,7 +262,7 @@ func elementText(n *html.Node) string {
 // sortValue types a sort value: canonical number text when it is a finite
 // decimal number, otherwise a string (TSURI-002.14).
 func sortValue(s string) SortValue {
-	if numberText.MatchString(s) {
+	if isNumberText(s) {
 		if v, err := strconv.ParseFloat(s, 64); err == nil && !math.IsInf(v, 0) {
 			return SortValue{Type: SortNumber, Value: format.CanonicalNumber(v)}
 		}

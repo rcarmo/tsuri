@@ -2,8 +2,36 @@ package analysis
 
 import (
 	"reflect"
+	"regexp"
 	"testing"
 )
+
+func TestSortNumberGrammar(t *testing.T) {
+	grammar := regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$`)
+	alphabet := "01.eE+-x"
+	var compare func(string, int)
+	compare = func(value string, remaining int) {
+		if isNumberText(value) != grammar.MatchString(value) {
+			t.Fatalf("numeric scanner differs for %q", value)
+		}
+		if remaining == 0 {
+			return
+		}
+		for _, char := range alphabet {
+			compare(value+string(char), remaining-1)
+		}
+	}
+	compare("", 4)
+	for _, value := range []string{"0", "-0", "001", "1.25", "-12e+3", "2E-4", "1e400", "", "+1", " 1", "1 ", ".1", "1.", "1e", "1e+", "--1", "1_000", "NaN", "Inf", "１２", "1\n"} {
+		want := SortString
+		if grammar.MatchString(value) && value != "1e400" {
+			want = SortNumber
+		}
+		if got := sortValue(value); got.Type != want {
+			t.Fatalf("grammar %q type%s want%s", value, got.Type, want)
+		}
+	}
+}
 
 func TestFieldText(t *testing.T) {
 	doc := `<html lang="en"><head><title data-tsuri-meta="title"> A  title </title>

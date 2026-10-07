@@ -84,7 +84,7 @@ func TestBootstrapAndPreview(t *testing.T) {
 	}
 }
 
-// TestCoreHasNoHTTP keeps net/http, and with it crypto/tls, out of the
+// TestCoreHasNoHTTP keeps network and regexp packages out of the
 // query path the browser core links (TSURI-012.5).
 func TestCoreHasNoHTTP(t *testing.T) {
 	for _, pkg := range []string{"../search", "../client/go-core"} {
@@ -95,7 +95,7 @@ func TestCoreHasNoHTTP(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, dep := range strings.Fields(string(out)) {
-			if dep == "net/http" || dep == "crypto/tls" {
+			if dep == "net/http" || dep == "crypto/tls" || dep == "regexp" || dep == "regexp/syntax" {
 				t.Fatalf("%s depends on %s", pkg, dep)
 			}
 		}
