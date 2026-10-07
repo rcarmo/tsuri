@@ -91,6 +91,19 @@ func TestPostingsCanonicalDenseRows(t *testing.T) {
 	}
 }
 
+func TestPostingsDocumentCapacity(t *testing.T) {
+	docs := []Analysed{analysed(t, 9, `<html lang="en"><body>heron heron heron</body></html>`), analysed(t, 3, `<html lang="en"><body>heron</body></html>`), analysed(t, 20, `<html lang="en"><body>heron heron</body></html>`)}
+	terms, err := Postings(docs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, term := range terms {
+		if len(term.Docs) != 3 || cap(term.Docs) != 3 {
+			t.Fatalf("A-SC029-056 document storage len%d cap%d;want3/3", len(term.Docs), cap(term.Docs))
+		}
+	}
+}
+
 func BenchmarkPostingsDense300k(b *testing.B) {
 	docs := make([]Analysed, 1000)
 	for i := range docs {

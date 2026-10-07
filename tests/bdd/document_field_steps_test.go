@@ -556,6 +556,26 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
 	})
+	ctx.Step(`^posting document storage reserves distinct documents rather than occurrences$`, func() error {
+		var docs []index.Analysed
+		for _, id := range []uint32{9, 3, 20} {
+			e, err := analysis.ExtractHTML("capacity", []byte(`<html lang="en"><body>heron heron heron</body></html>`))
+			if err != nil {
+				return err
+			}
+			docs = append(docs, index.Analysed{ID: id, Analysis: analysis.AnalyseDocument(e)})
+		}
+		terms, err := index.Postings(docs)
+		if err != nil {
+			return err
+		}
+		for _, term := range terms {
+			if len(term.Docs) != 3 || cap(term.Docs) != 3 {
+				return fmt.Errorf("A-SC029-056 document storage len%d cap%d;want3/3", len(term.Docs), cap(term.Docs))
+			}
+		}
+		return nil
+	})
 	ctx.Step(`^document analysis uses at most 96 KiB for 300 plain-word tokens$`, func() error {
 		e := analysis.Extraction{Language: "en"}
 		for i := 0; i < 300; i++ {

@@ -81,6 +81,8 @@ Private snapshot writes stream JSON directly into gzip with the existing v1 JSON
 
 Postings construction stores contiguous occurrence rows per retrieval key rather than per-document occurrence maps. Sort by document, weight, flags, surface and position, then merge only fully identical occurrences. Surface ordering, document and position deltas, distinct DF and owned output remain unchanged. The 10k-occurrence focused regression permits at most 4 MiB of postings allocation; this is not a browser acceptance budget.
 
+Posting output reserves exactly the number of distinct document IDs for each term's document array after occurrence sorting and deduplication. This avoids geometric document-array growth without reserving one document slot per occurrence. Canonical bytes and owned output remain unchanged.
+
 ## Acceptance
 
 | Scenario | Check |

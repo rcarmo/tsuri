@@ -104,7 +104,13 @@ func postingTerm(key string, rows []postingOccurrence) format.TermPostings {
 	for i, surface := range surfaces {
 		surfaceIndex[surface] = uint32(i)
 	}
-	term := format.TermPostings{Key: key, Surfaces: surfaces}
+	documentCount := 0
+	for i, row := range rows {
+		if i == 0 || row.id != rows[i-1].id {
+			documentCount++
+		}
+	}
+	term := format.TermPostings{Key: key, Surfaces: surfaces, Docs: make([]format.DocPosting, 0, documentCount)}
 	var previousID uint32
 	for start := 0; start < len(rows); {
 		end := start + 1
