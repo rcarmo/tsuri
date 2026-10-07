@@ -40,6 +40,41 @@ func TestForwardPrefixPackedStorage(t *testing.T) {
 	}
 }
 
+func TestPrefixSurfaceFactorReuse(t *testing.T) {
+	tp := &format.TermPostings{Key: "her", Surfaces: []string{"héron", "heronry", "tern"}}
+	for i := 0; i < 10000; i++ {
+		tp.Docs = append(tp.Docs, format.DocPosting{DocDelta: 3, Runs: []format.Run{
+			{Surface: 0, Weight: 24, Positions: []uint32{0}},
+			{Surface: 1, Weight: 48, Flags: format.VariantFlag, Positions: []uint32{1}},
+			{Surface: 2, Weight: 24, Positions: []uint32{2}},
+		}})
+	}
+	allocs := testing.AllocsPerRun(3, func() {
+		h := hits{}
+		addPrefixHits(tp, "her", false, h)
+		if len(h) != 10000 || len(h[30000]) != 3 {
+			t.Fatal("mixed prefix membership changed")
+		}
+	})
+	t.Logf("surface factor allocations=%g", allocs)
+	if allocs > 250 {
+		t.Fatalf("A-SC029-071 surface factors allocations%g;want<=250", allocs)
+	}
+	forward := hits{}
+	addPrefixHits(tp, "her", false, forward)
+	want := []float64{24 * (3.0 / 5.0), 48 * (3.0 / 7.0) * 0.5, 24}
+	for i, value := range want {
+		if got := forward[3][i]; got.position != uint32(i) || math.Abs(got.value-value) > 1e-12 || got.variant != (i == 1) {
+			t.Fatalf("mixed surface %d: %+v want%g", i, got, value)
+		}
+	}
+	inverse := hits{}
+	addPrefixHits(tp, "hero", true, inverse)
+	if len(inverse) != 10000 || len(inverse[3]) != 2 || math.Abs(inverse[3][0].value-19.2) > 1e-12 || math.Abs(inverse[3][1].value-48*(4.0/7.0)*0.5) > 1e-12 {
+		t.Fatal("inverse surface eligibility or factor changed")
+	}
+}
+
 func TestPackedPositionStorageIsolation(t *testing.T) {
 	tp := &format.TermPostings{Docs: []format.DocPosting{
 		{DocDelta: 7, Runs: []format.Run{{Positions: []uint32{0, 2}}}},

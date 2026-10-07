@@ -18,6 +18,8 @@ Matcher word-count storage reserves the first non-empty postings block's documen
 
 Forward-prefix matches reserve disjoint, capacity-limited document views in one term-local occurrence buffer, as exact matches do. Prefix factors, variants, sparse IDs, repeated-position merging and public ownership remain unchanged. Inverse-prefix matching does not reserve unmatched documents. A focused 10k forward-prefix fixture permits at most 11,000 allocations for matching, excluding fixture construction, and verifies neighbour isolation and repeated-prefix deduplication.
 
+Prefix matching folds each term-block surface and derives its prefix factor once per call, reusing those factors across document runs. Forward fallback uses the term-key rune length; inverse matching excludes surfaces without the prefix. Run weights and variant factors are still applied independently. A mixed Unicode/variant/fallback 10k fixture permits at most 250 forward-matching allocations and checks handwritten forward and inverse factors.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

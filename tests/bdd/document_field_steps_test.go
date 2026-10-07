@@ -602,6 +602,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		return nil
 	})
+	ctx.Step(`^prefix surface factors preserve Unicode and variant rules within two hundred and fifty allocations$`, func() error {
+		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestPrefixSurfaceFactorReuse$")
+		command.Dir = "../.."
+		output, err := command.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC029-071 prefix factor driver: %w\n%s", err, output)
+		}
+		return nil
+	})
 	ctx.Step(`^lazy title display extraction skips term analysis$`, func() error {
 		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldDisplaySkipsTermAnalysis$")
 		command.Dir = "../.."

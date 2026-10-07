@@ -44,3 +44,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And single-unit field ranking stays within two and a half million bytes
     And first-block word-count recording stays within two hundred thousand bytes and rejects conflicting lengths
     And forward-prefix matching packs ten thousand documents within eleven thousand allocations
+    And prefix surface factors preserve Unicode and variant rules within two hundred and fifty allocations

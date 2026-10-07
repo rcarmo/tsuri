@@ -376,6 +376,18 @@ func addPrefixHits(tp *format.TermPostings, prefix string, inverse bool, into hi
 		reserveTermPositions(tp, into)
 	}
 	p := float64(utf8.RuneCountInString(prefix))
+	factors := make([]float64, len(tp.Surfaces))
+	for i, surface := range tp.Surfaces {
+		s := analysis.Fold(surface)
+		switch {
+		case strings.HasPrefix(s, prefix):
+			factors[i] = p / float64(utf8.RuneCountInString(s))
+		case inverse:
+			factors[i] = -1
+		default:
+			factors[i] = p / float64(utf8.RuneCountInString(tp.Key))
+		}
+	}
 	var id uint32
 	for _, d := range tp.Docs {
 		id += d.DocDelta
@@ -384,15 +396,9 @@ func addPrefixHits(tp *format.TermPostings, prefix string, inverse bool, into hi
 			count += len(r.Positions)
 		}
 		for _, r := range d.Runs {
-			s := analysis.Fold(tp.Surfaces[r.Surface])
-			var f float64
-			switch {
-			case strings.HasPrefix(s, prefix):
-				f = p / float64(utf8.RuneCountInString(s))
-			case inverse:
+			f := factors[r.Surface]
+			if f < 0 {
 				continue
-			default:
-				f = p / float64(utf8.RuneCountInString(tp.Key))
 			}
 			v := r.Flags&format.VariantFlag != 0
 			x := hit{variant: v, value: float64(r.Weight) * f * factorFor(v)}
