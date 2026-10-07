@@ -90,6 +90,37 @@
         "pending": 0
       },
       "note": "Architecture repair rerun; Chromium 153.0.8010.12; TinyGo 0.42.0. Includes updated client provenance."
+    },
+    {
+      "revision": "21ef10481d70b40eb47945cc2d2d7ff3808c9d4c",
+      "clean": true,
+      "command": "PLAYWRIGHT_BROWSERS_PATH=/workspace/bin/pw-browsers make --eval 'standalone-check:; TSURI_BDD_TAGS=\"@SC-001\" $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd -run TestFeatures' standalone-check",
+      "exit_code": 0,
+      "environment": {
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0",
+        "os_arch": "linux/amd64"
+      },
+      "fixtures": {
+        "tests/bdd/standalone_steps_test.go": "47eac534728bbfa790f4ee068aafc923c8b6af6b1caacc0e656ee3a9944d4364",
+        "cmd/client-build/main.go": "7beae9808494606abb68e6933a3d71755efadb8f7f6d7b5c1b5be7cc21dfba7a",
+        "client/src/tsuri.js": "c6df04d8e04829ba2043ab61c6e4bd68f4622ec6adf1080c2b274d4998e8a224",
+        "client/src/worker.js": "ef1ceeee572e5078c33ec5874df6af6f8754e89bda05ec02498ef84879783a74"
+      },
+      "assertions": {
+        "A-SC001-001": "passed",
+        "A-SC001-002": "passed",
+        "A-SC001-003": "passed"
+      },
+      "steps": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      },
+      "note": "Clean detached source revision; disposable checkout builds normal Go WASI client with -trimpath. Nine steps including browser search/static GETs/private paths pass. Log sc001-clean-final.log. Source-build inputs replace generated TinyGo provenance as fixture identity; generated distribution excluded from source checkpoints.",
+      "result": "passed"
     }
   ]
 }
