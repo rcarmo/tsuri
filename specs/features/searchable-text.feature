@@ -32,3 +32,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And posting document storage reserves distinct documents rather than occurrences
     And title-only updates construct postings only for the changed field
     And exact field membership comparison allocates no temporary maps
+    And private scalar slice cloning uses at most one hundred allocations

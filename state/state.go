@@ -135,7 +135,7 @@ func cloneValue(v reflect.Value) reflect.Value {
 			return reflect.Zero(v.Type())
 		}
 		out := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
-		if v.Type().Elem().Kind() == reflect.Uint8 {
+		if v.Type().Elem().Kind() == reflect.Uint8 || v.Type().Elem() == reflect.TypeFor[analysis.Term]() || v.Type().Elem() == reflect.TypeFor[analysis.Token]() || v.Type().Elem() == reflect.TypeFor[analysis.Anchor]() {
 			reflect.Copy(out, v)
 			return out
 		}

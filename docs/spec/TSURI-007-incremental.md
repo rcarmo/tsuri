@@ -87,6 +87,8 @@ For unchanged fields with a validated complete object inventory, preparation reu
 
 Field reuse compares membership by document ID and exact field analysis without materialising temporary membership maps. Added and removed members, changed profiles, lengths or occurrences prevent reuse; fingerprints of other fields do not. A focused 1k-document comparison has a zero-allocation regression bound. Full reconstructed validation remains separate.
 
+Private state cloning bulk-copies slices of scalar-only analysis terms, extraction tokens and extraction anchors into owned buffers. Strings remain immutable values; nested mutable records still require recursive copies. A focused 300-term/token/anchor clone uses at most 100 allocations, preserves nil versus empty slices and does not alias input storage.
+
 ## Acceptance
 
 | Scenario | Check |

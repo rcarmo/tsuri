@@ -42,6 +42,39 @@ func TestCloneOwnsEveryMutableComponent(t *testing.T) {
 	}
 }
 
+func TestCloneBulkTypesContainOnlyValues(t *testing.T) {
+	for _, typ := range []reflect.Type{reflect.TypeFor[analysis.Term](), reflect.TypeFor[analysis.Token](), reflect.TypeFor[analysis.Anchor]()} {
+		for i := 0; i < typ.NumField(); i++ {
+			kind := typ.Field(i).Type.Kind()
+			if kind != reflect.String && kind != reflect.Bool && kind != reflect.Uint8 && kind != reflect.Uint32 {
+				t.Fatalf("bulk clone type %s gained mutable or unreviewed field %s", typ, typ.Field(i).Name)
+			}
+		}
+	}
+}
+
+func TestCloneScalarSliceCost(t *testing.T) {
+	s := New("scalar-clone", Options{})
+	d := &Doc{ID: 1}
+	for i := 0; i < 300; i++ {
+		d.Analysis.Terms = append(d.Analysis.Terms, analysis.Term{Key: "heron", Surface: "heron", Position: uint32(i)})
+		d.Extraction.Tokens = append(d.Extraction.Tokens, analysis.Token{Text: "heron", Position: uint32(i)})
+		d.Extraction.Anchors = append(d.Extraction.Anchors, analysis.Anchor{ID: "heron"})
+	}
+	s.Docs[1] = d
+	allocs := testing.AllocsPerRun(10, func() { _ = s.Clone() })
+	if allocs > 100 {
+		t.Fatalf("A-SC029-059 scalar clone allocations%g;want<=100", allocs)
+	}
+	c := s.Clone()
+	c.Docs[1].Analysis.Terms[0].Key = "changed"
+	c.Docs[1].Extraction.Tokens[0].Text = "changed"
+	c.Docs[1].Extraction.Anchors[0].ID = "changed"
+	if d.Analysis.Terms[0].Key != "heron" || d.Extraction.Tokens[0].Text != "heron" || d.Extraction.Anchors[0].ID != "heron" {
+		t.Fatal("scalar slices alias parent")
+	}
+}
+
 func TestCloneMatchesPersistenceValues(t *testing.T) {
 	s := candidate(1, "a")
 	encoded, err := Marshal(s)

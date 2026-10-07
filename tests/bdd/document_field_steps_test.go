@@ -557,6 +557,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
 	})
+	ctx.Step(`^private scalar slice cloning uses at most one hundred allocations$`, func() error {
+		command := exec.Command("go", "test", "./state", "-count=1", "-run", "^TestCloneScalarSliceCost$")
+		command.Dir = "../.."
+		output, err := command.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC029-059 scalar clone driver: %w\n%s", err, output)
+		}
+		return nil
+	})
 	ctx.Step(`^exact field membership comparison allocates no temporary maps$`, func() error {
 		command := exec.Command("go", "test", "./build", "-count=1", "-run", "^TestFieldMembershipComparison$")
 		command.Dir = "../.."
