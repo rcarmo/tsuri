@@ -106,7 +106,17 @@ fuzz:
 	$(HARNESS) fuzz-format tests $(GO) test ./format -run '^$$' -fuzz '^FuzzDecodeRecord$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
 	$(HARNESS) fuzz-analysis tests $(GO) test ./analysis -run '^$$' -fuzz '^FuzzAnalyseText$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
 
-build differential cross-build assets:
+differential:
+	$(HARNESS) differential-native build $(GO) test ./search -count=1 -run '^Test(FixtureExpectations|FieldRank.*|FieldClauseMatcherLocalPhrase|CompactOrderUsesDocumentID)$$' -v
+	$(HARNESS) differential-browser tests $(GO) test -tags bdd ./tests/bdd -count=1 -run '^TestMultiEngine(Search|FieldSearch)$$' -v
+
+cross-build:
+	GO=$(GO) $(HARNESS) cross-build build bash tools/cross-build.sh
+
+assets:
+	$(HARNESS) assets tests $(GO) test ./client ./internal/clientsrc -count=1
+
+build:
 	@echo 'BLOCKED: $@ is not implemented. Scaffold checks are not search acceptance evidence.' >&2
 	@exit 1
 

@@ -16,6 +16,14 @@ Unknown JSON fields, trailing data, unsafe evidence paths, invalid identities an
 
 `make fuzz` runs active Go fuzzing of public record decoding and plain-text analysis, not only their seed cases. `FUZZ_TIME` defaults to 10 seconds per target and can be extended for pre-release runs. Stored and decoded mutation inputs are bounded to 64 KiB in the decoder harness; the production decoder retains its separate format limits. Accepted records must re-encode and decode to the same typed value. Text inputs up to 64 KiB must preserve deterministic analysis and valid byte coordinates; malformed UTF-8 must return no partial output. The harness checks valid seeds and malformed inputs and uses the scoped Go fuzz cache. These targets do not cover publication interruption or replace independently reviewed relevance vectors.
 
+## Differential, cross-build and asset gates
+
+`make differential` runs native ranking fixtures and focused field-ranking, phrase and tie-order regressions, then ordinary and searchable-field parity/recovery checks in Chromium, Firefox and WebKit. Shared-runtime agreement supplements the native hand-counted vectors; it is not independent relevance approval.
+
+`make cross-build` compiles the CGO-free CLI with `-trimpath` for Linux amd64/arm64, Darwin amd64/arm64 and Windows amd64. Outputs stay in the harness build directory and are removed on exit. This establishes compilation only, not execution on those platforms. The normal WASI client build and browser execution are separate gates.
+
+`make assets` validates existing client provenance, current source assembly, bootstrap bounds and the absence of HTTP/TLS dependencies from the browser query core. It does not rebuild assets to hide stale or corrupt output. Generated assets must first be supplied by an explicit normal client build. These three targets fail on unsuccessful constituent commands and do not generate release approval or a release report.
+
 ## Behavioural acceptance
 
 - `A-SC017-001`: reject missing/duplicate scenarios, undefined/pending/skipped/failed runs, wrong revision, stale fixtures and absent required runtimes or suites.
