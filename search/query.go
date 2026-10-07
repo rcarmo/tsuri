@@ -312,6 +312,10 @@ type scored struct {
 // rank scores units with BM25 (TSURI-009.10) and keeps documents that
 // match every unit.
 func rank(units []hits, lang format.LanguageRoot, words map[uint32]uint32) map[uint32]*scored {
+	return rankSelected(units, lang, words, nil)
+}
+
+func rankSelected(units []hits, lang format.LanguageRoot, words map[uint32]uint32, selected map[uint32]*fieldRankWork) map[uint32]*scored {
 	if len(units) == 0 {
 		return map[uint32]*scored{}
 	}
@@ -322,6 +326,11 @@ func rank(units []hits, lang format.LanguageRoot, words map[uint32]uint32) map[u
 		}
 	}
 	matches := func(id uint32) bool {
+		if selected != nil {
+			if _, ok := selected[id]; !ok {
+				return false
+			}
+		}
 		for _, unit := range units {
 			if _, ok := unit[id]; !ok {
 				return false

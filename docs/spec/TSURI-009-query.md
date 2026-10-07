@@ -8,6 +8,8 @@ Private field-ranking work uses owned contiguous work and field-slot buffers for
 
 Multi-unit BM25 ranking intersects document IDs before allocating score and location storage. IDF still uses the complete per-unit document frequency, not the intersection size, and terms are accumulated in their original order. A focused 10k-to-one intersection uses at most 100 allocations while retaining exact scores and owned merged positions.
 
+Field ranking intersects clause membership before constructing per-document work. Clause membership is the union of each field's complete unit intersection, so different clauses may match different fields. Field-local IDF retains full unit frequencies. A focused 10k-body-to-one-title cross-clause regression allocates at most 512 KiB, excluding public materialisation.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

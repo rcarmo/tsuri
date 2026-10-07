@@ -7,6 +7,37 @@ import (
 	"gitea.local/rcarmo/tsuri/format"
 )
 
+func TestFieldSparseCrossClauseStorage(t *testing.T) {
+	first := hits{}
+	words := map[uint32]uint32{}
+	for id := uint32(0); id < 10000; id++ {
+		first[id] = positionHits{{position: 0, value: 24}}
+		words[id] = 1
+	}
+	second := hits{9999: {{position: 0, value: 48}}}
+	clauses := [][]fieldClauseMatch{
+		{{Field: format.FieldRoot{Name: "body", Documents: 10000, TotalWords: 10000}, Units: []hits{first}, Words: words}},
+		{{Field: format.FieldRoot{Name: "title", Documents: 10000, TotalWords: 10000}, Units: []hits{second}, Words: words}},
+	}
+	result := testing.Benchmark(func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			got := rankFieldWork(clauses)
+			if len(got) != 1 || got[9999] == nil {
+				b.Fatal("cross-field conjunction changed")
+			}
+		}
+	})
+	t.Logf("sparse field rank bytes=%d allocs=%d ns=%d", result.AllocedBytesPerOp(), result.AllocsPerOp(), result.NsPerOp())
+	if result.AllocedBytesPerOp() > 512<<10 {
+		t.Fatalf("A-SC029-064 sparse field rank allocated%d;want<=512KiB", result.AllocedBytesPerOp())
+	}
+	got := rankFieldWork(clauses)[9999]
+	want := math.Log(1+0.5/10000.5) + math.Log(1+9999.5/1.5)*2*2.2/3.2
+	if math.Abs(got.score-want) > 1e-12 || len(got.locations()) != 2 {
+		t.Fatal("field-local DF or cross-field locations changed")
+	}
+}
+
 func TestFieldRankCrossClauseLocations(t *testing.T) {
 	// Each field N=2, avgdl=2, df=1. body tf1=>ln2; title tf2=>ln2*1.375.
 	body := format.FieldRoot{Name: "body", Documents: 2, TotalWords: 4}
