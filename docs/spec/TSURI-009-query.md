@@ -24,6 +24,8 @@ Phrase-unit output packs complete phrase matches into disjoint capacity-limited 
 
 Multi-unit ranking reserves merged-position capacity only for surviving document IDs, in one request-owned buffer with disjoint capacity-limited document views. Capacity is bounded by the sum of those documents' unit-position counts. Merging preserves sorted unique positions and maximum excerpt weights without mutating input hits; full unit frequencies and scoring order are unchanged. A focused overlapping two-unit/10k-document ranking fixture permits at most 250 allocations and checks handwritten scores and neighbour/input isolation.
 
+Multi-unit field ranking accumulates into existing document records without an intermediate score map. Each field accepts only document IDs present in every unit; full per-unit frequencies and original scoring order are retained. Merged positions use owned disjoint field-local buffers before repeated-clause merging. A focused overlapping two-unit/10k-document field fixture permits at most 1,900,000 allocated bytes and checks handwritten scores, maximum overlap weights and neighbour/input isolation.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

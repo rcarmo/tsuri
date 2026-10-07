@@ -7,6 +7,39 @@ import (
 	"gitea.local/rcarmo/tsuri/format"
 )
 
+func TestFieldMultiUnitDirectStorage(t *testing.T) {
+	units := []hits{{}, {}}
+	words := map[uint32]uint32{}
+	for id := uint32(0); id < 10000; id++ {
+		units[0][id*3] = positionHits{{position: 0, value: 24}, {position: 2, value: 48}}
+		units[1][id*3] = positionHits{{position: 2, value: 168, variant: true}, {position: 3, value: 24}}
+		words[id*3] = 4
+	}
+	clauses := [][]fieldClauseMatch{{{Field: format.FieldRoot{Name: "body", Documents: 10000, TotalWords: 40000}, Units: units, Words: words}}}
+	result := testing.Benchmark(func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			got := rankFieldWork(clauses)
+			if len(got) != 10000 || len(got[29997].fields[0].positions) != 3 {
+				b.Fatal("multi-unit field intersection changed")
+			}
+		}
+	})
+	t.Logf("direct multi-unit field bytes=%d allocs=%d ns=%d", result.AllocedBytesPerOp(), result.AllocsPerOp(), result.NsPerOp())
+	if result.AllocedBytesPerOp() > 1900000 {
+		t.Fatalf("A-SC029-074 multi-unit field allocated%d;want<=1900000B", result.AllocedBytesPerOp())
+	}
+	got := rankFieldWork(clauses)
+	idf := math.Log(1 + 0.5/10000.5)
+	want := idf*3*2.2/4.2 + idf*8*2.2/9.2
+	if math.Abs(got[0].score-want) > 1e-15 || got[0].fields[0].positions[1].value != 168 {
+		t.Fatal("multi-unit field DF, score or overlap weight changed")
+	}
+	got[0].fields[0].positions[0].value = 99
+	if got[3].fields[0].positions[0].value != 24 || units[0][0][0].value != 24 {
+		t.Fatal("multi-unit field output aliases neighbour or input")
+	}
+}
+
 func TestFieldSparseCrossClauseStorage(t *testing.T) {
 	first := hits{}
 	words := map[uint32]uint32{}

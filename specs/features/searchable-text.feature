@@ -47,3 +47,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And prefix surface factors preserve Unicode and variant rules within two hundred and fifty allocations
     And overlapping phrase output packs ten thousand documents within five hundred allocations
     And multi-unit ranking packs ten thousand documents within two hundred and fifty allocations
+    And multi-unit field ranking stays within one million nine hundred thousand bytes

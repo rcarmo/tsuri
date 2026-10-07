@@ -1,7 +1,6 @@
 package search
 
 import (
-	"gitea.local/rcarmo/tsuri/format"
 	"math"
 	"sort"
 )
@@ -134,13 +133,60 @@ func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 				}
 				continue
 			}
-			scores := rankSelected(field.Units, format.LanguageRoot{Documents: field.Field.Documents, TotalWords: field.Field.TotalWords}, field.Words, docs)
-			for id, score := range scores {
-				d := docs[id]
-				if d == nil {
+			if len(field.Units) == 0 {
+				continue
+			}
+			candidates := field.Units[0]
+			for _, unit := range field.Units[1:] {
+				if len(unit) < len(candidates) {
+					candidates = unit
+				}
+			}
+			capacity := func(id uint32) int {
+				if docs[id] == nil {
+					return 0
+				}
+				n := 0
+				for _, unit := range field.Units {
+					positions, ok := unit[id]
+					if !ok {
+						return 0
+					}
+					n += len(positions)
+				}
+				return n
+			}
+			total := 0
+			for id := range candidates {
+				total += capacity(id)
+			}
+			storage := make(positionHits, total)
+			idfs := make([]float64, len(field.Units))
+			for i, unit := range field.Units {
+				n := float64(len(unit))
+				idfs[i] = math.Log(1 + (float64(field.Field.Documents)-n+0.5)/(n+0.5))
+			}
+			avg := float64(field.Field.TotalWords) / float64(field.Field.Documents)
+			offset := 0
+			for id := range candidates {
+				n := capacity(id)
+				if n == 0 {
 					continue
 				}
-				d.addField(clause, fieldIndex[field.Field.Name], field.Field.Name, field.Words[id], score.score, score.positions)
+				positions := storage[offset : offset : offset+n]
+				offset += n
+				var score float64
+				for i, unit := range field.Units {
+					var tf float64
+					for _, occurrence := range unit[id] {
+						h := occurrence.counted()
+						tf += h.value / BodyWeight
+						positions = positions.insert(occurrence.position, h, true)
+					}
+					norm := K1 * (1 - B + B*float64(field.Words[id])/avg)
+					score += idfs[i] * tf * (K1 + 1) / (tf + norm)
+				}
+				docs[id].addField(clause, fieldIndex[field.Field.Name], field.Field.Name, field.Words[id], score, positions)
 			}
 		}
 		for id, d := range docs {
