@@ -308,7 +308,11 @@ func (r *Reactor) Next(op uint32) uint32 {
 		if step.Output.Fragment == nil {
 			return r.fail(h, errors.New("reactor data returned no fragment"))
 		}
-		value = Data(step.Output.Result, step.Output.Fragment)
+		data, err := Data(step.Output.Result, step.Output.Fragment)
+		if err != nil {
+			return r.fail(h, err)
+		}
+		value = data
 	default:
 		return r.fail(h, errors.New("reactor unexpected host output"))
 	}

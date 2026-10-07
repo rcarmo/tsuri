@@ -27,6 +27,7 @@ func (e *Engine) verifyColumns(ctx context.Context) (paths []string, err error) 
 	refs := map[uint32]format.Descriptor{}
 	filters := map[uint32]map[string]bool{}
 	usedSorts := map[string]bool{}
+	fieldWords := map[string]map[string]map[uint32]uint32{}
 	var walk func(format.Descriptor, tree, *format.DirEntry, int, func(format.Record, string) error) error
 	walk = func(d format.Descriptor, t tree, parent *format.DirEntry, depth int, visit func(format.Record, string) error) error {
 		if depth > 32 {
@@ -54,6 +55,32 @@ func (e *Engine) verifyColumns(ctx context.Context) (paths []string, err error) 
 			}
 		}
 		return nil
+	}
+	verifyPostings := func(root format.Descriptor, profile string, check func(*format.PostingsLeaf, string) error) error {
+		return walk(root, tree{leaf: format.KindPostings, profile: profile}, nil, 0, func(r format.Record, p string) error {
+			if leaf, ok := r.(*format.PostingsLeaf); ok {
+				return check(leaf, p)
+			}
+			hot, ok := r.(*format.PostingsRoot)
+			if !ok {
+				return inconsistent(p, "unexpected postings record")
+			}
+			var count uint64
+			if err := walk(hot.Blocks.Descriptor(), tree{leaf: format.KindPostings, profile: profile, hotKey: hot.Key}, nil, 0, func(r format.Record, path string) error {
+				leaf := r.(*format.PostingsLeaf)
+				count += uint64(len(leaf.Terms[0].Docs))
+				if count > uint64(hot.DF) {
+					return inconsistent(path, "hot blocks exceed wrapper DF")
+				}
+				return check(leaf, path)
+			}); err != nil {
+				return err
+			}
+			if count != uint64(hot.DF) {
+				return inconsistent(p, "hot blocks do not equal wrapper DF")
+			}
+			return nil
+		})
 	}
 	for _, l := range e.manifest.Languages {
 		var count uint64
@@ -127,32 +154,54 @@ func (e *Engine) verifyColumns(ctx context.Context) (paths []string, err error) 
 				}
 				return nil
 			}
-			err = walk(l.Postings, tree{leaf: format.KindPostings, profile: l.Profile}, nil, 0, func(r format.Record, p string) error {
-				if leaf, ok := r.(*format.PostingsLeaf); ok {
-					return checkPosting(leaf, p)
-				}
-				root, ok := r.(*format.PostingsRoot)
-				if !ok {
-					return inconsistent(p, "unexpected postings record")
-				}
-				var count uint64
-				if err := walk(root.Blocks.Descriptor(), tree{leaf: format.KindPostings, profile: l.Profile, hotKey: root.Key}, nil, 0, func(r format.Record, p string) error {
-					leaf := r.(*format.PostingsLeaf)
-					count += uint64(len(leaf.Terms[0].Docs))
-					if count > uint64(root.DF) {
-						return inconsistent(p, "hot blocks exceed wrapper DF")
+			err = verifyPostings(l.Postings, l.Profile, checkPosting)
+			if err != nil {
+				return nil, err
+			}
+		}
+		if len(l.Fields) != 0 {
+			fieldWords[l.Profile] = map[string]map[uint32]uint32{}
+		}
+		for _, field := range l.Fields {
+			lengths := map[uint32]uint32{}
+			var words uint64
+			err = walk(field.QueryStats, tree{leaf: format.KindQueryStats, profile: l.Profile}, nil, 0, func(r format.Record, p string) error {
+				q := r.(*format.QueryStats)
+				for i, id := range format.ColumnIDs(q.Docs) {
+					v, ok := values[id]
+					_, duplicate := lengths[id]
+					if !ok || v.Language != l.Profile || duplicate || (field.Name == "body" && v.WordCount != q.WordCounts[i]) {
+						return inconsistent(p, "field %s stats disagree with profile for document %d", field.Name, id)
 					}
-					return checkPosting(leaf, p)
-				}); err != nil {
-					return err
-				}
-				if count != uint64(root.DF) {
-					return inconsistent(p, "hot blocks do not equal wrapper DF")
+					lengths[id] = q.WordCounts[i]
+					words += uint64(q.WordCounts[i])
 				}
 				return nil
 			})
 			if err != nil {
 				return nil, err
+			}
+			if uint64(len(lengths)) != uint64(field.Documents) || words != field.TotalWords || ((field.Name == "body" || field.Name == "title") && len(lengths) != int(l.Documents)) {
+				return nil, inconsistent(e.head.Manifest.Path, "field %s statistics disagree with declared totals or required membership", field.Name)
+			}
+			fieldWords[l.Profile][field.Name] = lengths
+			if field.Postings != (format.Descriptor{}) {
+				err = verifyPostings(field.Postings, l.Profile, func(leaf *format.PostingsLeaf, p string) error {
+					for _, term := range leaf.Terms {
+						var id uint32
+						for _, posting := range term.Docs {
+							id += posting.DocDelta
+							words, ok := lengths[id]
+							if !ok || words != posting.WordCount {
+								return inconsistent(p, "field %s postings disagree with stats for document %d", field.Name, id)
+							}
+						}
+					}
+					return nil
+				})
+				if err != nil {
+					return nil, err
+				}
 			}
 		}
 		if l.Filters != nil {
@@ -227,6 +276,25 @@ func (e *Engine) verifyColumns(ctx context.Context) (paths []string, err error) 
 			f, ok := r.(*format.Fragment)
 			if !ok || f.DocID != id || f.URL != v.URL || uint64(len(f.Spans)) != uint64(v.WordCount) {
 				return fmt.Errorf("%w: fragment does not match document %d URL or length", errInconsistent, id)
+			}
+			for field, lengths := range fieldWords[v.Language] {
+				length, member := lengths[id]
+				present := field == "body" || field == "title"
+				for _, meta := range f.Meta {
+					if field == "meta:"+meta.Key {
+						present = true
+					}
+				}
+				if present != member {
+					return fmt.Errorf("%w: field %s fragment %d membership differs from stats", errInconsistent, field, id)
+				}
+				if !member {
+					continue
+				}
+				display, displayErr := fieldDisplay(f, field, v.Language)
+				if displayErr != nil || uint64(len(display.Spans)) != uint64(length) {
+					return fmt.Errorf("%w: field %s fragment %d differs from stats", errInconsistent, field, id)
+				}
 			}
 			n := 0
 			for _, filter := range f.Filters {

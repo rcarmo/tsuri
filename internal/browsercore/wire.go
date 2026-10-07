@@ -100,7 +100,14 @@ type SubHit struct {
 	Highlights []search.Range `json:"highlights"`
 }
 
+type FieldData struct {
+	Field      string         `json:"field"`
+	Excerpt    string         `json:"excerpt"`
+	Highlights []search.Range `json:"highlights"`
+}
+
 type ResultData struct {
+	Fields     []FieldData    `json:"fields,omitempty"`
 	URL        string         `json:"url"`
 	Title      string         `json:"title"`
 	Excerpt    string         `json:"excerpt"`
@@ -170,13 +177,29 @@ func referenceSizes(results []search.Result) (np, nw int, fits bool) {
 	return np, nw, true
 }
 
-func Data(r search.Result, f *format.Fragment) ResultData {
+func Data(r search.Result, f *format.Fragment) (ResultData, error) {
 	x := r.Excerpt(f, ExcerptWindow)
 	d := ResultData{URL: r.URL, Title: f.Title, Excerpt: x.Text, Highlights: nonNil(x.UTF16), SubResults: []SubHit{}}
 	for _, s := range search.WeightedSubResults(f, r.Positions, r.Weights, ExcerptWindow) {
 		d.SubResults = append(d.SubResults, SubHit{ID: s.ID, Title: s.Title, URL: s.URL, Excerpt: s.Excerpt.Text, Highlights: nonNil(s.Excerpt.UTF16)})
 	}
-	return d
+	if len(r.Locations) != 0 {
+		displays, err := search.FieldDisplays(f, r.Locations, r.BorrowedReference().Profile)
+		if err != nil {
+			return ResultData{}, err
+		}
+		for _, loc := range r.Locations {
+			x := search.MakeWeightedExcerpt(displays[loc.Field], loc.Positions, loc.Weights, ExcerptWindow)
+			d.Fields = append(d.Fields, FieldData{Field: loc.Field, Excerpt: x.Text, Highlights: nonNil(x.UTF16)})
+		}
+		for _, meta := range f.Meta {
+			if meta.Key == "title" && meta.Value != "" {
+				d.Title = meta.Value
+				break
+			}
+		}
+	}
+	return d, nil
 }
 
 func nonNil(r []search.Range) []search.Range {

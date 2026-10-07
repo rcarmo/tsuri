@@ -14,12 +14,16 @@ import (
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/client"
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/internal/browsercore"
 	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
 )
 
 // TestMultiEngineSearch exercises the ordinary assets in installed engines.
-func TestMultiEngineSearch(t *testing.T) {
+func TestMultiEngineSearch(t *testing.T)      { multiEngineSearch(t, false) }
+func TestMultiEngineFieldSearch(t *testing.T) { multiEngineSearch(t, true) }
+
+func multiEngineSearch(t *testing.T, fields bool) {
 	ctx := context.Background()
 	sink := build.MemorySink{}
 	var changes []build.Change
@@ -29,13 +33,25 @@ func TestMultiEngineSearch(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		changes = append(changes, build.Change{Upsert: &build.Upsert{SourceKey: name, URL: "/" + name + ".html", Title: name, Extraction: ext}})
+		title := name
+		if fields && i == 4 {
+			ext, err = analysis.ExtractHTML(name, []byte(`<html lang="en"><body data-tsuri-filter="tag:marsh" data-tsuri-sort="rank:`+name+`">body only</body></html>`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			title = "heron <tag>"
+		}
+		changes = append(changes, build.Change{Upsert: &build.Upsert{SourceKey: name, URL: "/" + name + ".html", Title: title, Extraction: ext}})
 	}
 	assets, err := client.Files()
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := build.Prepare(ctx, state.New("multi-engine", state.Options{LeafBytes: 1, DocsPerLeaf: 1, Fanout: 2}), changes, sink, build.WithClient(assets))
+	options := []build.Option{build.WithClient(assets)}
+	if fields {
+		options = append(options, build.WithSearchableFields(nil))
+	}
+	p, err := build.Prepare(ctx, state.New("multi-engine", state.Options{LeafBytes: 1, DocsPerLeaf: 1, Fanout: 2}), changes, sink, options...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +77,11 @@ func TestMultiEngineSearch(t *testing.T) {
 				t.Fatal(err)
 			}
 			// Body/excerpt vectors are checked separately by SC004; use public URL/title here.
-			expected[q] = append(expected[q], expectedHit{r.DocID, r.Score, map[string]any{"url": resolved.URL, "title": f.Title}})
+			data, err := browsercore.Data(resolved, f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			expected[q] = append(expected[q], expectedHit{r.DocID, r.Score, data})
 		}
 	}
 	var fault string
@@ -96,7 +116,11 @@ func TestMultiEngineSearch(t *testing.T) {
 			}
 		}
 	}
-	walk(e.Manifest().Languages[0].Postings)
+	root := e.Manifest().Languages[0].Postings
+	if fields {
+		root = e.Manifest().Languages[0].Fields[0].Postings
+	}
+	walk(root)
 	if fault == "" {
 		t.Fatal("no hot fault block")
 	}
@@ -104,7 +128,7 @@ func TestMultiEngineSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bundle := map[string]any{"files": sink, "expected": expected, "fault": fault, "build": prov.BuildID, "head": json.RawMessage(p.Head)}
+	bundle := map[string]any{"files": sink, "expected": expected, "fault": fault, "build": prov.BuildID, "head": json.RawMessage(p.Head), "fields": fields}
 	raw, err := json.Marshal(bundle)
 	if err != nil {
 		t.Fatal(err)

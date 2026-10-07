@@ -69,7 +69,16 @@
       const items = await Promise.all(response.results.slice(start, start + PAGE).map(async x => {
         const d = await x.data();
         const li = document.createElement('li');
-        li.append(link(d.url, d.title || d.url), excerpt(d.excerpt, d.highlights));
+        li.append(link(d.url, d.title || d.url));
+        if (d.fields && d.fields.length) {
+          for (const field of d.fields) {
+            const label = document.createElement('small');
+            label.textContent = field.field;
+            li.append(label, excerpt(field.excerpt, field.highlights));
+          }
+        } else {
+          li.append(excerpt(d.excerpt, d.highlights));
+        }
         if (d.subResults.length) {
           const ul = document.createElement('ul');
           for (const s of d.subResults) {

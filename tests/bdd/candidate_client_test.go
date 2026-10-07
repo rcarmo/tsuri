@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 
 	"gitea.local/rcarmo/tsuri/client"
 	"gitea.local/rcarmo/tsuri/format"
@@ -24,6 +25,21 @@ func benchmarkIsolation(raw string) (bool, error) {
 	default:
 		return false, fmt.Errorf("TSURI_BENCH_NO_ISOLATION must be empty or 1")
 	}
+}
+
+func benchmarkQueryMode(fields, limit string) (bool, int, error) {
+	if fields != "" && fields != "1" {
+		return false, 0, fmt.Errorf("TSURI_BENCH_FIELDS must be empty or 1")
+	}
+	page := 0
+	if limit != "" {
+		var err error
+		page, err = strconv.Atoi(limit)
+		if err != nil || page < 1 || page > 1000 || strconv.Itoa(page) != limit {
+			return false, 0, fmt.Errorf("TSURI_BENCH_PAGE_LIMIT must be an integer from 1 to 1000")
+		}
+	}
+	return fields == "1", page, nil
 }
 
 // Scenario overrides are installed only by an explicit diagnostic build tag.

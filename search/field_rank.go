@@ -16,11 +16,25 @@ type fieldScored struct {
 	Score     float64
 	Locations []FieldLocation
 }
+type fieldRankSlot struct {
+	name      string
+	words     uint32
+	positions positionHits
+}
+
 type fieldRankWork struct {
-	score     float64
-	clauses   int
-	positions map[string]positionHits
-	words     map[string]uint32
+	score   float64
+	clauses int
+	fields  []fieldRankSlot
+}
+
+func (d *fieldRankWork) body() fieldRankSlot {
+	for _, field := range d.fields {
+		if field.name == "body" {
+			return field
+		}
+	}
+	return fieldRankSlot{}
 }
 
 func rankFieldClauses(clauses [][]fieldClauseMatch) map[uint32]fieldScored {
@@ -33,6 +47,20 @@ func rankFieldClauses(clauses [][]fieldClauseMatch) map[uint32]fieldScored {
 
 func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 	docs := map[uint32]*fieldRankWork{}
+	fieldIndex := map[string]int{}
+	var names []string
+	for _, fields := range clauses {
+		for _, field := range fields {
+			if _, exists := fieldIndex[field.Field.Name]; !exists {
+				fieldIndex[field.Field.Name] = 0
+				names = append(names, field.Field.Name)
+			}
+		}
+	}
+	sort.Strings(names)
+	for i, name := range names {
+		fieldIndex[name] = i
+	}
 	for clause, fields := range clauses {
 		seen := map[uint32]bool{}
 		for _, field := range fields {
@@ -43,19 +71,26 @@ func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 					if clause != 0 {
 						continue
 					}
-					d = &fieldRankWork{positions: map[string]positionHits{}, words: map[string]uint32{}}
+					d = &fieldRankWork{fields: make([]fieldRankSlot, len(names))}
 					docs[id] = d
 				}
 				if d.clauses != clause && !seen[id] {
 					continue
 				}
 				d.score += score.score
-				for _, hit := range score.positions {
-					p := d.positions[field.Field.Name]
-					p = p.insert(hit.position, hit.counted(), true)
-					d.positions[field.Field.Name] = p
+				slot := &d.fields[fieldIndex[field.Field.Name]]
+				p := slot.positions
+				if len(p) == 0 {
+					slot.positions = score.positions
+				} else {
+					// A previous clause may borrow matcher scratch; merge into a private copy.
+					p = append(positionHits(nil), p...)
+					for _, hit := range score.positions {
+						p = p.insert(hit.position, hit.counted(), true)
+					}
+					slot.positions = p
 				}
-				d.words[field.Field.Name] = field.Words[id]
+				slot.name, slot.words = field.Field.Name, field.Words[id]
 				seen[id] = true
 			}
 		}
@@ -71,15 +106,19 @@ func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 }
 
 func (d *fieldRankWork) locations() []FieldLocation {
-	fields := make([]string, 0, len(d.positions))
-	for field := range d.positions {
-		fields = append(fields, field)
+	n := 0
+	for _, field := range d.fields {
+		if len(field.positions) != 0 {
+			n++
+		}
 	}
-	sort.Strings(fields)
-	locations := make([]FieldLocation, 0, len(fields))
-	for _, field := range fields {
-		positions := d.positions[field]
-		loc := FieldLocation{Field: field, WordCount: d.words[field], Positions: make([]uint32, len(positions)), Weights: make([]float64, len(positions))}
+	locations := make([]FieldLocation, 0, n)
+	for _, field := range d.fields {
+		positions := field.positions
+		if len(positions) == 0 {
+			continue
+		}
+		loc := FieldLocation{Field: field.name, WordCount: field.words, Positions: make([]uint32, len(positions)), Weights: make([]float64, len(positions))}
 		for i, p := range positions {
 			loc.Positions[i], loc.Weights[i] = p.position, p.value
 		}
@@ -90,7 +129,7 @@ func (d *fieldRankWork) locations() []FieldLocation {
 
 func (d *fieldRankWork) materialise(r *Result) {
 	r.Locations = d.locations()
-	if positions := d.positions["body"]; len(positions) != 0 {
+	if positions := d.body().positions; len(positions) != 0 {
 		r.Positions = make([]uint32, len(positions))
 		r.Weights = make([]float64, len(positions))
 		for i, p := range positions {

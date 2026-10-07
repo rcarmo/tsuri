@@ -70,6 +70,8 @@ type benchReport struct {
 	Device              string          `json:"device"`
 	Network             string          `json:"network"`
 	CrossOriginIsolated bool            `json:"cross_origin_isolated"`
+	SearchableFields    bool            `json:"searchable_fields"`
+	PageLimit           int             `json:"page_limit"`
 	Corpus              struct {
 		Generator   string `json:"generator"`
 		Pages       int    `json:"pages"`
@@ -256,11 +258,17 @@ const coldRunJS = `(async () => {
 
 const queryJS = `(async () => {
   const t0 = performance.now();
-  const r = await tsuri.search(%s, { profile: 'en' });
-  if (r.results.length) await r.results[0].data();
+  const options = %s;
+  const r = await tsuri.search(%s, options);
+  if (options.page && r.results.length !== Math.min(r.total, options.page.limit)) throw Error('incorrect benchmark page length');
+  if (r.results.some(h => 'url' in h)) throw Error('eager benchmark display URL');
+  if (r.results.length) {
+    const data = await r.results[0].data();
+    if (options.fieldsExpected && (!data.fields || !data.fields.length)) throw Error('missing benchmark field display');
+  }
   const ms = performance.now() - t0;
   const stats = await tsuri.stats();
-  return { ms, results: r.results.length, wasmMemory: stats.wasmMemory, diagnosticHeap: stats.diagnosticHeap || 0, diagnosticGC: stats.diagnosticGC || 0, diagnosticTotal: stats.diagnosticTotal || 0, diagnosticCache: stats.diagnosticCache || 0, diagnosticPending: stats.diagnosticPending || 0, diagnosticBuffers: stats.diagnosticBuffers || 0, diagnosticActive: stats.diagnosticActive || 0 };
+  return { ms, results: r.total, wasmMemory: stats.wasmMemory, diagnosticHeap: stats.diagnosticHeap || 0, diagnosticGC: stats.diagnosticGC || 0, diagnosticTotal: stats.diagnosticTotal || 0, diagnosticCache: stats.diagnosticCache || 0, diagnosticPending: stats.diagnosticPending || 0, diagnosticBuffers: stats.diagnosticBuffers || 0, diagnosticActive: stats.diagnosticActive || 0 };
 })()`
 
 // memoryJS prefers the page's whole memory measurement and falls back to
@@ -294,7 +302,18 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 	if err != nil {
 		return nil, err
 	}
-	r := &benchReport{Schema: "tsuri-browser-report-v1", ProfileStatus: p.Status, Network: p.Network}
+	fields, pageLimit, err := benchmarkQueryMode(os.Getenv("TSURI_BENCH_FIELDS"), os.Getenv("TSURI_BENCH_PAGE_LIMIT"))
+	if err != nil {
+		return nil, err
+	}
+	queryOptions := map[string]any{"profile": "en", "fieldsExpected": fields}
+	if pageLimit != 0 {
+		queryOptions["page"] = map[string]int{"limit": pageLimit}
+	}
+	r := &benchReport{Schema: "tsuri-browser-report-v1", ProfileStatus: p.Status, Network: p.Network, SearchableFields: fields, PageLimit: pageLimit}
+	if fields || pageLimit != 0 {
+		r.ProfileStatus = "diagnostic"
+	}
 	if !isolation {
 		r.ProfileStatus = "diagnostic"
 	}
@@ -348,6 +367,10 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 		return nil, err
 	}
 	defer os.RemoveAll(tmp)
+	var buildOptions []build.Option
+	if fields {
+		buildOptions = append(buildOptions, build.WithSearchableFields(nil))
+	}
 	site, err := publishClientSiteFiles(tmp, "bench", state.Options{}, changes, files, func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			if isolation {
@@ -356,7 +379,7 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 			}
 			h.ServeHTTP(w, req)
 		})
-	})
+	}, buildOptions...)
 	if err != nil {
 		return nil, err
 	}
@@ -428,7 +451,7 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 			WASMMemory     int64   `json:"wasmMemory"`
 			DiagnosticHeap int64   `json:"diagnosticHeap"`
 		}
-		if err := pg.eval(fmt.Sprintf(queryJS, jsLiteral(queries[qi])), &q); err != nil {
+		if err := pg.eval(fmt.Sprintf(queryJS, jsLiteral(queryOptions), jsLiteral(queries[qi])), &q); err != nil {
 			pg.close()
 			return nil, err
 		}
@@ -469,7 +492,7 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 				DiagnosticBuffers uint64  `json:"diagnosticBuffers"`
 				DiagnosticActive  uint32  `json:"diagnosticActive"`
 			}
-			if err := pg.eval(fmt.Sprintf(queryJS, jsLiteral(qs)), &q); err != nil {
+			if err := pg.eval(fmt.Sprintf(queryJS, jsLiteral(queryOptions), jsLiteral(qs)), &q); err != nil {
 				return nil, fmt.Errorf("warm pass %d query %q: %w", pass, qs, err)
 			}
 			logf("warm pass %d: %q %.0f ms, WASM %d bytes, diagnostic heap %d bytes, GC %d, total allocated %d, cache %d, pending %d, buffers %d, active %d", pass, qs, q.MS, q.WASMMemory, q.DiagnosticHeap, q.DiagnosticGC, q.DiagnosticTotal, q.DiagnosticCache, q.DiagnosticPending, q.DiagnosticBuffers, q.DiagnosticActive)

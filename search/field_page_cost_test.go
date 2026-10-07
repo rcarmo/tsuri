@@ -54,6 +54,14 @@ func TestFieldPageAllocationCost(t *testing.T) {
 	}
 }
 
+func TestFieldRankSingleClauseBorrowsScratchCost(t *testing.T) {
+	clauses := fieldPageCostFixture(10000)
+	allocations := testing.AllocsPerRun(3, func() { rankFieldWork(clauses) })
+	if allocations > 21000 {
+		t.Fatalf("A-SC029-042 single-clause field rank uses %.0f allocations, want <=21000", allocations)
+	}
+}
+
 func BenchmarkFieldPageLocations10k(b *testing.B) {
 	clauses := fieldPageCostFixture(10000)
 	for _, tc := range []struct {

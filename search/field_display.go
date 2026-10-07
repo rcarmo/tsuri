@@ -37,39 +37,39 @@ func FieldDisplays(fragment *format.Fragment, locations []FieldLocation, profile
 }
 
 func fieldDisplay(fragment *format.Fragment, field, profile string) (*format.Fragment, error) {
-		display := &format.Fragment{DocID: fragment.DocID, URL: fragment.URL, Title: fragment.Title}
-		if field == "body" {
-			display.Text = fragment.Text
-			display.Spans = append([]format.Span(nil), fragment.Spans...)
-		} else {
-			value := ""
-			found := false
-			key := strings.TrimPrefix(field, "meta:")
-			if field == "title" {
-				value = fragment.Title
-				found = true
-				key = "title"
-			}
-			for _, m := range fragment.Meta {
-				if m.Key == key {
-					if field != "title" || m.Value != "" {
-						value = m.Value
-					}
-					found = true
-					break
+	display := &format.Fragment{DocID: fragment.DocID, URL: fragment.URL, Title: fragment.Title}
+	if field == "body" {
+		display.Text = fragment.Text
+		display.Spans = append([]format.Span(nil), fragment.Spans...)
+	} else {
+		value := ""
+		found := false
+		key := strings.TrimPrefix(field, "meta:")
+		if field == "title" {
+			value = fragment.Title
+			found = true
+			key = "title"
+		}
+		for _, m := range fragment.Meta {
+			if m.Key == key {
+				if field != "title" || m.Value != "" {
+					value = m.Value
 				}
-			}
-			if !found {
-				return nil, fmt.Errorf("missing field display %q", field)
-			}
-			e, _, err := analysis.AnalyseText(value, profile, 24)
-			if err != nil {
-				return nil, err
-			}
-			display.Text = e.DisplayText
-			for _, token := range e.Tokens {
-				display.Spans = append(display.Spans, format.Span{Start: token.Start, End: token.End})
+				found = true
+				break
 			}
 		}
+		if !found {
+			return nil, fmt.Errorf("missing field display %q", field)
+		}
+		e, _, err := analysis.AnalyseText(value, profile, 24)
+		if err != nil {
+			return nil, err
+		}
+		display.Text = e.DisplayText
+		for _, token := range e.Tokens {
+			display.Spans = append(display.Spans, format.Span{Start: token.Start, End: token.End})
+		}
+	}
 	return display, nil
 }

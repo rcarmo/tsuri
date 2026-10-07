@@ -1,31 +1,53 @@
 package search
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-	"strings"
+	"context"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
 )
 
-// Field schema decoding must not enable a body-only query reader.
-func TestFieldReaderAdmissionPending(t *testing.T) {
-	d := format.Descriptor{Kind: format.KindDirectory, Digest: strings.Repeat("a", 64), StoredSize: 1, DecodedSize: 1}
-	m := format.Manifest{Schema: format.FieldManifestSchema, Format: format.Version{Major: format.Major}, Analyser: analysis.AnalyserVersion, Ranking: index.RankingVersion, Lineage: "fields", Revision: 1, Languages: []format.LanguageRoot{{Profile: "en", Documents: 1, TotalWords: 1, QueryStats: &d, QueryValues: &d, FragmentRefs: &d, Fields: []format.FieldRoot{{Name: "body", Documents: 1, TotalWords: 1, Postings: d, QueryStats: d}, {Name: "title", Documents: 1, QueryStats: d}}}}}
-	if err := m.Validate(); err != nil {
-		t.Fatal(err)
-	}
-	b, err := format.EncodeJSON(m)
+func TestFieldReaderPublicAdmission(t *testing.T) {
+	fixture, f := fieldQueryFixture(t)
+	head, err := format.EncodeJSON(fixture.head)
 	if err != nil {
 		t.Fatal(err)
 	}
-	sum := sha256.Sum256(b)
-	ref := format.FileRef{Path: "manifests/fields.json", Digest: hex.EncodeToString(sum[:]), Size: uint32(len(b))}
-	got, err := decodeReaderManifest(ref, b)
-	if err == nil || got != nil || CodeOf(err) != format.CodeUnsupportedSchema {
-		t.Fatalf("body-only reader accepted v5: %+v %v", got, err)
+	f.Files["head.json"] = head
+	e, err := Open(context.Background(), f)
+	if err != nil {
+		t.Fatalf("A-SC029-034 public v5 reader: %v", err)
+	}
+	r, err := e.Query(context.Background(), Request{Text: `"heron marsh"`, Profile: "en", Page: &Page{Limit: 20}})
+	if err != nil || r.Total != 2 || len(r.Results) != 2 {
+		t.Fatalf("public field query: %+v %v", r, err)
+	}
+	found := false
+	for _, hit := range r.Results {
+		if hit.DocID != 2 {
+			continue
+		}
+		found = true
+		resolved, fragment, err := e.Data(context.Background(), hit.Reference())
+		if err != nil || resolved.URL != "/c" || fragment == nil {
+			t.Fatalf("public field data: %+v %v", resolved, err)
+		}
+		displays, err := FieldDisplays(fragment, resolved.Locations, "en")
+		if err != nil || displays["title"].Text != "heron marsh" {
+			t.Fatalf("public field display: %+v %v", displays, err)
+		}
+	}
+	if !found {
+		t.Fatal("missing title-only document")
+	}
+	paths, err := Verify(context.Background(), f)
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("public field verify: %v", err)
+	}
+	_, f = fieldQueryFixture(t)
+	f.Files["head.json"] = head
+	delete(f.Files, e.manifest.Languages[0].Fields[1].QueryStats.Path())
+	if paths, err := Verify(context.Background(), f); err == nil || paths != nil {
+		t.Fatal("public verify accepted missing field root")
 	}
 }

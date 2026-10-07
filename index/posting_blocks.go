@@ -2,6 +2,7 @@ package index
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"sort"
 
@@ -15,11 +16,16 @@ type PostingBlock struct {
 	Leaf       *format.PostingsLeaf
 	Descriptor format.Descriptor
 	Stored     []byte
+	reused     bool
 }
 
 // PartitionPostings prepares hot-key records; callers must separately publish
 // the schema-gated wrapper and directory. It does not modify caller data.
 func PartitionPostings(analyser, profile string, term format.TermPostings, leafBytes, docsPerLeaf int) ([]PostingBlock, error) {
+	return partitionPostingsReuse(analyser, profile, term, leafBytes, docsPerLeaf, nil)
+}
+
+func partitionPostingsReuse(analyser, profile string, term format.TermPostings, leafBytes, docsPerLeaf int, previous map[uint32]PostingBlock) ([]PostingBlock, error) {
 	if leafBytes <= 0 || leafBytes > format.MaxDecodedSize || docsPerLeaf <= 0 || docsPerLeaf > 65536 {
 		return nil, fmt.Errorf("index: invalid postings partition options")
 	}
@@ -45,6 +51,10 @@ func PartitionPostings(analyser, profile string, term format.TermPostings, leafB
 			return err
 		}
 		if size <= leafBytes || end-start == 1 {
+			if old, ok := previous[ids[start]]; ok && old.High == ids[end-1] && reflect.DeepEqual(old.Leaf, leaf) {
+				blocks = append(blocks, PostingBlock{Low: ids[start], High: ids[end-1], Leaf: leaf, Descriptor: old.Descriptor, Stored: slices.Clone(old.Stored), reused: true})
+				return nil
+			}
 			stored, desc, encodeErr := format.Encode(leaf)
 			if encodeErr == nil {
 				blocks = append(blocks, PostingBlock{Low: ids[start], High: ids[end-1], Leaf: leaf, Descriptor: desc, Stored: stored})

@@ -49,15 +49,23 @@ type Upload struct {
 // Counters report the work of one Prepare.
 type Counters struct {
 	// CorpusScans and CorpusRecordsRead report full live-record derivation passes.
-	CorpusScans        int   `json:"corpus_scans"`
-	CorpusRecordsRead  int   `json:"corpus_records_read"`
-	DocumentsAnalysed  int   `json:"documents_analysed"`
-	DocumentsSkipped   int   `json:"documents_skipped"`
-	RecordsRead        int   `json:"records_read"`
-	LeavesEncoded      int   `json:"leaves_encoded"`
-	DirectoriesEncoded int   `json:"directories_encoded"`
-	ObjectsStaged      int   `json:"objects_staged"`
-	BytesStaged        int64 `json:"bytes_staged"`
+	CorpusScans                      int   `json:"corpus_scans"`
+	CorpusRecordsRead                int   `json:"corpus_records_read"`
+	FieldValidationDocumentsAnalysed int   `json:"field_validation_documents_analysed"`
+	FieldDocumentsAnalysed           int   `json:"field_documents_analysed"`
+	LegacyPostingsProfilesRebuilt    int   `json:"legacy_postings_profiles_rebuilt"`
+	FieldLexicalLeavesEncoded        int   `json:"field_lexical_leaves_encoded"`
+	FieldPostingBlocksEncoded        int   `json:"field_posting_blocks_encoded"`
+	FieldStatsBucketsEncoded         int   `json:"field_stats_buckets_encoded"`
+	FieldTreesRebuilt                int   `json:"field_trees_rebuilt"`
+	FieldProfilesRebuilt             int   `json:"field_profiles_rebuilt"`
+	DocumentsAnalysed                int   `json:"documents_analysed"`
+	DocumentsSkipped                 int   `json:"documents_skipped"`
+	RecordsRead                      int   `json:"records_read"`
+	LeavesEncoded                    int   `json:"leaves_encoded"`
+	DirectoriesEncoded               int   `json:"directories_encoded"`
+	ObjectsStaged                    int   `json:"objects_staged"`
+	BytesStaged                      int64 `json:"bytes_staged"`
 }
 
 // Plan is a candidate generation and its private publication plan.
@@ -256,6 +264,7 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 		}
 	}
 	migrateFields := publicFields && (st.FieldTrees == nil || !st.FieldTrees.Published || !reflect.DeepEqual(cfg.metadata, st.FieldTrees.Metadata))
+	repairFieldInventory := publicFields && st.FieldTrees != nil && (st.FieldTrees.ProfileObjects == nil || st.FieldTrees.Documents == nil || st.FieldTrees.FieldObjects == nil || st.FieldTrees.StatsBuckets == nil || st.FieldTrees.HotBlocks == nil || st.FieldTrees.LexicalLeaves == nil)
 	p := &preparer{cand: st.Clone(), parent: st, sink: sink, encoded: map[string][]byte{}}
 	if cfg.client != nil {
 		refs, err := format.ClientRefs(cfg.client)
@@ -275,10 +284,19 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 	if err := p.cand.Validate(); err != nil {
 		return nil, &Error{CodeInvalidState, err}
 	}
+	fieldValidationDocuments := 0
+	// Cached analyses are reusable only after independent source reconstruction.
+	if st.FieldTrees != nil && st.FieldTrees.Documents != nil {
+		if _, err := CheckFieldTrees(st); err != nil {
+			return nil, &Error{Code: CodeInvalidState, Err: fmt.Errorf("field analysis checkpoint: %w", err)}
+		}
+		fieldValidationDocuments = len(st.Docs)
+	}
 	if st.Revision == math.MaxUint64 {
 		return nil, &Error{CodeRevisionExhausted, fmt.Errorf("lineage %s is at the last revision; start a new lineage", st.Lineage)}
 	}
 	p.plan = &Plan{Lineage: st.Lineage, Revision: st.Revision, Parent: st.Manifest, ParentHead: st.Head}
+	p.plan.Counters.FieldValidationDocumentsAnalysed = fieldValidationDocuments
 	migratePostings := st.Options.PostingsLayout != state.HotPostingsLayout
 	p.cand.Options.PostingsLayout = state.HotPostingsLayout
 	migrateStats := st.QueryStats == nil
@@ -328,6 +346,7 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 		}
 	}
 
+	dirtyFieldProfiles := map[string]bool{}
 	dirtyKeys := map[string]map[string]bool{}
 	dirtyBuckets := map[uint32]bool{}
 	dirty := func(a analysis.Analysis) {
@@ -357,6 +376,7 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 		}
 		if c.Upsert == nil {
 			if old != nil {
+				dirtyFieldProfiles[old.Analysis.Profile] = true
 				dirty(old.Analysis)
 				dirtyF(old.Analysis.Profile, old.Extraction)
 				dirtyBuckets[bucket(id)] = true
@@ -369,7 +389,11 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 			p.plan.Counters.DocumentsSkipped++
 			continue
 		}
+		if old != nil {
+			dirtyFieldProfiles[old.Analysis.Profile] = true
+		}
 		a := analysis.AnalyseDocument(c.Upsert.Extraction)
+		dirtyFieldProfiles[a.Profile] = true
 		p.plan.Counters.DocumentsAnalysed++
 		if old != nil {
 			dirty(old.Analysis)
@@ -402,7 +426,7 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 			dirty(document.Analysis)
 		}
 	}
-	if !migrateFields && !migratePostings && !migrateStats && len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 && len(dirtyFilters) == 0 && st.QueryValues != nil && slices.Equal(p.client, st.Client) {
+	if !migrateFields && !repairFieldInventory && !migratePostings && !migrateStats && len(dirtyKeys) == 0 && len(dirtyBuckets) == 0 && len(dirtyFilters) == 0 && st.QueryValues != nil && slices.Equal(p.client, st.Client) {
 		p.plan.Unchanged = true
 		p.plan.Manifest = st.Manifest
 		return p.plan, nil
@@ -417,6 +441,10 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 	}
 	sort.Strings(profiles)
 	for _, pr := range profiles {
+		if publicFields {
+			continue
+		}
+		p.plan.Counters.LegacyPostingsProfilesRebuilt++
 		if err := p.postings(pr, dirtyKeys[pr]); err != nil {
 			return nil, fmt.Errorf("build: profile %s: %w", pr, err)
 		}
@@ -452,15 +480,22 @@ func Prepare(ctx context.Context, st *state.State, changes []Change, sink Object
 		}
 	}
 	// Current v4 emission cannot carry a checkpoint derived from an older corpus.
+	var cachedFieldDocuments map[uint32]state.FieldDocumentAnalysis
+	if p.cand.FieldTrees != nil {
+		cachedFieldDocuments = p.cand.FieldTrees.Documents
+	}
 	p.cand.FieldTrees = nil
 	if err := p.columns(); err != nil {
 		return nil, err
 	}
 	if publicFields {
-		checkpoint, files, err := deriveFieldTrees(p.cand, cfg.metadata)
+		checkpoint, files, analysed, rebuilt, err := prepareIncrementalFields(p.cand, st, cfg.metadata, dirtyFieldProfiles, migrateFields, cachedFieldDocuments, &p.plan.Counters.FieldTreesRebuilt, &p.plan.Counters.FieldStatsBucketsEncoded, &p.plan.Counters.FieldPostingBlocksEncoded, &p.plan.Counters.FieldLexicalLeavesEncoded)
 		if err != nil {
 			return nil, err
 		}
+		p.plan.Counters.FieldDocumentsAnalysed += analysed
+		p.plan.Counters.FieldProfilesRebuilt += rebuilt
+
 		checkpoint.Published = true
 		p.cand.FieldTrees = checkpoint
 		p.cand.Postings = map[string]map[string]format.DirEntry{}
@@ -1100,6 +1135,11 @@ func (p *preparer) manifest() error {
 			if err := walk(*l.Filters); err != nil {
 				return err
 			}
+		}
+	}
+	if c.FieldTrees != nil && c.FieldTrees.Published {
+		for path, size := range c.FieldTrees.Objects {
+			inventory[path] = size
 		}
 	}
 	if len(p.client) > 0 {

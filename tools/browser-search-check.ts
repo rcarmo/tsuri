@@ -18,7 +18,7 @@ try {
   let browser;
   try {
    browser=await type.launch({headless:true});const page=await browser.newPage();await page.goto(server.url.href);
-   const result=await page.evaluate(async({head,expected})=>{
+   const result=await page.evaluate(async({head,expected,fields})=>{
     const check=(ok:unknown,msg:string)=>{if(!ok)throw Error(msg)};
     const entry=new URL(head.client.path,location.href);
     const mod=await import(entry.href);
@@ -30,6 +30,7 @@ try {
      for(let i=0;i<want.length;i++){
       const h=r.results[i];check(h.id===want[i].id&&Math.abs(h.score-want[i].score)<1e-10,q+' id/score');
       check(!('url'in h),q+' eager URL');const d=await h.data();check(d.url===want[i].data.url&&d.title===want[i].data.title,q+' lazy data');
+      if(fields){check(JSON.stringify(d.fields)===JSON.stringify(want[i].data.fields),q+' field excerpts/highlights');check(d.fields.every((f:any)=>!c.highlightHTML(f.excerpt,f.highlights).includes('<tag>')),q+' unsafe field markup')}
      }
      return r;
     };
@@ -57,7 +58,7 @@ try {
      }finally{c.close();await control('none')}
     }
     return {userAgent:navigator.userAgent,isolated:self.crossOriginIsolated,checks:'native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery'};
-   },{head:fixture.head,expected:fixture.expected});
+   },{head:fixture.head,expected:fixture.expected,fields:!!fixture.fields});
    console.log(JSON.stringify({engine,build:fixture.build,ok:true,result}));
   }catch(error){failed=true;console.error(engine+': '+String(error));}
   finally{await browser?.close();mode='none';}

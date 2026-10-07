@@ -686,9 +686,6 @@ func Publish(ctx context.Context, store state.DirStore, host Host, plan *build.P
 	if err := checkPrivate(store, host); err != nil {
 		return none, rep, err
 	}
-	if !opt.DryRun && plan != nil && plan.Candidate != nil && plan.Candidate.FieldTrees != nil && plan.Candidate.FieldTrees.Published {
-		return none, rep, fail(CodeInvalidPlan, fmt.Errorf("field-aware publication verification is not implemented"))
-	}
 	// A dry run only reads; a publication holds the store lock throughout.
 	if !opt.DryRun {
 		unlock, err := store.Lock()

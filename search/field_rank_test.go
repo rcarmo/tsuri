@@ -34,11 +34,33 @@ func TestFieldRankCrossClauseLocations(t *testing.T) {
 	}
 }
 
+func TestFieldRankSparseSlotsSortedAndOwned(t *testing.T) {
+	title := fieldClauseMatch{Field: format.FieldRoot{Name: "title", Documents: 2, TotalWords: 2}, Units: []hits{{7: {{position: 0, value: 48}}}}, Words: map[uint32]uint32{7: 1}}
+	meta := fieldClauseMatch{Field: format.FieldRoot{Name: "meta:description", Documents: 1, TotalWords: 2}, Units: []hits{{7: {{position: 1, value: 24}}}}, Words: map[uint32]uint32{7: 2}}
+	body := fieldClauseMatch{Field: format.FieldRoot{Name: "body", Documents: 2, TotalWords: 2}, Units: []hits{{9: {{position: 0, value: 24}}}}, Words: map[uint32]uint32{9: 1}}
+	work := rankFieldWork([][]fieldClauseMatch{{title, body, meta}, {title, meta}})
+	if len(work) != 1 || work[7] == nil {
+		t.Fatalf("sparse conjunction: %+v", work)
+	}
+	var result Result
+	work[7].materialise(&result)
+	if len(result.Locations) != 2 || result.Locations[0].Field != "meta:description" || result.Locations[1].Field != "title" || len(result.Positions) != 0 {
+		t.Fatalf("sparse locations: %+v", result)
+	}
+	result.Locations[0].Positions[0] = 99
+	if meta.Units[0][7][0].position != 1 {
+		t.Fatal("sparse result aliases hits")
+	}
+}
+
 func TestFieldRankRepeatedClauseDeduplicatesLocalLocation(t *testing.T) {
 	f := fieldClauseMatch{Field: format.FieldRoot{Name: "body", Documents: 1, TotalWords: 2}, Units: []hits{{1: {{position: 1, value: 24}}}}, Words: map[uint32]uint32{1: 2}}
 	got := rankFieldClauses([][]fieldClauseMatch{{f}, {f}})[1]
 	if len(got.Locations) != 1 || len(got.Locations[0].Positions) != 1 || got.Locations[0].Positions[0] != 1 || math.Abs(got.Score-2*math.Log(4.0/3.0)) > 1e-12 {
 		t.Fatalf("A-SC029-022 repeated clause: %+v", got)
+	}
+	if f.Units[0][1][0].position != 1 || f.Units[0][1][0].value != 24 {
+		t.Fatal("ranking mutated repeated-clause scratch")
 	}
 	if len(rankFieldClauses(nil)) != 0 || len(rankFieldClauses([][]fieldClauseMatch{{f}, {}})) != 0 {
 		t.Fatal("empty clause returned matches")

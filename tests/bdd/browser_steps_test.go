@@ -90,14 +90,15 @@ func publishClientSiteWith(tmp, lineage string, opt state.Options, changes []bui
 	return publishClientSiteFiles(tmp, lineage, opt, changes, files, wrap)
 }
 
-func publishClientSiteFiles(tmp, lineage string, opt state.Options, changes []build.Change, files []format.ClientFile, wrap func(http.Handler) http.Handler) (*clientSite, error) {
+func publishClientSiteFiles(tmp, lineage string, opt state.Options, changes []build.Change, files []format.ClientFile, wrap func(http.Handler) http.Handler, extra ...build.Option) (*clientSite, error) {
 	dir, err := os.MkdirTemp(tmp, lineage+"-")
 	if err != nil {
 		return nil, err
 	}
 	s := &clientSite{dir: dir, store: state.DirStore{Dir: filepath.Join(dir, "private")}, out: filepath.Join(dir, "public")}
 	sink := build.MemorySink{}
-	plan, err := build.PrepareStore(context.Background(), s.store, lineage, opt, changes, sink, build.WithClient(files))
+	options := append([]build.Option{build.WithClient(files)}, extra...)
+	plan, err := build.PrepareStore(context.Background(), s.store, lineage, opt, changes, sink, options...)
 	if err != nil {
 		return nil, err
 	}

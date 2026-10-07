@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -50,8 +51,14 @@ type Output struct {
 }
 
 type builder struct {
-	opt   Options
-	files map[string][]byte
+	opt                  Options
+	files                map[string][]byte
+	priorHot             map[string]HotPostingCheckpoint
+	hot                  map[string]HotPostingCheckpoint
+	hotBlocksEncoded     int
+	priorLexical         map[string]LexicalPostingCheckpoint
+	lexical              []LexicalPostingCheckpoint
+	lexicalLeavesEncoded int
 }
 
 // Build analyses docs and encodes a complete generation without document
@@ -217,9 +224,27 @@ func (b *builder) postings(docs []Analysed) (format.Descriptor, error) {
 func (b *builder) postingTerms(analyser, profile string, terms []format.TermPostings) (format.Descriptor, error) {
 	var entries []format.DirEntry
 	flush := func(leaf []format.TermPostings) error {
-		e, err := b.entry(leaf[0].Key, leaf[len(leaf)-1].Key, &format.PostingsLeaf{Analyser: analyser, Profile: profile, Terms: leaf})
+		record := &format.PostingsLeaf{Analyser: analyser, Profile: profile, Terms: leaf}
+		low, high := leaf[0].Key, leaf[len(leaf)-1].Key
+		if old, ok := b.priorLexical[low]; ok && old.Entry.High == high {
+			decoded, err := format.DecodeRecord(old.Entry.Descriptor(), old.Stored)
+			if err != nil {
+				return err
+			}
+			if reflect.DeepEqual(decoded, record) {
+				entries = append(entries, old.Entry)
+				b.lexical = append(b.lexical, LexicalPostingCheckpoint{Entry: old.Entry, Stored: append([]byte(nil), old.Stored...)})
+				return nil
+			}
+		}
+		e, err := b.entry(low, high, record)
+		if err != nil {
+			return err
+		}
+		b.lexicalLeavesEncoded++
+		b.lexical = append(b.lexical, LexicalPostingCheckpoint{Entry: e, Stored: append([]byte(nil), b.files[e.Descriptor().Path()]...)})
 		entries = append(entries, e)
-		return err
+		return nil
 	}
 	var leaf []format.TermPostings
 	size := 0
@@ -235,10 +260,19 @@ func (b *builder) postingTerms(analyser, profile string, terms []format.TermPost
 				}
 				leaf, size = nil, 0
 			}
-			tree, err := AssemblePostings(analyser, profile, t, b.opt.LeafBytes, b.opt.DocsPerLeaf, b.opt.Fanout)
+			var prior *HotPostingCheckpoint
+			if old, ok := b.priorHot[t.Key]; ok {
+				prior = &old
+			}
+			checkpoint, err := AssemblePostingsIncremental(analyser, profile, t, b.opt, prior)
+			tree := checkpoint.Tree
 			if err != nil {
 				return format.Descriptor{}, err
 			}
+			if b.hot != nil {
+				b.hot[t.Key] = checkpoint
+			}
+			b.hotBlocksEncoded += checkpoint.BlocksEncoded
 			for path, data := range tree.Files {
 				b.files[path] = data
 			}

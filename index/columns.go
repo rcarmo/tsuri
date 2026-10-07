@@ -50,12 +50,32 @@ func (b *builder) columns(profile string, values []format.DocValue) (format.Desc
 }
 
 func (b *builder) queryStats(profile string, values []format.DocValue) (format.Descriptor, error) {
+	root, _, _, err := b.queryStatsIncremental(profile, values, nil, nil)
+	return root, err
+}
+
+func (b *builder) queryStatsIncremental(profile string, values []format.DocValue, previous map[uint32]format.DirEntry, oldLengths []FieldLength) (format.Descriptor, map[uint32]format.DirEntry, int, error) {
+	old := map[uint32][]FieldLength{}
+	for _, length := range oldLengths {
+		bucket := length.ID / uint32(b.opt.DocsPerLeaf)
+		old[bucket] = append(old[bucket], length)
+	}
+	encoded := 0
 	nodes := map[uint32]format.DirEntry{}
 	for i := 0; i < len(values); {
 		bucket := values[i].DocID / uint32(b.opt.DocsPerLeaf)
 		end := i + 1
 		for end < len(values) && values[end].DocID/uint32(b.opt.DocsPerLeaf) == bucket {
 			end++
+		}
+		lengths := make([]FieldLength, end-i)
+		for j, v := range values[i:end] {
+			lengths[j] = FieldLength{ID: v.DocID, Words: v.WordCount}
+		}
+		if prior, ok := previous[bucket]; ok && slices.Equal(lengths, old[bucket]) {
+			nodes[bucket] = prior
+			i = end
+			continue
 		}
 		q := &format.QueryStats{Profile: profile}
 		var prev uint32
@@ -66,12 +86,14 @@ func (b *builder) queryStats(profile string, values []format.DocValue) (format.D
 		}
 		entry, err := b.entry(DocKey(values[i].DocID), DocKey(values[end-1].DocID), q)
 		if err != nil {
-			return format.Descriptor{}, err
+			return format.Descriptor{}, nil, 0, err
 		}
+		encoded++
 		nodes[bucket] = entry
 		i = end
 	}
-	return b.columnDirectory(nodes)
+	root, err := b.columnDirectory(nodes)
+	return root, nodes, encoded, err
 }
 
 func columnBucketKeys(nodes map[uint32]format.DirEntry) []uint32 {

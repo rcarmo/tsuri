@@ -12,8 +12,16 @@ Feature: Searchable fields use independent plain-text token coordinates
     And absent or unselected metadata creates no searchable field
     And invalid selections and malformed selected text fail without partial fields
     And the v5 field manifest preserves independent roots and rejects invalid field membership
-    And earlier schemas reject field roots and the body-only reader rejects v5
+    And earlier schemas reject field roots and the field-aware reader admits v5
     And field tree emission preserves local postings and URL-free sparse lengths
     And private field checkpoints reconstruct exact roots and reject corrupted closure without changing v4 inventory
     And explicit field emission migrates v4 once and preserves selection across no-op and changed batches
     And candidate field pages preserve all-match facets and materialise only selected local locations
+    And a disposable host publishes and verifies the complete field generation
+    And an English edit reuses Portuguese field roots and rebuilds only the English profile
+    And a title edit within one profile analyses only the changed document
+    And a title-only edit reuses body field roots without encoding the body tree
+    And field length statistics encode only changed document buckets
+    And hot posting assembly encodes only changed canonical blocks
+    And public field preparation reuses untouched hot posting blocks
+    And ordinary lexical posting leaves reuse unchanged canonical ranges

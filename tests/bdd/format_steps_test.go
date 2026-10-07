@@ -394,6 +394,29 @@ func initializeFormatSteps(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^the format goldens "([^"]+)"$`, w.readGoldens)
 	ctx.Step(`^the exact-key postings root matches its independent envelope and rejects zero document frequency$`, w.postingsRootCodec)
 	ctx.Step(`^I decode each golden with its descriptor$`, w.decodeAll)
+	ctx.Step(`^gzip writer reuse preserves canonical bytes and independent encoded outputs$`, func() error {
+		record := &format.Fragment{DocID: 1, URL: "/a", Title: "heron", Text: "heron"}
+		first, d, err := format.Encode(record)
+		if err != nil {
+			return err
+		}
+		saved := append([]byte(nil), first...)
+		for i := 0; i < 12; i++ {
+			other := *record
+			other.Title = fmt.Sprintf("title%d", i)
+			if _, _, err := format.Encode(&other); err != nil {
+				return err
+			}
+		}
+		again, other, err := format.Encode(record)
+		if err != nil {
+			return err
+		}
+		if d != other || !bytes.Equal(first, saved) || !bytes.Equal(first, again) {
+			return fmt.Errorf("A-SC025-009 gzip reuse changed bytes or retained output")
+		}
+		return nil
+	})
 	ctx.Step(`^each valid golden decodes to its reviewed record$`, w.recordsEqual)
 	ctx.Step(`^each valid golden re-encodes to its reviewed CBOR bytes and decodes again$`, w.reencodeAll)
 	ctx.Step(`^the occurrences of key "([^"]+)" in "([^"]+)" are:$`, w.occurrencesAre)

@@ -23,6 +23,8 @@ Result URLs in document values and fragments must be nonempty HTTP(S) URLs with 
 
 Gzip reader reuse may retain one idle reader's work buffers. Concurrent decoders own separate readers; this is an idle-cache limit, not a process-memory bound. Reuse must preserve failure precedence, CRC and single-member checks, detach caller input and header metadata, and never overwrite previously returned output. Failed or panicking decodes do not return readers to the idle cache. SC-025 includes reuse/error-recovery allocation and race regressions (A-SC025-007). The 1,408-byte public synthetic fixture must allocate at most four objects per warmed decode, including under race instrumentation; use one bounded output allocation rather than geometrically growing buffers. Output remains independent and CRC, decoded-length and single-member error precedence is unchanged.
 
+Gzip writer reuse retains at most one idle compressor. A forwarding destination detaches caller output on success, failure or panic without resetting compression state a second time. Each new encode resets once to begin a canonical gzip member. Same-toolchain bytes, owned outputs, concurrent safety and failure recovery remain unchanged; an idle compressor must hold no caller destination. A-SC025-009 checks detached writer state.
+
 ## Records
 
 Each record is a CBOR array. Strings are UTF-8 text; integers are unsigned and fit in the stated width, otherwise decoding fails with `overflow`.

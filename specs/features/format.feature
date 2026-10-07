@@ -16,6 +16,7 @@ Feature: TSURI-005 public object format
 
     Given the format goldens "testdata/fixtures/format/cases.json"
     When I decode each golden with its descriptor
+    And gzip writer reuse preserves canonical bytes and independent encoded outputs
     Then each valid golden decodes to its reviewed record
     And each valid golden re-encodes to its reviewed CBOR bytes and decodes again
     And the occurrences of key "ma" in "postings-pt" are:

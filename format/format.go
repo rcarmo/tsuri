@@ -167,7 +167,21 @@ type Record interface {
 
 // One idle compressor avoids allocating work buffers for every object.
 // Concurrent encoders own separate writers; only the idle cache is bounded.
-var idleCompressor = make(chan *gzip.Writer, 1)
+type compressionDestination struct{ target io.Writer }
+
+func (d *compressionDestination) Write(p []byte) (int, error) {
+	if d.target == nil {
+		return 0, io.ErrClosedPipe
+	}
+	return d.target.Write(p)
+}
+
+type reusableCompressor struct {
+	writer      *gzip.Writer
+	destination compressionDestination
+}
+
+var idleCompressor = make(chan *reusableCompressor, 1)
 
 // Encode validates r and returns its stored bytes and descriptor.
 func Encode(r Record) ([]byte, Descriptor, error) {
@@ -190,24 +204,28 @@ func Encode(r Record) ([]byte, Descriptor, error) {
 		return nil, Descriptor{}, err
 	}
 	var buf bytes.Buffer
-	var zw *gzip.Writer
+	var compressor *reusableCompressor
 	select {
-	case zw = <-idleCompressor:
-		zw.Reset(&buf)
+	case compressor = <-idleCompressor:
+		compressor.destination.target = &buf
+		compressor.writer.Reset(&compressor.destination)
 	default:
-		zw, err = gzip.NewWriterLevel(&buf, compressionMode)
+		compressor = &reusableCompressor{}
+		compressor.destination.target = &buf
+		compressor.writer, err = gzip.NewWriterLevel(&compressor.destination, compressionMode)
 		if err != nil {
 			return nil, Descriptor{}, err
 		}
 	}
+	zw := compressor.writer
 	closed := false
 	defer func() {
-		// Detach caller-owned output on error and panic as well. Reset is
-		// not secure erasure of the compressor's private work buffers.
-		zw.Reset(io.Discard)
+		// Detach caller-owned output on error and panic as well, without a
+		// second compressor reset. This is not secure erasure of work buffers.
+		compressor.destination.target = nil
 		if closed {
 			select {
-			case idleCompressor <- zw:
+			case idleCompressor <- compressor:
 			default:
 			}
 		}

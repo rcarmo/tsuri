@@ -43,8 +43,16 @@ func TestQueryWire(t *testing.T) {
 func TestDataWire(t *testing.T) {
 	f := &format.Fragment{DocID: 7, URL: "/a", Title: "Fish", Text: "Hi 🐟 fish", Spans: []format.Span{{Start: 0, End: 2}, {Start: 3, End: 7}, {Start: 8, End: 12}}, Anchors: []format.FragmentAnchor{{ID: "section", Text: "Section", Start: 0, End: 3, Element: "h2"}}}
 	r := search.Result{DocID: 7, URL: "/a", Positions: []uint32{1}, Weights: []float64{24}}
-	assertJSON(t, Data(r, f), `{"url":"/a","title":"Fish","excerpt":"Hi 🐟 fish","highlights":[{"start":3,"end":5}],"subResults":[{"id":"section","title":"Section","url":"/a#section","excerpt":"Hi 🐟 fish","highlights":[{"start":3,"end":5}]}]}`)
-	assertJSON(t, Data(search.Result{URL: "/empty"}, &format.Fragment{URL: "/empty"}), `{"url":"/empty","title":"","excerpt":"","highlights":[],"subResults":[]}`)
+	d, err := Data(r, f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertJSON(t, d, `{"url":"/a","title":"Fish","excerpt":"Hi 🐟 fish","highlights":[{"start":3,"end":5}],"subResults":[{"id":"section","title":"Section","url":"/a#section","excerpt":"Hi 🐟 fish","highlights":[{"start":3,"end":5}]}]}`)
+	d, err = Data(search.Result{URL: "/empty"}, &format.Fragment{URL: "/empty"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertJSON(t, d, `{"url":"/empty","title":"","excerpt":"","highlights":[],"subResults":[]}`)
 }
 
 func TestWireParsing(t *testing.T) {
@@ -145,6 +153,10 @@ func BenchmarkDataWire(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		wireSink = Data(r, f)
+		d, err := Data(r, f)
+		if err != nil {
+			b.Fatal(err)
+		}
+		wireSink = d
 	}
 }

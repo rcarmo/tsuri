@@ -7,6 +7,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 
@@ -14,6 +16,7 @@ import (
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/publish"
 	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
 	"github.com/cucumber/godog"
@@ -61,7 +64,7 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		return nil
 	})
-	ctx.Step(`^earlier schemas reject field roots and the body-only reader rejects v5$`, func() error {
+	ctx.Step(`^earlier schemas reject field roots and the field-aware reader admits v5$`, func() error {
 		for _, schema := range []string{format.ManifestSchema, format.ColumnManifestSchema, format.HotManifestSchema, format.QueryManifestSchema} {
 			m := fieldManifest()
 			m.Schema = schema
@@ -82,8 +85,8 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 			return err
 		}
 		e, err := search.Open(context.Background(), &search.MapFetcher{Files: map[string][]byte{"head.json": head, ref.Path: b}})
-		if err == nil || e != nil || search.CodeOf(err) != format.CodeUnsupportedSchema {
-			return fmt.Errorf("A-SC029-009 body-only reader: %+v %v", e, err)
+		if err != nil || e == nil {
+			return fmt.Errorf("A-SC029-009 field-aware reader: %+v %v", e, err)
 		}
 		return nil
 	})
@@ -265,15 +268,10 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		if err != nil {
 			return err
 		}
-		// Open a v4 view, then install the verified candidate field manifest.
 		m, err := format.DecodeManifest(p.Manifest, sink[p.Manifest.Path])
 		if err != nil {
 			return err
 		}
-		fields := m.Languages[0].Fields
-		m.Schema = format.QueryManifestSchema
-		m.Languages[0].Fields = nil
-		m.Languages[0].Postings = fields[0].Postings
 		b, err := format.EncodeJSON(m)
 		if err != nil {
 			return err
@@ -294,9 +292,6 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		if err != nil {
 			return err
 		}
-		e.Manifest().Schema = format.FieldManifestSchema
-		e.Manifest().Languages[0].Fields = fields
-		e.Manifest().Languages[0].Postings = format.Descriptor{}
 		r, err := e.Query(context.Background(), search.Request{Text: "heron", Profile: "en", Facets: true, Page: &search.Page{Offset: 1, Limit: 1}})
 		if err != nil {
 			return err
@@ -304,7 +299,236 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		if r.Total != 3 || len(r.Results) != 1 || r.Results[0].DocID != 1 || len(r.Results[0].Locations) != 2 || r.Facets["tag"]["bird"] != 3 {
 			return fmt.Errorf("A-SC029-030 candidate field page: %+v", r)
 		}
+		if paths, err := search.Verify(context.Background(), &search.MapFetcher{Files: sink}); err != nil || len(paths) == 0 {
+			return fmt.Errorf("A-SC029-035 public field closure: %v", err)
+		}
 		return nil
+	})
+	ctx.Step(`^a disposable host publishes and verifies the complete field generation$`, func() error {
+		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body data-tsuri-meta="description:heron marsh">body only</body></html>`))
+		if err != nil {
+			return err
+		}
+		sink := build.MemorySink{}
+		p, err := build.Prepare(context.Background(), state.New("field-host", state.Options{LeafBytes: 1, DocsPerLeaf: 1, Fanout: 2}), []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "heron title", Extraction: e}}}, sink, build.WithSearchableFields([]string{"description"}))
+		if err != nil {
+			return err
+		}
+		dir, err := os.MkdirTemp("", "field-host-")
+		if err != nil {
+			return err
+		}
+		defer os.RemoveAll(dir)
+		store := state.DirStore{Dir: filepath.Join(dir, "private")}
+		host := &publish.LocalHost{Dir: filepath.Join(dir, "public")}
+		r, _, err := publish.Publish(context.Background(), store, host, p, sink, publish.Options{})
+		if err != nil || !r.Verified {
+			return fmt.Errorf("A-SC029-040 field host publication: %v", err)
+		}
+		if err := store.Commit(r); err != nil {
+			return err
+		}
+		paths, err := search.Verify(context.Background(), search.DirFetcher(host.Dir))
+		if err != nil || len(paths) != len(p.Candidate.Inventory)+1 {
+			return fmt.Errorf("A-SC029-040 field host closure: %d %v", len(paths), err)
+		}
+		return nil
+	})
+	ctx.Step(`^an English edit reuses Portuguese field roots and rebuilds only the English profile$`, func() error {
+		change := func(key, language, body string) (build.Change, error) {
+			e, err := analysis.ExtractHTML(key, []byte(`<html lang="`+language+`"><body>`+body+`</body></html>`))
+			return build.Change{Upsert: &build.Upsert{SourceKey: key, URL: "/" + key, Title: "title", Extraction: e}}, err
+		}
+		a, err := change("a", "en", "heron")
+		if err != nil {
+			return err
+		}
+		b, err := change("b", "pt", "garça")
+		if err != nil {
+			return err
+		}
+		sink := build.MemorySink{}
+		p, err := build.Prepare(context.Background(), state.New("field-profile-reuse", state.Options{LeafBytes: 64, DocsPerLeaf: 1, Fanout: 2}), []build.Change{a, b}, sink, build.WithSearchableFields(nil))
+		if err != nil {
+			return err
+		}
+		before := p.Candidate.Clone()
+		a, err = change("a", "en", "heron marsh")
+		if err != nil {
+			return err
+		}
+		next, err := build.Prepare(context.Background(), p.Candidate, []build.Change{a}, sink)
+		if err != nil {
+			return err
+		}
+		if next.Counters.FieldDocumentsAnalysed != 1 || next.Counters.FieldProfilesRebuilt != 1 || next.Counters.LegacyPostingsProfilesRebuilt != 0 || !reflect.DeepEqual(p.Candidate, before) || !reflect.DeepEqual(next.Candidate.FieldTrees.Roots["pt"], before.FieldTrees.Roots["pt"]) {
+			return fmt.Errorf("A-SC029-044 profile reuse/counters: %+v", next.Counters)
+		}
+		if _, err := build.CheckWithColumns(next.Candidate); err != nil {
+			return err
+		}
+		return nil
+	})
+	ctx.Step(`^a title edit within one profile analyses only the changed document$`, func() error {
+		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
+		if err != nil {
+			return err
+		}
+		sink := build.MemorySink{}
+		changes := []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "heron", Extraction: e}}, {Upsert: &build.Upsert{SourceKey: "b", URL: "/b", Title: "heron", Extraction: e}}}
+		p, err := build.Prepare(context.Background(), state.New("same-profile-bdd", state.Options{}), changes, sink, build.WithSearchableFields(nil))
+		if err != nil {
+			return err
+		}
+		before := p.Candidate.Clone()
+		changed := *changes[0].Upsert
+		changed.Title = "heron title"
+		next, err := build.Prepare(context.Background(), p.Candidate, []build.Change{{Upsert: &changed}}, sink)
+		if err != nil {
+			return err
+		}
+		if next.Counters.FieldDocumentsAnalysed != 1 || next.Counters.FieldProfilesRebuilt != 1 || !reflect.DeepEqual(before, p.Candidate) {
+			return fmt.Errorf("A-SC029-046 changed-document analysis: %+v", next.Counters)
+		}
+		_, err = build.CheckWithColumns(next.Candidate)
+		return err
+	})
+	ctx.Step(`^a title-only edit reuses body field roots without encoding the body tree$`, func() error {
+		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
+		if err != nil {
+			return err
+		}
+		sink := build.MemorySink{}
+		u := build.Upsert{SourceKey: "a", URL: "/a", Title: "heron", Extraction: e}
+		p, err := build.Prepare(context.Background(), state.New("field-routing-bdd", state.Options{}), []build.Change{{Upsert: &u}}, sink, build.WithSearchableFields(nil))
+		if err != nil {
+			return err
+		}
+		u.Title = "heron title"
+		next, err := build.Prepare(context.Background(), p.Candidate, []build.Change{{Upsert: &u}}, sink)
+		if err != nil {
+			return err
+		}
+		if next.Counters.FieldTreesRebuilt != 1 || !reflect.DeepEqual(next.Candidate.FieldTrees.Roots["en"][0], p.Candidate.FieldTrees.Roots["en"][0]) {
+			return fmt.Errorf("A-SC029-047 body tree emitted: %+v", next.Counters)
+		}
+		_, err = build.CheckWithColumns(next.Candidate)
+		return err
+	})
+	ctx.Step(`^field length statistics encode only changed document buckets$`, func() error {
+		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron</body></html>`))
+		if err != nil {
+			return err
+		}
+		sink := build.MemorySink{}
+		changes := []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "heron", Extraction: e}}, {Upsert: &build.Upsert{SourceKey: "b", URL: "/b", Title: "heron", Extraction: e}}}
+		p, err := build.Prepare(context.Background(), state.New("stats-routing-bdd", state.Options{LeafBytes: 64, DocsPerLeaf: 1, Fanout: 2}), changes, sink, build.WithSearchableFields(nil))
+		if err != nil {
+			return err
+		}
+		changed := *changes[0].Upsert
+		changed.Title = "heron marsh"
+		next, err := build.Prepare(context.Background(), p.Candidate, []build.Change{{Upsert: &changed}}, sink)
+		if err != nil {
+			return err
+		}
+		if next.Counters.FieldStatsBucketsEncoded != 1 || next.Candidate.FieldTrees.StatsBuckets["en"]["title"][1] != p.Candidate.FieldTrees.StatsBuckets["en"]["title"][1] {
+			return fmt.Errorf("A-SC029-048 stats buckets: %+v", next.Counters)
+		}
+		_, err = build.CheckWithColumns(next.Candidate)
+		return err
+	})
+	ctx.Step(`^hot posting assembly encodes only changed canonical blocks$`, func() error {
+		term := format.TermPostings{Key: "heron", Surfaces: []string{"heron"}, Docs: []format.DocPosting{{DocDelta: 0, WordCount: 3, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}, {DocDelta: 1, WordCount: 3, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}
+		opt := index.Options{LeafBytes: 64, DocsPerLeaf: 1, Fanout: 2}
+		first, err := index.AssemblePostingsIncremental("analysis-v1", "en", term, opt, nil)
+		if err != nil {
+			return err
+		}
+		term.Docs[0].Runs[0].Positions = []uint32{1}
+		next, err := index.AssemblePostingsIncremental("analysis-v1", "en", term, opt, &first)
+		if err != nil {
+			return err
+		}
+		if next.BlocksEncoded != 1 || next.Blocks[1].Descriptor != first.Blocks[1].Descriptor {
+			return fmt.Errorf("A-SC029-049 hot blocks encoded %d", next.BlocksEncoded)
+		}
+		if _, ok := next.Tree.Files[first.Blocks[1].Descriptor.Path()]; ok {
+			return fmt.Errorf("A-SC029-049 untouched block emitted")
+		}
+		full, err := index.AssemblePostingsIncremental("analysis-v1", "en", term, opt, nil)
+		if err != nil {
+			return err
+		}
+		if full.Tree.Root != next.Tree.Root {
+			return fmt.Errorf("A-SC029-049 full root differs")
+		}
+		return nil
+	})
+	ctx.Step(`^public field preparation reuses untouched hot posting blocks$`, func() error {
+		ctx := context.Background()
+		sink := build.MemorySink{}
+		var changes []build.Change
+		for _, key := range []string{"a", "b", "c"} {
+			e, err := analysis.ExtractHTML(key, []byte(`<html lang="en"><body>heron marsh</body></html>`))
+			if err != nil {
+				return err
+			}
+			changes = append(changes, build.Change{Upsert: &build.Upsert{SourceKey: key, URL: "/" + key, Title: "title", Extraction: e}})
+		}
+		p, err := build.Prepare(ctx, state.New("hot-routing-bdd", state.Options{LeafBytes: 1, DocsPerLeaf: 1, Fanout: 2}), changes, sink, build.WithSearchableFields(nil))
+		if err != nil {
+			return err
+		}
+		before := p.Candidate.Clone()
+		u := *changes[1].Upsert
+		u.Extraction, err = analysis.ExtractHTML(u.SourceKey, []byte(`<html lang="en"><body>marsh heron</body></html>`))
+		if err != nil {
+			return err
+		}
+		next, err := build.Prepare(ctx, p.Candidate, []build.Change{{Upsert: &u}}, sink)
+		if err != nil {
+			return err
+		}
+		if next.Counters.FieldPostingBlocksEncoded != 2 || !reflect.DeepEqual(before, p.Candidate) {
+			return fmt.Errorf("A-SC029-050 hot routing: %+v", next.Counters)
+		}
+		for key, blocks := range next.Candidate.FieldTrees.HotBlocks["en"]["body"] {
+			for _, i := range []int{0, 2} {
+				if blocks[i].Descriptor != before.FieldTrees.HotBlocks["en"]["body"][key][i].Descriptor {
+					return fmt.Errorf("A-SC029-050 untouched block changed")
+				}
+			}
+		}
+		_, err = build.CheckWithColumns(next.Candidate)
+		return err
+	})
+	ctx.Step(`^ordinary lexical posting leaves reuse unchanged canonical ranges$`, func() error {
+		ctx := context.Background()
+		sink := build.MemorySink{}
+		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>albatross barracuda crocodile dinosaur</body></html>`))
+		if err != nil {
+			return err
+		}
+		u := build.Upsert{SourceKey: "a", URL: "/a", Title: "title", Extraction: e}
+		p, err := build.Prepare(ctx, state.New("lexical-routing-bdd", state.Options{LeafBytes: 70, DocsPerLeaf: 1, Fanout: 2}), []build.Change{{Upsert: &u}}, sink, build.WithSearchableFields(nil))
+		if err != nil {
+			return err
+		}
+		before := p.Candidate.Clone()
+		u.Extraction, err = analysis.ExtractHTML("a", []byte(`<html lang="en"><body>barracuda albatross crocodile dinosaur</body></html>`))
+		if err != nil {
+			return err
+		}
+		next, err := build.Prepare(ctx, p.Candidate, []build.Change{{Upsert: &u}}, sink)
+		if err != nil {
+			return err
+		}
+		if next.Counters.FieldLexicalLeavesEncoded != 1 || len(next.Candidate.FieldTrees.LexicalLeaves["en"]["body"]) != 2 || !reflect.DeepEqual(before, p.Candidate) {
+			return fmt.Errorf("A-SC029-051 lexical routing: %+v", next.Counters)
+		}
+		_, err = build.CheckWithColumns(next.Candidate)
+		return err
 	})
 	ctx.Step(`^I derive document fields with selected description metadata$`, func() error {
 		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
