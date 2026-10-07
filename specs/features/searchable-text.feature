@@ -25,3 +25,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And hot posting assembly encodes only changed canonical blocks
     And public field preparation reuses untouched hot posting blocks
     And ordinary lexical posting leaves reuse unchanged canonical ranges
+    And private field state clones own nested document and checkpoint storage

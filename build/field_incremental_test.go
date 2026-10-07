@@ -397,3 +397,67 @@ func TestPublicFieldLexicalReuse(t *testing.T) {
 		t.Fatal("corrupt lexical inventory accepted")
 	}
 }
+
+func BenchmarkFieldStateClone1k(b *testing.B) {
+	ctx := context.Background()
+	sink := MemorySink{}
+	e, _ := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
+	var changes []Change
+	for i := 0; i < 1000; i++ {
+		key := fmt.Sprintf("doc%04d", i)
+		changes = append(changes, Change{Upsert: &Upsert{SourceKey: key, URL: "/" + key, Title: "heron title", Extraction: e}})
+	}
+	p, err := Prepare(ctx, state.New("clone-cost", state.Options{}), changes, sink, WithSearchableFields(nil))
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		clone := p.Candidate.Clone()
+		if len(clone.Docs) != 1000 {
+			b.Fatal("lost docs")
+		}
+	}
+}
+
+func TestFieldStateCloneAllocationAndOwnership(t *testing.T) {
+	ctx := context.Background()
+	sink := MemorySink{}
+	e, _ := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
+	var changes []Change
+	for i := 0; i < 1000; i++ {
+		key := fmt.Sprintf("doc%04d", i)
+		changes = append(changes, Change{Upsert: &Upsert{SourceKey: key, URL: "/" + key, Title: "heron title", Extraction: e}})
+	}
+	p, err := Prepare(ctx, state.New("clone-allocation", state.Options{}), changes, sink, WithSearchableFields(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result := testing.Benchmark(func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			clone := p.Candidate.Clone()
+			if len(clone.Docs) != 1000 {
+				b.Fatal("clone documents")
+			}
+		}
+	})
+	if result.AllocedBytesPerOp() > 8<<20 {
+		t.Fatalf("A-SC029-052 clone allocated %d bytes;want<=8MiB", result.AllocedBytesPerOp())
+	}
+	before := p.Candidate.Clone()
+	clone := p.Candidate.Clone()
+	for _, doc := range clone.Docs {
+		doc.Analysis.Terms[0].Key = "altered"
+		doc.Extraction.Tokens[0].Text = "altered"
+		break
+	}
+	for id, record := range clone.FieldTrees.Documents {
+		record.Fields[0].Analysis.Terms[0].Key = "altered"
+		clone.FieldTrees.Documents[id] = record
+		break
+	}
+	if !reflect.DeepEqual(before, p.Candidate) {
+		t.Fatal("clone aliases parent")
+	}
+}

@@ -530,6 +530,31 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		_, err = build.CheckWithColumns(next.Candidate)
 		return err
 	})
+	ctx.Step(`^private field state clones own nested document and checkpoint storage$`, func() error {
+		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
+		if err != nil {
+			return err
+		}
+		p, err := build.Prepare(context.Background(), state.New("clone-bdd", state.Options{}), []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "heron", Extraction: e}}}, build.MemorySink{}, build.WithSearchableFields(nil))
+		if err != nil {
+			return err
+		}
+		before := p.Candidate.Clone()
+		copy := p.Candidate.Clone()
+		for _, doc := range copy.Docs {
+			doc.Extraction.Tokens[0].Text = "altered"
+			doc.Analysis.Terms[0].Key = "altered"
+		}
+		for id, record := range copy.FieldTrees.Documents {
+			record.Fields[0].Analysis.Terms[0].Key = "altered"
+			copy.FieldTrees.Documents[id] = record
+		}
+		if !reflect.DeepEqual(before, p.Candidate) {
+			return fmt.Errorf("A-SC029-052 clone aliases parent")
+		}
+		_, err = build.CheckWithColumns(p.Candidate)
+		return err
+	})
 	ctx.Step(`^I derive document fields with selected description metadata$`, func() error {
 		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
 		if err != nil {
