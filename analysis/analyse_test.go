@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 )
@@ -11,6 +12,24 @@ func keys(ts []indexable) []string {
 		out[i] = t.kind + ":" + t.key
 	}
 	return out
+}
+
+func TestDocumentAnalysisStorage(t *testing.T) {
+	e := Extraction{Language: "en"}
+	for i := 0; i < 300; i++ {
+		e.Tokens = append(e.Tokens, Token{Text: fmt.Sprintf("word%d", i), Position: uint32(i), Weight: 24, Origin: "body"})
+	}
+	got := AnalyseDocument(e)
+	if len(got.Terms) != 300 || got.WordCount != 300 {
+		t.Fatalf("A-SC029-055 analysis count: %+v", got)
+	}
+	got.Terms[0].Position = 2
+	if e.Tokens[0].Position != 0 || AnalyseDocument(e).Terms[0].Position != 0 {
+		t.Fatal("analysis aliases input or later output")
+	}
+	if AnalyseDocument(Extraction{}).Terms == nil {
+		t.Fatal("empty analysis changed JSON shape")
+	}
 }
 
 func TestAnalyseWordRules(t *testing.T) {

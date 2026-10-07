@@ -86,6 +86,10 @@ These cases are recorded in the Portuguese fixture:
 - Surfaces are recorded for every term, not only when folding changes the spelling.
 - Portuguese stems before folding, prepares endings and adds variant keys. The reference folds before stemming in every language.
 
+## Analysis storage
+
+Document analysis reserves term storage for the display-token count before appending occurrences. Compound, variant and emoji terms may grow beyond that reservation. Ordering, positions, weights and owned output remain unchanged, including a non-nil empty term array. A focused 300-token plain-word fixture permits at most 96 KiB allocated per analysis; this is an engineering regression bound, not a corpus or browser budget.
+
 ## Searchable-field derivation
 
 `SC-029` also specifies the input to public field emission. `index.AnalyseDocumentFields` derives one `FieldDocument` from an `index.Document` and an explicit list of searchable metadata names. This derivation does not emit a manifest or change query ranking.

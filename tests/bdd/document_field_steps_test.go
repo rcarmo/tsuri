@@ -556,6 +556,21 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
 	})
+	ctx.Step(`^document analysis uses at most 96 KiB for 300 plain-word tokens$`, func() error {
+		e := analysis.Extraction{Language: "en"}
+		for i := 0; i < 300; i++ {
+			e.Tokens = append(e.Tokens, analysis.Token{Text: fmt.Sprintf("word%d", i), Position: uint32(i), Weight: 24, Origin: "body"})
+		}
+		result := testing.Benchmark(func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				_ = analysis.AnalyseDocument(e)
+			}
+		})
+		if result.AllocedBytesPerOp() > 96<<10 {
+			return fmt.Errorf("A-SC029-055 analysis allocated%d;want<=96KiB", result.AllocedBytesPerOp())
+		}
+		return nil
+	})
 	ctx.Step(`^dense posting construction uses at most four MiB for ten thousand occurrences$`, func() error {
 		docs := make([]index.Analysed, 100)
 		for i := range docs {

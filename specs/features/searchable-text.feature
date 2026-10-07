@@ -28,3 +28,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And private field state clones own nested document and checkpoint storage
     And streamed private snapshots preserve state and canonical JSON
     And dense posting construction uses at most four MiB for ten thousand occurrences
+    And document analysis uses at most 96 KiB for 300 plain-word tokens

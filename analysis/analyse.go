@@ -46,7 +46,7 @@ type Analysis struct {
 // token: word, compound parts, emoji.
 func AnalyseDocument(e Extraction) Analysis {
 	p := ProfileFor(e.Language)
-	out := Analysis{Version: AnalyserVersion, Profile: p.Name, WordCount: uint32(len(e.Tokens)), Terms: []Term{}}
+	out := Analysis{Version: AnalyserVersion, Profile: p.Name, WordCount: uint32(len(e.Tokens)), Terms: make([]Term, 0, len(e.Tokens))}
 	for _, tok := range e.Tokens {
 		for _, w := range analyseWord(tok.Text, p, tok.Weight) {
 			out.Terms = append(out.Terms, Term{
