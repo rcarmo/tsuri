@@ -2,6 +2,10 @@
 
 This document refines [SPEC.md §5, §6 and §7](../SPEC.md) for the native query engine (package `search`): query syntax, quoted phrases, prefix queries, their ranking under `tsuri-ranking-v1`, and plain excerpts with highlight ranges and heading sub-results (TSURI-004). Metadata fields, filters and sorts are specified separately. It extends [TSURI-006](TSURI-006-index.md), whose exact-word rules are unchanged. `tsuri-ranking-v1` is pre-release; it is frozen at the first tagged release.
 
+## Field ranking storage
+
+Private field-ranking work uses owned contiguous work and field-slot buffers for candidate IDs from the first clause. Each document's field-slot slice has its capacity restricted to its own range. Candidates that fail unit or clause conjunction are removed as before. This changes no scoring, location ownership or page-selection semantics. A focused 10k-document body/title regression permits at most 11,000 allocations for private ranking work, excluding public result materialisation.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

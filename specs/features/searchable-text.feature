@@ -35,3 +35,4 @@ Feature: Searchable fields use independent plain-text token coordinates
     And private scalar slice cloning uses at most one hundred allocations
     And the active fuzz gate exercises record decoding and plain-text analysis
     And differential, cross-build and asset gates execute their declared checks
+    And private field ranking uses at most eleven thousand allocations for ten thousand documents

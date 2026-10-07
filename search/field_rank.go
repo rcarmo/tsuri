@@ -58,6 +58,24 @@ func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 		}
 	}
 	sort.Strings(names)
+	if len(clauses) == 0 {
+		return docs
+	}
+	for _, field := range clauses[0] {
+		for _, unit := range field.Units {
+			for id := range unit {
+				docs[id] = nil
+			}
+		}
+	}
+	work := make([]fieldRankWork, len(docs))
+	slots := make([]fieldRankSlot, len(docs)*len(names))
+	i := 0
+	for id := range docs {
+		work[i].fields = slots[i*len(names) : (i+1)*len(names) : (i+1)*len(names)]
+		docs[id] = &work[i]
+		i++
+	}
 	for i, name := range names {
 		fieldIndex[name] = i
 	}
@@ -68,11 +86,7 @@ func rankFieldWork(clauses [][]fieldClauseMatch) map[uint32]*fieldRankWork {
 			for id, score := range scores {
 				d := docs[id]
 				if d == nil {
-					if clause != 0 {
-						continue
-					}
-					d = &fieldRankWork{fields: make([]fieldRankSlot, len(names))}
-					docs[id] = d
+					continue
 				}
 				if d.clauses != clause && !seen[id] {
 					continue

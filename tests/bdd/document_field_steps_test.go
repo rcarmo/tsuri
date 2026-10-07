@@ -557,6 +557,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
 	})
+	ctx.Step(`^private field ranking uses at most eleven thousand allocations for ten thousand documents$`, func() error {
+		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldRankSingleClauseBorrowsScratchCost$")
+		command.Dir = "../.."
+		output, err := command.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC029-062 field rank allocation driver: %w\n%s", err, output)
+		}
+		return nil
+	})
 	ctx.Step(`^differential, cross-build and asset gates execute their declared checks$`, func() error {
 		for _, target := range []string{"differential", "cross-build", "assets"} {
 			command := exec.Command("make", target)
