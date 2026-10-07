@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -364,13 +365,10 @@ func readLimited(r io.Reader, limit int64, what string) ([]byte, error) {
 
 // Marshal writes state as gzip JSON. Gzip headers carry no time or name.
 func Marshal(s *State) ([]byte, error) {
-	j, err := json.Marshal(s)
-	if err != nil {
-		return nil, err
-	}
 	var buf bytes.Buffer
 	zw := gzip.NewWriter(&buf)
-	if _, err := zw.Write(j); err != nil {
+	if err := jsonv2.MarshalWrite(zw, s, json.DefaultOptionsV1()); err != nil {
+		_ = zw.Close()
 		return nil, err
 	}
 	if err := zw.Close(); err != nil {

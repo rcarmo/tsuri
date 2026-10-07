@@ -77,6 +77,8 @@ Hot posting assembly supports a private block checkpoint containing canonical bl
 
 Private state cloning copies mutable maps, slices and pointed records directly, without serialising or compressing a snapshot. Clones preserve values and own every mutable nested document, extraction field, field analysis, posting block and encoded byte slice. Snapshot marshal/unmarshal remains the persistence and validation boundary; cloning does not replace it. A 1k-field-state clone allocates at most 8 MiB in the focused cost regression, independently of total preparation costs.
 
+Private snapshot writes stream JSON directly into gzip with the existing v1 JSON semantics and no additional trailing item. They do not retain a whole uncompressed JSON byte buffer. Existing snapshots remain readable, failed encoding returns no snapshot, and deterministic decompressed bytes match the previous encoder. The representative 1k-page/300-word snapshot allocation regression permits at most 256 MiB; this is a focused engineering bound, not an agreed browser budget.
+
 ## Acceptance
 
 | Scenario | Check |

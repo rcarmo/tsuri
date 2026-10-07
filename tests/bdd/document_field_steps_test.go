@@ -555,6 +555,29 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
 	})
+	ctx.Step(`^streamed private snapshots preserve state and canonical JSON$`, func() error {
+		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
+		if err != nil {
+			return err
+		}
+		p, err := build.Prepare(context.Background(), state.New("snapshot-bdd", state.Options{}), []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "heron", Extraction: e}}}, build.MemorySink{}, build.WithSearchableFields(nil))
+		if err != nil {
+			return err
+		}
+		stored, err := state.Marshal(p.Candidate)
+		if err != nil {
+			return err
+		}
+		decoded, err := state.Unmarshal(stored)
+		if err != nil {
+			return err
+		}
+		if !reflect.DeepEqual(decoded, p.Candidate) {
+			return fmt.Errorf("A-SC029-053 snapshot differs")
+		}
+		_, err = build.CheckWithColumns(decoded)
+		return err
+	})
 	ctx.Step(`^I derive document fields with selected description metadata$`, func() error {
 		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
 		if err != nil {
