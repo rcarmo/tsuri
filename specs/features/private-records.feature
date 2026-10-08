@@ -75,3 +75,15 @@ Feature: Private immutable records support path-local updates
   @SC-056
   Scenario: Record publication rejects unbound generations and arbitrary staging writes
     Then the record audit fixture rejects forged noops manifest drift and extraneous paths
+
+  @SC-057
+  Scenario: Legacy CLI preparation explicitly selects searchable fields
+    Then the staged CLI field fixture verifies preparation publication and metadata search
+
+  @SC-058
+  Scenario: Published EN PT fields work through the real Chromium client
+    Then the field demo browser fixture verifies local fields phrase isolation filters sorts and paging
+
+  @SC-059
+  Scenario: Record browser bundles reach the normal interactive preview
+    Then the interactive record preview fixture verifies bootstrap fields links and load more

@@ -51,12 +51,17 @@ func runPrepare(ctx context.Context, args []string, stdout io.Writer) error {
 	site := f.str("site", "", false)
 	records := f.str("records", "", false)
 	complete := f.boolean("complete")
+	fields := f.boolean("fields")
+	metadata := f.str("metadata", "", false)
 	lineage := f.str("lineage", "tsuri", false)
 	if _, err := f.parse(args, 0, 0); err != nil {
 		return err
 	}
 	if site.set == records.set {
 		return fail(codeUsage, "prepare: need exactly one of --site or --records")
+	}
+	if metadata.set && !*fields {
+		return fail(codeUsage, "prepare: --metadata requires --fields")
 	}
 	if f.given("complete") && !site.set {
 		return fail(codeUsage, "prepare: --complete applies only to --site")
@@ -110,7 +115,15 @@ func runPrepare(ctx context.Context, args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	plan, err := build.PrepareStore(ctx, store, lineage.v, state.Options{}, changes, build.DirSink(filepath.Join(tmp, stagedFiles)), build.WithClient(assets))
+	options := []build.Option{build.WithClient(assets)}
+	if *fields {
+		var names []string
+		if metadata.v != "" {
+			names = strings.Split(metadata.v, ",")
+		}
+		options = append(options, build.WithSearchableFields(names))
+	}
+	plan, err := build.PrepareStore(ctx, store, lineage.v, state.Options{}, changes, build.DirSink(filepath.Join(tmp, stagedFiles)), options...)
 	if err != nil {
 		return err
 	}

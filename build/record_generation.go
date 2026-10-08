@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"path/filepath"
 	"sort"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -31,7 +32,7 @@ type recordGenerationState struct {
 
 // PrepareRecordGeneration assembles the persisted roots without legacy State.
 // Manifest refresh is registry-sized; full publication verification is not delta-bounded.
-func PrepareRecordGeneration(ctx context.Context, store state.RecordStore, parent state.VerifiedRecords, changes []Change, metadata []string, opt index.Options, lineage string, source index.NumericObjectSource) (RecordGeneration, error) {
+func PrepareRecordGeneration(ctx context.Context, store state.RecordStore, parent state.VerifiedRecords, changes []Change, metadata []string, opt index.Options, lineage string, source index.NumericObjectSource, options ...Option) (RecordGeneration, error) {
 	p := RecordGeneration{ParentRoot: parent.Root()}
 	prior := recordGenerationState{}
 	b, _, e := store.Get(ctx, parent.Root(), "generation/current")
@@ -66,12 +67,39 @@ func PrepareRecordGeneration(ctx context.Context, store state.RecordStore, paren
 	} else if parent.Root() != "" {
 		return p, fmt.Errorf("missing generation record; migration required")
 	}
+	cfg := config{}
+	for _, option := range options {
+		option(&cfg)
+	}
+	clientRefs := prior.Manifest.Client
+	clientFiles := map[string][]byte{}
+	clientChanged := false
+	if cfg.client != nil {
+		refs, e := format.ClientRefs(cfg.client)
+		if e != nil {
+			return p, e
+		}
+		a, _ := json.Marshal(refs)
+		b, _ := json.Marshal(clientRefs)
+		clientChanged = string(a) != string(b)
+		clientRefs = refs
+		for _, ref := range refs {
+			for _, asset := range cfg.client {
+				if filepath.Base(ref.Path) == asset.Name {
+					clientFiles[ref.Path] = append([]byte(nil), asset.Data...)
+				}
+			}
+		}
+	}
 	filters, err := PrepareRecordFilters(ctx, store, parent, changes, metadata, opt, source)
 	if err != nil {
 		return p, err
 	}
 	p.Files = filters.Files
-	if filters.Delta.Root() == parent.Root() {
+	for path, b := range clientFiles {
+		p.Files[path] = b
+	}
+	if filters.Delta.Root() == parent.Root() && !clientChanged {
 		p.Unchanged = true
 		p.Delta = filters.Delta
 		p.Head = prior.Head
@@ -85,7 +113,7 @@ func PrepareRecordGeneration(ctx context.Context, store state.RecordStore, paren
 	if prior.Manifest.Revision == math.MaxUint64 {
 		return p, fmt.Errorf("record generation revision exhausted")
 	}
-	m := format.Manifest{Schema: format.FieldManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor}, Analyser: analysis.AnalyserVersion, Ranking: index.RankingVersion, Lineage: lineage, Revision: prior.Manifest.Revision + 1}
+	m := format.Manifest{Schema: format.FieldManifestSchema, Format: format.Version{Major: format.Major, Minor: format.Minor}, Analyser: analysis.AnalyserVersion, Ranking: index.RankingVersion, Lineage: lineage, Revision: prior.Manifest.Revision + 1, Client: clientRefs}
 	profiles := map[string][]format.FieldRoot{}
 	for _, lang := range prior.Manifest.Languages {
 		profiles[lang.Profile] = append([]format.FieldRoot(nil), lang.Fields...)
@@ -255,7 +283,11 @@ func PrepareRecordGeneration(ctx context.Context, store state.RecordStore, paren
 	digest := hex.EncodeToString(sum[:])
 	p.Manifest = format.FileRef{Path: format.ManifestPath(digest), Digest: digest, Size: uint32(len(bytes))}
 	p.Files[p.Manifest.Path] = bytes
-	p.Head, err = format.EncodeJSON(format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: p.Manifest})
+	head := format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: p.Manifest}
+	if entry, ok := format.ClientEntryRef(clientRefs); ok {
+		head.Client = &entry
+	}
+	p.Head, err = format.EncodeJSON(head)
 	if err != nil {
 		return p, err
 	}

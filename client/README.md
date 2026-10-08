@@ -27,8 +27,6 @@ The bootstrap loads only `client/<16 hex>/tsuri.js` below the trusted prefix on 
 
 `client/dist` holds the built assets, committed so the CLI builds with Go alone. `make client` rebuilds them with Go 1.27.1 (`GOOS=wasip1 GOARCH=wasm -buildmode=c-shared`) and writes runtime, toolchain, flags and source hashes in `PROVENANCE.json`; `go test ./client` fails when they are stale. Missing JSPI rejects startup; cross-origin isolation and forced collection are not required. `make browser` runs the browser scenarios and `make bench-browser` writes a measurement report.
 
-Record-tree publication does not bundle client assets into its head. The public
-v5 format is readable by the native engine; this checkpoint has not redeployed
-the body-only LAN demo or generated a record-specific browser release receipt.
+Record-tree publication can bundle client assets through WithClient; record-update includes the embedded bundle. The public v5 format is readable by the native engine and the real worker/WASM client. The isolated EN/PT interactive fixture passes; the body-only LAN demo has not been redeployed, and a clean-source browser release receipt has not been generated.
 Keep generated assets separate from record/CLI source commits until their source
 provenance is verified.

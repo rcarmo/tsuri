@@ -70,7 +70,7 @@ var commands map[string]command
 
 func init() {
 	commands = map[string]command{
-		"prepare":  {"prepare --state DIR (--site DIR [--complete] | --records FILE) [--lineage NAME]", runPrepare},
+		"prepare":  {"prepare --state DIR (--site DIR [--complete] | --records FILE) [--lineage NAME] [--fields] [--metadata NAME,NAME]", runPrepare},
 		"publish":  {"publish --state DIR --out DIR [--dry-run]", runPublish},
 		"recover":  {"recover --state DIR --out DIR", runRecover},
 		"rollback": {"rollback --state DIR --out DIR", runRollback},

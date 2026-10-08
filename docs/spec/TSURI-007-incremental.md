@@ -331,3 +331,13 @@ persisted generation; matching absent public/private heads is insufficient.
 Staging permits only hash-matching object/fragment paths and the candidate
 manifest. Arbitrary paths and mismatched content fail before journal or writes.
 These controls do not replace full semantic closure verification.
+
+## Record browser bundles (SC-059)
+
+`PrepareRecordGeneration` can accept `WithClient` assets and bind their sorted
+references into the v5 manifest and the entry reference into the head. Bundles
+use the normal content-addressed client paths and pre-write digest validation.
+A published bundle is retained when later calls omit assets. An explicit bundle
+change creates a generation even when documents are unchanged. `record-update`
+includes the embedded client so the normal preview bootstrap can read its output.
+The interactive EN/PT fixture must use this bootstrap without a patched head.

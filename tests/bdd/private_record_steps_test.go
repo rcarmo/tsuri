@@ -21,6 +21,33 @@ type privateRecordFixture struct {
 }
 
 func initializePrivateRecordSteps(sc *godog.ScenarioContext) {
+	sc.Step(`^the interactive record preview fixture verifies bootstrap fields links and load more$`, func() error {
+		cmd := exec.Command("go", "test", "-tags", "bdd", "./tests/bdd", "-count=1", "-v", "-run", "^TestFieldDemoBrowser$")
+		cmd.Dir = filepath.Join("..", "..")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC059-001 %v\n%s", err, out)
+		}
+		return nil
+	})
+	sc.Step(`^the field demo browser fixture verifies local fields phrase isolation filters sorts and paging$`, func() error {
+		cmd := exec.Command("go", "test", "-tags", "bdd", "./tests/bdd", "-count=1", "-v", "-run", "^TestFieldDemoBrowser$")
+		cmd.Dir = filepath.Join("..", "..")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC058-001 %v\n%s", err, out)
+		}
+		return nil
+	})
+	sc.Step(`^the staged CLI field fixture verifies preparation publication and metadata search$`, func() error {
+		cmd := exec.Command("go", "test", "./cmd/tsuri", "-count=1", "-run", "^TestPrepareCLIFields$")
+		cmd.Dir = filepath.Join("..", "..")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("A-SC057-001 %v\n%s", err, out)
+		}
+		return nil
+	})
 	sc.Step(`^the record audit fixture rejects forged noops manifest drift and extraneous paths$`, func() error {
 		cmd := exec.Command("go", "test", "./build", "./publish", "-count=1", "-run", "^TestRecordGenerationRejectsInconsistentPrior$|^TestRecordPublicationRejects")
 		cmd.Dir = filepath.Join("..", "..")

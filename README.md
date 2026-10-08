@@ -95,7 +95,7 @@ tsuri check --out ./public-search
 ```
 
 This publishes a v5 body/title/selected-metadata generation with filters and
-sorts. CLI hits include field-local excerpts and highlights. Metadata comes from
+sorts. CLI hits include field-local excerpts and highlights. `record-update` bundles the embedded browser client for the normal interactive preview; staged `prepare --fields --metadata NAME,NAME` also exposes field selection. Metadata comes from
 `data-tsuri-meta` attributes. A site scan does not infer removals on this path;
 use explicit remove records. Keep private state outside all served directories.
 

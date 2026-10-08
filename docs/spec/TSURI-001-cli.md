@@ -64,6 +64,14 @@ record store. `--recover` reconciles its blocking journal without input records.
 It emits a publication receipt with manifest, verified closure paths and private
 root. A no-op receipt can omit paths because no files are staged. It does not
 accept `--complete`, infer site removals, migrate legacy state or publish an empty
-generation. Metadata selection is comma-separated, not repeatable. Legacy
-`prepare` has no searchable-metadata selection flag yet. Operational constraints
+generation. Metadata selection is comma-separated, not repeatable. Legacy `prepare --fields --metadata NAME,NAME` selects fields through staged publication. Operational constraints
 and recovery are in [record-store operations](../RECORD-STORE.md).
+
+### CLI field preparation (SC-057)
+
+`prepare --fields [--metadata NAME,NAME]` opts into v5 body/title/selected metadata
+using the existing staged prepare/publish workflow. An explicit empty metadata
+list selects body/title only. `--metadata` without `--fields` is a usage error;
+both flags are single-use. Omitting these flags keeps legacy preparation or a
+previously published field selection unchanged. Standard extraction attributes,
+private/public directory isolation and complete-site reconciliation still apply.

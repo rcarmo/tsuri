@@ -72,3 +72,17 @@ body-only LAN prototype has not been redeployed with this pipeline.
 
 See [TSURI-007](spec/TSURI-007-incremental.md) for the incremental requirements and
 [implementation status](IMPLEMENTATION.md) for tests and release gaps.
+
+## Browser preview bundle
+
+`record-update` now includes embedded browser assets. The manifest lists their
+content-addressed references and the head identifies the verified entry, so
+`serve` can open the normal interactive preview. Library callers can supply
+`WithClient` to `PrepareRecordGeneration`; omitting it retains an existing bundle.
+Changing only the bundle creates a new generation. Client staging is restricted
+to hash/size-matching references from the candidate manifest.
+
+The isolated Chromium fixture tests normal bootstrap, EN title/PT metadata
+rendering, links and Load more, plus API phrase/filter/sort/paging checks. It uses
+the current generated client and has no clean-source release receipt. The LAN
+prototype has not been redeployed.

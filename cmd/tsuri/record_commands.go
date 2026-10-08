@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"gitea.local/rcarmo/tsuri/build"
+	"gitea.local/rcarmo/tsuri/client"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
 	"gitea.local/rcarmo/tsuri/publish"
@@ -79,7 +80,11 @@ func runRecordUpdate(ctx context.Context, args []string) (any, error) {
 	source := func(ctx context.Context, d format.Descriptor) ([]byte, error) {
 		return host.Get(ctx, d.Path(), int64(d.StoredSize))
 	}
-	plan, err := build.PrepareRecordGeneration(ctx, store, parent, changes, names, index.Options{LeafBytes: *leaf, DocsPerLeaf: *docs, Fanout: *fan}, *lineage, source)
+	assets, err := client.Files()
+	if err != nil {
+		return nil, err
+	}
+	plan, err := build.PrepareRecordGeneration(ctx, store, parent, changes, names, index.Options{LeafBytes: *leaf, DocsPerLeaf: *docs, Fanout: *fan}, *lineage, source, build.WithClient(assets))
 	if err != nil {
 		return nil, err
 	}

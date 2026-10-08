@@ -43,3 +43,10 @@ use `CGO_ENABLED=1`; ordinary indexing remains CGO-free.
 `make spec-check` currently fails on the shared SC-040 feature tag; see
 [scenario inventory](../specs/README.md). No current-revision full release report
 has been generated. Historical fixture receipts remain historical.
+
+SC-057 verifies staged prepare/publish/search and field-selection flag guards.
+SC-058/059 use `TestFieldDemoBrowser` and `tools/field-demo-check.ts` to verify
+actual published EN/PT records through Chromium and the interactive preview.
+Set `PLAYWRIGHT_BROWSERS_PATH=/workspace/bin/pw-browsers` on this host (or the
+installed browser location elsewhere). The fixture uses bundled assets; it does
+not redeploy the LAN prototype or provide a clean-source release receipt.

@@ -71,3 +71,12 @@ Diagnostic runs may set `TSURI_BENCH_NO_ISOLATION=1` to omit COOP/COEP headers. 
 | SC-006 | In a fresh browser context, the boundary-spanning prefix fetches exactly the objects the native engine reads for it and no fragment; `data()` of the first result fetches only its fragment; a repeated query makes no request and no worker fetch. |
 | SC-016 | The report of TSURI-012.12 is produced from a browser run and is judged by TSURI-012.13. |
 | SC-022 | A head naming format major 2 and a trusted entry loads the entry before any manifest request; an unsupported head schema fails with `upgrade_bootstrap`; entries outside the trusted origin or prefix fail with `untrusted_client` before any request for them. |
+
+### Record-generation field demonstration (SC-058)
+
+Chromium must read a published record-tree EN/PT fixture through the ordinary
+worker/WASM client. Title-only, metadata-only and body hits return field-labelled
+lazy displays and profile-specific links. Phrases cannot cross field boundaries.
+Filtering, exclusion, numeric descending sorting and next-page traversal preserve
+live results. This isolated fixture does not replace the deployed body-only demo
+or establish performance budgets.

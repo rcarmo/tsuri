@@ -397,3 +397,49 @@ func TestRecordPublicationRejectsPersistedManifestDrift(t *testing.T) {
 		t.Fatal("journal discarded")
 	}
 }
+
+func TestRecordClientBundleUpdates(t *testing.T) {
+	ctx := context.Background()
+	store := state.RecordStore{Dir: t.TempDir()}
+	parent, err := store.Verify(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	host := &LocalHost{Dir: t.TempDir()}
+	ex, err := analysis.ExtractHTML("a", []byte("<html lang=en><body>heron</body></html>"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	opt := index.Options{LeafBytes: 4096, DocsPerLeaf: 2, Fanout: 16}
+	source := func(ctx context.Context, d format.Descriptor) ([]byte, error) {
+		return host.Get(ctx, d.Path(), int64(d.StoredSize))
+	}
+	assets := []format.ClientFile{}
+	for _, name := range format.ClientNames {
+		assets = append(assets, format.ClientFile{Name: name, Data: []byte(name)})
+	}
+	p, err := build.PrepareRecordGeneration(ctx, store, parent, []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Extraction: ex}}}, nil, opt, "client", source, build.WithClient(assets))
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt, err := PublishRecords(ctx, store, p, host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent, err = store.Verify(ctx, receipt.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	no, err := build.PrepareRecordGeneration(ctx, store, parent, nil, nil, opt, "client", source)
+	if err != nil || !no.Unchanged || string(no.Head) != string(p.Head) {
+		t.Fatalf("bundle not retained: %v", err)
+	}
+	assets[0].Data = []byte("changed")
+	next, err := build.PrepareRecordGeneration(ctx, store, parent, nil, nil, opt, "client", source, build.WithClient(assets))
+	if err != nil || next.Unchanged || string(next.Head) == string(p.Head) {
+		t.Fatalf("bundle update ignored: %v", err)
+	}
+	if _, err = PublishRecords(ctx, store, next, host); err != nil {
+		t.Fatal(err)
+	}
+}

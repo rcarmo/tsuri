@@ -1,12 +1,14 @@
 # Implementation sequence
 
-## Current record-pipeline checkpoint (7 October 2026)
+## Current field CLI and preview checkpoint (8 October 2026)
 
-The record/publication foundation is committed as `b2f8b183c5f8ef41cf3e4b5a300332a706b5254d`. This follow-on adds manifest registry deltas, field-aware CLI output and publication audit fixes (SC-054–056). Full build/publish/CLI suites, targeted races, native vet and three focused BDD scenarios pass. The earlier registry checkpoint also passed index tests. These runs use the working tree based on that commit; revision-linked release receipts have not been produced.
+Record generation/publication and audit fixes are committed through `aaedc0dad9446627e3b521a25def3cd2dd9fa278`. The SC-057–059 follow-on adds staged CLI field selection and browser bundles to record generations. `prepare --fields --metadata NAME,NAME` uses the existing staged publish workflow. `record-update` includes embedded client assets. Library callers can use `WithClient`; omitted assets retain the existing bundle, and bundle-only changes create a generation.
 
-Implemented: automatic v5 body/title/metadata/filter/sort generation; stable record IDs; changed-route registry refresh; safe head-last publication; blocking journal recovery; CLI field-local excerpts. Audit regressions reject forged no-ops, arbitrary staging writes and inconsistent persisted manifests. Prior generations validate their manifest/head binding and schema; revision exhaustion fails explicitly.
+Full build/publish/CLI suites, the bundle race regression and SC-059 pass. Earlier SC-057/058 checks also pass. The isolated Chromium fixture publishes 12 EN/PT documents, uses the normal verified preview bootstrap and checks title/metadata labels, links and Load more. API checks cover body/title/metadata hits, phrase isolation/local phrases, filter/exclusion, numeric sorting and offset paging. These runs use the working tree and generated client `d5496c059b345d20` (Go1.27.1, stock-Go WASI/JSPI). Clean-source browser/release receipts have not been produced. The body-only LAN demo is unchanged.
 
-Open: full startup/public closure scans, all-member affected-filter updates, empty generations, legacy-ID migration, record-specific retention/rollback, legacy prepare metadata selection, field-enabled LAN demonstration and end-to-end bounded-cost acceptance. The body-only LAN prototype and interrupted ranking-layout edits are unchanged. Use [record-store operations](RECORD-STORE.md) for commands and recovery.
+Open requirements: empty generations, legacy-ID migration, record-specific retention/rollback, full startup/public closure scans, all-member affected-filter updates and end-to-end bounded-cost acceptance. Independent relevance approval and performance budgets are absent. The interrupted ranking-layout edits and generated client files are excluded from this source checkpoint. Use [record-store operations](RECORD-STORE.md) for supported commands and recovery.
+
+`make spec-check` still rejects the shared SC-040 feature tag; the parser and planning seed need reconciliation. Focused Godog checks do not certify that gate or provide revision-linked release receipts.
 
 ## Historical gate inventory (earlier 7 October 2026 checkpoint)
 

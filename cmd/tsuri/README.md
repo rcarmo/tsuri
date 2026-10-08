@@ -54,5 +54,23 @@ are not automatically searchable metadata.
 
 For record-store recovery and compatibility limits, see
 [record-store operations](../../docs/RECORD-STORE.md). Legacy `rollback`, `recover`
-and retention journals do not reconcile record-store private roots. Legacy
-`prepare` does not yet expose searchable-metadata selection.
+and retention journals do not reconcile record-store private roots. Legacy `prepare --fields --metadata description,summary` selects v5 searchable fields through staged publication.
+
+### Staged field preparation
+
+```sh
+tsuri prepare --state ./private --site ./site --complete \
+  --fields --metadata description,summary
+tsuri publish --state ./private --out ./public-search
+tsuri search --out ./public-search --profile en heron
+```
+
+`--fields` without metadata selects body/title. `--metadata` requires `--fields`.
+Omitting both flags preserves an existing published field selection or the
+legacy body-only format. Unlike `record-update`, this path can infer removals
+with `--complete` after a successful site scan.
+
+`record-update` includes the embedded browser bundle in manifest/head references.
+The normal `serve` preview can bootstrap it. Library preparation retains an
+existing bundle when `WithClient` is omitted; an explicit bundle change creates
+a new generation even when documents are unchanged.

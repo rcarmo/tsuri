@@ -17,7 +17,7 @@ SC-016 targets ratified Tsuri budgets; the current targets are unmeasured propos
 
 ## Record scenarios and seed-check limitation
 
-`private-records.feature` adds executable record-pipeline checks SC-040–056.
+`private-records.feature` adds executable record-pipeline checks SC-040–059.
 SC-040 has two scenarios under a shared feature tag; later scenarios are tagged
 individually. These checks run through Godog and package fixtures. The planning
 seed still contains the earlier 27 mappings and is not a record-pipeline release

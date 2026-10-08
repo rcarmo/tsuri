@@ -20,8 +20,8 @@ The initial format records and performance figures are proposals. Ratify them ag
 ## Implemented paths
 
 [Record-store operations](../RECORD-STORE.md) describes the opt-in `record-update`
-workflow. TSURI-007.22–.36 and SC-040–056 cover its record foundation, automatic
-v5 generation, publication/recovery, registry refresh and audit controls.
+workflow. TSURI-007.22–.36 and SC-040–059 cover its record foundation, automatic
+v5 generation, publication/recovery, registry refresh, audit controls and browser bundles. SC-057 also covers staged CLI field selection.
 [Implementation status](../IMPLEMENTATION.md) separates focused test results
 from current-revision release evidence. Legacy snapshot preparation and the
 body-only LAN prototype remain separate.

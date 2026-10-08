@@ -372,5 +372,5 @@ The legacy snapshot pipeline and opt-in immutable record pipeline coexist.
 still require empty-corpus support, ID-preserving migration, bounded preparation
 and validation, and independent relevance review. Full startup/public closure
 scans and affected-filter membership scans still occur. The performance profile
-and budgets have not been agreed. Focused SC-040–056 checks are distinct from
+and budgets have not been agreed. Focused SC-040–059 checks are distinct from
 revision-linked acceptance and release receipts; see [implementation status](IMPLEMENTATION.md).

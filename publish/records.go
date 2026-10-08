@@ -283,12 +283,26 @@ func validateRecordFiles(plan build.RecordGeneration) error {
 	if _, ok := plan.Files[plan.Manifest.Path]; !ok {
 		return fmt.Errorf("manifest staging bytes absent")
 	}
+	generation := struct{ Client []format.FileRef }{}
+	if err := json.Unmarshal(plan.Files[plan.Manifest.Path], &generation); err != nil {
+		return err
+	}
+	clients := map[string]format.FileRef{}
+	for _, ref := range generation.Client {
+		clients[ref.Path] = ref
+	}
 	for path, b := range plan.Files {
 		digest := sha256.Sum256(b)
 		name := hex.EncodeToString(digest[:])
 		if path == plan.Manifest.Path {
 			if name != plan.Manifest.Digest || uint64(len(b)) != uint64(plan.Manifest.Size) {
 				return fmt.Errorf("invalid manifest staging bytes")
+			}
+			continue
+		}
+		if ref, ok := clients[path]; ok {
+			if ref.Digest != name || uint64(ref.Size) != uint64(len(b)) {
+				return fmt.Errorf("invalid client staging bytes")
 			}
 			continue
 		}
