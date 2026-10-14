@@ -79,7 +79,14 @@ func init() {
 		"export":   {"export --out DIR --dest DIR", runExport},
 		"gc":       {"gc --state DIR --out DIR --retention D --lifetime D --grace D [--retain MANIFEST]... [--apply]", runGC},
 		"serve":    {"serve --out DIR [--addr HOST:PORT]", runServe},
-		"version":  {"version", runVersion},
+		"record-update": {"record-update --state DIR --out DIR (--site DIR | --records FILE | --recover) [--metadata NAME,NAME]", func(ctx context.Context, args []string, out io.Writer) error {
+			receipt, err := runRecordUpdate(ctx, args)
+			if err != nil {
+				return err
+			}
+			return emit(out, receipt)
+		}},
+		"version": {"version", runVersion},
 	}
 }
 
@@ -110,7 +117,7 @@ func dispatch(ctx context.Context, args []string, stdout io.Writer) error {
 }
 
 func names() string {
-	return "prepare, publish, recover, rollback, check, search, export, gc, serve, version"
+	return "prepare, publish, recover, rollback, check, search, export, gc, serve, record-update, version"
 }
 
 // emit prints v as the command's JSON result.

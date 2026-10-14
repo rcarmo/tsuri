@@ -86,3 +86,18 @@ func TestRecordSearchCLIFields(t *testing.T) {
 		}
 	}
 }
+
+func TestRecordUpdateDispatch(t *testing.T) {
+	root := t.TempDir()
+	site := filepath.Join(root, "site")
+	if err := os.Mkdir(site, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(site, "a.html"), []byte(`<html lang="en"><body>heron</body></html>`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := dispatch(context.Background(), []string{"record-update", "--state", filepath.Join(root, "state"), "--out", filepath.Join(root, "public"), "--site", site}, &out); err != nil {
+		t.Fatal(err)
+	}
+}
