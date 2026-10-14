@@ -48,6 +48,15 @@ func save(t *testing.T, root string, doc *seed) {
 	write(t, root, "specs/tsuri-traceability-seed.json", string(b))
 }
 
+func TestSeedExemptFeature(t *testing.T) {
+	root, doc := fixture(t)
+	save(t, root, doc)
+	write(t, root, "specs/features/operational.feature", "@seed-exempt\nFeature: Operational acceptance\n  @SC-900\n  Scenario: Executable operational fixture\n")
+	if _, err := Check(root); err != nil {
+		t.Fatalf("seed-exempt feature rejected: %v", err)
+	}
+}
+
 func TestCheck(t *testing.T) {
 	root, doc := fixture(t)
 	save(t, root, doc)

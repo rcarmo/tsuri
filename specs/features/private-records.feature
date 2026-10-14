@@ -1,5 +1,6 @@
-@TSURI-007 @SC-040
+@seed-exempt @TSURI-007
 Feature: Private immutable records support path-local updates
+  @SC-040
   Scenario: An edit reuses private records without loading the complete corpus
     Given private record trees containing 1000 and 10000 documents
     When I replace one document record
@@ -9,6 +10,7 @@ Feature: Private immutable records support path-local updates
     And a deletion removes only its key
     And rebuilding the same records produces the same root
 
+  @SC-060
   Scenario: Root handoff rejects stale, cancelled and corrupt candidates
     Then the private root handoff fixture verifies stale parents cancellation corruption and reopening
 

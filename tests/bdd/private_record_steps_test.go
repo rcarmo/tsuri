@@ -16,6 +16,7 @@ import (
 type privateRecordFixture struct {
 	store         state.RecordStore
 	parent, child string
+	size          int
 	changes       []state.RecordChange
 	cost          state.RecordCost
 }
@@ -208,6 +209,7 @@ func initializePrivateRecordSteps(sc *godog.ScenarioContext) {
 			f := privateRecordFixture{store: state.RecordStore{Dir: dir}}
 			fixtures = append(fixtures, f)
 			p := &fixtures[len(fixtures)-1]
+			p.size = size
 			for i := 0; i < size; i++ {
 				p.changes = append(p.changes, state.RecordChange{Key: fmt.Sprintf("doc/%08d", i), Value: []byte(fmt.Sprintf("value-%d", i))})
 			}
@@ -231,6 +233,7 @@ func initializePrivateRecordSteps(sc *godog.ScenarioContext) {
 	})
 	sc.Step(`^at most 100 tree nodes are read and written for either corpus$`, func() error {
 		for _, f := range fixtures {
+			fmt.Printf("SC-040 one-record edit: corpus=%d nodes_read=%d nodes_written=%d\n", f.size, f.cost.NodesRead, f.cost.NodesWritten)
 			if f.cost.NodesRead > 100 || f.cost.NodesWritten > 100 || f.child == f.parent {
 				return fmt.Errorf("A-SC040-001 cost %+v", f.cost)
 			}

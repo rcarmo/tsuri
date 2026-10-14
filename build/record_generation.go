@@ -269,9 +269,6 @@ func PrepareRecordGeneration(ctx context.Context, store state.RecordStore, paren
 		}
 		m.Languages = append(m.Languages, lang)
 	}
-	if len(m.Languages) == 0 {
-		return p, fmt.Errorf("empty record generation not yet supported")
-	}
 	if err = m.Validate(); err != nil {
 		return p, err
 	}

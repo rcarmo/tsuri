@@ -60,6 +60,17 @@ func TestFieldManifestAdmission(t *testing.T) {
 	}
 }
 
+func TestEmptyFieldManifestAllowedOnlyForV5(t *testing.T) {
+	m := Manifest{Schema: FieldManifestSchema, Format: Version{Major: Major, Minor: Minor}, Analyser: "a", Ranking: "r", Lineage: "l", Revision: 1}
+	if err := m.Validate(); err != nil {
+		t.Fatalf("empty v5 corpus rejected: %v", err)
+	}
+	m.Schema = QueryManifestSchema
+	if err := m.Validate(); err == nil {
+		t.Fatal("empty v4 column manifest accepted")
+	}
+}
+
 func TestFieldManifestInvalid(t *testing.T) {
 	for _, mode := range []string{"missing", "no-body", "no-title", "duplicate", "order", "bad-name", "reserved", "nul", "zero-docs", "too-many", "body-count", "body-words", "bad-postings", "bad-stats", "missing-stats", "legacy-postings"} {
 		t.Run(mode, func(t *testing.T) {

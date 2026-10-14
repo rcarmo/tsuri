@@ -115,7 +115,7 @@ func (m *Manifest) Validate() error {
 	}
 	columns := IsColumnManifest(m.Schema)
 	if columns {
-		if m.Documents != (Descriptor{}) || len(m.Languages) == 0 {
+		if m.Documents != (Descriptor{}) || (len(m.Languages) == 0 && m.Schema != FieldManifestSchema) {
 			return fail(CodeInvalid, "column manifest has legacy documents or no profiles")
 		}
 	} else if err := checkDescriptor(m.Documents, KindDirectory); err != nil {

@@ -31,6 +31,54 @@ func (h *uncertainRecordHost) SwapHead(ctx context.Context, tag string, b []byte
 	}
 	return nil
 }
+func TestRecordPublicationCanRemoveLastDocument(t *testing.T) {
+	ctx := context.Background()
+	store := state.RecordStore{Dir: t.TempDir()}
+	host := &LocalHost{Dir: t.TempDir()}
+	parent, err := store.Verify(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	source := func(ctx context.Context, d format.Descriptor) ([]byte, error) {
+		return host.Get(ctx, d.Path(), int64(d.StoredSize))
+	}
+	options := index.Options{LeafBytes: 4096, DocsPerLeaf: 2, Fanout: 16}
+	up, err := analysis.ExtractHTML("a", []byte("<html lang=en><body>heron</body></html>"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := build.PrepareRecordGeneration(ctx, store, parent, []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Extraction: up}}}, nil, options, "empty-publication", source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	receipt, err := PublishRecords(ctx, store, first, host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	parent, err = store.Verify(ctx, receipt.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	empty, err := build.PrepareRecordGeneration(ctx, store, parent, []build.Change{{Remove: "a"}}, nil, options, "empty-publication", source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = PublishRecords(ctx, store, empty, host); err != nil {
+		t.Fatal(err)
+	}
+	engine, err := search.Open(ctx, Fetcher(host))
+	if err != nil {
+		t.Fatal(err)
+	}
+	results, err := engine.Search(ctx, "heron", "en")
+	if err != nil || len(results) != 0 {
+		t.Fatalf("empty corpus search returned %d results: %v", len(results), err)
+	}
+	if _, err = search.Verify(ctx, Fetcher(host)); err != nil {
+		t.Fatalf("empty corpus verification: %v", err)
+	}
+}
+
 func TestRecordGenerationPublication(t *testing.T) {
 	ctx := context.Background()
 	store := state.RecordStore{Dir: t.TempDir()}
