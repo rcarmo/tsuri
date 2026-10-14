@@ -175,9 +175,8 @@ External integration uses a standalone tagged release. Consumers own adapter tes
 
 ## Documentation reconciliation gate
 
-The documentation review found `make spec-check` rejects the record feature's
-shared SC-040 tag (`scenario missing SC tag or title`). Godog executes the focused
-record scenarios successfully; the planning parser/seed inventory requires
-reconciliation. [Scenario inventory](../specs/README.md) records the limitation.
-Historical browser, benchmark and receipt figures above retain their original
-revision scope. They are not current record-pipeline release results.
+The operational private-record feature is explicitly `@seed-exempt` from the
+planning-only traceability inventory; its scenarios retain individual tags and
+executable BDD receipts. `make spec-check` passes. Historical browser,
+benchmark and receipt figures above retain their original revision scope; they
+are not current record-pipeline release results.
