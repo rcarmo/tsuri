@@ -121,6 +121,53 @@
       },
       "note": "Clean detached source revision; disposable checkout builds normal Go WASI client with -trimpath. Nine steps including browser search/static GETs/private paths pass. Log sc001-clean-final.log. Source-build inputs replace generated TinyGo provenance as fixture identity; generated distribution excluded from source checkpoints.",
       "result": "passed"
+    },
+    {
+      "result": "passed",
+      "revision": "f3f4181f9aa26206c48307e3f0399a8684ad34b6",
+      "clean": true,
+      "command": "GOFLAGS=\"-overlay=/workspace/tmp/tsuri/runs/release-defaults/overlay.json -timeout=40m\" make bdd",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "client/src/tsuri.js": "c6df04d8e04829ba2043ab61c6e4bd68f4622ec6adf1080c2b274d4998e8a224",
+        "client/src/worker.js": "ef1ceeee572e5078c33ec5874df6af6f8754e89bda05ec02498ef84879783a74",
+        "cmd/client-build/main.go": "7beae9808494606abb68e6933a3d71755efadb8f7f6d7b5c1b5be7cc21dfba7a",
+        "docs/decisions/browser-benchmark.json": "7f1bdaf03ca879ac344d3c71b3cd1eb2f82055e7b4956069b0b11f751de1a36e",
+        "docs/decisions/browser-budgets.json": "493286229c9b081f5aea659642c47a56e3c7de2ced39be57f0732994ddf07c46",
+        "specs/features/tsuri-acceptance.feature": "001994366b427c2ca3e700cf57a242c2ab041b7344618ae23b6ba9a0f88a537c",
+        "tests/bdd/bdd_test.go": "2824cee98e7233d763c114c6e579279d9c5ddc432b37962e81d998f37457075e",
+        "tests/bdd/standalone_steps_test.go": "47eac534728bbfa790f4ee068aafc923c8b6af6b1caacc0e656ee3a9944d4364"
+      },
+      "assertions": {
+        "A-SC001-001": "passed",
+        "A-SC001-002": "passed",
+        "A-SC001-003": "passed"
+      },
+      "steps": {
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      },
+      "runtimes": [
+        {
+          "name": "native",
+          "version": "go1.27.1"
+        },
+        {
+          "name": "browser",
+          "version": "HeadlessChrome/156.0.8078.4",
+          "client_build_id": "1aee8eb8ac90bfe0",
+          "client_sources": "8e9f5ce026638e4362cf53195222d9a6753c3af64c3063a967486ead64be9654"
+        }
+      ],
+      "note": "Fresh full run: 60 scenarios / 332 passed steps. This scenario: 9 steps. Clean tracked checkout before/after. Same-source ordinary assets supplied by Go build overlay, validated separately by make assets. Source and all existing fixture digests refreshed only after execution; historical reds retained. Log: /workspace/tmp/tsuri/logs/defaults-bdd-full.txt. The suite also runs browser component tests; runtime labels identify executed runners, not every scenario's portability."
     }
   ]
 }

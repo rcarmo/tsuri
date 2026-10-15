@@ -151,6 +151,53 @@
         "undefined": 0,
         "pending": 0
       }
+    },
+    {
+      "result": "passed",
+      "revision": "f3f4181f9aa26206c48307e3f0399a8684ad34b6",
+      "clean": true,
+      "command": "GOFLAGS=\"-overlay=/workspace/tmp/tsuri/runs/release-defaults/overlay.json -timeout=40m\" make bdd",
+      "exit_code": 0,
+      "environment": {
+        "os_arch": "linux/amd64",
+        "go": "go1.27.1",
+        "runner": "github.com/cucumber/godog v0.16.0"
+      },
+      "fixtures": {
+        "docs/decisions/browser-benchmark.json": "7f1bdaf03ca879ac344d3c71b3cd1eb2f82055e7b4956069b0b11f751de1a36e",
+        "docs/decisions/browser-budgets.json": "493286229c9b081f5aea659642c47a56e3c7de2ced39be57f0732994ddf07c46",
+        "specs/features/tsuri-acceptance.feature": "001994366b427c2ca3e700cf57a242c2ab041b7344618ae23b6ba9a0f88a537c",
+        "testdata/fixtures/format/cases.json": "466831795738858e990403a500fcd58b9ae527b160886c9118f20ba3cc69058b",
+        "testdata/fixtures/format/decoded-size-understated.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/duplicate-document-id.cbor.gz": "e4e50d4b69c9f16c2e61f7dd0b33ec9ea0b4e24a6c12ffb31765566dc8facfc0",
+        "testdata/fixtures/format/fragment.cbor.gz": "12c8f43f95fca5539a134aa252c8ea5df7ade1034e85b56a8d5e8f1f2780f8cf",
+        "testdata/fixtures/format/incorrect-digest.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/integer-overflow.cbor.gz": "3017ca9d9c0a6b75ce081eca5e710376dcfb457d65f5fe385135a21c743d7215",
+        "testdata/fixtures/format/invalid-text-span.cbor.gz": "c327b9989a50ffe8b5de0d21104f36f445852a23fc65706039d20702c3113f7a",
+        "testdata/fixtures/format/postings-pt.cbor.gz": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
+        "testdata/fixtures/format/truncated.cbor.gz": "f224337e47b089b72d6312fc8d77a689e95dbbf196995e0ecf14d80a8c8ed452",
+        "testdata/fixtures/format/unsupported-major.cbor.gz": "478fce884c366d14cc31f2acc12544c3ccada0c811f6d4e28d9a68fcaec83684",
+        "tests/bdd/bdd_test.go": "2824cee98e7233d763c114c6e579279d9c5ddc432b37962e81d998f37457075e"
+      },
+      "assertions": {
+        "A-SC005-001": "passed",
+        "A-SC005-002": "passed",
+        "A-SC005-003": "passed"
+      },
+      "steps": {
+        "passed": 35,
+        "failed": 0,
+        "skipped": 0,
+        "undefined": 0,
+        "pending": 0
+      },
+      "runtimes": [
+        {
+          "name": "native",
+          "version": "go1.27.1"
+        }
+      ],
+      "note": "Fresh full run: 60 scenarios / 332 passed steps. This scenario: 35 steps. Clean tracked checkout before/after. Same-source ordinary assets supplied by Go build overlay, validated separately by make assets. Source and all existing fixture digests refreshed only after execution; historical reds retained. Log: /workspace/tmp/tsuri/logs/defaults-bdd-full.txt. The suite also runs browser component tests; runtime labels identify executed runners, not every scenario's portability."
     }
   ]
 }
