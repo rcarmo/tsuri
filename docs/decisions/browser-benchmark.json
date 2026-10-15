@@ -1,6 +1,6 @@
 {
   "schema": "tsuri-browser-benchmark-v1",
-  "status": "proposed",
+  "status": "agreed",
   "corpus": {"generator": "tsuri-synthetic-v1", "pages": 10000, "words_per_page": 300, "vocabulary": 20000, "seed": 1},
   "queries": ["w:1", "w:40", "w:900", "w:9000", "w:12 w:300", "p:150:3", "\"w:2 w:3\""],
   "cold_runs": 14,

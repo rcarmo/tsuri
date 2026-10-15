@@ -33,6 +33,23 @@ func TestBenchmarkQueryMode(t *testing.T) {
 	}
 }
 
+func TestBenchmarkMemoryBudget(t *testing.T) {
+	const limit = 512 << 20
+	for _, tc := range []struct {
+		name string
+		peak int64
+		pass bool
+	}{{"within", limit - 1, true}, {"boundary", limit, true}, {"exceeded", limit + 1, false}, {"unmeasured", 0, false}, {"invalid", -1, false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := &benchReport{ProfileStatus: "agreed", Measured: true, PeakMemoryBytes: tc.peak}
+			b := budgetFile{Schema: "tsuri-browser-budgets-v1", Status: "ratified", Budgets: map[string]float64{"peak_wasm_bytes": limit}}
+			if err := judge(r, b); (err == nil) != tc.pass {
+				t.Fatalf("peak %d, pass=%t: %v", tc.peak, tc.pass, err)
+			}
+		})
+	}
+}
+
 func TestBenchmarkDiagnosticCannotPassBudget(t *testing.T) {
 	r := &benchReport{ProfileStatus: "diagnostic", Measured: true}
 	err := judge(r, budgetFile{Schema: "tsuri-browser-budgets-v1", Status: "ratified"})

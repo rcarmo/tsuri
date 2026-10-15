@@ -544,6 +544,7 @@ func judge(r *benchReport, b budgetFile) error {
 		"client_gzip_bytes":        float64(r.ClientGzipBytes),
 		"cold_first_result_p95_ms": r.ColdFirstResult.P95,
 		"warm_p95_ms":              r.Warm.P95,
+		"peak_wasm_bytes":          float64(r.PeakMemoryBytes),
 	}
 	r.Budgets = b.Budgets
 	var failed []string
@@ -551,6 +552,9 @@ func judge(r *benchReport, b budgetFile) error {
 		v, ok := measured[name]
 		if !ok {
 			return fmt.Errorf("unknown budget %q", name)
+		}
+		if name == "peak_wasm_bytes" && v <= 0 {
+			return errors.New("peak_wasm_bytes was not measured")
 		}
 		if v <= b.Budgets[name] {
 			continue

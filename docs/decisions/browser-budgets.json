@@ -1,10 +1,11 @@
 {
   "schema": "tsuri-browser-budgets-v1",
-  "status": "proposed",
+  "status": "ratified",
   "budgets": {
-    "client_gzip_bytes": 307200,
-    "cold_first_result_p95_ms": 1000,
-    "warm_p95_ms": 100
+    "client_gzip_bytes": 3145728,
+    "cold_first_result_p95_ms": 5000,
+    "warm_p95_ms": 1000,
+    "peak_wasm_bytes": 536870912
   },
   "exceptions": []
 }

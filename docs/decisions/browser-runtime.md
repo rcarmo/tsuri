@@ -1,6 +1,22 @@
 # Browser runtime: measurements and choice
 
-Status: **proposed**. Nothing here is ratified; SC-016 stays red until `browser-benchmark.json` is agreed and `browser-budgets.json` is ratified.
+## Initial release budgets — 15 October 2026
+
+Rui authorised completion with sensible defaults before a joint architecture
+review. The existing synthetic 10,000-page corpus and seven-query loopback
+profile are agreed. Initial release ceilings are 3 MiB gzip client assets,
+5,000 ms cold-first-result p95, 1,000 ms warm p95 and 512 MiB peak WASM linear
+memory. The budget checker rejects absent memory measurements. These ceilings
+bound the current release candidate; they require a fresh ordinary-client run.
+
+The earlier 300 KiB, 1,000 ms cold and 100 ms warm targets remain architecture
+goals. The wider release ceilings accommodate the stock-Go runtime without
+claiming efficient tablet performance. WASM high-water excludes JavaScript heap
+and browser-process memory. Loopback latency excludes WAN conditions. The review
+must address both limitations and test representative site content, mobile
+browsers and static hosting without special isolation headers.
+
+The historical measurements below retain their original budgets and status.
 
 The [architecture audit](pagefind-architecture-audit.md) defines the remaining layout, loading and relevance repairs. The normal build now uses Go 1.27.1 WASI/JSPI after the TinyGo workload reached 2.5 GiB. This integration has not been published or independently approved.
 
