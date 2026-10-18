@@ -99,11 +99,16 @@ type LocalHost struct {
 	Dir string
 }
 
-func (h *LocalHost) full(p string) (string, error) {
+func (h *LocalHost) root(p string, create bool) (*os.Root, error) {
 	if !fs.ValidPath(p) || p == "." {
-		return "", fmt.Errorf("invalid path %q", p)
+		return nil, fmt.Errorf("invalid path %q", p)
 	}
-	return filepath.Join(h.Dir, filepath.FromSlash(p)), nil
+	if create {
+		if err := dirlock.MkdirAll(h.Dir, 0o755); err != nil {
+			return nil, err
+		}
+	}
+	return os.OpenRoot(h.Dir)
 }
 
 func writeAtomic(full string, body []byte) error {
@@ -179,31 +184,32 @@ func inside(dir, out string) bool {
 
 // Put implements Host. An identical existing file is left untouched.
 func (h *LocalHost) Put(_ context.Context, p string, body []byte, _, _ string) error {
-	full, err := h.full(p)
-	if err != nil {
-		return err
-	}
 	if p == "head.json" {
 		return errors.New("the head is written only by SwapHead")
 	}
-	if old, err := os.ReadFile(full); err == nil && bytes.Equal(old, body) {
+	root, err := h.root(p, true)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	old, err := root.ReadFile(p)
+	if err == nil && bytes.Equal(old, body) {
 		return nil
 	}
-	return writeAtomic(full, body)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return writeRootAtomic(root, p, body)
 }
 
 // Get implements Host.
 func (h *LocalHost) Get(_ context.Context, p string, limit int64) ([]byte, error) {
-	full, err := h.full(p)
+	root, err := h.root(p, false)
 	if err != nil {
 		return nil, err
 	}
-	f, err := os.Open(full)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	return search.ReadLimited(f, limit)
+	defer root.Close()
+	return readRootLimited(root, p, limit)
 }
 
 // ReadHead implements Host.
@@ -225,21 +231,25 @@ func (h *LocalHost) SwapHead(ctx context.Context, ifTag string, body []byte) err
 		return err
 	}
 	defer unlock()
-	_, tag, err := h.ReadHead(ctx)
+	root, err := h.root("head.json", false)
 	if err != nil {
 		return err
 	}
-	if tag != ifTag {
+	defer root.Close()
+	old, err := readRootLimited(root, "head.json", format.MaxHeadSize)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if Tag(old) != ifTag {
 		return ErrPrecondition
 	}
-	full, _ := h.full("head.json")
 	if body == nil {
-		if err := os.Remove(full); err != nil {
+		if err := root.Remove("head.json"); err != nil {
 			return err
 		}
-		return dirlock.SyncDir(h.Dir)
+		return syncRootDir(root, ".")
 	}
-	return writeAtomic(full, body)
+	return writeRootAtomic(root, "head.json", body)
 }
 
 func validPublicPath(p string) bool {

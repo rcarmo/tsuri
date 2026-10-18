@@ -71,6 +71,9 @@ func clearRecordJournal(store state.RecordStore) error {
 // Full VerifyManifest is intentionally retained until delta closure is complete.
 func PublishRecords(ctx context.Context, store state.RecordStore, plan build.RecordGeneration, host Host) (RecordReceipt, error) {
 	receipt := RecordReceipt{}
+	if err := checkPrivate(state.DirStore{Dir: store.Dir}, host); err != nil {
+		return receipt, err
+	}
 	unlock, err := recordLock(store)
 	if err != nil {
 		return receipt, err
@@ -190,6 +193,9 @@ func PublishRecords(ctx context.Context, store state.RecordStore, plan build.Rec
 // an explicit full audit; it never guesses after a foreign head change.
 func RecoverRecords(ctx context.Context, store state.RecordStore, host Host) (RecordReceipt, error) {
 	receipt := RecordReceipt{}
+	if err := checkPrivate(state.DirStore{Dir: store.Dir}, host); err != nil {
+		return receipt, err
+	}
 	unlock, err := recordLock(store)
 	if err != nil {
 		return receipt, err

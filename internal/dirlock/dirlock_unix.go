@@ -29,5 +29,8 @@ func SyncDir(dir string) error {
 		return err
 	}
 	defer f.Close()
-	return f.Sync()
+	return SyncDirFile(f)
 }
+
+// SyncDirFile syncs an already opened directory without resolving its path again.
+func SyncDirFile(f *os.File) error { return f.Sync() }
