@@ -62,7 +62,7 @@ func TestRecordPrivateContainment(t *testing.T) {
 				if _, err := os.Stat(filepath.Join(public, "head.json")); !os.IsNotExist(err) {
 					t.Fatalf("containment rejection changed public head: %v", err)
 				}
-				if _, err := os.Stat(filepath.Join(private, recordJournalName)); !os.IsNotExist(err) {
+				if _, err := os.Stat(recordJournalPath(store)); !os.IsNotExist(err) {
 					t.Fatalf("containment rejection created journal: %v", err)
 				}
 			})
