@@ -48,7 +48,7 @@ func TestRecordPrivateContainment(t *testing.T) {
 					if e != nil {
 						t.Fatal(e)
 					}
-					plan, e := build.PrepareRecordGeneration(ctx, store, parent, []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Extraction: extraction}}}, nil, index.Options{}, "containment", nil)
+					plan, e := build.PrepareRecordGeneration(ctx, store, parent, []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Extraction: extraction}}}, nil, index.Options{LeafBytes: 4096, DocsPerLeaf: 2, Fanout: 16}, "containment", nil)
 					if e != nil {
 						t.Fatal(e)
 					}
