@@ -71,7 +71,7 @@ func TestRecordPrivateContainment(t *testing.T) {
 }
 
 func TestLocalHostSymlinkContainment(t *testing.T) {
-	for _, operation := range []string{"get", "put", "swap"} {
+	for _, operation := range []string{"get", "put", "swap", "delete"} {
 		t.Run(operation, func(t *testing.T) {
 			base := t.TempDir()
 			public := filepath.Join(base, "public")
@@ -101,6 +101,8 @@ func TestLocalHostSymlinkContainment(t *testing.T) {
 				err = h.Put(ctx, "objects/data", []byte("replacement"), "", "")
 			case "swap":
 				err = h.SwapHead(ctx, Tag(sentinel), []byte("replacement"))
+			case "delete":
+				err = h.Delete(ctx, "objects/data")
 			}
 			if err == nil {
 				t.Errorf("%s followed an escaping symlink", operation)

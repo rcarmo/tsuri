@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/internal/dirlock"
 	"gitea.local/rcarmo/tsuri/state"
 )
 
@@ -234,18 +233,22 @@ func CollectGarbage(ctx context.Context, store state.DirStore, host Host, plan *
 
 // Delete implements Deleter. The head cannot be deleted this way.
 func (h *LocalHost) Delete(_ context.Context, p string) error {
-	full, err := h.full(p)
-	if err != nil {
-		return err
-	}
 	if p == "head.json" {
 		return errors.New("the head is removed only by SwapHead")
 	}
-	if err := os.Remove(full); err != nil {
+	root, err := h.root(p, false)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if err := root.Remove(p); err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
 		}
 		return err
 	}
-	return dirlock.SyncDir(filepath.Dir(full))
+	return syncRootDir(root, filepath.Dir(p))
 }
