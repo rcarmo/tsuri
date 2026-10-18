@@ -51,7 +51,15 @@ func benchmarkClientFiles() ([]format.ClientFile, []byte, error) {
 	dir := os.Getenv("TSURI_BENCH_CLIENT_DIR")
 	if dir == "" {
 		files, err := client.Files()
-		return files, nil, err
+		if err != nil {
+			return nil, nil, err
+		}
+		provenance, err := client.ReadProvenance()
+		if err != nil {
+			return nil, nil, err
+		}
+		raw, err := json.Marshal(provenance)
+		return files, raw, err
 	}
 	return diagnosticClientFiles(dir)
 }

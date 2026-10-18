@@ -317,7 +317,7 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 	if !isolation {
 		r.ProfileStatus = "diagnostic"
 	}
-	prov, err := os.ReadFile(filepath.Join(root, "client", "dist", "PROVENANCE.json"))
+	files, prov, err := benchmarkClientFiles()
 	if err != nil {
 		return nil, err
 	}
@@ -333,12 +333,7 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 			r.ProfileStatus = "diagnostic"
 		}
 	}
-	files, candidateProvenance, err := benchmarkClientFiles()
-	if err != nil {
-		return nil, err
-	}
-	if candidateProvenance != nil {
-		r.Runtime = json.RawMessage(candidateProvenance)
+	if os.Getenv("TSURI_BENCH_CLIENT_DIR") != "" {
 		r.ProfileStatus = "diagnostic"
 	}
 	for _, f := range files {
