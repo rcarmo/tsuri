@@ -1,6 +1,6 @@
 {
   "schema": "tsuri-assertion-drivers-v1",
-  "scope": "Supplementary drivers for the 23 assertions absent from historical scenario receipts. Existing scenario step drivers cover the other catalogue IDs. This file declares execution mappings, not test outcomes.",
+  "scope": "Supplementary executable mappings: 23 assertions absent from historical receipts and 27 field assertions delegated from BDD steps to native tests. Existing source-linked BDD checks cover the remaining catalogue IDs. Mappings declare execution requirements, not test outcomes.",
   "policy": "docs/decisions/inherited-regression-evidence.md",
   "assertions": [
     {
@@ -419,6 +419,399 @@
           "function": "occurrenceStorage"
         }
       ]
+    },
+    {
+      "id": "A-SC029-011",
+      "native": [
+        {
+          "path": "index/field_trees_test.go",
+          "package": "./index",
+          "tests": [
+            "TestFieldTreesEmptyAndInvalid"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-016",
+      "native": [
+        {
+          "path": "publish/fields_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestFieldPlanPublicationClosure"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-017",
+      "native": [
+        {
+          "path": "publish/fields_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestFieldPlanPublicationClosure"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-018",
+      "native": [
+        {
+          "path": "publish/fields_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestFieldPublishVerifiedReader"
+          ]
+        },
+        {
+          "path": "search/field_matcher_cursor_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldClauseMatcherLocalPhrase"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-019",
+      "native": [
+        {
+          "path": "search/field_matcher_cursor_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldClauseMatcherPrefixAndFailure"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-020",
+      "native": [
+        {
+          "path": "search/field_matcher_cursor_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldClauseMatcherLateFailureNoPartial",
+            "TestFieldClauseMatcherPrefixAndFailure"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-021",
+      "native": [
+        {
+          "path": "search/field_rank_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldRankCrossClauseLocations"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-022",
+      "native": [
+        {
+          "path": "search/field_rank_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldRankRepeatedClauseDeduplicatesLocalLocation"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-023",
+      "native": [
+        {
+          "path": "search/field_query_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldQueryCoordinatorCompactAndPaging"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-024",
+      "native": [
+        {
+          "path": "search/field_query_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldQueryCoordinatorFailureAndOwnership"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-025",
+      "native": [
+        {
+          "path": "search/field_reference_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldReferenceLazyValidation"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-026",
+      "native": [
+        {
+          "path": "search/field_reference_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldReferenceLazyValidation"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-027",
+      "native": [
+        {
+          "path": "search/field_display_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldDisplayLazyLocalCoordinates"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-028",
+      "native": [
+        {
+          "path": "search/field_page_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldPageDefersOwnedLocations"
+          ]
+        },
+        {
+          "path": "search/field_display_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldDisplayLazyLocalCoordinates"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-029",
+      "native": [
+        {
+          "path": "search/field_page_cost_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldPageAllocationCost"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-031",
+      "native": [
+        {
+          "path": "search/field_verify_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldVerifyCompleteClosure"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-032",
+      "native": [
+        {
+          "path": "search/field_verify_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldVerifyRejectsCorruptUnusedTrees"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-033",
+      "native": [
+        {
+          "path": "search/field_verify_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldVerifyEmptyAndSparseMetadata"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-034",
+      "native": [
+        {
+          "path": "search/field_admission_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldReaderPublicAdmission"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-036",
+      "native": [
+        {
+          "path": "publish/fields_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestFieldPublishVerificationFaultRecovery"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-037",
+      "native": [
+        {
+          "path": "publish/fields_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestFieldPublicationRetainedClosureAndGC"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-038",
+      "native": [
+        {
+          "path": "cmd/tsuri/field_export_test.go",
+          "package": "./cmd/tsuri",
+          "tests": [
+            "TestFieldFullExportClosure"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-039",
+      "native": [
+        {
+          "path": "publish/fields_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestFieldPublicationRollback"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-041",
+      "native": [
+        {
+          "path": "internal/browsercore/field_data_test.go",
+          "package": "./internal/browsercore",
+          "tests": [
+            "TestFieldDataWire"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-042",
+      "native": [
+        {
+          "path": "search/field_page_cost_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldRankSingleClauseBorrowsScratchCost"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-043",
+      "native": [
+        {
+          "path": "build/field_incremental_test.go",
+          "package": "./build",
+          "tests": [
+            "TestFieldIncrementalReusesUntouchedProfile"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC029-045",
+      "native": [
+        {
+          "path": "build/field_incremental_test.go",
+          "package": "./build",
+          "tests": [
+            "TestFieldIncrementalReusesUntouchedProfile"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
     }
   ]
 }

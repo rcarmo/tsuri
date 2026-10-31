@@ -28,7 +28,7 @@ Make consumes dollar signs in variable values. Use `$$` for a literal regex end 
 
 ## Supplementary assertion drivers
 
-[`assertion-drivers.json`](assertion-drivers.json) maps the 23 catalogue assertions absent from historical scenario receipts to executable native tests and BDD methods. It resolves header/helper labels to named tests and records the four source-review gaps explicitly. A mapping is not an execution receipt: record results only after the named drivers run without skips or missing selections.
+[`assertion-drivers.json`](assertion-drivers.json) maps 23 catalogue assertions absent from historical scenario receipts and 27 field assertions delegated by BDD steps to executable native tests and BDD methods. It resolves header/helper labels to named tests and records the four source-review gaps explicitly. A mapping is not an execution receipt: record results only after the named drivers run without skips or missing selections.
 
 `TestMixedHotQuery` covers A-SC026-015 with one request combining ordinary exact, hot exact/prefix and a phrase crossing ordinary/hot keys. It compares an ordinary-only generation with a real multi-block hot closure, checks independent document/position/weight expectations, and covers disabled/tiny/default caches, cancellation and corruption rollback. Its fixture uses the inherited schema-v3 hot-root contract; current query and field schemas retain their separate schema gates. The [inherited regression policy](../docs/decisions/inherited-regression-evidence.md) applies to replay sensitivity evidence.
 
