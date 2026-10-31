@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -179,9 +180,9 @@ func pageURL(key string) string {
 		if dir == "." {
 			return "/"
 		}
-		return "/" + dir + "/"
+		return (&url.URL{Path: "/" + dir + "/"}).EscapedPath()
 	}
-	return "/" + key
+	return (&url.URL{Path: "/" + key}).EscapedPath()
 }
 
 // pageUpsert extracts a page. An empty title falls back to the title
