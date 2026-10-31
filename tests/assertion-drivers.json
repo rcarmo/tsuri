@@ -1,0 +1,424 @@
+{
+  "schema": "tsuri-assertion-drivers-v1",
+  "scope": "Supplementary drivers for the 23 assertions absent from historical scenario receipts. Existing scenario step drivers cover the other catalogue IDs. This file declares execution mappings, not test outcomes.",
+  "policy": "docs/decisions/inherited-regression-evidence.md",
+  "assertions": [
+    {
+      "id": "A-SC007-007",
+      "native": [
+        {
+          "path": "publish/reused_postings_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPlanRejectsStaleReusedPostings",
+            "TestPlanRejectsMissingReusedPostingInventory"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC010-005",
+      "native": [
+        {
+          "path": "search/snapshot_characterization_test.go",
+          "package": "./search",
+          "tests": [
+            "TestSnapshotCharacterizationRefreshTiming",
+            "TestSnapshotCharacterizationChangedRefresh"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "Failed refresh preserves metadata, maps and requests; a successful changed-head retry clears request/cache state and preserves nextToken."
+    },
+    {
+      "id": "A-SC025-006",
+      "native": [],
+      "bdd": [
+        {
+          "path": "tests/bdd/format_steps_test.go",
+          "function": "rejectsInvalidText"
+        }
+      ]
+    },
+    {
+      "id": "A-SC025-007",
+      "native": [
+        {
+          "path": "format/gunzip_reuse_test.go",
+          "package": "./format",
+          "tests": [
+            "TestGunzipReuseAllocations"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC025-008",
+      "native": [
+        {
+          "path": "format/postings_root_test.go",
+          "package": "./format",
+          "tests": [
+            "TestPostingsRootIndependentRoundTrip",
+            "TestPostingsRootUnicodeIdentity",
+            "TestPostingsRootDFBoundaries",
+            "TestPostingsRootRejectsZeroDF",
+            "TestPostingsRootInvalidFields",
+            "TestPostingsRootFailurePrecedence",
+            "TestPostingsRootRequireAnalyser"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/bdd/format_steps_test.go",
+          "function": "postingsRootCodec"
+        }
+      ]
+    },
+    {
+      "id": "A-SC025-009",
+      "native": [
+        {
+          "path": "format/gzip_detach_test.go",
+          "package": "./format",
+          "tests": [
+            "TestEncodeIdleDestinationDetached"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC026-010",
+      "native": [
+        {
+          "path": "search/prefix_stream_test.go",
+          "package": "./search",
+          "tests": [
+            "TestPrefixConsumesLeaves"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC026-011",
+      "native": [
+        {
+          "path": "search/record_load_test.go",
+          "package": "./search",
+          "tests": [
+            "TestRequestDescriptorsSurviveEviction"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC026-012",
+      "native": [
+        {
+          "path": "search/staged_ownership_test.go",
+          "package": "./search",
+          "tests": [
+            "TestStagedCrossRequestSupply",
+            "TestStagedOverlappingSupply",
+            "TestStagedRequestTeardown",
+            "TestStagedOverlappingSlotValidation"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC026-013",
+      "native": [
+        {
+          "path": "search/query_values_window_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQueryValuesWindowSparseRows",
+            "TestQueryWindowCacheModes"
+          ]
+        },
+        {
+          "path": "search/query_values_window_callbacks_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQueryWindowCallbackCleanup"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "Sparse query-value rows, positions/weights across disabled/tiny/default caches, completion cleanup, and cancellation/close cleanup."
+    },
+    {
+      "id": "A-SC026-014",
+      "native": [
+        {
+          "path": "search/cache_test.go",
+          "package": "./search",
+          "tests": [
+            "TestDecodedCacheFailureAndDescriptor"
+          ]
+        },
+        {
+          "path": "search/record_load_test.go",
+          "package": "./search",
+          "tests": [
+            "TestRequestDescriptorsSurviveEviction"
+          ]
+        },
+        {
+          "path": "search/staged_ownership_test.go",
+          "package": "./search",
+          "tests": [
+            "TestStagedRequestTeardown",
+            "TestStagedOverlappingSlotValidation"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "Descriptor conflicts before fetch, resident/pending validation, failed-object refetch, request history reset, and pending/resident rollback ownership."
+    },
+    {
+      "id": "A-SC026-015",
+      "native": [
+        {
+          "path": "search/mixed_hot_query_test.go",
+          "package": "./search",
+          "tests": [
+            "TestMixedHotQuery"
+          ]
+        }
+      ],
+      "bdd": [],
+      "review": "One schema-v3 query joins ordinary exact, hot exact/prefix and a phrase spanning ordinary/hot keys; independent doc/position/weight expectations and ordinary-only comparison, disabled/tiny/default cache cold/warm runs, cancellation and late corruption rollback. Current query/field schemas retain their separate hot-root rejection tests."
+    },
+    {
+      "id": "A-SC026-016",
+      "native": [
+        {
+          "path": "search/record_load_alloc_test.go",
+          "package": "./search",
+          "tests": [
+            "TestCachedLookupAllocations"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC026-017",
+      "native": [
+        {
+          "path": "index/posting_blocks_test.go",
+          "package": "./index",
+          "tests": [
+            "TestPartitionPostingsSparseLocalRecords",
+            "TestPartitionPostingsSoftTargetSingletons",
+            "TestPartitionPostingsNumericBisection",
+            "TestPartitionPostingsBucketReuseAndDeterminism",
+            "TestPartitionPostingsBoundaryAndWholeBucketReuse",
+            "TestPartitionPostingsCallerOwnership",
+            "TestPartitionPostingsInvalidOptions",
+            "TestPartitionPostingsInvalidRecordsNoPartialOutput",
+            "TestPartitionPostingsHardLimitSingleton"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/bdd/search_steps_test.go",
+          "function": "hotPostingsPartition"
+        }
+      ]
+    },
+    {
+      "id": "A-SC026-018",
+      "native": [
+        {
+          "path": "search/hot_context_test.go",
+          "package": "./search",
+          "tests": [
+            "TestHotContextSparseBlock",
+            "TestHotContextBlockEndpointIDs",
+            "TestHotContextBlockFailures",
+            "TestHotContextDirectoryBoundsAndRole",
+            "TestHotContextDirectoryParentAndWrongRole",
+            "TestHotContextWrapper",
+            "TestHotContextRootSchemaGate",
+            "TestHotContextCachedReferenceValidation",
+            "TestHotContextBlockNoAllocations"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC026-019",
+      "native": [
+        {
+          "path": "search/block_cursor_test.go",
+          "package": "./search",
+          "tests": [
+            "TestBlockCursorSparseProgress",
+            "TestBlockCursorDFFailure",
+            "TestBlockCursorDepthBoundary",
+            "TestBlockCursorSupplyAndLateFailure"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC026-020",
+      "native": [
+        {
+          "path": "search/hot_matcher_test.go",
+          "package": "./search",
+          "tests": [
+            "TestHotMatcherExactAndPrefix",
+            "TestHotMatcherPhraseAndSchemaGate",
+            "TestHotMatcherWrongDF",
+            "TestHotMatcherLateCorruption",
+            "TestHotMatcherWaitingBlockLifecycle",
+            "TestHotMatcherStagedProgress"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC026-021",
+      "native": [
+        {
+          "path": "search/hot_verify_test.go",
+          "package": "./search",
+          "tests": [
+            "TestHotVerifyCompleteClosure",
+            "TestHotVerifyLateBlockFailures"
+          ]
+        }
+      ],
+      "bdd": []
+    },
+    {
+      "id": "A-SC026-022",
+      "native": [
+        {
+          "path": "index/hot_tree_test.go",
+          "package": "./index",
+          "tests": [
+            "TestAssemblePostingsSparseClosure",
+            "TestAssemblePostingsUnrelatedBucketReuse",
+            "TestAssemblePostingsAllocationCeiling",
+            "TestAssemblePostingsInvalidOptions"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/bdd/search_steps_test.go",
+          "function": "hotPostingsPartition"
+        }
+      ]
+    },
+    {
+      "id": "A-SC026-023",
+      "native": [
+        {
+          "path": "build/hot_validation_test.go",
+          "package": "./build",
+          "tests": [
+            "TestUndeclaredHotStateRejected",
+            "TestCheckPostingsAlwaysChecksLexicalIdentity",
+            "TestDeclaredHotStateValidation",
+            "TestPrivateHotStateFixtureOwnership"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/bdd/search_steps_test.go",
+          "function": "privateHotValidation"
+        }
+      ]
+    },
+    {
+      "id": "A-SC026-024",
+      "native": [
+        {
+          "path": "build/inventory_validation_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrivateHotExactInventoryRejectsOrphan"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/bdd/search_steps_test.go",
+          "function": "privateHotValidation"
+        }
+      ]
+    },
+    {
+      "id": "A-SC026-025",
+      "native": [
+        {
+          "path": "build/migration_hot_test.go",
+          "package": "./build",
+          "tests": [
+            "TestColumnStateNoopHotMigration"
+          ]
+        },
+        {
+          "path": "build/public_hot_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPublicHotEmissionAndFullParity"
+          ]
+        },
+        {
+          "path": "cmd/tsuri/hot_export_test.go",
+          "package": "./cmd/tsuri",
+          "tests": [
+            "TestHotFullExportClosure"
+          ]
+        },
+        {
+          "path": "publish/hot_publication_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestHotPublicationRetainedClosureAndGC"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/bdd/search_steps_test.go",
+          "function": "publicHotGeneration"
+        }
+      ]
+    },
+    {
+      "id": "A-SC027-009",
+      "native": [],
+      "bdd": [
+        {
+          "path": "tests/bdd/filter_steps_test.go",
+          "function": "conflictFails"
+        },
+        {
+          "path": "tests/bdd/filter_steps_test.go",
+          "function": "occurrenceStorage"
+        }
+      ]
+    }
+  ]
+}

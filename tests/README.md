@@ -26,6 +26,12 @@ Make consumes dollar signs in variable values. Use `$$` for a literal regex end 
 
 `make jspi-parity TSURI_TEST_CLIENT_DIR=/absolute/assets BROWSER_TAGS='@SC-003,@SC-004,@SC-006'` publishes digest-verified diagnostic assets for the existing browser scenarios. The `bdd jspi` build tags select the override; normal targets still use embedded assets. Each candidate publication logs the build ID and provenance digest. These results are diagnostic, not release evidence. Scenarios that build the CLI or test embedded-client provenance still exercise those separate paths; do not attribute them to the override.
 
+## Supplementary assertion drivers
+
+[`assertion-drivers.json`](assertion-drivers.json) maps the 23 catalogue assertions absent from historical scenario receipts to executable native tests and BDD methods. It resolves header/helper labels to named tests and records the four source-review gaps explicitly. A mapping is not an execution receipt: record results only after the named drivers run without skips or missing selections.
+
+`TestMixedHotQuery` covers A-SC026-015 with one request combining ordinary exact, hot exact/prefix and a phrase crossing ordinary/hot keys. It compares an ordinary-only generation with a real multi-block hot closure, checks independent document/position/weight expectations, and covers disabled/tiny/default caches, cancellation and corruption rollback. Its fixture uses the inherited schema-v3 hot-root contract; current query and field schemas retain their separate schema gates. The [inherited regression policy](../docs/decisions/inherited-regression-evidence.md) applies to replay sensitivity evidence.
+
 ## Evidence records
 
 `tests/evidence/<scenario>.json` uses schema `tsuri-evidence-v1`. Each record lists runs at full commit hashes from clean trees, with command, exit code, OS/architecture, Go and runner versions, fixture SHA-256 digests, assertion results and step counts. `internal/evidence` checks every record during `make test`:
