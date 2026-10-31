@@ -145,6 +145,15 @@ func validateGCOptions(opt GCOptions) error {
 
 // computeGC reads protected publication state while the caller holds the lock.
 func computeGC(store state.DirStore, h *state.History, stored string, opt GCOptions) (*GCPlan, error) {
+	// Published browser bundles use one finite snapshot policy. Do not let a
+	// caller shorten retention by understating the supported reader lifetime.
+	for _, generation := range h.Generations {
+		for _, p := range generation.Paths {
+			if format.IsClientPath(p) && opt.SnapshotLifetime < format.ClientSnapshotLifetime {
+				return nil, fail(CodeInvalidRetention, fmt.Errorf("browser generations require snapshot lifetime of at least %v", format.ClientSnapshotLifetime))
+			}
+		}
+	}
 	cutoff := opt.Now.Add(-opt.Retention)
 	retained := func(g state.Generation, parent *format.FileRef) bool {
 		return g.SupersededAt == nil || g.SupersededAt.After(cutoff) || slices.Contains(opt.Retain, g.Manifest) || (parent != nil && *parent == g.Manifest)

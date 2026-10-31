@@ -8,10 +8,9 @@ import (
 	"unsafe"
 
 	"gitea.local/rcarmo/tsuri/internal/browsercore"
-	"gitea.local/rcarmo/tsuri/search"
 )
 
-var reactor = browsercore.NewReactor(search.Options{})
+var reactor = browsercore.NewReactor(browsercore.BrowserOptions())
 
 func pointer(b []byte) uint32 {
 	if len(b) == 0 {

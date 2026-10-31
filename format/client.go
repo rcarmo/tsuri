@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Client asset names (TSURI-012.1), in path order, and the entry.
@@ -12,6 +13,8 @@ var ClientNames = []string{"core.wasm", "tsuri.js", "wasm_exec.js", "worker.js"}
 
 const (
 	ClientEntry = "tsuri.js"
+	// ClientSnapshotLifetime bounds browser snapshots before lazy fetches.
+	ClientSnapshotLifetime = 10 * time.Minute
 	// MaxClientAssetSize bounds one client asset.
 	MaxClientAssetSize = 16 << 20
 )

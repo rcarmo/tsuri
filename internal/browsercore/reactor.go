@@ -52,6 +52,11 @@ type Reactor struct {
 	busy         bool
 }
 
+// BrowserOptions returns the snapshot policy shared by browser entry points.
+func BrowserOptions() search.Options {
+	return search.Options{SnapshotLifetime: format.ClientSnapshotLifetime}
+}
+
 func NewReactor(opt search.Options) *Reactor { return &Reactor{opt: opt} }
 
 // reserve checks the whole reservation before changing the sequence.

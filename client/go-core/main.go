@@ -9,10 +9,9 @@ import (
 	"unsafe"
 
 	"gitea.local/rcarmo/tsuri/internal/browsercore"
-	"gitea.local/rcarmo/tsuri/search"
 )
 
-var reactor = browsercore.NewReactor(search.Options{})
+var reactor = browsercore.NewReactor(browsercore.BrowserOptions())
 
 // Bound automatic GC's pacing in the wasm32 worker. This is a soft runtime
 // target, not a hard linear-memory limit; live data may require more.
