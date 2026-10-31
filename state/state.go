@@ -394,6 +394,7 @@ func decode(b []byte) (*State, error) {
 	if err != nil {
 		return nil, fail(CodeCorrupt, "gzip: %v", err)
 	}
+	defer zr.Close()
 	j, err := readLimited(zr, MaxDecodedState, "decoded state")
 	if err != nil {
 		return nil, err
@@ -403,6 +404,9 @@ func decode(b []byte) (*State, error) {
 	var s State
 	if err := dec.Decode(&s); err != nil {
 		return nil, fail(CodeCorrupt, "json: %v", err)
+	}
+	if err := dec.Decode(new(any)); err != io.EOF {
+		return nil, fail(CodeCorrupt, "json: trailing data")
 	}
 	return &s, nil
 }
@@ -576,6 +580,9 @@ func (d DirStore) Journal() (*Journal, error) {
 	var j Journal
 	if err := dec.Decode(&j); err != nil {
 		return nil, fail(CodeCorrupt, "journal: %v", err)
+	}
+	if err := dec.Decode(new(any)); err != io.EOF {
+		return nil, fail(CodeCorrupt, "journal: trailing data")
 	}
 	if err := j.Validate(); err != nil {
 		return nil, err
