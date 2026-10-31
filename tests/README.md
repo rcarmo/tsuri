@@ -6,7 +6,19 @@ Planned suites: Go BDD with stable scenario IDs; browser HTTP request and safe-r
 
 For each run record source commit and dirty state, command/exit status, OS/architecture, Go/browser/client versions, fixture digests, requirement/scenario/assertion IDs, pass/fail/skip/undefined counts, and relevant decoded results/request traces. Preserve failing behavioural assertions and passing results for each slice. Source-derived fixtures are distinct from runtime observations.
 
-Keep full logs bounded under ignored `.artifacts/` or CI artefacts. Retain compact reviewed evidence and hashes. Do not treat empty/skipped suites, compilation or seed scans as successful behavioural execution. The external adapter profile is excluded from standalone gates.
+Keep full logs bounded under the policy-scoped `logs/` directory from `tools/workpaths.sh` or CI artefacts. Retain compact reviewed evidence and hashes. Do not treat empty/skipped suites, compilation or seed scans as successful behavioural execution. The external adapter profile is excluded from standalone gates.
+
+## Native test timeout
+
+`make test` and `make test-focused` use `TEST_TIMEOUT=30m` per Go package. Override it explicitly for slower storage. Record-tree durability tests install thousands of immutable files and sync directory entries; Go's default ten-minute timeout can expire during the 10,000-record case. A timeout is a failed gate, not a pass.
+
+To rerun only that subtest without repeating its completed 1,000-record sibling:
+
+```sh
+make test-focused TEST_PKGS=./state TEST_RUN='^TestRecordTreePathLocal/10000' TEST_TIMEOUT=30m
+```
+
+Make consumes dollar signs in variable values. Use `$$` for a literal regex end anchor inside `TEST_RUN`; a run reporting `[no tests to run]` is invalid evidence.
 
 ## Diagnostic candidate browser tests
 

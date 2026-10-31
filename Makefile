@@ -67,14 +67,17 @@ profile-frequent:
 spec-check:
 	$(HARNESS) native build $(GO) run ./cmd/spec-check -root .
 
+# Record-tree durability tests perform thousands of fsyncs on local storage.
+TEST_TIMEOUT ?= 30m
+
 test:
-	$(HARNESS) native build $(GO) test ./...
+	$(HARNESS) native build $(GO) test -timeout '$(TEST_TIMEOUT)' ./...
 
 # Focused iteration does not replace test, bdd or verify.
 TEST_PKGS ?= ./build ./publish ./search
 TEST_RUN ?= .
 test-focused:
-	$(HARNESS) native build $(GO) test $(TEST_PKGS) -count=1 -run '$(TEST_RUN)'
+	$(HARNESS) native build $(GO) test $(TEST_PKGS) -count=1 -timeout '$(TEST_TIMEOUT)' -run '$(TEST_RUN)'
 
 # Profiles include fixture setup; benchmark timing excludes it. Disposable test
 # executables are removed; profiles are deliberate retained outputs.
