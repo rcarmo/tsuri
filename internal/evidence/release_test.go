@@ -18,13 +18,44 @@ func releaseFixture(t *testing.T) (string, []specseed.ScenarioContract, ReleaseR
 	for _, name := range []string{"check", "bdd", "browser", "differential", "fuzz", "cross-build", "assets", "bench-browser"} {
 		report.Suites = append(report.Suites, SuiteReceipt{Name: name, Revision: report.Revision, Clean: true, Command: "make " + name, Environment: rec.Runs[1].Environment, Steps: Steps{Passed: 1}, Verdict: "pass"})
 	}
-	return root, []specseed.ScenarioContract{{ID: "SC-900", Feature: rec.Feature, Requirements: rec.Requirements, Native: true, Browser: true}}, report
+	return root, []specseed.ScenarioContract{{ID: "SC-900", Feature: rec.Feature, Requirements: rec.Requirements, Assertions: []string{"A-SC900-001"}, Native: true, Browser: true}}, report
 }
 
 func TestReleaseCompleteSyntheticReceipt(t *testing.T) {
 	root, contracts, report := releaseFixture(t)
 	if err := ValidateRelease(root, contracts, report); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestReleaseRejectsCoordinatedAssertionOmission(t *testing.T) {
+	root, contracts, report := releaseFixture(t)
+	contracts[0].Assertions = append(contracts[0].Assertions, "A-SC900-002")
+	rec, err := Load(root, filepath.Join(root, "SC-900.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec.Runs[1].Assertions["A-SC900-002"] = "passed"
+	save(t, root, rec)
+	report.Scenarios[0].Assertions = append(report.Scenarios[0].Assertions, "A-SC900-002")
+	if err := ValidateRelease(root, contracts, report); err != nil {
+		t.Fatalf("complete inventory rejected: %v", err)
+	}
+	delete(rec.Runs[1].Assertions, "A-SC900-002")
+	save(t, root, rec)
+	report.Scenarios[0].Assertions = report.Scenarios[0].Assertions[:1]
+	if err := ValidateRelease(root, contracts, report); err == nil {
+		t.Fatal("accepted the same required assertion omitted from report and evidence")
+	}
+}
+
+func TestReleaseRejectsInvalidAssertionContract(t *testing.T) {
+	for _, ids := range [][]string{nil, {"A-SC900-001", "A-SC900-001"}, {"A-SC901-001"}, {"not-an-assertion"}} {
+		root, contracts, report := releaseFixture(t)
+		contracts[0].Assertions = ids
+		if err := ValidateRelease(root, contracts, report); err == nil {
+			t.Errorf("accepted invalid required assertion inventory %v", ids)
+		}
 	}
 }
 

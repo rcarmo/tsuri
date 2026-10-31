@@ -2,8 +2,48 @@ package specseed
 
 import (
 	"path/filepath"
+	"reflect"
 	"testing"
 )
+
+func TestInventoryRequiresIndependentAssertions(t *testing.T) {
+	valid := `{"schema":"tsuri-release-assertions-v1","scenarios":[{"id":"SC-001","assertions":["A-SC001-001","A-SC001-002"]}]}`
+	for _, tc := range []struct{ name, data string }{
+		{"valid", valid},
+		{"missing", ""},
+		{"schema", `{"schema":"planning-only","scenarios":[]}`},
+		{"empty", `{"schema":"tsuri-release-assertions-v1","scenarios":[]}`},
+		{"no assertions", `{"schema":"tsuri-release-assertions-v1","scenarios":[{"id":"SC-001","assertions":[]}]}`},
+		{"duplicate", `{"schema":"tsuri-release-assertions-v1","scenarios":[{"id":"SC-001","assertions":["A-SC001-001","A-SC001-001"]}]}`},
+		{"foreign assertion", `{"schema":"tsuri-release-assertions-v1","scenarios":[{"id":"SC-001","assertions":["A-SC002-001"]}]}`},
+		{"bad assertion", `{"schema":"tsuri-release-assertions-v1","scenarios":[{"id":"SC-001","assertions":["A-SC001-x"]}]}`},
+		{"extra scenario", `{"schema":"tsuri-release-assertions-v1","scenarios":[{"id":"SC-001","assertions":["A-SC001-001"]},{"id":"SC-002","assertions":["A-SC002-001"]}]}`},
+		{"duplicate scenario", `{"schema":"tsuri-release-assertions-v1","scenarios":[{"id":"SC-001","assertions":["A-SC001-001"]},{"id":"SC-001","assertions":["A-SC001-001"]}]}`},
+		{"unknown field", `{"schema":"tsuri-release-assertions-v1","scenarios":[],"accepted":true}`},
+		{"trailing data", valid + `{}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, doc := fixture(t)
+			save(t, root, doc)
+			if tc.data != "" {
+				write(t, root, "specs/tsuri-release-assertions.json", tc.data)
+			}
+			got, err := Inventory(root)
+			if tc.name != "valid" {
+				if err == nil {
+					t.Fatal("accepted invalid independent assertion inventory")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(got) != 1 || !reflect.DeepEqual(got[0].Assertions, []string{"A-SC001-001", "A-SC001-002"}) {
+				t.Fatalf("independent assertions not loaded: %+v", got)
+			}
+		})
+	}
+}
 
 func TestInventoryUsesRuntimeTags(t *testing.T) {
 	contracts, err := Inventory(filepath.Join("..", ".."))

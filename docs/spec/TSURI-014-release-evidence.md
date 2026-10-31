@@ -6,6 +6,8 @@ SC-017 checks that release claims fail closed. `make release-check` reads `tests
 
 `tsuri-release-report-v1` contains `revision`, `clean`, `scenarios` and `suites`. Each scenario entry names its ID, repository-relative evidence file and complete required assertion IDs. No standalone scenario may be missing, duplicated or extra. External consumer scenarios are excluded. Assertion IDs belong to that scenario and must all pass in the latest successful linked evidence run. Both that run and every suite receipt must name the report revision and a clean tree. Evidence validation also checks fixture digests and the existing behavioural red/green rules.
 
+Required assertion IDs come from the separate, versioned `specs/tsuri-release-assertions.json` catalogue (`tsuri-release-assertions-v1`), not from reports or receipts. Its `scenarios` array contains one `{id, assertions}` entry per standalone seed scenario. Each assertion list must be non-empty, unique and scoped to that scenario. Missing, extra or duplicate scenarios, invalid IDs, unknown fields and trailing data reject the catalogue. The report and latest passing evidence must each match the catalogue exactly; removing the same assertion from both cannot make an incomplete report pass. Catalogue changes require source/spec review, not regeneration from test outcomes. An ID inventory does not prove that an assertion ran or that its expected result was independently reviewed.
+
 Required suites are `check`, `bdd`, `browser`, `differential`, `fuzz`, `cross-build`, `assets` and `bench-browser`. Each receipt includes the exact command, environment, exit code and step counts; exit zero without successful assertions/steps is insufficient. Undefined, pending, skipped or failed steps reject the report. Cross-build receipts establish compilation coverage; platform execution requires its own scenario runtime records.
 
 An evidence run's optional `runtimes` array records `{name, version, client_build_id, client_sources}`. Release checking requires a `native` runtime with a version for scenarios tagged `native`, and a `browser` runtime with a browser version, 16-digit client build ID and 64-digit source digest for scenarios tagged `browser`. Other recorded scenarios still require command and environment data. Runtime labels without the linked successful assertions cannot establish acceptance. Diagnostic candidate clients and compile-only browser runs are not release runtime evidence.
@@ -26,6 +28,6 @@ Unknown JSON fields, trailing data, unsafe evidence paths, invalid identities an
 
 ## Behavioural acceptance
 
-- `A-SC017-001`: reject missing/duplicate scenarios, undefined/pending/skipped/failed runs, wrong revision, stale fixtures and absent required runtimes or suites.
+- `A-SC017-001`: reject missing/duplicate scenarios, undefined/pending/skipped/failed runs, wrong revision, stale fixtures and absent required runtimes or suites, and coordinated omission of a required assertion from both report and evidence.
 - `A-SC017-002`: planning-only inventory and registered functions cannot produce a passing release report.
 - `A-SC017-003`: an independently constructed complete synthetic report passes, preserving exact revision, fixture hashes, environment, commands, assertions and runtime identities; the real repository is not represented by this fixture.

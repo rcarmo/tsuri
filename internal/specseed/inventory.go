@@ -11,6 +11,7 @@ type ScenarioContract struct {
 	ID           string
 	Feature      string
 	Requirements []string
+	Assertions   []string
 	Native       bool
 	Browser      bool
 }
