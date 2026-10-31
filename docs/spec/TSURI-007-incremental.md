@@ -63,7 +63,7 @@ The optional private `field_trees` checkpoint has layout `tsuri-field-trees-v1`,
 | `verification` | The visible head's closure or the smoke check failed after the switch |
 | `invalid_state` | `build.Prepare` was given a state that fails validation |
 | `revision_exhausted` | The lineage is at revision 2^64 − 1; start a new lineage |
-| `empty_generation` | The change set removes every live document. The format has no empty generation; remove the search output to retire an index |
+| `empty_generation` | The change set removes every live document. Legacy `State`-based preparation rejects this case. Record-store field-v5 generations support an empty language registry; do not delete stored output to work around this legacy error |
 | `nothing_to_recover` | `Recover` or `Rollback` found no journal, lost candidate state, or a head still at the parent |
 
 ## Incremental field preparation

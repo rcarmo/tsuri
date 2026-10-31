@@ -8,7 +8,7 @@ Every command takes flags only in `--name value` or `--name=value` form, then th
 
 | Command | Flags and arguments | Effect |
 |---|---|---|
-| `prepare` | `--state DIR` and exactly one of `--site DIR` or `--records FILE`; optional `--complete` (site only), `--lineage NAME` (default `tsuri`) | Builds the change set (TSURI-001.3–001.6), prepares the next generation from the published state and stages it (TSURI-001.7). Performs no public write. `PrepareStore` holds the store lock; the staged plan is replaced with one rename. |
+| `prepare` | `--state DIR` and exactly one of `--site DIR` or `--records FILE`; optional `--complete` (site only), `--lineage NAME` (default `tsuri`) | Builds the change set (TSURI-001.3–001.6), prepares the next generation from the published state and stages it (TSURI-001.7). Performs no public write. The CLI staging lock serialises preparation with CLI publication. `PrepareStore` checks blocking journals under the store lock, then loads a published snapshot and prepares outside that lock; publication rejects a stale parent. The completed staging directory is installed by rename after the previous staged directory is removed. |
 | `publish` | `--state DIR --out DIR`, optional `--dry-run` | Publishes the staged plan into `--out` with the local-filesystem publisher (TSURI-007), commits the receipt and removes the staged plan. `--dry-run` validates the plan and writes nothing. |
 | `recover` | `--state DIR --out DIR` | Runs verification-only recovery of an interrupted publication and commits its receipt. |
 | `rollback` | `--state DIR --out DIR` | Conditionally restores the parent head of an unverified publication. |
@@ -27,7 +27,7 @@ The standalone checkout fixture builds its browser client from source using Go a
 |---|---|---|
 | TSURI-001.1 | Success prints one JSON object on standard output and exits 0. Failure prints `{"error":{"code":…,"message":…}}` on standard error and exits 2 for `usage` and 1 otherwise. Codes from packages `state`, `build`, `publish`, `search` and `format` pass through unchanged; the CLI adds `usage`, `incomplete_input`, `unsafe_path`, `invalid_records`, `nothing_staged` and `dest_not_empty`, and reports any other failure as `failed`. | SPEC §9 |
 | TSURI-001.2 | The site, state, output and destination directories are resolved through symbolic links and must be pairwise disjoint: none may equal or contain another, otherwise `unsafe_path`. | SPEC §9 |
-| TSURI-001.3 | A site scan walks the site root without following links. Entries whose name starts with `.` are skipped with their subtrees. A symbolic link or other non-regular, non-directory entry fails with `unsafe_path`. Files ending in `.html` or `.htm` are pages; other files are ignored. A page over 16 MiB fails with `incomplete_input`. Any error reading a directory or page fails with `incomplete_input`; nothing is staged, and the published state, head and existing staged plan are unchanged. | SPEC §9 |
+| TSURI-001.3 | A site scan walks the site root without following links. Entries whose name starts with `.` are skipped with their subtrees. A symbolic link or other non-regular, non-directory entry fails with `unsafe_path`. Files ending in `.html` or `.htm` are pages; other files are ignored. HTML extraction accepts at most 8 MiB (`analysis.MaxHTMLBytes`); larger pages fail with `incomplete_input`. The scan's bounded file reader has a separate 16 MiB cap. Any error reading a directory or page fails with `incomplete_input`; nothing is staged, and the published state, head and existing staged plan are unchanged. | SPEC §9 |
 | TSURI-001.4 | A page's source key is its slash-separated path relative to the root. Its URL is `/` plus that path, except that a final `index.html` or `index.htm` is dropped (`a/index.html` → `/a/`, `index.html` → `/`). URL path escaping preserves literal filename characters without changing source keys or slash separators (`a#b.html` → `/a%23b.html`, `a%20b.html` → `/a%2520b.html`). Its title is the `title` metadata field, else the whitespace-collapsed text of the document's first `title` element outside the body, else the text of its first `h1` anchor, else its URL. A record's explicit title is used as given. It is extracted with `ExtractHTML`. | SPEC §9 |
 | TSURI-001.5 | Without `--complete` a scan only upserts: live documents that the scan did not find stay live. With `--complete` the caller declares the scan a complete snapshot of the root, and every live source key the scan did not find is removed. | SPEC §9 |
 | TSURI-001.6 | A records file is JSON Lines; blank lines are skipped. Each line is exactly one of `{"upsert":{"key":K,"url":U,"title":T,"html":H}}` or `{"remove":K}`, decoded strictly, with non-empty `key` and `url`. A malformed line fails with `invalid_records` naming its line number. Removals are explicit; records never infer deletions. | SPEC §9 |
@@ -52,7 +52,7 @@ The standalone checkout fixture builds its browser client from source using Go a
 field names with local positions, excerpt and UTF-16 highlights. Body-only
 compatibility properties remain; title/metadata-only hits have no fabricated body
 positions or body highlights. Selected metadata is configured by `record-update
---metadata NAME` (repeatable). Display derivation uses the loaded fragment and
+--metadata NAME,NAME` (single-use). Display derivation uses the loaded fragment and
 native FieldDisplays validation, not a second HTML parse or cross-field offsets.
 
 ### Opt-in record-update command
@@ -63,8 +63,8 @@ native FieldDisplays validation, not a second HTML parse or cross-field offsets.
 record store. `--recover` reconciles its blocking journal without input records.
 It emits a publication receipt with manifest, verified closure paths and private
 root. A no-op receipt can omit paths because no files are staged. It does not
-accept `--complete`, infer site removals, migrate legacy state or publish an empty
-generation. Metadata selection is comma-separated, not repeatable. Legacy `prepare --fields --metadata NAME,NAME` selects fields through staged publication. Operational constraints
+accept `--complete`, infer site removals or migrate legacy state. Removing the last
+document publishes a valid empty field-v5 generation with no language profiles. Metadata selection is comma-separated, not repeatable. Legacy `prepare --fields --metadata NAME,NAME` selects fields through staged publication. Operational constraints
 and recovery are in [record-store operations](../RECORD-STORE.md).
 
 ### CLI field preparation (SC-057)
