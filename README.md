@@ -99,8 +99,8 @@ sorts. CLI hits include field-local excerpts and highlights. `record-update` bun
 `data-tsuri-meta` attributes. A site scan does not infer removals on this path;
 use explicit remove records. Keep private state outside all served directories.
 
-See [CLI instructions](cmd/tsuri/README.md), [record-store operations](docs/RECORD-STORE.md)
-and [implementation status](docs/IMPLEMENTATION.md). Startup and public closure
+See [CLI instructions](cmd/tsuri/README.md), [record-store operations](docs/RECORD-STORE.md),
+[filesystem trust boundaries](docs/FILESYSTEM-TRUST.md) and [implementation status](docs/IMPLEMENTATION.md). Startup and public closure
 verification still scan complete closures; affected filter values scan all their
-members. Empty generations, legacy-ID migration and record-specific retention
-are unsupported. The body-only LAN prototype has not been replaced by this path.
+members. Record-store field-v5 generations support removing the last document.
+Legacy-ID migration and record-specific retention are unsupported. The body-only LAN prototype has not been replaced by this path.
