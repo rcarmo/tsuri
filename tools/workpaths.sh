@@ -16,7 +16,7 @@ elif [ "$ci" = true ]; then
 elif { [ -d "$workspace" ] && [ -w "$workspace" ]; } || { [ ! -e "$workspace" ] && [ -d "$(dirname "$workspace")" ] && [ -w "$(dirname "$workspace")" ]; }; then
   base=$workspace
 else
-  base=$system
+  base=${inherited:-$system}
 fi
 case "$base" in /*) ;; *) echo 'WORKSPACE_TMP_BASE/temp base must be absolute' >&2; exit 1 ;; esac
 # POSIX cksum is stable across runs and does not depend on a Git branch name.

@@ -17,6 +17,10 @@ assert "$(resolve TSURI_INHERITED_TMPDIR="$fixture/inherited" TMPDIR="$fixture/r
 got=$(env -u TSURI_INHERITED_TMPDIR -u WORKSPACE_TMP_BASE -u RUNNER_TEMP -u TMPDIR -u CI -u GITHUB_ACTIONS -u GITLAB_CI sh tools/workpaths.sh "$repo" "$fixture/absent-parent/workspace" "$fixture/system")
 assert "$got" "$fixture/system$suffix"
 [ ! -e "$fixture/absent-parent" ]
+for ci in '' 0 false; do
+    got=$(env -u WORKSPACE_TMP_BASE -u RUNNER_TEMP -u GITHUB_ACTIONS -u GITLAB_CI CI="$ci" TSURI_INHERITED_TMPDIR="$fixture/inherited" TMPDIR="$fixture/runner" sh tools/workpaths.sh "$repo" "$fixture/absent-parent/workspace" "$fixture/system")
+    assert "$got" "$fixture/inherited$suffix"
+done
 other=$(resolve WORKSPACE_TMP_BASE="$fixture/override")
 assert "$other" "$fixture/override$suffix"
 printf 'PASS: override, CI runner/inherited/system, false CI, absent workspace and TMPDIR snapshot\n'
