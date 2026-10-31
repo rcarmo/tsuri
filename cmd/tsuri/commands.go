@@ -452,7 +452,7 @@ func runExport(ctx context.Context, args []string, stdout io.Writer) error {
 	defer os.RemoveAll(tmp)
 	var total int64
 	for _, p := range paths {
-		b, err := readBounded(filepath.Join(src, filepath.FromSlash(p)), format.MaxStoredSize)
+		b, err := readBounded(filepath.Join(src, filepath.FromSlash(p)), exportReadLimit(p))
 		if err != nil {
 			return err
 		}
@@ -482,7 +482,7 @@ func runExport(ctx context.Context, args []string, stdout io.Writer) error {
 		return fail(string(format.CodeDigest), "the export's reachable paths differ from the source")
 	}
 	for _, p := range paths {
-		b, err := readBounded(filepath.Join(tmp, filepath.FromSlash(p)), format.MaxStoredSize)
+		b, err := readBounded(filepath.Join(tmp, filepath.FromSlash(p)), exportReadLimit(p))
 		if err != nil {
 			return err
 		}
@@ -501,6 +501,19 @@ func runExport(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 	return emit(stdout, map[string]any{"paths": paths, "bytes": total})
+}
+
+func exportReadLimit(p string) int64 {
+	switch {
+	case format.IsClientPath(p):
+		return format.MaxClientAssetSize
+	case p == "head.json":
+		return format.MaxHeadSize
+	case strings.HasPrefix(p, "manifests/"):
+		return format.MaxManifestSize
+	default:
+		return format.MaxStoredSize
+	}
 }
 
 // checkDigest checks a content-addressed file against its name. Client
