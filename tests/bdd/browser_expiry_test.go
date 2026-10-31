@@ -37,6 +37,13 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer site.close()
+	// Freeze both publications to one HTTP date. Revalidation must not reuse
+	// the old head when its file modification time has not advanced.
+	headPath := filepath.Join(site.out, "head.json")
+	headTime := time.Unix(1700000000, 0)
+	if err := os.Chtimes(headPath, headTime, headTime); err != nil {
+		t.Fatal(err)
+	}
 	old, ok, err := site.store.Published()
 	if err != nil || !ok {
 		t.Fatalf("initial publication: %v", err)
@@ -93,6 +100,9 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 	if err := site.store.Commit(receipt); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.Chtimes(headPath, headTime, headTime); err != nil {
+		t.Fatal(err)
+	}
 	if err := p.eval(`oldResolved.data().then(d=>{if(!d.excerpt.includes('heron'))throw Error('old snapshot was not retained');})`, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +125,7 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
   const response=await tsuri.search('heron',{profile:'en'});
   if(response.total!==0)throw Error('expired snapshot still matches');
  })()`, nil); err != nil {
-		t.Fatal(err)
+		t.Fatalf("%v; expiry requests: %v", err, site.log.take())
 	}
 	requests := site.log.take()
 	if len(requests) < 2 || requests[0] != "GET /head.json" || !strings.HasPrefix(requests[1], "GET /manifests/") {

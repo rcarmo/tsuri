@@ -47,8 +47,12 @@ func Handler(dir string) http.Handler {
 		}
 		defer f.Close()
 		h := w.Header()
+		modTime := info.ModTime().Truncate(time.Second)
 		switch {
 		case p == "head.json":
+			// HTTP dates cannot distinguish publications within one second.
+			// Ignore even date validators cached from an older server.
+			modTime = time.Time{}
 			h.Set("Cache-Control", "no-cache, must-revalidate")
 			h.Set("Content-Type", "application/json")
 		case strings.HasPrefix(p, "manifests/"):
@@ -65,7 +69,7 @@ func Handler(dir string) http.Handler {
 			h.Set("Content-Type", "application/wasm")
 		}
 		h.Set("X-Content-Type-Options", "nosniff")
-		http.ServeContent(w, r, path.Base(p), info.ModTime().Truncate(time.Second), f)
+		http.ServeContent(w, r, path.Base(p), modTime, f)
 	})
 }
 
