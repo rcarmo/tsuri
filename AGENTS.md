@@ -20,7 +20,7 @@ For every vertical slice:
 
 1. Refine `TSURI-*` requirements in the spec: observable outcomes, examples, failure behaviour, compatibility and measurable criteria. Mark proposals explicitly. Resolve contradictions before code.
 2. Add or refine Gherkin with stable `SC-*` IDs and requirement tags. Preserve existing IDs when splitting files; assign new IDs to focused cases. Include negative cases and concrete expected results.
-3. Bind to executable CLI/library/browser drivers. Run the case red before implementing the behaviour; preserve why it failed. Missing runner code or undefined steps are blockers, not meaningful behavioural red evidence.
+3. Bind to executable CLI/library/browser drivers. Run the case red before implementing the behaviour; preserve why it failed. Missing runner code or undefined steps are blockers, not meaningful behavioural red evidence. For behaviour inherited at `e39c1d1`, the approved [regression-evidence decision](docs/decisions/inherited-regression-evidence.md) permits explicitly labelled replays instead of original development reds. New or changed behaviour remains red-first.
 4. Implement the smallest complete slice, then run the same case green. Add unit, regression, property and fuzz coverage as relevant. Independently reviewed golden vectors are required; cross-runtime agreement alone can reproduce a shared bug.
 5. Record exact source revision, command, environment/toolchain/runtime versions, fixture hashes, assertion IDs and pass/fail/skip counts. Update the active traceability report. Compilation, registered steps and scenario text cannot satisfy behavioural acceptance.
 

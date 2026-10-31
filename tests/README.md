@@ -23,6 +23,8 @@ Keep full logs bounded under ignored `.artifacts/` or CI artefacts. Retain compa
 - a passed run must have exit code 0 and only passed steps and assertions;
 - the latest passed run's fixture digests must match the current files, so a changed fixture invalidates the record until the scenario runs again.
 
+For behaviour inherited at `e39c1d1`, an [approved chronology exception](../docs/decisions/inherited-regression-evidence.md) permits explicitly labelled regression replays. Their failed run's `note` must identify the replay classification and decision, with preserved source/fault provenance and actual candidate greens. They are not original development reds. New or changed behaviour remains red-first; the checker still requires meaningful failed assertions and does not verify historical chronology merely from record order.
+
 The planning seed keeps `executable_test` and `evidence` null. Evidence records do not mark a requirement verified; release verification still requires every release-required scenario to pass.
 
 `make release-check` validates a `tsuri-release-report-v1` report at `tests/release-report.json` (or `RELEASE_REPORT`). The [TSURI-014 contract](../docs/spec/TSURI-014-release-evidence.md) requires complete standalone scenario/assertion mappings, current clean revision, fixture identities, required runtimes and eight passing suite receipts. Missing reports and stale evidence fail. SC-017 exercises negative claims and a synthetic complete report; it does not certify the actual repository release. Historical evidence may omit the new optional runtime fields, but cannot satisfy required release runtimes without them.
