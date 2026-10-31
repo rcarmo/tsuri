@@ -59,7 +59,7 @@ func (w *releaseWorld) fixture() ([]specseed.ScenarioContract, evidence.ReleaseR
 	for _, name := range []string{"check", "bdd", "browser", "differential", "fuzz", "cross-build", "assets", "bench-browser"} {
 		report.Suites = append(report.Suites, evidence.SuiteReceipt{Name: name, Revision: rev, Clean: true, Command: "synthetic make " + name, Environment: env, Steps: evidence.Steps{Passed: 1}, Verdict: "pass"})
 	}
-	contracts := []specseed.ScenarioContract{{ID: record.Scenario, Feature: record.Feature, Requirements: record.Requirements, Native: true, Browser: true}}
+	contracts := []specseed.ScenarioContract{{ID: record.Scenario, Feature: record.Feature, Requirements: record.Requirements, Assertions: []string{"A-SC900-001"}, Native: true, Browser: true}}
 	return contracts, report, record, nil
 }
 

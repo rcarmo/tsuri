@@ -9,6 +9,8 @@
 - [external/consumer-integration.feature](external/consumer-integration.feature): SC-015, `consumer-external` profile only.
 - `tsuri-traceability-seed.json`: 14 requirement groups, 27 scenario mappings; all execution/evidence fields null.
 
+`tsuri-release-assertions.json` separately fixes the required assertion IDs for each standalone seed scenario. The initial catalogue contains 210 IDs across 29 scenarios, collated from tracked Go assertions and feature/specification declarations, not execution receipts. It is checked in and is not regenerated during validation. Changes need source/spec review; the catalogue establishes neither execution nor independently reviewed expected results. See [TSURI-014](../docs/spec/TSURI-014-release-evidence.md) for the report contract.
+
 Paths in JSON are relative to the repository root. Scenario IDs stay stable when files move. Add focused scenarios with new IDs as requirements are refined.
 
 `make spec-check` checks seed headers, tags and mappings; it does not execute behaviour. Acceptance requires a Gherkin runner, active evidence schema and passing assertions. The external seed is checked for inventory integrity but excluded from standalone release acceptance.

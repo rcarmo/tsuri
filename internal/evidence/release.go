@@ -74,6 +74,17 @@ func ValidateRelease(root string, contracts []specseed.ScenarioContract, report 
 		if c.ID == "" || c.Feature == "" || len(c.Requirements) == 0 {
 			return fmt.Errorf("invalid release contract %q", c.ID)
 		}
+		if len(c.Assertions) == 0 {
+			return fmt.Errorf("missing required assertion contract for %s", c.ID)
+		}
+		seenAssertions := map[string]bool{}
+		prefix := "A-" + strings.ReplaceAll(c.ID, "-", "") + "-"
+		for _, id := range c.Assertions {
+			if seenAssertions[id] || !assertionPattern.MatchString(id) || !strings.HasPrefix(id, prefix) {
+				return fmt.Errorf("invalid required assertion %q for %s", id, c.ID)
+			}
+			seenAssertions[id] = true
+		}
 		if _, ok := inventory[c.ID]; ok {
 			return fmt.Errorf("duplicate release contract %s", c.ID)
 		}
@@ -86,6 +97,9 @@ func ValidateRelease(root string, contracts []specseed.ScenarioContract, report 
 			return fmt.Errorf("unexpected or duplicate scenario %s", receipt.ID)
 		}
 		seen[receipt.ID] = true
+		if !sameIDs(receipt.Assertions, contract.Assertions) {
+			return fmt.Errorf("%s assertions do not match the independent contract", receipt.ID)
+		}
 		path, err := containedPath(root, receipt.Evidence)
 		if err != nil {
 			return err
