@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,6 +17,12 @@ import (
 )
 
 func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
+	// TestBDD closes its browser before standalone tests run. Own this session
+	// explicitly, as the other standalone browser tests do.
+	stopBrowser()
+	sharedBrowser, sharedBrowserErr = nil, nil
+	browserOnce = sync.Once{}
+	defer func() { stopBrowser(); sharedBrowser, sharedBrowserErr = nil, nil; browserOnce = sync.Once{} }()
 	ctx := context.Background()
 	changes := []build.Change{}
 	for _, key := range []string{"a", "b"} {
