@@ -151,9 +151,12 @@ func checkRun(scenario string, run *Run) error {
 		}
 	}
 	s := run.Steps
+	if s.Passed < 0 || s.Failed < 0 || s.Skipped < 0 || s.Undefined < 0 || s.Pending < 0 {
+		return fmt.Errorf("step counts must be non-negative")
+	}
 	switch run.Result {
 	case "passed":
-		if run.ExitCode != 0 || s.Passed == 0 || s.Failed+s.Skipped+s.Undefined+s.Pending != 0 {
+		if run.ExitCode != 0 || !passedSteps(s) {
 			return fmt.Errorf("passed run needs exit 0 and only passed steps")
 		}
 		for id, status := range run.Assertions {
@@ -163,7 +166,7 @@ func checkRun(scenario string, run *Run) error {
 		}
 	case "failed":
 		// A meaningful red run fails an assertion, not an undefined step.
-		if run.ExitCode == 0 || s.Failed == 0 || s.Undefined+s.Pending != 0 {
+		if run.ExitCode == 0 || s.Failed <= 0 || s.Undefined != 0 || s.Pending != 0 {
 			return fmt.Errorf("failed run needs a failed step and no undefined or pending steps")
 		}
 		failed := false
