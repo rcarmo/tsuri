@@ -853,11 +853,11 @@ func verify(ctx context.Context, store state.DirStore, host Host, j *state.Journ
 	if tag != j.CandTag {
 		return none, rep, conflict(store, j, fmt.Errorf("head %s is not the candidate %s", tag, j.CandTag))
 	}
-	if _, err := search.Verify(ctx, Fetcher(host)); err != nil {
+	if _, err := search.VerifyManifest(ctx, Fetcher(host), j.Candidate); err != nil {
 		return none, rep, fail(CodeVerify, err)
 	}
 	if opt.Smoke != nil {
-		e, err := search.Open(ctx, Fetcher(host))
+		e, err := search.OpenManifest(ctx, Fetcher(host), j.Candidate)
 		if err != nil {
 			return none, rep, fail(CodeVerify, err)
 		}
@@ -865,8 +865,17 @@ func verify(ctx context.Context, store state.DirStore, host Host, j *state.Journ
 			return none, rep, fail(CodeVerify, fmt.Errorf("smoke: %w", err))
 		}
 	}
-	j.Phase = state.PhaseVerified
+	// Include the caller's clock callback in the verification interval. The
+	// head may change afterwards; this confirms visibility at this boundary.
 	t := opt.now()
+	_, tag, err = host.ReadHead(ctx)
+	if err != nil {
+		return none, rep, fail(CodeVerify, err)
+	}
+	if tag != j.CandTag {
+		return none, rep, conflict(store, j, fmt.Errorf("head %s is not the candidate %s after verification", tag, j.CandTag))
+	}
+	j.Phase = state.PhaseVerified
 	j.VerifiedAt = &t
 	if err := store.SaveJournal(j); err != nil {
 		return none, rep, err
