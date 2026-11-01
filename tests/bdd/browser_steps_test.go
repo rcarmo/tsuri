@@ -222,6 +222,13 @@ func (w *parityWorld) equalsVectors() error {
 	if err := w.ready("A-SC003-001"); err != nil {
 		return err
 	}
+	spans := make([]reviewedSpan, len(w.extraction.Tokens))
+	for i, token := range w.extraction.Tokens {
+		spans[i] = reviewedSpan{Text: token.Text, Start: token.Start, End: token.End}
+	}
+	if w.extraction.DisplayText != w.vector.DisplayText || w.extraction.Language != w.vector.Language || !reflect.DeepEqual(spans, w.vector.Tokens) {
+		return fmt.Errorf("A-SC003-001 extraction display text/spans differ from reviewed vectors")
+	}
 	if !reflect.DeepEqual(w.browser, w.vector.Analysis) {
 		return mismatch("A-SC003-001 browser analysis record", w.vector.Analysis, w.browser)
 	}

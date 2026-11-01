@@ -1,6 +1,8 @@
 package search
 
 import (
+	"math"
+	"sort"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/format"
@@ -47,16 +49,40 @@ func TestFieldPageAllocationCost(t *testing.T) {
 	if eager-selected < 7*(10000-20)-100 {
 		t.Fatalf("field paging saves only %.0f allocations", eager-selected)
 	}
-	for _, r := range fieldPageCostRun(clauses, false) {
-		if r.DocID >= 20 || len(r.Locations) != 2 || len(r.Positions) != 1 {
-			t.Fatalf("ties/locations: %+v", r)
+	for _, materialiseAll := range []bool{true, false} {
+		results := fieldPageCostRun(clauses, materialiseAll)
+		if len(results) != 20 {
+			t.Fatalf("eager=%v selected %d results; want 20", materialiseAll, len(results))
+		}
+		sort.Slice(results, func(i, j int) bool { return results[i].DocID < results[j].DocID })
+		for i, r := range results {
+			if r.DocID != uint32(i) || len(r.Locations) != 2 || len(r.Positions) != 1 {
+				t.Fatalf("eager=%v ties/locations: %+v", materialiseAll, r)
+			}
 		}
 	}
 }
 
 func TestFieldRankSingleClauseBorrowsScratchCost(t *testing.T) {
 	clauses := fieldPageCostFixture(10000)
-	allocations := testing.AllocsPerRun(3, func() { rankFieldWork(clauses) })
+	wantScore := 2 * math.Log(1+0.5/10000.5)
+	allocations := testing.AllocsPerRun(3, func() {
+		work := rankFieldWork(clauses)
+		if len(work) != 10000 {
+			t.Fatalf("A-SC029-042 ranked %d documents; want 10000", len(work))
+		}
+		for id, d := range work {
+			if id >= 10000 || d == nil || len(d.fields) != 2 || math.IsNaN(d.score) || math.IsInf(d.score, 0) || math.Abs(d.score-wantScore) > 1e-15 {
+				t.Fatalf("A-SC029-042 incorrect ranked document %d: %+v", id, d)
+			}
+			for i, name := range []string{"body", "title"} {
+				field := d.fields[i]
+				if field.name != name || field.words != 1 || len(field.positions) != 1 || field.positions[0].position != 0 || field.positions[0].value != 24 {
+					t.Fatalf("A-SC029-042 incorrect field for %d: %+v", id, field)
+				}
+			}
+		}
+	})
 	if allocations > 11000 {
 		t.Fatalf("A-SC029-042 single-clause field rank uses %.0f allocations, want <=11000", allocations)
 	}

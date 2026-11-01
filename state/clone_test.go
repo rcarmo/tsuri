@@ -9,15 +9,27 @@ import (
 )
 
 func TestCloneOwnsEveryMutableComponent(t *testing.T) {
-	s := New("clone", Options{})
-	s.Head = []byte("head")
-	s.Docs[1] = &Doc{ID: 1, Extraction: analysis.Extraction{Tokens: []analysis.Token{{Text: "heron"}}, Anchors: []analysis.Anchor{{ID: "anchor"}}, Fields: &analysis.Fields{Meta: map[string]string{"description": "heron"}, Filters: map[string][]string{"tag": {"bird"}}, Sorts: map[string]analysis.SortValue{"rank": {Type: "number", Value: "1"}}}}, Analysis: analysis.Analysis{Terms: []analysis.Term{{Key: "heron"}}}}
-	s.Bounds["en"] = []string{""}
-	s.Postings["en"] = map[string]format.DirEntry{"": {Low: "heron"}}
-	s.QueryValues = map[string]map[uint32]format.DirEntry{"en": {0: {Low: "0"}}}
-	s.FieldTrees = &FieldTrees{Documents: map[uint32]FieldDocumentAnalysis{1: {Fields: []FieldAnalysis{{Name: "body", Analysis: analysis.Analysis{Terms: []analysis.Term{{Key: "heron"}}}}}}}, HotBlocks: map[string]map[string]map[string][]FieldPostingBlock{"en": {"body": {"heron": {{Stored: []byte("encoded"), Leaf: &format.PostingsLeaf{Terms: []format.TermPostings{{Surfaces: []string{"heron"}, Docs: []format.DocPosting{{Runs: []format.Run{{Positions: []uint32{0}}}}}}}}}}}}}, LexicalLeaves: map[string]map[string][]FieldLexicalLeaf{"en": {"body": {{Stored: []byte("leaf")}}}}}
+	fixture := func() *State {
+		s := New("clone", Options{})
+		s.Head = []byte("head")
+		s.Docs[1] = &Doc{ID: 1, Extraction: analysis.Extraction{Tokens: []analysis.Token{{Text: "heron"}}, Anchors: []analysis.Anchor{{ID: "anchor"}}, Fields: &analysis.Fields{Meta: map[string]string{"description": "heron"}, Filters: map[string][]string{"tag": {"bird"}}, Sorts: map[string]analysis.SortValue{"rank": {Type: "number", Value: "1"}}}}, Analysis: analysis.Analysis{Terms: []analysis.Term{{Key: "heron"}}}}
+		s.Bounds["en"] = []string{""}
+		s.Postings["en"] = map[string]format.DirEntry{"": {Low: "heron"}}
+		s.QueryValues = map[string]map[uint32]format.DirEntry{"en": {0: {Low: "0"}}}
+		s.FieldTrees = &FieldTrees{Documents: map[uint32]FieldDocumentAnalysis{1: {Fields: []FieldAnalysis{{Name: "body", Analysis: analysis.Analysis{Terms: []analysis.Term{{Key: "heron"}}}}}}}, HotBlocks: map[string]map[string]map[string][]FieldPostingBlock{"en": {"body": {"heron": {{Stored: []byte("encoded"), Leaf: &format.PostingsLeaf{Terms: []format.TermPostings{{Surfaces: []string{"heron"}, Docs: []format.DocPosting{{Runs: []format.Run{{Positions: []uint32{0}}}}}}}}}}}}}, LexicalLeaves: map[string]map[string][]FieldLexicalLeaf{"en": {"body": {{Stored: []byte("leaf")}}}}}
+		s.Inventory["object"] = 7
+		s.IDs["source"] = 1
+		s.FieldTrees.Metadata = []string{"description"}
+		s.FieldTrees.Roots = map[string][]format.FieldRoot{"en": {{Name: "body", Documents: 1}}}
+		s.FieldTrees.Objects = map[string]uint32{"object": 7}
+		s.FieldTrees.ProfileObjects = map[string]map[string]uint32{"en": {"object": 7}}
+		s.FieldTrees.FieldObjects = map[string]map[string]map[string]uint32{"en": {"body": {"object": 7}}}
+		s.FieldTrees.StatsBuckets = map[string]map[string]map[uint32]format.DirEntry{"en": {"body": {0: {Low: "0"}}}}
+		return s
+	}
+	s, original := fixture(), fixture()
 	c := s.Clone()
-	if !reflect.DeepEqual(c, s) {
+	if !reflect.DeepEqual(c, original) {
 		t.Fatal("clone values differ")
 	}
 	c.Head[0] = 'x'
@@ -37,8 +49,19 @@ func TestCloneOwnsEveryMutableComponent(t *testing.T) {
 	block.Leaf.Terms[0].Surfaces[0] = "changed"
 	block.Leaf.Terms[0].Docs[0].Runs[0].Positions[0] = 99
 	c.FieldTrees.LexicalLeaves["en"]["body"][0].Stored[0] = 'x'
-	if string(s.Head) != "head" || s.Docs[1].Extraction.Tokens[0].Text != "heron" || s.Docs[1].Extraction.Fields.Filters["tag"][0] != "bird" || s.Docs[1].Analysis.Terms[0].Key != "heron" || s.Bounds["en"][0] != "" || s.Postings["en"][""].Low != "heron" || s.QueryValues["en"][0].Low != "0" || s.FieldTrees.Documents[1].Fields[0].Analysis.Terms[0].Key != "heron" || s.FieldTrees.HotBlocks["en"]["body"]["heron"][0].Leaf.Terms[0].Docs[0].Runs[0].Positions[0] != 0 || string(s.FieldTrees.HotBlocks["en"]["body"]["heron"][0].Stored) != "encoded" || string(s.FieldTrees.LexicalLeaves["en"]["body"][0].Stored) != "leaf" {
-		t.Fatal("mutable storage aliases")
+	c.Inventory["object"] = 99
+	c.IDs["source"] = 99
+	c.FieldTrees.Metadata[0] = "changed"
+	c.FieldTrees.Roots["en"][0].Documents = 99
+	c.FieldTrees.Objects["object"] = 99
+	c.FieldTrees.ProfileObjects["en"]["object"] = 99
+	c.FieldTrees.FieldObjects["en"]["body"]["object"] = 99
+	c.FieldTrees.StatsBuckets["en"]["body"][0] = format.DirEntry{Low: "changed"}
+	if reflect.DeepEqual(c, original) {
+		t.Fatal("clone mutation did not change fixture")
+	}
+	if !reflect.DeepEqual(s, original) {
+		t.Fatalf("mutable storage aliases: parent %+v; independent original %+v", s, original)
 	}
 }
 

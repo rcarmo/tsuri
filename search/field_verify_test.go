@@ -67,6 +67,45 @@ func TestFieldVerifyEmptyAndSparseMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var metadata *format.FieldRoot
+	for i := range m.Languages[0].Fields {
+		if field := &m.Languages[0].Fields[i]; field.Name == "meta:description" {
+			metadata = field
+		}
+	}
+	if metadata == nil || metadata.Documents != 1 || metadata.TotalWords != 0 || metadata.Postings != (format.Descriptor{}) || metadata.QueryStats == (format.Descriptor{}) {
+		t.Fatalf("A-SC029-033 punctuation metadata root: %+v", metadata)
+	}
+	members := map[uint32]uint32{}
+	var inspectStats func(format.Descriptor)
+	inspectStats = func(d format.Descriptor) {
+		r, err := format.DecodeRecord(d, sink[d.Path()])
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch r := r.(type) {
+		case *format.Directory:
+			for _, entry := range r.Entries {
+				inspectStats(entry.Descriptor())
+			}
+		case *format.QueryStats:
+			if r.Profile != "en" || len(r.Docs) != len(r.WordCounts) {
+				t.Fatalf("A-SC029-033 invalid metadata stats: %+v", r)
+			}
+			for i, id := range r.Docs {
+				if _, duplicate := members[id]; duplicate {
+					t.Fatalf("A-SC029-033 duplicate metadata member %d", id)
+				}
+				members[id] = r.WordCounts[i]
+			}
+		default:
+			t.Fatalf("A-SC029-033 unexpected stats record %T", r)
+		}
+	}
+	inspectStats(metadata.QueryStats)
+	if !reflect.DeepEqual(members, map[uint32]uint32{0: 0}) {
+		t.Fatalf("A-SC029-033 metadata membership/lengths: %v", members)
+	}
 	h, err := format.DecodeHead(p.Head)
 	if err != nil {
 		t.Fatal(err)

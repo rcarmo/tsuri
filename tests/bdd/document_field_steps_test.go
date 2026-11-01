@@ -31,8 +31,11 @@ import (
 func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 	var derived index.FieldDocument
 	fieldManifest := func() format.Manifest {
-		d := format.Descriptor{Kind: format.KindDirectory, Digest: strings.Repeat("a", 64), StoredSize: 1, DecodedSize: 1}
-		return format.Manifest{Schema: format.FieldManifestSchema, Format: format.Version{Major: format.Major}, Analyser: analysis.AnalyserVersion, Ranking: index.RankingVersion, Lineage: "field-contract", Revision: 1, Languages: []format.LanguageRoot{{Profile: "en", Documents: 2, TotalWords: 4, QueryStats: &d, QueryValues: &d, FragmentRefs: &d, Fields: []format.FieldRoot{{Name: "body", Documents: 2, TotalWords: 4, Postings: d, QueryStats: d}, {Name: "meta:description", Documents: 1, QueryStats: d}, {Name: "title", Documents: 2, TotalWords: 2, Postings: d, QueryStats: d}}}}}
+		root := func(digit string) format.Descriptor {
+			return format.Descriptor{Kind: format.KindDirectory, Digest: strings.Repeat(digit, 64), StoredSize: 1, DecodedSize: 1}
+		}
+		stats, values, refs := root("a"), root("b"), root("c")
+		return format.Manifest{Schema: format.FieldManifestSchema, Format: format.Version{Major: format.Major}, Analyser: analysis.AnalyserVersion, Ranking: index.RankingVersion, Lineage: "field-contract", Revision: 1, Languages: []format.LanguageRoot{{Profile: "en", Documents: 2, TotalWords: 4, QueryStats: &stats, QueryValues: &values, FragmentRefs: &refs, Fields: []format.FieldRoot{{Name: "body", Documents: 2, TotalWords: 4, Postings: root("d"), QueryStats: root("e")}, {Name: "meta:description", Documents: 1, QueryStats: root("f")}, {Name: "title", Documents: 2, TotalWords: 2, Postings: root("1"), QueryStats: root("2")}}}}}
 	}
 	ctx.Step(`^the v5 field manifest preserves independent roots and rejects invalid field membership$`, func() error {
 		m := fieldManifest()
@@ -48,6 +51,12 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		got, err := format.DecodeManifest(ref, b)
 		if err != nil || !reflect.DeepEqual(got, &m) {
 			return fmt.Errorf("A-SC029-007 roundtrip: %+v %v", got, err)
+		}
+		for i, expected := range []struct{ name, postings, stats string }{{"body", "d", "e"}, {"meta:description", "", "f"}, {"title", "1", "2"}} {
+			field := got.Languages[0].Fields[i]
+			if field.Name != expected.name || field.Postings.Digest != strings.Repeat(expected.postings, 64) || field.QueryStats.Digest != strings.Repeat(expected.stats, 64) {
+				return fmt.Errorf("A-SC029-007 field association: %+v", field)
+			}
 		}
 		for _, mode := range []string{"duplicate", "body-count", "metadata-count", "stats", "name"} {
 			bad := fieldManifest()
@@ -261,19 +270,38 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 				return fmt.Errorf("A-SC029-015 missing public field object %s", path)
 			}
 		}
+		checkSelection := func(plan *build.Plan, snapshot *state.State) error {
+			manifest, err := format.DecodeManifest(plan.Manifest, sink[plan.Manifest.Path])
+			if err != nil {
+				return err
+			}
+			if manifest.Schema != format.FieldManifestSchema || len(manifest.Languages) != 1 || snapshot == nil || snapshot.FieldTrees == nil || !reflect.DeepEqual(snapshot.FieldTrees.Metadata, []string{"description"}) {
+				return fmt.Errorf("A-SC029-015 lost description selection")
+			}
+			var names []string
+			for _, field := range manifest.Languages[0].Fields {
+				names = append(names, field.Name)
+			}
+			if !reflect.DeepEqual(names, []string{"body", "meta:description", "title"}) {
+				return fmt.Errorf("A-SC029-015 field membership: %v", names)
+			}
+			return nil
+		}
+		if err := checkSelection(candidate, candidate.Candidate); err != nil {
+			return err
+		}
 		same, err := build.Prepare(context.Background(), candidate.Candidate, nil, sink)
 		if err != nil || !same.Unchanged {
 			return fmt.Errorf("A-SC029-015 repeated no-op: %v", err)
+		}
+		if err := checkSelection(same, candidate.Candidate); err != nil {
+			return err
 		}
 		changed, err := build.Prepare(context.Background(), candidate.Candidate, []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "changed title", Extraction: e}}}, sink)
 		if err != nil {
 			return err
 		}
-		m, err = format.DecodeManifest(changed.Manifest, sink[changed.Manifest.Path])
-		if err != nil || m.Schema != format.FieldManifestSchema {
-			return fmt.Errorf("A-SC029-015 selection persistence: %v", err)
-		}
-		return nil
+		return checkSelection(changed, changed.Candidate)
 	})
 	ctx.Step(`^candidate field pages preserve all-match facets and materialise only selected local locations$`, func() error {
 		sink := build.MemorySink{}
@@ -570,7 +598,10 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		if err != nil {
 			return err
 		}
-		before := p.Candidate.Clone()
+		before, err := json.Marshal(p.Candidate)
+		if err != nil {
+			return err
+		}
 		copy := p.Candidate.Clone()
 		documents, fields := 0, 0
 		for _, doc := range copy.Docs {
@@ -594,11 +625,16 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 			}
 			copy.FieldTrees.Documents[id] = record
 		}
-		if documents != 1 || fields != 2 || reflect.DeepEqual(copy, before) {
+		mutated, err := json.Marshal(copy)
+		if err != nil {
+			return err
+		}
+		if documents != 1 || fields != 2 || bytes.Equal(mutated, before) {
 			return fmt.Errorf("A-SC029-052 mutated %d documents/%d fields; want 1/2", documents, fields)
 		}
-		if !reflect.DeepEqual(before, p.Candidate) {
-			return fmt.Errorf("A-SC029-052 clone aliases parent")
+		after, err := json.Marshal(p.Candidate)
+		if err != nil || !bytes.Equal(before, after) {
+			return fmt.Errorf("A-SC029-052 clone aliases parent: %v", err)
 		}
 		_, err = build.CheckWithColumns(p.Candidate)
 		return err
@@ -818,11 +854,15 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		for i := 0; i < 300; i++ {
 			e.Tokens = append(e.Tokens, analysis.Token{Text: fmt.Sprintf("word%d", i), Position: uint32(i), Weight: 24, Origin: "body"})
 		}
+		var analysed analysis.Analysis
 		result := testing.Benchmark(func(b *testing.B) {
 			for i := 0; i < b.N; i++ {
-				_ = analysis.AnalyseDocument(e)
+				analysed = analysis.AnalyseDocument(e)
 			}
 		})
+		if analysed.WordCount != 300 || len(analysed.Terms) != 300 || analysed.Profile != "en" || analysed.Version != analysis.AnalyserVersion {
+			return fmt.Errorf("A-SC029-055 analysis lost words/terms: %+v", analysed)
+		}
 		if result.AllocedBytesPerOp() > 96<<10 {
 			return fmt.Errorf("A-SC029-055 analysis allocated%d;want<=96KiB", result.AllocedBytesPerOp())
 		}
@@ -837,13 +877,23 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 				docs[i].Analysis.Terms = append(docs[i].Analysis.Terms, analysis.Term{Key: key, Surface: key, Position: uint32(j), Weight: 24, Origin: "body", Kind: analysis.KindWord})
 			}
 		}
+		var postings []format.TermPostings
 		result := testing.Benchmark(func(b *testing.B) {
 			for i := 0; i < b.N; i++ {
-				if _, err := index.Postings(docs); err != nil {
+				var err error
+				postings, err = index.Postings(docs)
+				if err != nil {
 					b.Fatal(err)
 				}
 			}
 		})
+		occurrences := 0
+		for _, term := range postings {
+			occurrences += len(term.Occurrences())
+		}
+		if len(postings) != 199 || occurrences != 10000 {
+			return fmt.Errorf("A-SC029-054 produced %d terms/%d occurrences; want 199/10000", len(postings), occurrences)
+		}
 		if result.AllocedBytesPerOp() > 4<<20 {
 			return fmt.Errorf("A-SC029-054 postings allocated%d;want<=4MiB", result.AllocedBytesPerOp())
 		}
@@ -858,13 +908,17 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		if err != nil {
 			return err
 		}
+		expectedJSON, err := json.Marshal(p.Candidate)
+		if err != nil {
+			return err
+		}
 		stored, err := state.Marshal(p.Candidate)
 		if err != nil {
 			return err
 		}
-		expectedJSON, err := json.Marshal(p.Candidate)
-		if err != nil {
-			return err
+		afterJSON, err := json.Marshal(p.Candidate)
+		if err != nil || !bytes.Equal(afterJSON, expectedJSON) {
+			return fmt.Errorf("A-SC029-053 encoding mutated input: %v", err)
 		}
 		zr, err := gzip.NewReader(bytes.NewReader(stored))
 		if err != nil {

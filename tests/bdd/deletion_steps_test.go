@@ -99,7 +99,7 @@ func (c *clock) now() time.Time { return c.t }
 
 type gcSite struct {
 	store state.DirStore
-	host  *publish.LocalHost
+	host  *faultHost
 }
 
 type deletionWorld struct {
@@ -151,7 +151,7 @@ func (w *deletionWorld) newGCSite(name string) (gcSite, error) {
 	if err != nil {
 		return gcSite{}, err
 	}
-	return gcSite{store: state.DirStore{Dir: filepath.Join(dir, "private")}, host: &publish.LocalHost{Dir: filepath.Join(dir, "public")}}, nil
+	return gcSite{store: state.DirStore{Dir: filepath.Join(dir, "private")}, host: &faultHost{LocalHost: &publish.LocalHost{Dir: filepath.Join(dir, "public")}}}, nil
 }
 
 func (w *deletionWorld) prepare(s gcSite, lineage string, changes []build.Change) (*build.Plan, build.MemorySink, error) {
@@ -621,6 +621,7 @@ func (w *deletionWorld) pinnedOldTab() (err error) {
 func (w *deletionWorld) newManifestWithoutSegment() (err error) {
 	w.clock.t = w.t0.Add(time.Minute)
 	w.t1 = w.clock.t
+	w.site.host.ops = nil
 	if w.plan, err = w.apply(w.site, "retention-fixture", "deletion", nil, []string{"a"}); err != nil {
 		return err
 	}
@@ -658,12 +659,18 @@ func (w *deletionWorld) oldTabLazyRequest() (err error) {
 
 // A-SC010-001
 func (w *deletionWorld) retainedAvailable() error {
+	if !slices.Contains(w.site.host.ops, "put "+w.plan.Manifest.Path) {
+		return fmt.Errorf("A-SC010-001 candidate publication writes were not observed")
+	}
 	if got := urlsOf(w.oldHits); !slices.Equal(got, []string{"/a.html"}) {
 		return fmt.Errorf("A-SC010-001 the old tab found %v", got)
 	}
 	for _, p := range w.removedP {
 		if !w.oldRec.fetched(p) {
 			return fmt.Errorf("A-SC010-001 the old tab did not load %s", p)
+		}
+		if slices.Contains(w.site.host.ops, "put "+p) {
+			return fmt.Errorf("A-SC010-001 generation 2 wrote retained object %s", p)
 		}
 		for _, u := range w.plan.Uploads {
 			if u.Path == p {
@@ -890,7 +897,9 @@ func observe(e *search.Engine, q queryJSON) (observed, error) {
 
 func (w *deletionWorld) compare(id string, fn func(q queryJSON, a, b observed) string) error {
 	var bad []string
+	expectedMatches := 0
 	for _, q := range w.queries {
+		expectedMatches += len(q.After)
 		a, err := observe(w.incrEng, q)
 		if err != nil {
 			bad = append(bad, fmt.Sprintf("%s incremental: %v", q.ID, err))
@@ -901,9 +910,22 @@ func (w *deletionWorld) compare(id string, fn func(q queryJSON, a, b observed) s
 			bad = append(bad, fmt.Sprintf("%s full: %v", q.ID, err))
 			continue
 		}
+		for _, observation := range []observed{a, b} {
+			got, want := slices.Clone(observation.URLs), slices.Clone(q.After)
+			if q.Sort == nil && !q.Ordered {
+				sort.Strings(got)
+				sort.Strings(want)
+			}
+			if !slices.Equal(got, want) || (q.Facets && !reflect.DeepEqual(observation.Facets, q.FacetsAfter) && (len(observation.Facets) != 0 || len(q.FacetsAfter) != 0)) {
+				bad = append(bad, fmt.Sprintf("%s independent expectation: URLs %v want %v; facets %v want %v", q.ID, got, want, observation.Facets, q.FacetsAfter))
+			}
+		}
 		if msg := fn(q, a, b); msg != "" {
 			bad = append(bad, q.ID+": "+msg)
 		}
+	}
+	if len(w.queries) == 0 || expectedMatches == 0 {
+		return fmt.Errorf("%s no independent positive query expectations", id)
 	}
 	if len(bad) > 0 {
 		return fmt.Errorf("%s %s", id, strings.Join(bad, "; "))
@@ -924,14 +946,35 @@ func (w *deletionWorld) resultsAgree() error {
 
 // A-SC011-002
 func (w *deletionWorld) scoresAgree() error {
-	return w.compare("A-SC011-002", func(_ queryJSON, a, b observed) string {
+	positive := 0
+	err := w.compare("A-SC011-002", func(q queryJSON, a, b observed) string {
+		if len(a.scores) != len(q.After) || len(b.scores) != len(q.After) {
+			return fmt.Sprintf("score cardinalities %d/%d; want %d", len(a.scores), len(b.scores), len(q.After))
+		}
 		for i := range a.scores {
-			if d := math.Abs(a.scores[i] - b.scores[i]); d > 1e-9*math.Max(math.Abs(a.scores[i]), math.Abs(b.scores[i])) {
-				return fmt.Sprintf("%s scores %v and %v", a.URLs[i], a.scores[i], b.scores[i])
+			x, y := a.scores[i], b.scores[i]
+			if math.IsNaN(x) || math.IsNaN(y) || math.IsInf(x, 0) || math.IsInf(y, 0) || x < 0 || y < 0 {
+				return fmt.Sprintf("non-finite/negative scores %v and %v", x, y)
+			}
+			if q.Text != "" {
+				if x <= 0 || y <= 0 {
+					return fmt.Sprintf("non-positive text scores %v and %v", x, y)
+				}
+				positive++
+			}
+			if d := math.Abs(x - y); d > 1e-9*math.Max(math.Abs(x), math.Abs(y)) {
+				return fmt.Sprintf("%s scores %v and %v", a.URLs[i], x, y)
 			}
 		}
 		return ""
 	})
+	if err != nil {
+		return err
+	}
+	if positive == 0 {
+		return fmt.Errorf("A-SC011-002 no positive scores compared")
+	}
+	return nil
 }
 
 // A-SC011-003

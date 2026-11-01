@@ -51,6 +51,16 @@ for (const [id, names] of Object.entries(required)) {
   });
 }
 
+test('publication-write assertions pin the observing host', async () => {
+  const path = 'tests/bdd/publish_steps_test.go';
+  const bytes = await Bun.file(resolve(repo, path)).bytes();
+  for (const id of ['A-SC007-005', 'A-SC010-001']) {
+    const row = manifest.assertions.find(a => a.id === id)!;
+    const checks = row.bdd.flatMap(d => d.checks ?? []).filter(c => c.path === path);
+    expect(checks.some(c => c.bodies.some(b => Buffer.from(bytes.subarray(b.start, b.end)).includes(Buffer.from('h.ops = append(h.ops, "put "+p)'))))).toBe(true);
+  }
+});
+
 test('worker queue pins delegated browser assertions and fixtures', async () => {
   const row = manifest.assertions.find(a => a.id === 'A-SC006-006')!;
   const checks = row.bdd.flatMap(d => d.checks ?? []);

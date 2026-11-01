@@ -94,24 +94,24 @@ func TestFieldSparseCrossClauseStorage(t *testing.T) {
 }
 
 func TestFieldRankCrossClauseLocations(t *testing.T) {
-	// Each field N=2, avgdl=2, df=1. body tf1=>ln2; title tf2=>ln2*1.375.
-	body := format.FieldRoot{Name: "body", Documents: 2, TotalWords: 4}
-	title := format.FieldRoot{Name: "title", Documents: 2, TotalWords: 4}
+	// Body: N=2, df=2, avgdl=4, dl=2, tf=1. Title:
+	// N=4, df=1, avgdl=3, dl=6, tf=2. BM25 uses k1=1.2, b=0.75.
+	body := format.FieldRoot{Name: "body", Documents: 2, TotalWords: 8}
+	title := format.FieldRoot{Name: "title", Documents: 4, TotalWords: 12}
 	a := [][]fieldClauseMatch{
 		{{Field: body, Units: []hits{{1: {{position: 0, value: 24}}, 2: {{position: 0, value: 24}}}}, Words: map[uint32]uint32{1: 2, 2: 2}}},
-		{{Field: title, Units: []hits{{1: {{position: 0, value: 48}}}}, Words: map[uint32]uint32{1: 2}}},
+		{{Field: title, Units: []hits{{1: {{position: 0, value: 48}}}}, Words: map[uint32]uint32{1: 6}}},
 	}
 	got := rankFieldClauses(a)
 	if len(got) != 1 {
 		t.Fatalf("A-SC029-021 conjunction: %+v", got)
 	}
-	// First clause df2 => ln(1.2); second df1 => ln2*1.375.
-	want := math.Log(1.2) + math.Log(2)*1.375
+	want := math.Log(1.2)*2.2/1.75 + math.Log(10.0/3.0)*4.4/4.1
 	r := got[1]
-	if math.Abs(r.Score-want) > 1e-12 {
+	if math.IsNaN(r.Score) || math.IsInf(r.Score, 0) || math.Abs(r.Score-want) > 1e-12 {
 		t.Fatalf("A-SC029-021 score %.15f want %.15f", r.Score, want)
 	}
-	if len(r.Locations) != 2 || r.Locations[0].Field != "body" || r.Locations[1].Field != "title" || len(r.Locations[0].Positions) != 1 || r.Locations[0].Positions[0] != 0 || r.Locations[1].Positions[0] != 0 || r.Locations[1].Weights[0] != 48 {
+	if len(r.Locations) != 2 || r.Locations[0].Field != "body" || r.Locations[1].Field != "title" || r.Locations[0].WordCount != 2 || r.Locations[1].WordCount != 6 || len(r.Locations[0].Positions) != 1 || r.Locations[0].Positions[0] != 0 || r.Locations[1].Positions[0] != 0 || r.Locations[1].Weights[0] != 48 {
 		t.Fatalf("A-SC029-021 field positions: %+v", r.Locations)
 	}
 	r.Locations[0].Positions[0] = 9

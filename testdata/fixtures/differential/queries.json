@@ -1,18 +1,18 @@
 {
   "schema": "tsuri-differential-queries-v1",
   "requests": [
-    {"id": "Q01", "profile": "en", "text": "river"},
-    {"id": "Q02", "profile": "en", "text": "otter"},
-    {"id": "Q03", "profile": "en", "text": "otter*"},
-    {"id": "Q04", "profile": "en", "text": "\"the river\""},
-    {"id": "Q05", "profile": "en", "text": "kingfisher dusk"},
-    {"id": "Q06", "profile": "en", "text": "willow"},
-    {"id": "Q07", "profile": "en", "text": "dive"},
-    {"id": "Q08", "profile": "en", "text": "swim", "facets": true},
-    {"id": "Q09", "profile": "en", "text": "", "filters": [{"field": "tag", "any": ["birds", "mammals"]}], "sort": {"field": "rank"}},
-    {"id": "Q10", "profile": "en", "text": "river", "filters": [{"field": "tag", "none": ["birds"]}], "facets": true},
-    {"id": "Q11", "profile": "en", "text": "ri*", "sort": {"field": "rank", "descending": true}},
-    {"id": "Q12", "profile": "pt", "text": "lontras"},
-    {"id": "Q13", "profile": "pt", "text": "rio", "facets": true}
+    {"id": "Q01", "profile": "en", "text": "river", "after": ["/p1.html", "/p2.html"]},
+    {"id": "Q02", "profile": "en", "text": "otter", "after": ["/p1.html", "/p4.html"]},
+    {"id": "Q03", "profile": "en", "text": "otter*", "after": ["/p1.html", "/p4.html"]},
+    {"id": "Q04", "profile": "en", "text": "\"the river\"", "after": ["/p1.html", "/p2.html"]},
+    {"id": "Q05", "profile": "en", "text": "kingfisher dusk", "after": ["/p2.html"]},
+    {"id": "Q06", "profile": "en", "text": "willow", "after": []},
+    {"id": "Q07", "profile": "en", "text": "dive", "after": []},
+    {"id": "Q08", "profile": "en", "text": "swim", "facets": true, "after": ["/p1.html", "/p4.html"], "facets_after": {"tag": {"birds": 0, "mammals": 1, "river": 0}}},
+    {"id": "Q09", "profile": "en", "text": "", "filters": [{"field": "tag", "any": ["birds", "mammals"]}], "sort": {"field": "rank"}, "after": ["/p2.html", "/p1.html"]},
+    {"id": "Q10", "profile": "en", "text": "river", "filters": [{"field": "tag", "none": ["birds"]}], "facets": true, "after": ["/p1.html"], "facets_after": {"tag": {"birds": 0, "mammals": 1, "river": 0}}},
+    {"id": "Q11", "profile": "en", "text": "ri*", "sort": {"field": "rank", "descending": true}, "after": ["/p1.html", "/p2.html", "/p4.html"]},
+    {"id": "Q12", "profile": "pt", "text": "lontras", "after": []},
+    {"id": "Q13", "profile": "pt", "text": "rio", "facets": true, "after": [], "facets_after": {}}
   ]
 }

@@ -76,7 +76,7 @@ type publishWorld struct {
 	receipt state.Receipt
 	unrel   format.DirEntry
 	// SC-008
-	appRevision string
+	appCheckpoint string
 	// SC-013
 	outcomes []string
 }
@@ -281,6 +281,7 @@ func (w *publishWorld) unrelatedSegment(doc string) error {
 func (w *publishWorld) replaceDoc(doc, _, _ string) error { return nil }
 
 func (w *publishWorld) prepareAndPublish() error {
+	w.site.host.ops = nil
 	return w.publishFiles(w.site, "a-v2.html", "b.html", "c.html")
 }
 
@@ -324,7 +325,9 @@ func (w *publishWorld) unrelatedReused() error {
 	for _, u := range w.plan.Uploads {
 		uploaded = uploaded || u.Path == path
 	}
-	return w.expect("A-SC007-005", live && !uploaded && slices.Contains(w.plan.Reused, path), "%s live=%v uploaded=%v", path, live, uploaded)
+	written := slices.Contains(w.site.host.ops, "put "+path)
+	observed := slices.Contains(w.site.host.ops, "put "+w.plan.Manifest.Path)
+	return w.expect("A-SC007-005", live && !uploaded && !written && observed && slices.Contains(w.plan.Reused, path), "%s live=%v uploaded=%v written=%v publication-observed=%v", path, live, uploaded, written, observed)
 }
 
 func (w *publishWorld) onlyChangedAnalysed() error {
@@ -338,10 +341,16 @@ func (w *publishWorld) publishedCheckpoint() (err error) {
 	if w.site, err = w.newSite("sc008"); err != nil {
 		return err
 	}
-	w.parent, _, _ = w.site.host.ReadHead(context.Background())
-	w.stateB = w.stateBytes(w.site)
-	w.appRevision = "r1"
-	return nil
+	w.parent, _, err = w.site.host.ReadHead(context.Background())
+	if err != nil {
+		return err
+	}
+	w.stateB, err = os.ReadFile(filepath.Join(w.site.store.Dir, "published.json.gz"))
+	if err != nil {
+		return err
+	}
+	w.appCheckpoint = filepath.Join(filepath.Dir(w.site.store.Dir), "consumer-checkpoint")
+	return os.WriteFile(w.appCheckpoint, []byte("r1"), 0600)
 }
 
 func (w *publishWorld) presentationChange() error {
@@ -382,13 +391,48 @@ func (w *publishWorld) manifestUnchanged() error {
 }
 
 func (w *publishWorld) appAdvances() error {
-	w.appRevision = "r2"
+	advance := func(verify func() error) error {
+		if err := verify(); err != nil {
+			return err
+		}
+		return os.WriteFile(w.appCheckpoint, []byte("r2"), 0600)
+	}
+	verificationFailure := errors.New("injected consumer verification failure")
+	err := advance(func() error { return verificationFailure })
+	before, readErr := os.ReadFile(w.appCheckpoint)
+	if !errors.Is(err, verificationFailure) || readErr != nil || string(before) != "r1" {
+		return fmt.Errorf("A-SC008-003 failed verification advanced checkpoint: %q, %v, %v", before, err, readErr)
+	}
+	if err := advance(func() error {
+		paths, err := search.Verify(context.Background(), publish.Fetcher(w.site.host))
+		if err != nil {
+			return err
+		}
+		head, _, err := w.site.host.ReadHead(context.Background())
+		if err != nil {
+			return err
+		}
+		if len(paths) == 0 || !bytes.Equal(head, w.parent) {
+			return errors.New("consumer did not verify the retained generation")
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	after, err := os.ReadFile(w.appCheckpoint)
+	if err != nil {
+		return err
+	}
 	j, err := w.site.store.Journal()
 	if err != nil {
 		return err
 	}
-	ok := w.appRevision == "r2" && j == nil && bytes.Equal(w.stateBytes(w.site), w.stateB) && w.site.store.CheckNotBlocked() == nil
-	return w.expect("A-SC008-003", ok, "journal %v or private state changed", j)
+	currentState, err := os.ReadFile(filepath.Join(w.site.store.Dir, "published.json.gz"))
+	if err != nil {
+		return err
+	}
+	ok := string(after) == "r2" && j == nil && bytes.Equal(currentState, w.stateB) && w.site.store.CheckNotBlocked() == nil
+	return w.expect("A-SC008-003", ok, "checkpoint %q, journal %v or private state changed", after, j)
 }
 
 // SC-012
