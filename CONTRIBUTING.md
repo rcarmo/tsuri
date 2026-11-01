@@ -1,6 +1,6 @@
 # Contributing
 
-Read [docs/SPEC.md](docs/SPEC.md) before changing contracts or code. The project contains a scaffold and planning seeds; [AGENTS.md](AGENTS.md) contains agent workflow instructions.
+Read [docs/SPEC.md](docs/SPEC.md) before changing contracts or code. [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) has the phased rewrite plan; [AGENTS.md](AGENTS.md) contains agent workflow instructions.
 
 ## A complete change
 
@@ -10,9 +10,9 @@ Read [docs/SPEC.md](docs/SPEC.md) before changing contracts or code. The project
 4. Implement the behaviour with focused tests.
 5. Run the same assertion green; record revision-linked evidence and update traceability.
 
-New or changed behaviour must follow the red-first sequence above. For behaviour inherited at `e39c1d1`, the [approved regression-evidence exception](docs/decisions/inherited-regression-evidence.md) permits explicitly labelled replays with preserved fault/source provenance and actual candidate greens. Such replays demonstrate regression sensitivity, not original development chronology, and do not waive assertion completeness or release review.
+Behaviour must follow the red-first sequence above. Until phase M9, kept analysis and extraction code may use explicitly labelled replays under the [regression-evidence decision](docs/decisions/inherited-regression-evidence.md); replays do not waive assertion completeness or release review.
 
-Run `make check` for the current scaffold. `make verify` is the release gate and deliberately fails while acceptance suites are missing. A green unit suite is useful but does not satisfy unimplemented search scenarios. The seed checker only recognises scenario headers and tags; use a real Gherkin runner for executable acceptance.
+Run `make check` for unit and integrity checks. `make verify` is the release gate and deliberately fails while acceptance suites are missing. A green unit suite is useful but does not satisfy unimplemented search scenarios. The seed checker only recognises scenario headers and tags; use a real Gherkin runner for executable acceptance.
 
 Keep externally hosted application tests outside the standalone release gate. Public fixtures must be small, synthetic or appropriately licensed. Do not regenerate goldens merely to clear a test failure; review the semantic change, upstream version and licence first.
 

@@ -2,75 +2,44 @@
 
 `tsuri` indexes a static site or JSON Lines records into private state, publishes the generation to a public directory with head-last ordering, and checks, searches, exports, garbage-collects and serves the result. Commands, flags, inputs, output and errors are specified in [TSURI-001](../../docs/spec/TSURI-001-cli.md). It needs Go only; Cgo is not required.
 
+This page describes the CLI after phase M8 of the [implementation plan](../../docs/IMPLEMENTATION.md).
+
 ```sh
 go build -o tsuri ./cmd/tsuri
-./tsuri prepare --state .tsuri-state --site examples/site --complete
-./tsuri publish --state .tsuri-state --out public
+./tsuri update --state .tsuri-state --out public --site examples/site --complete
 ./tsuri search --out public fishing
 ./tsuri serve --out public            # http://127.0.0.1:8080/
 ```
 
 Every command prints one JSON object. Failures print `{"error":{"code":…,"message":…}}` on standard error and exit 1, or 2 for usage errors.
 
-- Edit or delete pages, then run `prepare` and `publish` again. Without `--complete` a scan never removes pages; with it, the scan is a complete snapshot of the site root and live pages it did not find are removed. An unreadable directory or page fails the scan with `incomplete_input` and changes nothing.
-- `export --out public --dest copy` writes a complete, verified copy of the live generation for an empty static host.
-- To publish to another host, upload `public/` with your own tool: objects, fragments and manifests first, `head.json` last.
-- Keep the state directory private. The CLI refuses state, site, output and export directories that overlap.
+## Commands
 
-Each published generation includes the browser client ([`client`](../../client/README.md)). `serve` shows a search preview page at `/` when the output has no `index.html`. `cmd/client-build` rebuilds the client; `cmd/spec-check` and `cmd/analysis-eval` are also development tools, not the user CLI.
+| Command | Use |
+|---|---|
+| `prepare` | Build the change set and the next generation in private state. No public write. |
+| `publish` | Publish the prepared generation, head last, and commit the receipt. `--dry-run` checks the plan only. |
+| `update` | `prepare` then `publish`. An unchanged site publishes nothing. |
+| `recover` | Finish verifying an interrupted publication and commit it. |
+| `rollback` | Restore the previous head after an unverified publication. |
+| `check` | Verify the published generation. `--deep` also rebuilds from source in memory and compares. |
+| `search` | Explain a query: URL, score, positions, field excerpts and UTF-16 highlights, filters, sorts and facets. |
+| `export` | Write a complete, verified copy of the live generation for an empty static host. |
+| `gc` | Print the garbage-collection plan; `--apply` deletes unreachable objects after the retention, lifetime and grace windows. |
+| `serve` | Serve the output locally, with a search preview at `/` when the output has no `index.html`. |
+| `version` | Print the CLI, format, analyser and ranking versions. |
 
-### Opt-in record-tree update and publication
+## Updates
 
-For a fresh private store and output (not a legacy snapshot migration):
+- Edit or delete pages, then run `update` again. Only changed pages are analysed, and only changed tree paths are written.
+- Without `--complete` a scan never removes pages. With it, the scan is a complete snapshot of the site root and live pages it did not find are removed. An unreadable directory or page fails the scan with `incomplete_input` and changes nothing.
+- `--records FILE` takes explicit upsert and remove records instead of a site scan.
+- `--metadata NAME,NAME` selects `data-tsuri-meta` values as searchable fields. Changing the selection requires a complete scan or record set (`config_change_requires_complete`). HTML `<meta name=…>` tags are not searchable metadata.
+- An interrupted publication blocks further updates until `recover` or `rollback` runs.
 
-```sh
-tsuri record-update --state ./private-records --out ./public-search \
-  --site ./site --lineage example --metadata description
-```
+## Hosting
 
-This command prepares and publishes a v5 field-enabled generation, including
-body/title/selected metadata, filters and sorts. `--records FILE` accepts the
-existing explicit upsert/remove JSON format instead of scanning a site. A site
-scan does not infer removals; use explicit remove records. Partition flags are
-`--leaf-bytes`, `--docs-per-leaf` and `--fanout`; changing them or metadata selection
-requires migration. Interrupted publication blocks updates until:
+- To publish to another host, upload `public/` with your own tool: `objects/` and `manifests/` first, `head.json` last.
+- Keep the state directory private. The CLI refuses state, site, output and export directories that overlap. See [filesystem trust boundaries](../../docs/FILESYSTEM-TRUST.md).
 
-```sh
-tsuri record-update --state ./private-records --out ./public-search --recover
-```
-
-The existing `serve`, `search` and `check` commands can read the published output.
-This path retains a full private audit at process startup and full public closure
-verification before publication. Filter values currently rebuild all their
-members. Empty generations and migration of legacy IDs are not supported yet.
-These limits mean this is usable opt-in publication, not end-to-end incremental
-performance acceptance. Private state must not be served or manually changed.
-
-Field-enabled `search` results include `fields`, each with a name, local positions,
-excerpt and UTF-16 highlights. Title/metadata-only hits do not fabricate body
-positions or highlights. `record-update --metadata description,summary` selects
-metadata from `data-tsuri-meta` attributes; standard HTML `<meta name=...>` tags
-are not automatically searchable metadata.
-
-For record-store recovery and compatibility limits, see
-[record-store operations](../../docs/RECORD-STORE.md). Legacy `rollback`, `recover`
-and retention journals do not reconcile record-store private roots. Legacy `prepare --fields --metadata description,summary` selects v5 searchable fields through staged publication.
-
-### Staged field preparation
-
-```sh
-tsuri prepare --state ./private --site ./site --complete \
-  --fields --metadata description,summary
-tsuri publish --state ./private --out ./public-search
-tsuri search --out ./public-search --profile en heron
-```
-
-`--fields` without metadata selects body/title. `--metadata` requires `--fields`.
-Omitting both flags preserves an existing published field selection or the
-legacy body-only format. Unlike `record-update`, this path can infer removals
-with `--complete` after a successful site scan.
-
-`record-update` includes the embedded browser bundle in manifest/head references.
-The normal `serve` preview can bootstrap it. Library preparation retains an
-existing bundle when `WithClient` is omitted; an explicit bundle change creates
-a new generation even when documents are unchanged.
+Each published generation includes the browser client ([`client`](../../client/README.md)). `cmd/client-build` rebuilds the client; `cmd/spec-check` and `cmd/analysis-eval` are development tools, not the user CLI.

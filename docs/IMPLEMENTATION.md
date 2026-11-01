@@ -1,182 +1,78 @@
-# Implementation sequence
-
-## Current field CLI and preview checkpoint (8 October 2026)
-
-Record generation/publication and audit fixes are committed through `aaedc0dad9446627e3b521a25def3cd2dd9fa278`. The SC-057–059 follow-on adds staged CLI field selection and browser bundles to record generations. `prepare --fields --metadata NAME,NAME` uses the existing staged publish workflow. `record-update` includes embedded client assets. Library callers can use `WithClient`; omitted assets retain the existing bundle, and bundle-only changes create a generation.
-
-Full build/publish/CLI suites, the bundle race regression and SC-059 pass. Earlier SC-057/058 checks also pass. The isolated Chromium fixture publishes 12 EN/PT documents, uses the normal verified preview bootstrap and checks title/metadata labels, links and Load more. API checks cover body/title/metadata hits, phrase isolation/local phrases, filter/exclusion, numeric sorting and offset paging. These runs use the working tree and generated client `d5496c059b345d20` (Go1.27.1, stock-Go WASI/JSPI). On 8 October, a pinned archive of `d2390b49ac11a5ecfe8ad3a926aca486f45a4db1` was verified against every tracked Git blob. A same-source `make client` build produced `782d53949214ec3a` (7,660,369-byte core, Go1.27.1). A Go build overlay supplied those assets after restoring tracked dist files. The client/build/publish/CLI suites and SC-057–059 (three scenarios/three steps) passed with that overlay; the interactive Chromium fixture also passed. This verifies the field preview without the dirty client. Complete release/scenario receipts and independent approval are still absent. The body-only LAN demo is unchanged.
-
-Private-record operational scenarios SC-040–SC-060 pass individually; per-scenario logs are in `/workspace/tmp/tsuri/logs/bdd-SC-*-c3129a3.txt`. SC-040 recorded one-key tree-edit costs of 6/6 nodes read/written at 1,000 records and 7/7 at 10,000. Targeted build, format, publication, spec-seed and CLI suites plus `make spec-check` pass. These are working-tree receipts, not a clean-source release run.
-
-Open requirements: legacy-ID migration, record-specific retention/rollback, full startup/public closure scans, all-member affected-filter updates and end-to-end bounded-cost acceptance. Empty field-v5 generations are supported and verified; legacy migration remains unsupported. Independent relevance approval and performance budgets are absent. The interrupted ranking-layout edits and generated client files are excluded from this source checkpoint. Use [record-store operations](RECORD-STORE.md) for supported commands and recovery.
-
-`make spec-check` still rejects the shared SC-040 feature tag; the parser and planning seed need reconciliation. Focused Godog checks do not certify that gate or provide revision-linked release receipts.
-
-## Historical gate inventory (earlier 7 October 2026 checkpoint)
-
-A clean detached checkout of `aa5761489fb27e303805a98882788dcfb13f49b0` passed `make check`, `browser`, `differential`, `fuzz`, `cross-build` and `assets`. A Go build overlay supplied the ordinary source-built client `0bf40709dcaa7660` without modifying the checkout. The browser suite passed seven scenarios and 44 steps; differential checks passed native fixtures and ordinary/v5 Chromium, Firefox and WebKit parity/recovery. Cross-build compiled five CLI targets; it did not execute them on those platforms.
-
-Full BDD passed 38 of 39 scenarios: 287 passed steps, one failed and three skipped. `A-SC016-001` fails because the benchmark profile remains proposed, not agreed. The latest 10k field/page20 run is diagnostic evidence from an earlier source revision: 492 MiB peak WASM linear memory, 2,100.6 ms cold p95, 244 ms warm p95 and 2,174,079 gzip bytes. All proposed latency/download targets remain exceeded. Small native allocation improvements do not establish large-corpus memory or bounded total update CPU.
-
-Release evidence is incomplete. SC-002, SC-009, SC-011, SC-016, SC-017, SC-028, SC-029 and SC-030 have no scenario receipt; the other 21 receipts refer to historical revisions. No real `tests/release-report.json` exists. Passing current tests does not supply the required same-revision scenario and suite receipts. Independent relevance acceptance and release approval remain outstanding. Do not infer release readiness from the focused checkpoints below.
-
-## Earlier implementation checkpoints
-
-Status: the native Go library implements extraction, analysis, the public format, index build and query, incremental builds with private state and head-last publication, live-only deletion with retention and garbage collection, and filters and sorts ([docs/spec](spec/README.md): TSURI-002, 003, 005, 006, 007, 008, 009). Scenarios with red/green evidence are listed in `tests/evidence`. The CLI, directory scanning, browser client and bootstrap are implemented with scenario evidence. The [Pagefind architecture audit](decisions/pagefind-architecture-audit.md) is the current repair sequence; compact query metadata, hot-key blocks, searchable fields, bounded loading and incremental routing remain incomplete. Full release verification (TSURI-014) and the external consumer profile (TSURI-011) remain separate gates. The sizing and performance values in [SPEC.md](SPEC.md) remain proposals.
-
-Shared [staged query loading](decisions/staged-query-loading.md) now covers records, prefix and exact routing, snapshots, result data, clause matching, filter predicates, facet traversal and complete Query/FilterValues operations. Focused native/race checks and 14 selected scenarios / 99 steps pass with client `397870b978d426d3`. The exported host API passes native/race checks and an external-fetch reactor proof covering Open, Query, FilterValues and Data. The synchronous bulk-buffer reactor has replaced asyncify in the source, but the scheduler-free TinyGo 10,000-page run trapped at 2.5 GiB. A separate stock-Go JSPI candidate now passes non-isolated 603-operation inline-driver probes in Chromium, Firefox and WebKit, and a non-isolated 10,000-page assembled-worker run in Chromium: 138 MiB peak WASM capacity, 2,123.30 ms cold-first-result p95, 833.80 ms warm p95 and 2,128,995 gzip client bytes. These diagnostics exceed all three proposed budgets. Production integration, suspendable-worker lifecycle tests, full parity and allocation/layout repairs are unfinished; see [runtime measurements](decisions/browser-runtime.md). The previously identified full-gate blockers are stale SC-001 provenance, undefined SC-002/SC-017 bindings and SC-016's proposed benchmark profile; the full gate has not been rerun for this candidate.
-
-## First slice
-
-1. Read the spec and use small synthetic fixtures.
-2. Refine the first independently testable extraction/analysis requirement (`TSURI-002`, then `TSURI-003`/`004`). Add focused scenarios alongside the broad existing `SC-002`/`003`; preserve existing IDs.
-3. Bind the scenarios to a real Go Gherkin runner such as Godog. Establish the active traceability/evidence schema separately from the planning seed. Keep external scenarios excluded from standalone acceptance.
-4. Commit independently reviewed expected text, terms, weights and positions for a tiny fixture. Use the pinned Pagefind source to derive rules; label source-derived expectations distinctly from observed upstream outputs.
-5. Run a meaningful behavioural assertion red, then implement the smallest pure-Go extraction/analysis slice. Run it green and record the exact revision, fixture hashes, environment and assertion results.
-6. Extend to EN/PT Snowball provenance, Unicode/spans, codec goldens, a minimal full writer, browser query/loading and then incremental state. Keep the milestone gates in SPEC.md; a no-stemming one-shard smoke test does not complete the full writer milestone.
-
-API/schema details must precede implementation. Test failure paths as part of each slice, not as an end-stage task. The release gate stays red until all required suites genuinely pass; scaffold/unit CI can be green independently.
-
-## Current field-integration checkpoint (7 October 2026)
-
-V5 field verification, publication/export/retention, lazy browser display and selected-only ranking locations are implemented. Incremental preparation caches independently validated document analyses, reuses unchanged profile/field closures, and avoids encoding unchanged statistics buckets, hot posting blocks and ordinary lexical ranges. Packing, source validation and other column derivation still scan the corpus; total update CPU is not delta-bounded.
-
-Current focused checks pass: seven native packages, relevant race suites, SC-029's 24 steps, SC-025's writer/reader ownership checks and ordinary/v5 Chromium, Firefox and WebKit correctness/recovery. Client `ccb662d61b7a642e` uses Go1.27.1 and an 8,029,813-byte core. Earlier performance receipts are not current for these sources.
-
-Pre-release profiling identified a redundant gzip compressor reset. A forwarding destination detaches caller output without the second reset, preserving canonical bytes and ownership. The same 1k-update double-reset control measured 153.4 ms; repaired runs measured 131.1 and 138.3 ms. Reset CPU share fell from 27.6% to 11.8%. These measurements do not establish release-budget compliance. Raw profiles and disposable analysis binaries were removed after recording commands and results.
-
-Fresh full gates remain blocked: native tests reject SC-001's stale provenance receipt; BDD passes 38/39 scenarios and 277/281 steps, with SC-016 failing on its proposed, unagreed benchmark profile and three steps skipped. Existing field relevance vectors pass; no new failing relevance oracle was identified. Independent approval and revision-linked release evidence remain outstanding. Generated client distribution is excluded from source checkpoints.
-
-## Fixtures and resource use
-
-Use Pagefind v1.5.2 source at `bf17396721be637cc67c8ed7ead1dc7b8ac43d96` as an algorithm reference. Ratify Tsuri's own format and client against its invariants, independent fixtures and measurements.
-
-Label source-derived expectations separately from measured Tsuri results. Browser tests exercise Tsuri's client; native/browser and full/incremental differential tests are required. Large-corpus tests and extra tooling must identify their resource needs and affected gate.
-
-Use the Go version declared in `go.mod`. Pin browser tooling and record runtime versions. Keep fixtures small and bound retained reports and generated index snapshots.
-
-## Current hot-term repair
-
-The isolated sparse-ID postings partitioner and kind-9 exact-key wrapper codec have meaningful red/green regressions. The partitioner baseline crossed logical ID buckets; the wrapper baseline accepted zero DF. Native/race checks pass for `format`, `index`, `search`, `build` and `publish`. Executable SC-025/SC-026 bindings pass 2 scenarios / 21 steps. Optional browser benchmark/runtime diagnostics were skipped in that selected run; it is not browser acceptance.
-
-Profiling exposed geometric `io.ReadAll` buffer growth in gzip decoding. The unchanged <=7 allocation test failed under race instrumentation (11 allocations). A tighter <=4 regression failed natively at 7, then passed after replacing growth with one bounded output buffer while preserving CRC/size/single-member checks. Three native and three race measurements each reported 2 allocations; the full format race suite passes. Wrapper decoding measures about 400 bytes / 9 allocations; latency samples do not establish browser improvements.
-
-See `docs/decisions/hot-term-layout.md` and `.artifacts/hot-term/` for reviewed source identities, profiles and commands. Review passes for the wrapper/loading repair were performed locally. Delegate rejected the Opus model's disclosed alias; its stored report is not counted as approved independent certification. Future delegation is restricted to read-only Opus 5.5 audits; the primary agent writes code/tests.
-
-Hot-document referencing-context validation now distinguishes lexical keys from canonical uint32 document ranges, requires one matching key/analyser/profile per block, and checks actual bounds and wrapper DF against live profile count. Its meaningful red exposed lexical/doc-role confusion. Successful block validation allocates zero objects after a separate 2-allocation red. Explicit wrapper cache accounting and pending/resident rejection tests pass. Fixture compile and initialisation failures were preserved separately and are not meaningful production red evidence.
-
-The existing staged directory cursor now enumerates a hot-document tree: ordered sparse blocks, stable supply tokens, no-cache progress, excess/insufficient DF failure, depth-32 success/depth-33 failure before fetch, cancellation/stale-supply/late-digest cleanup. The unchanged baseline yielded the three blocks but never counted them and accepted wrong DF; green and full search native/race tests pass. Three small-fixture measurements report 6,456 bytes / 115 allocations per complete uncached enumeration, including engine/request setup and decoding five objects, not fixture compression. These isolated helpers are not a working chunked query path.
-
-Exact, forward-prefix, inverse-prefix and phrase matching now consume hot blocks without flattening decoded postings. Exact-key memoisation keeps the wrapper identity only; repeated lookups and no-cache staged supplies preserve hits. Late corruption/DF failure returns no completed units. Full format/search/index/build/publish native and race suites passed before the cache-policy migration. Three small complete exact-operation samples reported 12,168 bytes / 183 allocations, including engine/request setup and seven decoded objects; this is not large-corpus/browser acceptance.
-
-Column closure verification now follows wrappers and checks exact DF, live profile membership and word counts while including every directory/block in reachability. The previous verifier panicked by casting a wrapper to a leaf; the repaired complete/negative closure cases and full native search suite pass. Race/profile/browser execution for this newest verifier change is not established: workspace free space fell to 274 MiB. No cleanup is authorised.
-
-Maintainer caches and new diagnostics use the portable `<base>/tsuri/worktrees/<stable-key>/` policy in `AGENTS.md`. Explicit override, CI runner/inherited/system, local/absent-workspace and snapshot precedence checks pass; scoped BDD TempDir and client-build compile checks pass. Historical `.artifacts/` source/provenance remain untouched; new logs reside in the resolved worktree root.
-
-**Historical checkpoint:** wrapper query admission initially preceded public schema/emission integration. The public hot-tree checkpoint below supersedes that blocker. The ordinary client rebuild and browser checkpoint below now cover this source.
-
-## Current source checkpoint (5 October 2026)
-
-The shared hot-tree assembler passes handwritten sparse closure, descriptor, ownership, deterministic byte and unaffected subtree tests. Fixed numeric grouping now promotes unary hot-block groups; existing column layout keeps its previous grouping. A meaningful allocation regression failed at 1048 allocations before the fix. Repeated native measurements now report 349 allocations, about 39.9 KiB and 0.61–0.70 ms per assembly, compared with 1048 allocations, about 97.9 KiB and 4.25–4.75 ms before. The stable fixture ceiling is 400; this is not browser-performance acceptance.
-
-Full native `index`, `format`, `search`, `build`, `publish` and `state` suites passed before unary pruning; `index`, `build`, `publish` and `search` passed after it. Post-pruning `index` and `search` race suites pass. SC-025/026 pass two scenarios and 21 steps, including the shared assembler's decoded closure. The wrapper-verifier deferred race check also passed after disk recovery.
-
-Harness cleanup uses scoped reusable locked slots. Lightweight tests pass for normal/failing exits, TERM descendants, SIGKILL stale recovery, concurrent ownership, exclusive writers, path reuse, symlink rejection and report/cache preservation. Direct BDD re-entry and a deliberately failing client build leave no scratch slot. Portable override/CI/absent-workspace checks still pass. Raw assembler profiles and their disposable executables were removed after analysis; bounded logs and measurements remain locally.
-
-Independent approval is still outstanding: Delegate model policy/executability rejected attempted reviewers, and a permitted reviewer timed out without a report. Two local source reviews preceded these tests; they do not substitute for independent approval. Production v3 emission, private build-state/publication/export/GC integration, current-source client rebuild, full acceptance, refreshed revision-linked evidence and 10k browser acceptance remain incomplete. Generated diagnostic client assets are not part of this source checkpoint; the committed distribution remains at its prior production identity and is stale relative to changed source. No release-readiness claim is made.
-
-## Private wrapper safety checkpoint (5 October 2026)
-
-Private partition options now declare `tsuri-hot-postings-v1` before admitting exact-key wrappers. Structural checks bind postings kinds, lexical ranges and sized root inventory. Private wrapper validation reconstructs all live analysed occurrences through the shared assembler and checks the complete sized closure, even when the root is reused. Tests reject changed weights, positions, surfaces, word counts, analyser identity, document membership, partition identity and missing descendants; successful validation does not mutate caller state. `Prepare` and public plan checks still reject the private layout.
-
-Publication no longer treats reused bytes as proof of unchanged analysed postings: all posting/filter ranges are checked against the candidate, and reached descriptors must be in its sized inventory. This is a corpus-wide safety baseline, not delta-bounded validation CPU. Four meaningful baseline failures reproduced undeclared wrapper admission, false reused lexical identity, stale reused occurrences and omitted reachable postings before the guards were added.
-
-Full native `state`, `build`, `publish`, `index`, `search` and `format` suites pass. Full `state`, `build` and `publish` race suites pass. SC-007/025/026/027 pass four scenarios and 43 steps, including executable private wrapper validation. An independent source review approved this private slice after corrections; its initial findings and final report remain in the scoped logs. Public schema/emission, exact inventories for retained wrapper generations, export/GC integration, current client rebuild and browser acceptance are still pending. No destructive GC was performed.
-
-## Exact private inventory checkpoint (6 October 2026)
-
-Combined validation reconstructs all postings/filter leaves in the same private scratch as columns and roots, then requires exact sized inventory equality. The union includes every wrapper block/directory, ordinary posting/filter leaf, column tree, fragment, client asset and immutable manifest. Missing, mis-sized or orphan paths fail; failure clears derived result roots. Publication uses this combined pass rather than reconstructing postings again. Full-scan counters now expose membership/profile passes: the one-profile fixture reports five scans, not the earlier column-only count of one.
-
-A meaningful orphan regression failed before this check. The complete private wrapper fixture replaces its old lexical posting closure and passes exact validation, then rejects added orphan paths. These assertions are bound into SC-026. Full native `state`, `build`, `publish`, `index`, `search` and `format` suites, full `state`/`build`/`publish` race suites and SC-007/025/026/027 (four scenarios, 43 steps) pass. Independent source review found the exact closure and failure-result ownership sound; its counter/scratch follow-ups were repaired. This is private sized closure verification, not semantic public v3 manifest acceptance. Public emission, export and retained-generation wrapper coverage remain pending.
-
-## Public hot-tree checkpoint (6 October 2026)
-
-New full/incremental builds emit `tsuri-manifest-v3`, with shared complete-leaf hot selection and deterministic wrapper assembly. State pins the hot partition identity. Old v1/v2 states migrate on their first unchanged batch; the next identical batch remains a no-op. Termless profiles retain columns/filters. V3 uses profile-column routing throughout query/data/sort/verification; v1/v2 wrapper trees fail context validation. Reused wrapper closures are reconstructed from live analyses and copied into the exact inventory without re-uploading unchanged objects. This still scans and re-encodes hot closures; no delta-bounded CPU claim is made.
-
-Publication matches v3 schema to state layout, verifies all logical postings and exact sized closure, and follows uploaded wrapper block directories. Fault tests reject incorrect DF and missing block directories before publication. Full export copies every wrapper dependency byte-for-byte. Retained-generation tests preserve old hit/fragment retrieval, protect all retained wrapper descendants and verify current closure after expiry GC in disposable local fixtures only.
-
-Full native `index`, `build`, `publish`, `search`, `state`, `format` suites and full race suites for those packages plus `cmd/tsuri` pass. Focused old-state no-op migration, export/GC and plan fault tests pass. Independent emission/migration and schema/query/publication source reviews approve this integration, with corpus-wide cost and persistent lexical fragmentation recorded as non-blocking limitations. The ordinary client `fcfcc0fdf4b22036` passes provenance checks and Chromium SC-001/003/004/006/022/028 (eight scenarios / 52 steps). SC-028 requires at least three hot document blocks, complete exact/prefix/phrase membership, native score parity, selective requests, zero-fetch successful repeats and same-worker recovery after missing/corrupt final blocks. Failed attempts refetch earlier blocks rather than promoting pending cache. The initial SC-028 run failed an incorrect `not_found` expectation; the correct outer native/browser search code is `fetch`. No runtime fix or new defect-red is attributed to that correction.
-
-The unmodified proposed 10k profile completes with 696,214 gzip client bytes, 1,584.52 ms cold-first-result p95, 734.32 ms warm p95 and 2.5 GiB peak WASM capacity excluding JavaScript heap. All three proposed targets are exceeded. Profile agreement, budget ratification, current-runtime memory/performance repair, searchable fields, bounded incremental CPU and revision-linked full evidence are incomplete; see [runtime measurements](decisions/browser-runtime.md).
-
-## Field-local text checkpoint (6 October 2026)
-
-`analysis.AnalyseText` now provides plain-text extraction and analysis with independent field-local positions and byte spans, explicit weights and the existing language rules. Literal markup stays text; malformed UTF-8 returns no output. The HTML-parser baseline lost literal tags and explicit weights, then the same handwritten regressions passed after using shared text tokenisation without HTML parsing. Full analysis native/race tests and SC-024/029 (four scenarios / 25 steps) pass. The client was rebuilt after this addition; its asset build ID and WASM bytes remain `fcfcc0fdf4b22036`/1,590,128 because this API is not linked into the reactor yet. Refreshed source provenance and client/path tests pass.
-
-The [searchable-field decision](decisions/searchable-fields.md) requires explicit field identity through postings, ranking and lazy display; title precedence, metadata selection and boost/length vectors still need decisions. `index.PostingsByField` now assembles explicit field analyses independently, preserving sparse IDs, field-local positions and lengths, including empty fields. A flattening baseline lost field identity; the reviewed field and invalid-identity regressions now pass. Full index native/race suites and SC-029's six steps pass. This component creates no public field records; title/metadata retrieval and cross-field phrase protection are not implemented.
-
-## Release-check checkpoint (6 October 2026)
-
-SC-017 is executable. The release-report checker rejects missing/duplicate scenario or suite receipts, undefined/pending/skipped/failed work, stale fixtures, absent assertions/runtime identities, wrong source revisions, dirty source and unsafe paths. Native/race negative matrices and one BDD scenario / five steps pass. An independent synthetic complete report exercises success; no real release evidence was invented. `make release-check` fails because `tests/release-report.json` does not exist.
-
-The full BDD run after SC-017 passes 37 scenarios with one failure (SC-016's proposed profile), 249 passed steps, one failed step and three skipped steps downstream of that failure. There are no undefined steps. `make check` still rejects stale SC-001 revision-linked client evidence. The later field-postings slice passes SC-017/029 (two scenarios / 11 steps), with wider native/race checks as above; the full BDD counts predate its two additional steps.
-
-## Query working-set checkpoint (6 October 2026)
-
-The first measured repair reduces native uniform-10k warm Search allocation from 23.5 MB / 169,652 objects to 12.7 MB / 110,334. It sizes result storage by matched count, releases matching/ranking scratch before values, skips empty predicates and removes document-key formatting overhead. Full index/search/browsercore native and race suites pass; ordinary client `63096ea4f6c7d34d` passes eight Chromium scenarios / 52 steps.
-
-The unchanged proposed browser profile still reaches 2.5 GiB and exceeds every proposed numerical target. Heap-only and forced-between-operation controls expose substantial remaining allocation after collection; forced collection also adds seconds of latency. Standard-Go retained-heap mapping subsequently plateaus at about 9.9 MB across twenty Search/Conversion/JSON/Reactor operations. Shard-sized query-values traversal now removes per-result routing and repeated row scans, preserving sparse IDs, cancellation and failure atomicity. Native uniform-10k Search measures 6.81 MB / 50,654 allocations, down 71% / 70% from the starting baseline. Full search/browsercore native/race, five contract scenarios / 47 steps and eight Chromium scenarios / 52 steps pass. Client `02f3376eb21e045c` still reaches 2.5 GiB in the unchanged browser profile; cold/warm p95 are 1,452.65 / 707.75 ms and all proposed numerical budgets are exceeded. Next address compact occurrence ownership and the remaining target-runtime retention before fields/release plumbing. Detailed results are in [runtime measurements](decisions/browser-runtime.md); full acceptance and independent review are unfinished.
-
-## Packed occurrence checkpoint (6 October 2026)
-
-Sorted unique counted-position storage and exact-term packed document views reduce uniform native-10k warm Search to 697 allocations, 7.06 MB and 13–14 ms per operation. The preceding shard-values checkpoint measured 50,654 allocations and 6.81 MB; allocation churn falls sharply while bytes remain a repair target. Rank states and unfiltered result occurrences now use request-owned backing arrays with isolated capacity-limited views. Prefix nonmatches stay absent, phrase positions cannot wrap, and discarded rank slots are cleared.
-
-Full search/browsercore native/race and four native contract scenarios / 39 steps pass. A final layout repair flattens counted-position records from 24 to 16 bytes, saving 640 KB per uniform-10k Search: 6.42 MB / 697 allocations. Native/race checks and four native contract scenarios / 39 steps pass. Rui authorised returning to browser tests after this reduction. Current ordinary client `1dd18dd3c373a4ba` passes provenance and eight Chromium scenarios / 52 steps; the unchanged proposed 10k profile completes with 4,089.43 ms cold-first-result p95, 520.75 ms warm p95, 698,323 gzip bytes and 2.5 GiB peak capacity. Every proposed numerical budget remains exceeded. Runtime retention and release gates remain unresolved.
-
-## Compact-result checkpoint (6 October 2026)
-
-Text search returns document IDs, scores and owned positions/weights without fetching query-values, fragment-reference or page shards. Document IDs break relevance and typed-sort ties. Generation-bound `data()` and `Fragment` resolve URLs lazily; fault tests exercise conflicting descriptors and incorrect word counts at that boundary. Initial browser results omit URLs. The preview loads five details initially, with five more per **Load more** action, and takes links from resolved data.
-
-`Request.Page` optionally selects a result window (zero limit defaults to 20); nil preserves all compact matches. Totals and facets cover all filtered matches. Selected results alone receive position/weight arrays. Matching and scoring still cover every match. A worst-first heap retains only the best `offset + limit` candidates (capped by profile document count), including typed numeric/string sorts and missing-value/document-ID ties. Exact totals and facets retain their full-match semantics. Full-order equivalence and cancellation/cleanup tests pass. Publication-date ordering can use an explicit numeric sort field; no dates are inferred.
-
-Native uniform-10k measurements: all compact matches 6,386,538 B/op / 375 allocations / 12.44 ms; page of 20 results with bounded selection 3,663,874 B/op / 434 allocations / 9.04 ms (three iterations each; not a latency acceptance gate). Build/index/search/browser-core native and race suites pass. SC-021, SC-026, SC-027 and SC-030 pass four scenarios / 32 steps. A mock-client Chromium component check verifies preview 5/10/12-result loading, detail failure/retry and stale-batch rejection. Ordinary client `8934813ccbac0ab1` passes provenance and seven Chromium scenarios / 43 steps. The unchanged proposed 10k browser profile completes with cold-first-result p95 3,269.64 ms, warm p95 632.09 ms, 704,374 gzip bytes and 2.5 GiB peak WASM capacity. This full compact-match workload still exceeds proposed budgets; it does not measure the optional engine page. SC-001 passes the current source (one scenario / nine steps), but its persisted revision-linked evidence remains stale. Full native tests otherwise require the updated scenario counts; release gates remain open.
-
-Binary audit: gzip-CBOR column shards already delta-encode document IDs and decode directly into typed slices. `QueryValues` still mixes URLs with word counts; text ranking now skips it entirely, but filter-only selection still loads it. Separate query metadata from page data before treating binary-layout work as complete.
-
-## Go runtime integration checkpoint (6 October 2026)
-
-The normal client build now produces Go 1.27.1 WASI/JSPI assets, with source-controlled adapter and runtime provenance v2. Client `6bc2c451b361e608` passes ordinary Chromium seven scenarios / 43 steps, native/race checks, worker lifecycle and suspendable-export checks. Three installed browser engines each pass 100 real-WASM analysis operations; full Firefox/WebKit search parity is outstanding. The unchanged non-isolated 10k workload peaks at 72 MiB WASM capacity, cold p95 2,099.80 ms, warm p95 728.50 ms and 2,148,254 gzip bytes. Automatic GC alone bounds memory; ordinary exports omit all diagnostics. Budgets remain unratified and download/latency targets unmet.
-
-The reactor eliminates duplicate occurrence arrays while encoding a response. Borrowed slices expire before host output release; owned conversion remains independent. The 1,000-hit contract fails at five allocations before the repair and passes at three afterward. Query-only binary metadata separation and searchable-field integration are the next architecture work. The kind-10 QueryStats codec now passes handwritten sparse-ID/golden and malformed-input tests, independent decoding and format race checks. Emission, manifest routing and filter-only consumption are not integrated. The post-codec client `d0fe0a939bc14579` passes refreshed native/race and seven Chromium scenarios / 43 steps; the 72 MiB benchmark belongs to the preceding `6bc2c451b361e608` build. Full native execution now fails only the stale SC-001 evidence receipt, although SC-001 itself passes one scenario / nine steps on the integrated runtime. See [runtime measurements](decisions/browser-runtime.md) for commands and evidence.
-
-## Current verification checkpoint — 6 October 2026
-
-The rebuilt ordinary Go client `bd75ab5568e82eb8` passes full search and missing/corrupt-object recovery checks in Chromium, Firefox and WebKit without cross-origin isolation, plus seven Chromium scenarios / 44 steps. Source freshness passed at that checkpoint; subsequent candidate-emission source changes require another normal rebuild. The preceding full native gate rejected only stale SC-001 provenance. These are functional checks, not browser budget acceptance. The earlier 90.5 MiB workload measurement belongs to `bcf91b05cb9497b7`; no performance measurement of the rebuilt client is claimed.
-
-CLI rendering now resolves selected compact references through `Data()` instead of reading the intentionally absent query-result URL. It retains the query score, which is not part of a result reference. The focused URL regression failed before repair; CLI/search native and race checks pass. SC-005 now expects both lazy references to reject and independently retry a defective shared values shard, while a defective fragment still fails exactly one request. Typed errors and cache-rejection checks remain enforced.
-
-Full scenario execution after field derivation reports 38 passed and one failed (SC-016's profile is proposed), with 267 passed, one failed and three skipped steps. Native execution still rejects stale SC-001 provenance. These failures have not been waived.
-
-`index.AnalyseDocumentFields` now derives independent body, title and explicitly selected metadata fields. Metadata title precedes consumer title; title weight is 48, selected metadata weight 24. Meaningful native and bound BDD red/green checks, native/race suites and SC-029's single scenario / fifteen steps passes. Field-tree assembly now emits separate hot-capable postings and URL-free stats trees with exact sparse-ID lengths and complete object closure. The candidate v5 manifest admits explicit field roots and rejects invalid membership, roots and field identities; old schemas reject field roots. The body-only query reader explicitly rejects v5 until field-aware querying is implemented. Seven native packages, seven schema-stage race packages and the final index/format/search race selection pass. V4 remains the production emission schema. The private `FieldTrees` checkpoint now persists through clone/marshal, reconstructs exact roots and object sizes, and rejects structural/corpus/closure faults. Changed v4 builds invalidate a stale checkpoint on the candidate only; no-op builds preserve it. This remains separate from the public inventory. Seven native and seven race packages pass. Explicit `WithSearchableFields` now prepares v5 candidates, migrates unchanged v4 state once and persists field selection across no-op/changed batches. Reconstructed validation checks all field roots and exact public inventory; `CheckPlan` traverses the field closure with shared dependency deduplication and rejects corruption. Seven native packages and the final seven-package race gate pass. Non-dry v5 publication explicitly rejects before writes until field-aware host closure verification is implemented; its red/green safety fixture uses a disposable local host. V4 remains default. Internal staged field-clause matching now reuses the existing matcher independently per field. Exact phrases cannot cross fields; prefix, missing/corrupt data, cancellation, replacement, close and late-failure/retry cases pass. Candidate field ranking reuses BM25 with local field statistics, unions matching fields per clause and requires every clause per document. Hand-counted numeric vectors verify cross-field clause conjunction, separate equal-position locations, repeated clauses and owned output slices. Seven native packages and the search race suite pass. The shared query coordinator now consumes field clauses and preserves filters, typed sorts, facets and exact-total paging. Pinned-candidate tests verify phrase IDs, cross-field clause conjunction, prefix retrieval, no eager display roots, late failure/retry, cancellation and owned nested location slices. Compact references carry labelled locations with owned/borrowed semantics; lazy field-reference resolution now validates known sorted field identities, aligned bounded positions/weights, exact per-field stats membership/lengths and body-location agreement. Title-only references obtain the body count lazily without inventing body matches, and resolved references round-trip consistently. Lazy display derives owned body/title/selected-metadata spans, preserves literal markup and title precedence, and rejects missing/mismatched fields without partial output. Missing stats/retry and forged reference cases pass, along with the final seven-package race suite. The public v5 reader now admits field manifests. Whole-generation verification walks all field stats/postings, exact hot-wrapper DF and fragment membership/display lengths, including empty titles and sparse punctuation-only metadata. Closure omission and the original six corruption fixtures were red before implementation; two additional corruption cases pass. Public `Open` admission was red under the explicit guard. They pass with nil closure/no cache admission on failure, cancellation/retry, title-only `Query`/`Data`/display and public `Verify` checks. Seven native/race packages and SC-029's 16 steps pass. Non-dry v5 publication now uses complete host verification. Disposable-host tests pass verified receipt promotion, missing-field recovery rejection/restoration, conditional rollback, historical title queries/lazy data, retained field closure and expired-object collection preserving the current generation. Full export verifies byte-identical reachable files and title-only lazy retrieval. Publication was behavioural red under the old guard before its removal. Seven native/race packages and SC-029's 17 steps pass. Field ranking now retains local hit scratch through page selection and materialises owned field locations and legacy body arrays only for selected results. A cursor regression failed on eager materialisation, then passed with exact totals, facets and independent body/field slices. A synthetic two-field 10,000-match/page-20 ranking/selection comparison measured eager 12,221,200 B/140,252 allocations/26.50 ms versus selected 10,305,040 B/70,392 allocations/17.41 ms (three benchmark iterations); matching scratch still scales with matches. Seven native/race packages and SC-029's 16 steps pass. These native ranking/selection measurements do not establish whole-query or browser budgets. Browser lazy data now returns labelled field excerpts/UTF-16 highlights and effective metadata titles; invalid display lengths fail without partial wire output. Preview renders field labels and escaped highlights while preserving lazy 5/10/12 pages, retry and stale-display rejection. Normal client `bdfee2822756bfe0` (Go1.27.1, core.wasm 8,028,950 bytes) passes ordinary and v5 field search/data/page/filter/sort/concurrency/warm-cache and missing/corrupt recovery checks in Chromium, Firefox and WebKit without isolation. Native wire red/green, browsercore/search race and preview component checks pass. A stale Firefox installation lock caused the first launch failure; after removing only that dangling lock with no live Firefox process, all engines passed. Current-client 10k body-only benchmark (14 cold/140 warm samples) measured gzip assets 2,172,861 bytes; isolated cold p95 2,743.87 ms/warm p95 846.94 ms/peak WASM 360 MiB; nonisolated cold p95 1,943.24 ms/warm p95 826.75 ms/peak WASM 294.75 MiB. This regresses historical measurements; proposed transfer/latency targets are unmet. Both reports retain non-acceptance verdicts. Native warm two-field 10k queries (three iterations) measured all matches 19,212,949 B/150,699 allocations/58.42 ms versus page20 15,301,885 B/80,859 allocations/46.16 ms; this differs from the earlier ranking-only microbenchmark. Explicit diagnostic benchmark modes now record field emission/page limits and check exact totals, page length, no eager URL and field display. Equivalent nonisolated 10k/page20 runs on `bdfee2822756bfe0`: body-only 36.5 MiB/cold p95 898.60 ms/warm p95 118.30 ms; v5 fields 307.375 MiB/1,182.80 ms/247.00 ms. A behavioural allocation regression found 70,230 single-clause field-rank allocations against a 51,000 bound. Borrowing validated single-field rank hits until merge, with copy-before-merge and selected-owned results, removes 20,000 allocations. Native page20 now measures 14,981,885 B/60,859 allocations/24.87 ms. Rebuilt client `04a1cee6ab39211f` equivalent v5 run measures 233 MiB/cold p95 1,454.30 ms/warm p95 159.60 ms/gzip 2,173,266 bytes. Cold latency worsened; allocation, warm latency and capacity improved. Seven native packages, search race, current ordinary/v5 three-engine correctness/recovery, preview and benchmark-mode tests pass. Reports remain diagnostic-only. Replacing per-document field maps with sorted dense slots reduced native page20 to 9,541,885 B/30,859 allocations/19.02 ms (all results 13,452,949 B/100,699 allocations/27.79 ms). The stricter single-clause allocation test was red at 50,230 against 21,000; green after the slot change. Sparse/title-only and repeated-clause ownership vectors pass. Rebuilt client `5562540490b7b184` equivalent v5/page20 run measured 192.5 MiB/cold p95 1,174 ms/warm p95 153.40 ms/gzip 2,173,667 bytes. Seven native packages, search race and current ordinary/v5 three-engine correctness/recovery plus preview pass. Field-browser costs still exceed body-only costs. Field preparation now persists exact per-profile object inventories, derives only dirty old/new profiles and reuses untouched roots/objects; a two-profile edit was red at 2 analyses/2 rebuilds and passes at 1/1. Language moves/removals, selection changes, old-checkpoint fallback and corrupt profile closure pass. V5 preparation skips unused temporary legacy postings; its regression was red at one legacy rebuild and passes at zero. A 1k single-profile title edit measured 23,003,637 B/111,562 allocations/63.95 ms before versus 21,079,781 B/95,364 allocations/69.47 ms after (three iterations): allocations improved, timing did not. Seven native packages, build/state/publication race, SC-029's 18 steps and current ordinary/v5 three-browser checks pass; client rebuild remains `5562540490b7b184`. Within-profile field derivation, column routing and reconstructed validation still scan their corpus; total CPU is not delta-bounded. Further measured tuning and relevance/independent acceptance remain unfinished.
-
-Commands and review records are retained under the worktree's scoped logs directory (`cli-compact-*`, `field-current-full-bdd.log`, `multiengine-search-refresh.log`, `document-field-*`, `field-schema-*`, `field-trees-*`, `field-name-red.log`, `field-state-*`, `public-fields-*`, `field-clause-*`, `field-rank-*`, `field-matcher-*`, `field-page-*`, `field-verify-*`, `field-admission-*`, `field-publish-*`, `field-publication-*`, `field-wire-*`, `field-preview.log`, `field-client-build.log`, `field-multiengine.log`). The guarded query/field checkpoint was committed and pushed as `b3f1e311c7a0f10b66e2dce669a075a8a733f55f`. Subsequent whole-generation field verification, public reader admission and publication/export/retention and browser field-display changes are uncommitted; revision-linked release evidence and independent approval remain open.
+# Implementation plan
+
+This is a complete rewrite of the index, state, publication, query and client code to the [index layout](decisions/index-layout.md). There is no migration, no compatibility reader and no adapter: a phase replaces old code outright and deletes what it replaces. Existing published outputs and private stores are rebuilt from source.
+
+Every phase follows spec → Gherkin → failing tests → implementation → verification, as in [AGENTS.md](../AGENTS.md). A phase is complete only when:
+
+- its tests pass under `make test` and the race detector
+- `make spec-check` passes
+- the plan sidebar records the outcome
+
+Nothing is deployed without explicit approval.
+
+## Package map
+
+| Package | Action | Requirements |
+|---|---|---|
+| `analysis`, `internal/stem` | Kept. Layout-independent; no change unless a phase needs a new entry point. | TSURI-002, 003, 004 |
+| `format` | Rewritten: envelope, kinds 1–10 and 64–66, descriptors, limits, failure codes | TSURI-005 |
+| `tree` | Chunker, node codec, build, edit, diff, iterate, aggregates | TSURI-006 |
+| `index` | Rewritten: collection assembly, manifest, local `Output` | TSURI-006 |
+| `state` | Rewritten: pointer files, object store, private trees, IDs, journal, lock | TSURI-007, 008 |
+| `build` | Rewritten: change sets, Prepare, counters, deep audit | TSURI-007 |
+| `publish` | Rewritten on the new store: CheckPlan, protocol, recover, rollback, commit, GC | TSURI-007, 008 |
+| `search` | Rewritten: routing, matching, ranking, filters, sorts, facets, staged loading, lazy data, Verify | TSURI-006, 009 |
+| `internal/browsercore`, `client` | Rewritten against the new engine; same runtime | TSURI-012 |
+| `cmd/tsuri`, `examples/embed`, `web` | Rewritten CLI surface; `web` kept with path changes | TSURI-001 |
+| `query` | Deleted (stub) | — |
+| `specs/features`, `tests`, `tests/evidence` | Rewritten from the new spec; stale scenarios, drivers and evidence deleted | TSURI-014 |
+
+## Phases
+
+| Phase | Deliverable | Exit evidence |
+|---|---|---|
+| M0 | `tools/refcorpus`: deterministic R65k generator (EN/PT, Zipf vocabulary, metadata, filters, sorts) and a metrics harness that reports objects, bytes, requests and timings per operation | Generator is reproducible by digest; the harness runs on a 1k slice |
+| M1 | `format` rewrite and independent Bun goldens (`tools/format-golden`) | SC-025 assertions A-SC025-001–010 |
+| M2 | `tree` package: chunking rule, node codec, build, edit with resynchronisation, diff, aggregates | SC-070 property tests (incremental = rebuild, byte-identical); SC-071 shape and locality tests |
+| M3 | `state` rewrite: object store, pointer and candidate files, journal, lock, `docs`/`keys`/`intervals` trees, ID allocation with quarantine | SC-075; crash-safety unit tests for every rename |
+| M4 | `index` and `build` rewrite: every collection on `tree`, fragments, manifest, Prepare with counters, `Output.Write` | SC-007, SC-008, SC-009, SC-026, SC-027, SC-073 (prepare side) |
+| M5 | `publish` rewrite: delta verification, protocol, recover, rollback, commit, interval GC | SC-010, SC-012, SC-013, SC-018, SC-073 (verification side), SC-074 |
+| M6 | `search` rewrite: routing, exact/prefix/phrase, fields, BM25, filters, sorts, facets, pages, staged loader, lazy data, Verify; allocation bounds from TSURI-009 | SC-005, SC-021, SC-027, SC-029; ranking oracle vectors |
+| M7 | Browser core and client on the new engine; bootstrap and assets | SC-003, SC-004, SC-006, SC-022, SC-028 in Chromium, Firefox and WebKit |
+| M8 | CLI (`prepare`, `publish`, `update`, `recover`, `rollback`, `check [--deep]`, `search`, `export`, `gc`, `serve`, `version`), `examples/embed`, README files. Deletes every replaced package, command and test. | SC-001, SC-014, SC-019, SC-020 |
+| M9 | Gherkin, traceability seed, release assertions and drivers rewritten from the spec. Stale scenarios, assertion drivers, the evidence exception and old evidence files deleted. | `make spec-check`; every scenario runs red before its implementation phase is accepted |
+| M10 | R65k measurement; parameters and budgets ratified; index layout decision accepted; full acceptance gates and independent review | SC-016, SC-072; release report |
+
+M1–M3 are independent of each other once M0 exists. M4 depends on M1–M3. M5 and M6 depend on M4. M7 depends on M6. M8 depends on M5–M7.
+
+## Scenario map
+
+| Scenario | Subject | Phase |
+|---|---|---|
+| SC-001 | Standalone checkout, source-built client | M8 |
+| SC-002, SC-023, SC-024 | Extraction and analysis vectors (unchanged code, rebound drivers) | M9 |
+| SC-017 | Release verification rejects unimplemented claims | M9 |
+| SC-003, SC-004, SC-006, SC-022, SC-028 | Browser parity, excerpts, loading, bootstrap, chunked terms | M7 |
+| SC-005 | Defective objects fail without caching | M6 |
+| SC-007, SC-008, SC-009, SC-011 | Edit, no-op, removal, incremental equals full build | M4 |
+| SC-010 | Old readers, snapshot expiry, interval GC | M5 |
+| SC-012, SC-013, SC-018 | Upload failure, uncertain head, post-switch failure | M5 |
+| SC-014, SC-019, SC-020 | Incomplete scan, export, embedding | M8 |
+| SC-016 | Browser benchmark against budgets | M10 |
+| SC-021, SC-027, SC-029, SC-030 | Linguistic matching, filters and sorts, fields, compact results | M6 |
+| SC-025 | Codec goldens | M1 |
+| SC-026 | Deterministic build, routed loading, reviewed scores | M4 |
+| SC-070, SC-071 | History independence, chunk shape and locality | M2 |
+| SC-072 | R65k budgets | M10 |
+| SC-073 | Bounded update work and delta verification | M4, M5 |
+| SC-074 | Fault injection across Prepare, Publish and Commit | M5 |
+| SC-075 | ID quarantine | M3 |
+
+SC-040 to SC-060 are deleted. New scenario IDs start at SC-070.
 
 ## Open decisions
 
-- Concrete API/CLI signatures, command flags and machine-readable errors.
-- Active traceability/evidence schema and BDD/browser drivers.
-- Versioned format, occurrence semantics and compression/codec settings.
-- Private transactional state backend; Cgo-free SQLite is a proposal, not a chosen dependency.
-- Exact Snowball `.sbl` algorithm provenance and supported-language matrix.
-- Browser runtime: the normal build uses Go 1.27.1 WASI/JSPI; full Chromium/Firefox/WebKit search parity passes, while independent approval remains outstanding. TSURI-012 targets and SC-016 profile remain proposed until ratified.
-- Verified tagged module retrieval from the forge, including TLS/discovery; no external `replace` paths.
-
-External integration uses a standalone tagged release. Consumers own adapter tests and integration evidence.
-
-## Documentation reconciliation gate
-
-The operational private-record feature is explicitly `@seed-exempt` from the
-planning-only traceability inventory; its scenarios retain individual tags and
-executable BDD receipts. `make spec-check` passes. Historical browser,
-benchmark and receipt figures above retain their original revision scope; they
-are not current record-pipeline release results.
+- Chunk parameters and posting-position split (decided at M10 from R65k measurements).
+- Browser budgets for R65k ([browser runtime](decisions/browser-runtime.md)).
+- Title and metadata weights (independent ranking vectors, [searchable fields](decisions/searchable-fields.md)).
+- Supported-language matrix beyond English and Portuguese.

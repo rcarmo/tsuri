@@ -5,7 +5,7 @@ The browser client (TSURI-012). Publishing a generation with the CLI adds four a
 | Asset | Role |
 |---|---|
 | `tsuri.js` | Entry module. Verifies the other three against digests written at build time, starts the worker and returns the client API. |
-| `worker.js` | Worker. Fetches index objects below the index base and relays calls to the core. |
+| `worker.js` | Worker. Fetches the head, manifest and tree objects below the index base and relays calls to the core. |
 | `wasm_exec.js` | Source-controlled WASI Preview1 adapter with JSPI clock suspension. |
 | `core.wasm` | Packages `search` and `analysis` built with Go 1.27.1: the same query, ranking and analysis code as the CLI. |
 
@@ -27,6 +27,4 @@ The bootstrap loads only `client/<16 hex>/tsuri.js` below the trusted prefix on 
 
 `client/dist` holds the built assets, committed so the CLI builds with Go alone. `make client` rebuilds them with Go 1.27.1 (`GOOS=wasip1 GOARCH=wasm -buildmode=c-shared`) and writes runtime, toolchain, flags and source hashes in `PROVENANCE.json`; `go test ./client` fails when they are stale. Missing JSPI rejects startup; cross-origin isolation and forced collection are not required. `make browser` runs the browser scenarios and `make bench-browser` writes a measurement report.
 
-Record-tree publication can bundle client assets through WithClient; record-update includes the embedded bundle. The public v5 format is readable by the native engine and the real worker/WASM client. The isolated EN/PT interactive fixture passes; the body-only LAN demo has not been redeployed, and a clean-source browser release receipt has not been generated.
-Keep generated assets separate from record/CLI source commits until their source
-provenance is verified.
+Library callers bundle the assets with `WithClient`; the CLI always includes the embedded bundle. Keep regenerated assets in a separate commit from source changes, after their provenance has been checked.

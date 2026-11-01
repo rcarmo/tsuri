@@ -7,8 +7,8 @@ Tsuri is a standalone Go indexing library, CLI and browser search project. Read 
 | Work | Source |
 |---|---|
 | Scope, invariants, architecture and acceptance | [docs/SPEC.md](docs/SPEC.md) |
-| Current implementation sequence and blockers | [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) |
-| Detailed contracts and decisions | [docs/spec/README.md](docs/spec/README.md), [docs/adr/README.md](docs/adr/README.md) |
+| Phased rewrite plan | [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) |
+| Detailed contracts and decisions | [docs/spec/README.md](docs/spec/README.md), [docs/decisions/README.md](docs/decisions/README.md) |
 | Scenario inventory | [specs/README.md](specs/README.md), [seed mappings](specs/tsuri-traceability-seed.json) |
 | Contribution and evidence rules | [CONTRIBUTING.md](CONTRIBUTING.md), [tests/README.md](tests/README.md) |
 | All documentation, comments and commit messages | [.github/skills/technical-docs/SKILL.md](.github/skills/technical-docs/SKILL.md) |
@@ -18,13 +18,13 @@ Tsuri is a standalone Go indexing library, CLI and browser search project. Read 
 
 For every vertical slice:
 
-1. Refine `TSURI-*` requirements in the spec: observable outcomes, examples, failure behaviour, compatibility and measurable criteria. Mark proposals explicitly. Resolve contradictions before code.
+1. Refine `TSURI-*` requirements in the spec: observable outcomes, examples, failure behaviour and measurable criteria. Mark proposals explicitly. Resolve contradictions before code.
 2. Add or refine Gherkin with stable `SC-*` IDs and requirement tags. Preserve existing IDs when splitting files; assign new IDs to focused cases. Include negative cases and concrete expected results.
-3. Bind to executable CLI/library/browser drivers. Run the case red before implementing the behaviour; preserve why it failed. Missing runner code or undefined steps are blockers, not meaningful behavioural red evidence. For behaviour inherited at `e39c1d1`, the approved [regression-evidence decision](docs/decisions/inherited-regression-evidence.md) permits explicitly labelled replays instead of original development reds. New or changed behaviour remains red-first.
+3. Bind to executable CLI/library/browser drivers. Run the case red before implementing the behaviour; preserve why it failed. Missing runner code or undefined steps are blockers, not meaningful behavioural red evidence. Kept analysis and extraction code may use explicitly labelled replays under the [regression-evidence decision](docs/decisions/inherited-regression-evidence.md) until phase M9 replaces it; everything else is red-first.
 4. Implement the smallest complete slice, then run the same case green. Add unit, regression, property and fuzz coverage as relevant. Independently reviewed golden vectors are required; cross-runtime agreement alone can reproduce a shared bug.
 5. Record exact source revision, command, environment/toolchain/runtime versions, fixture hashes, assertion IDs and pass/fail/skip counts. Update the active traceability report. Compilation, registered steps and scenario text cannot satisfy behavioural acceptance.
 
-Seed checking is development tooling only. The initial checker accepts only planning seeds; introduce a versioned active traceability schema and checker when executable evidence starts, preserving the original seed history. Do not mark seeds verified or weaken validation to turn CI green. `make verify` must reject missing, undefined, pending, skipped or unlinked release-required behaviour and missing runtime evidence. Implemented slices can pass while the complete release gate remains red.
+Seed checking is development tooling only. Introduce a versioned traceability schema and checker when executable evidence starts. Do not mark seeds verified or weaken validation to turn CI green. `make verify` must reject missing, undefined, pending, skipped or unlinked release-required behaviour and missing runtime evidence. Implemented slices can pass while the complete release gate remains red.
 
 The external consumer profile (`TSURI-011`, `SC-015`) is excluded from standalone release gates. Test the generic consumer contract using public synthetic fixtures; consumers own their adapter tests.
 
@@ -32,17 +32,17 @@ The external consumer profile (`TSURI-011`, `SC-015`) is excluded from standalon
 
 - Search existing packages before adding a helper, parser or utility. Extend the owning package rather than copying logic or creating a catch-all utility package.
 - Keep analysis and query semantics shared where possible; the query dependency graph excludes filesystem/network operations, HTML parsing, database drivers and hosting adapters.
-- Backwards compatibility is not a requirement. Maintain one current architecture, without dual asyncify/reactor runtimes, compatibility shims or legacy-format fallbacks. Replace obsolete paths; reject unsupported versions explicitly. Preserve required search semantics, integrity and publication safety, not superseded interfaces. This does not authorise destructive deletion of stored user data or a production deployment.
-- `analysis`, `index`, `query`, `format`, `build` and `state` reserve responsibilities, not frozen public APIs. Prefer narrow explicit interfaces over speculative abstraction.
+- Backwards compatibility is not a requirement. Maintain one current architecture, without dual asyncify/reactor runtimes, compatibility shims or legacy-format fallbacks. Replace obsolete paths; reject unsupported versions explicitly. Preserve required search semantics, integrity and publication safety; interfaces may change freely. This does not authorise destructive deletion of stored user data or a production deployment.
+- `analysis`, `format`, `tree`, `index`, `state`, `build`, `publish` and `search` reserve responsibilities, not frozen public APIs. Every public and private collection is built with the shared `tree` code; do not add a second writer or layout. Prefer narrow explicit interfaces over speculative abstraction.
 - Ordinary index generation must build with `CGO_ENABLED=0`. Do not introduce runtime Pagefind/Rust/Node subprocesses, Cgo or FFI.
-- Go/WASM is preferred only if measured browser budgets permit it. TinyGo and TypeScript need documented decisions and the same independent expected results. Do not add a Rust query fork.
+- The browser runs the same Go core as the CLI ([browser runtime](docs/decisions/browser-runtime.md)). Any other runtime needs a decision record and the same independent expected results. Do not add a Rust query fork.
 - Keep canonical display spans, retrieval keys, surface occurrences, weights and positions distinct. English/Portuguese fixtures come first; unsupported languages must be explicit.
 - Use mature dependencies where suitable; pin versions and licences. Commit generated stemmers with provenance; regeneration tooling must stay out of ordinary Go builds.
 
 ## Index and publication safety
 
-- New manifests contain only live segments. Never publish tombstones, deletion-delta segments or empty deletion objects.
-- Persist stable source identities/document IDs and partition rules. Reuse unaffected immutable objects; no-op search changes must not rewrite the head.
+- Manifests contain only live data. Never publish tombstones, deletion deltas or empty deletion objects.
+- Persist stable source identities and document IDs; a released ID is quarantined while any retained generation can reference it. An incremental update must be byte-identical to a full rebuild of the same live set. Reuse unaffected immutable objects; no-op changes must not rewrite the head.
 - Infer directory removals only after an explicitly complete successful scan. Reject unsafe paths, source/state/output overlap, and partial-scan deletion.
 - Upload/verify dependencies, then immutable manifest, then conditionally switch the mutable head. Keep a durable private journal and reconcile uncertain responses.
 - A visible but unverified candidate blocks further publication until verified promotion or reconciled rollback. Search-head rollback does not restore mutable site pages.
@@ -91,4 +91,4 @@ Read and follow [.github/skills/technical-docs/SKILL.md](.github/skills/technica
 - During pre-release analysis, compare equivalent workloads, fix measured bottlenecks, and re-measure without weakening correctness or test coverage.
 - After analysis, retain concise findings, commands, source/toolchain identities and measured before/after results. Delete raw profiling captures and their disposable analysis binaries once analysis is complete; do not retain raw captures indefinitely or treat them as permanent checkpoints.
 - Keep profiling data in the project's documented disposable workspace paths, with the existing portable CI/absent-workspace fallback. Restrict cleanup to owned files and wait for processes using them to finish. Preserve source, user data and non-profiling evidence.
-- This policy supersedes older instructions requiring profiling on every development test or indefinite retention of raw profiling data. If existing Make targets or harnesses still force profiling for ordinary tests, correct that tooling before using those paths for routine development; this documentation change alone does not change runtime behaviour.
+- If a Make target or harness forces profiling for ordinary tests, correct it before using it for routine development.

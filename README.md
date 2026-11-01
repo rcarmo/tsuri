@@ -1,17 +1,17 @@
 # Tsuri 釣り
 
-Tsuri (釣り, “fishing”) is a Go static-site search project under development. The planned library and CLI generate live segmented indexes for a browser client served from ordinary static or blob hosting.
+Tsuri (釣り, “fishing”) is a Go static-site search library and CLI. It builds live, content-addressed indexes for a browser client served from ordinary static or blob hosting, with no query server.
 
-**Current state:** the Go library, CLI and browser client implement extraction, EN/PT analysis, segmented indexing, filters/sorts, prefix/phrase queries and lazy display. Legacy incremental preparation uses gzip-compressed JSON snapshots; opt-in `record-update` uses immutable records and publishes v5 field-enabled generations. Local directory publication is implemented; remote host adapters and tagged releases are absent. Performance budgets, independent relevance approval and same-revision release receipts are incomplete. See [implementation status](docs/IMPLEMENTATION.md) for scoped test results and acceptance gaps.
+**Status:** being rewritten to a single [index layout](docs/decisions/index-layout.md) of content-defined chunked trees, sized for 65,536 pages. The phased plan is in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md). Until phase M8 lands, the code in this repository does not match the specification. Nothing is released.
 
-## Planned contract
+## Contract
 
 - Pure-Go indexing with `CGO_ENABLED=0`, without external executables or native FFI during ordinary indexing.
 - Structured records, HTML and explicit upserts/removals; directory deletions require a complete scan.
-- Incremental copy-on-write segments and a manifest containing only live data. No public tombstones, deletion deltas or empty deletion segments.
-- Lazy browser loading of relevant segments and requested result fragments. No query server.
+- One layout: every collection is a content-defined chunked tree, so an incremental update is byte-identical to a full rebuild. A manifest contains only live data: no public tombstones, deletion deltas or empty deletion segments.
+- Lazy browser loading of the tree nodes a query routes to and of requested result fragments.
 - Provider-neutral publication plans, dependency-first uploads, conditional head-last publication and recoverable private checkpoints.
-- English and Portuguese first, with fixture-defined analysis and ranking. A shared Go/WASM query core is preferred, subject to measured budgets; TypeScript is the fallback.
+- English and Portuguese first, with fixture-defined analysis and ranking. One Go query core runs natively and in the browser (standard Go WASI with JSPI).
 
 Sashimi, an internal project powering taoofmac.com, is an intended consumer. Tsuri builds, tests and releases independently; consumer adapters supply their own integration evidence.
 
@@ -30,7 +30,7 @@ The module path is `gitea.local/rcarmo/tsuri`. Run development commands from a c
 |---|---|
 | `make install` | Downloads declared Go dependencies |
 | `make browser` | Runs the browser scenarios in headless Chromium |
-| `make client` | Rebuilds `client/dist` with TinyGo |
+| `make client` | Rebuilds `client/dist` with standard Go (WASI/JSPI) |
 | `make bench-browser` | Writes a browser measurement report to `.artifacts/browser-report.json` |
 | `make fmt` | Formats tracked Go source |
 | `make lint` | Checks Go formatting and runs `go vet` |
@@ -49,7 +49,7 @@ Start with [docs/SPEC.md](docs/SPEC.md) for requirements and [CONTRIBUTING.md](C
 
 **Spec → reviewed Gherkin → executable failing case → implementation → passing revision-linked evidence.**
 
-The [standalone seeds](specs/features/tsuri-acceptance.feature) contain **21 scenarios** and [extraction.feature](specs/features/extraction.feature), [analysis.feature](specs/features/analysis.feature), [format.feature](specs/features/format.feature) and [index.feature](specs/features/index.feature) one focused scenario each, mapped to **13 requirement groups**. The [external seed](specs/external/consumer-integration.feature) contains **one scenario** for the fourteenth group, `TSURI-011`. It is checked for inventory integrity but excluded from standalone release acceptance. All seed execution and evidence fields are null.
+Scenarios live in [specs/features](specs/features/) and are rewritten from the specification in phase M9. The [external seed](specs/external/consumer-integration.feature) covers `TSURI-011` and is excluded from standalone release acceptance.
 
 Pagefind **v1.5.2**, commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`, is a pinned source and algorithm reference. Tsuri owns its format and client; Pagefind interoperability and reference builds are out of scope. Independent fixtures verify Tsuri's specified behaviour. See [NOTICE](NOTICE) before adapting upstream code.
 
@@ -57,50 +57,39 @@ Pagefind **v1.5.2**, commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`, is a pin
 
 ```text
 cmd/tsuri/              user CLI
-cmd/client-build/       development-only TinyGo build of the browser client
-client/                 browser client: sources, TinyGo core, built assets, bootstrap
-cmd/spec-check/         working development-only seed checker
-analysis/              planned document/query analysis
-index/                 planned indexing and postings
-query/                 planned network-independent query core
-format/                planned typed wire codecs
-build/                 planned staging and publication plans
-state/                 planned private transactional state
-internal/specseed/     seed integrity checker and tests
-docs/SPEC.md           requirements entry point
-docs/spec/, docs/adr/   detailed contracts and decisions
-specs/features/        standalone scenario seeds
-specs/external/        external adapter seed
-schemas/               future schema and independent golden vectors
-testdata/               synthetic/licensed fixtures
-tests/                 acceptance, browser and differential harnesses
-examples/              site and Go consumer examples
-web/                   static file handler and HTTP fetcher
-.gitea/workflows/       scaffold CI; acceptance gate not yet implemented
+cmd/client-build/       browser client build
+client/                 browser client: sources, core, built assets, bootstrap
+cmd/spec-check/         seed checker
+analysis/               document and query analysis
+format/                 object codec
+tree/                   content-defined chunked trees
+index/                  collection assembly and manifest
+state/                  private store
+build/                  change sets and Prepare
+publish/                plan check, publication protocol, GC
+search/                 query engine
+web/                    static file handler and HTTP fetcher
+internal/               browser core, stemmers, seed checker, locks
+docs/                   SPEC.md, detailed specs, decisions, plan
+specs/                  Gherkin scenarios and traceability
+testdata/, tests/       fixtures and harnesses
+examples/               site and Go consumer examples
 ```
 
-The package boundaries are provisional. Keep private content and generated index/state out of the repository. The [implementation sequence](docs/IMPLEMENTATION.md) describes the first slice.
+Keep private content and generated index or state out of the repository.
+
+## Usage (after phase M8)
+
+```sh
+tsuri update --state ./tsuri-state --out ./public-search --site ./site --complete \
+  --lineage example --metadata description,summary
+tsuri search --out ./public-search --profile en heron
+tsuri check --out ./public-search
+tsuri gc --state ./tsuri-state --out ./public-search --retention 48h --lifetime 10m --grace 1h
+```
+
+See [CLI instructions](cmd/tsuri/README.md) and [filesystem trust boundaries](docs/FILESYSTEM-TRUST.md). Keep private state outside all served directories.
 
 ## Licence
 
 MIT — Copyright (c) 2026 Rui Carmo. See [LICENSE](LICENSE). Preserve applicable upstream notices and record analyser, dictionary and generated-source provenance.
-
-## Opt-in record-tree workflow
-
-```sh
-tsuri record-update --state ./private-records --out ./public-search \
-  --site ./site --lineage example --metadata description,summary
-tsuri search --out ./public-search --profile en heron
-tsuri check --out ./public-search
-```
-
-This publishes a v5 body/title/selected-metadata generation with filters and
-sorts. CLI hits include field-local excerpts and highlights. `record-update` bundles the embedded browser client for the normal interactive preview; staged `prepare --fields --metadata NAME,NAME` also exposes field selection. Metadata comes from
-`data-tsuri-meta` attributes. A site scan does not infer removals on this path;
-use explicit remove records. Keep private state outside all served directories.
-
-See [CLI instructions](cmd/tsuri/README.md), [record-store operations](docs/RECORD-STORE.md),
-[filesystem trust boundaries](docs/FILESYSTEM-TRUST.md) and [implementation status](docs/IMPLEMENTATION.md). Startup and public closure
-verification still scan complete closures; affected filter values scan all their
-members. Record-store field-v5 generations support removing the last document.
-Legacy-ID migration and record-specific retention are unsupported. The body-only LAN prototype has not been replaced by this path.

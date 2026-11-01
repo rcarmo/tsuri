@@ -13,7 +13,7 @@ func analysis.AnalyseDocument(e analysis.Extraction) analysis.Analysis
 func analysis.AnalyseQuery(query, language string) []analysis.QueryWord
 ```
 
-Neither function does I/O. `AnalyserVersion` is `tsuri-analysis-v1`. An index records it; any change to the rules below or to the generated stemmers changes it. v0 folded Portuguese before stemming.
+Neither function does I/O. `AnalyserVersion` is `tsuri-analysis-v1`. An index records it; any change to the rules below or to the generated stemmers changes it.
 
 ## Requirements
 
@@ -41,13 +41,13 @@ Snowball's Portuguese algorithm expects accented input. Its suffix rules match `
 
 | Rule | Exact form found with and without accents | Class pairs found, document/query accented | accented/unaccented | unaccented/unaccented | `-ão` plural pairs found in all four combinations | Class pairs sharing a key that share none under stem then fold |
 |---|---|---|---|---|---|---|
-| Fold, then stem (v0) | 32,016/32,016 | 113,508/123,382 | 113,508/123,382 | 113,508/123,382 | 10/328 | 269 |
+| Fold, then stem | 32,016/32,016 | 113,508/123,382 | 113,508/123,382 | 113,508/123,382 | 10/328 | 269 |
 | Stem, then fold | 30,678/32,016 | 123,382/123,382 | 118,025/123,382 | 113,508/123,382 | 10/328 | 0 |
 | + variant | 32,016/32,016 | 123,382/123,382 | 118,235/123,382 | 113,508/123,382 | 10/328 | 269 |
 | + restoration | 31,263/32,016 | 123,382/123,382 | 121,770/123,382 | 120,652/123,382 | 120/328 | 8 |
 | + plural | 30,433/32,016 | 123,382/123,382 | 118,025/123,382 | 113,508/123,382 | 10/328 | 209 |
 | + restoration + plural | 31,263/32,016 | 123,382/123,382 | 121,770/123,382 | 120,652/123,382 | 326/328 | 217 |
-| v1: + restoration + plural + variant | 32,016/32,016 | 123,382/123,382 | 121,980/123,382 | 120,652/123,382 | 326/328 | 483 |
+| **Adopted:** + restoration + plural + variant | 32,016/32,016 | 123,382/123,382 | 121,980/123,382 | 120,652/123,382 | 326/328 | 483 |
 
 The unaccented-document, accented-query column equals the accented/unaccented column in every row. The command lists the newly connected class pairs with example words:
 

@@ -1,31 +1,68 @@
 # Searchable fields
 
-Status: proposed public integration. The current public postings contain body-token positions only. This decision defines the next layout repair; isolated text analysis does not enable title or metadata retrieval.
+Status: **agreed design**; boost values pending independent ranking vectors. Requirements: TSURI-003, TSURI-005, TSURI-006, TSURI-009.
 
-## Field identity and analysis
+## Field identity
 
-A field owns its text, token positions, byte spans and display-token length. Body, resolved title and each explicitly selected metadata field are distinct identities. Plain-word clauses may match across fields in one document. Every phrase must fit inside one field; a body position cannot join a title or metadata position. Field identity must survive hot partitioning, matching, ranking, result references and lazy data loading.
+A field owns its text, token positions, byte spans and display-token length.
 
-Do not concatenate fields with position gaps or encode field identity in retrieval keys. Both hide the invariant from validation and leave phrases and length normalisation ambiguous. Use explicit field identity in the next current public record version, with checked field-local lengths. Sparse document IDs and block-local dictionaries retain their existing meanings.
+**Field names.** Body, the resolved title and each explicitly selected metadata field are distinct fields, named `body`, `title` and `meta:<name>`.
 
-The first isolated component is `analysis.AnalyseText(text, language, weight) (Extraction, Analysis, error)`. It analyses plain text without HTML interpretation. It returns canonical display text, field-local byte spans, positions and terms under the existing language profile. Unicode white space collapses to a space; the extraction profile's invisible-character removal applies. Punctuation-only runs remain display text without a token. NFC, stemming, compound and emoji rules are shared with body analysis. Weight is supplied explicitly as an unsigned byte. Tokens retain the body origin until a caller assigns their explicit field identity; this component does not choose a title boost or select fields. It uses `tsuri-text-v1` as its extraction profile, distinct from HTML extraction.
+**Matching across fields.** A plain word may match in any field of a document. A phrase must fit inside one field: a body position never joins a title or metadata position.
 
-`A-SC029-001` uses handwritten text, spans, positions and terms for two independent fields to establish that each starts at position zero. `A-SC029-002` checks Portuguese, emoji, punctuation-only text, empty text and malformed UTF-8. Invalid UTF-8 fails with no partial extraction or analysis. Returned field records must remain independent of subsequent calls and caller slice mutation.
+**Where identity is kept.** Field identity is preserved through postings, matching, ranking, result references and lazy data. Fields are never concatenated with position gaps, and field identity is never encoded in retrieval keys.
 
-## Isolated field-postings contract
+**Trees.** Each field has its own term tree, and each document's field lengths are one row of the statistics tree (TSURI-006).
 
-`index.PostingsByField([]FieldDocument) ([]FieldPostings, error)` groups explicit field analyses without public encoding. Each document has a stable uint32 ID and distinct named fields; names are `body`, `title` or `meta:<nonempty name>`. All field analyses share an analyser version and profile. Duplicate documents/fields, invalid identities, empty keys/surfaces or out-of-range positions fail with no output. Sparse IDs through `MaxUint32` allocate only occupied rows.
+**Coverage.** Body and title cover every document, including empty ones. A metadata field covers only documents that have a value for it.
 
-Each returned field holds independently sorted ordinary term postings and a sorted `(document ID, field-local word count)` table, including empty fields. Postings run positions and word counts belong to that field. Different fields with the same key and position are never merged. Field records are ordered by field name; document order does not change output. Existing run/surface/variant and complete-occurrence rules apply through the shared postings builder. Caller input and output own their slices independently.
+## Field selection and title
 
-`A-SC029-003` checks separate body/title/meta positions, local lengths, sparse IDs, deterministic order and no caller aliases. `A-SC029-004` rejects duplicate identities, incompatible analyser/profile and malformed field occurrences. This component does not publish records, choose boosts, match phrases or establish field-aware reader support.
+Metadata becomes searchable only when it is selected (`--metadata`, TSURI-007.2). Stored metadata, filters and sorts are not searchable merely because they exist.
 
-## Integration decisions still required
+The title is resolved once, in this order:
 
-- Resolve title precedence consistently between library builds and the CLI. The CLI currently uses explicit title, metadata title, HTML title, h1, then URL; the library receives its title from the caller.
-- Select metadata for search explicitly. Existing metadata, filters and sorts must not become searchable merely because they are stored.
-- Specify title and metadata boost defaults and field-local length normalisation with independent ranking vectors. Preserve exact DF/counts and surface preferences.
-- Specify lazy title/metadata excerpts and result positions without treating non-body positions as fragment body spans.
-- Change the current public/private identity once for field-aware postings, lengths and fragments. Rebuild the necessary objects before publication; retain historical immutable objects and matching clients for safety.
+1. the `title` metadata value
+2. the caller-supplied title
+3. the first `title` element outside the body
+4. the first `h1`
+5. the URL
 
-Before public emission, tests must cover title-only and metadata-only retrieval, fields sharing a key and position, cross-field phrase rejection, termless body documents, hot-field blocks, incremental field edits/deletions, exact inventory, export, retained-generation GC and browser parity. Re-measure the 10k workload after integration. The existing proposed profile and budget status do not change.
+The name `meta:title` is reserved.
+
+## Analysis
+
+`analysis.AnalyseText(text, language, weight)` analyses plain text without HTML interpretation, under extraction profile `tsuri-text-v1`. It returns canonical display text, field-local byte spans, positions and terms under the language profile.
+
+- Unicode white space collapses to one space, and invisible characters are removed as in HTML extraction.
+- Punctuation-only runs are display text without a token.
+- NFC, stemming, compound and emoji rules are shared with body analysis.
+- Positions start at zero in every field.
+
+Weights: body 24, title 48, selected metadata 24.
+
+## Ranking
+
+The document score is the sum, over query words and the fields they match, of BM25 using that field's statistics (TSURI-006 ranking). Field lengths never normalise another field's score.
+
+## Open
+
+- Independent ranking vectors must confirm the title and metadata weights before the ranking profile is frozen.
+
+## Required regressions
+
+| Assertion | Check |
+|---|---|
+| A-SC029-001 | Handwritten text, spans, positions and terms for two fields, each starting at position zero |
+| A-SC029-002 | Portuguese, emoji, punctuation-only, empty text and invalid UTF-8 (invalid UTF-8 fails with no partial output) |
+| A-SC029-003 | Separate body, title and metadata positions and lengths; same key and position in two fields never merged; deterministic order; no caller aliasing |
+| A-SC029-004 | Duplicate identities, incompatible analyser or profile, and malformed occurrences are rejected |
+
+Retrieval tests cover:
+
+- title-only and metadata-only matches
+- cross-field phrase rejection
+- termless body documents
+- chunked large terms in non-body fields
+- incremental field edits and removals
+- browser parity
