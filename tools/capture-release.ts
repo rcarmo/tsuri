@@ -2,6 +2,7 @@ import {join, dirname} from 'node:path';
 import {mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {assertionWitnesses, type DriverManifest} from './assertion-witness';
+import {releaseSuites, snapshotInputs, validateCapturedInputs} from './release-inputs';
 
 const [revision, source, work, assetDir, priorArchive, replayCheckpoint, hotReplay] = Bun.argv.slice(2);
 if (![source, work, assetDir, priorArchive, replayCheckpoint, hotReplay].every(p => p?.startsWith('/'))) throw Error('supply revision and absolute source, work, assets, prior archive and both replay checkpoint paths');
@@ -9,7 +10,7 @@ if (!/^[0-9a-f]{40}$/.test(revision ?? '')) throw Error('supply the full frozen 
 const metaDir = join(work, 'runs/final-' + revision.slice(0, 12));
 const output = join(metaDir, 'archive');
 const support = 'tests/release-support';
-const suites = ['check', 'bdd', 'browser', 'differential', 'fuzz', 'cross-build', 'assets', 'bench-browser'];
+const suites = releaseSuites;
 const sha = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
 const plain = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, '');
 const git = (...args: string[]) => {
@@ -18,7 +19,7 @@ const git = (...args: string[]) => {
   return p.stdout.toString().trim();
 };
 if (git('rev-parse', 'HEAD') !== revision || git('status', '--porcelain')) throw Error('source checkout changed');
-for (const name of ['capture-release.ts', 'assertion-witness.ts']) {
+for (const name of ['capture-release.ts', 'assertion-witness.ts', 'release-inputs.ts']) {
   if (sha(await Bun.file(join(import.meta.dir, name)).bytes()) !== sha(await Bun.file(join(source, 'tools', name)).bytes())) throw Error('capture tooling differs from frozen source: ' + name);
 }
 const complete = await Bun.file(join(metaDir, 'complete.json')).json();
@@ -60,7 +61,9 @@ if (benchmark.verdict !== 'pass') throw Error('benchmark rejected candidate');
 const versions = await Bun.file(join(metaDir, 'runtime-versions.json')).json();
 if (!versions.go.includes('go1.27.1') || !versions.playwright_version) throw Error('missing runtime versions');
 if (!logs.bdd.includes('--- PASS: TestFieldDemoBrowser')) throw Error('missing actual preview browser driver');
-const provenance = await Bun.file(join(assetDir, 'PROVENANCE.json')).json();
+const inputs = await snapshotInputs(source, join(work, 'runs/release/overlay.json'), assetDir);
+validateCapturedInputs(inputs, meta, benchmark, logs.assets);
+const provenance = inputs.provenance;
 const fixtures: Record<string, string> = {};
 for (const f of tracked.filter(f => !f.startsWith('tests/evidence/') && !f.startsWith('client/dist/') && (f.startsWith('testdata/') || f.startsWith('specs/') || /\.(go|js|ts|sh|json)$/.test(f) || ['Makefile', 'go.mod', 'go.sum'].includes(f)))) fixtures[f] = sha(await Bun.file(join(source, f)).bytes());
 const contracts = new Map<string, {steps: number, browser: boolean}>();
@@ -97,12 +100,15 @@ const saveSupport = async (name: string, bytes: Uint8Array | string, fixture = t
   if (fixture) fixtures[support + '/' + name] = sha(await Bun.file(path).bytes());
 };
 for (const name of suites) { await saveSupport('logs/' + name + '.txt', await Bun.file(meta[name].log).bytes()); await saveSupport('metadata/' + name + '.json', JSON.stringify(meta[name], null, 2) + '\n'); }
-for (const name of ['PROVENANCE.json', 'core.wasm', 'tsuri.js', 'wasm_exec.js', 'worker.js']) await saveSupport('release-assets/' + name, await Bun.file(join(assetDir, name)).bytes());
+for (const [name, bytes] of Object.entries(inputs.files)) await saveSupport('release-assets/' + name, bytes);
+await saveSupport('release-inputs.json', JSON.stringify(inputs.identity, null, 2) + '\n');
+await saveSupport('release-overlay.json', inputs.overlay);
 await saveSupport('browser-report.json', JSON.stringify(benchmark, null, 2) + '\n');
 await saveSupport('runtime-versions.json', JSON.stringify(versions, null, 2) + '\n');
 await saveSupport('assertion-witness.json', JSON.stringify(witness, null, 2) + '\n');
 await saveSupport('source-identity.json', JSON.stringify({revision, source_checkout: source, clean_before_after: true, build_id: provenance.build_id, sources: provenance.sources, source_overlay: join(work, 'runs/release/overlay.json'), ordinary_asset_source: assetDir}, null, 2) + '\n');
-for (const file of ['run-final-gates.ts', 'go-json']) await saveSupport(file, await Bun.file(join(work, 'runs/assertion-drivers', file)).bytes());
+await saveSupport('run-release-gates.ts', await Bun.file(join(source, 'tools/run-release-gates.ts')).bytes());
+await saveSupport('go-json', await Bun.file(join(work, 'runs/assertion-drivers/go-json')).bytes());
 if (await Bun.file(join(metaDir, 'bdd-attempt-1.json')).exists()) {
   const failed = await Bun.file(join(metaDir, 'bdd-attempt-1.json')).json();
   await saveSupport('attempts/bdd-attempt-1.json', JSON.stringify(failed, null, 2) + '\n');

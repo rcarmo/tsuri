@@ -23,7 +23,7 @@ export TSURI_BUILD_DIR := $(TSURI_TMP_ROOT)/build
 PLAYWRIGHT_BROWSERS_PATH ?= $(if $(wildcard /workspace/bin/pw-browsers),/workspace/bin/pw-browsers,$(TSURI_TMP_ROOT)/cache/playwright)
 export PLAYWRIGHT_BROWSERS_PATH
 
-.PHONY: temp-dirs cache-policy cache-policy-test harness-cleanup-test assertion-driver-test
+.PHONY: temp-dirs cache-policy cache-policy-test harness-cleanup-test assertion-driver-test capture-input-test
 HARNESS := bash tools/run-harness.sh
 PROFILE_HARNESS := TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) profile build
 temp-dirs:
@@ -37,6 +37,10 @@ harness-cleanup-test: | temp-dirs
 
 assertion-driver-test: | temp-dirs
 	$(HARNESS) assertion-drivers tests bun test tools/assertion-witness.test.ts
+
+CAPTURE_TEST ?= .
+capture-input-test: | temp-dirs
+	$(HARNESS) capture-inputs tests bun test tools/capture-release.test.ts -t '$(CAPTURE_TEST)'
 
 cache-policy: | temp-dirs
 	@printf '%s\n' "TMPDIR=$$TMPDIR" "XDG_CACHE_HOME=$$XDG_CACHE_HOME" "TINYGOCACHE=$$TINYGOCACHE" "BUN_INSTALL_CACHE_DIR=$$BUN_INSTALL_CACHE_DIR" "TSURI_BUILD_DIR=$$TSURI_BUILD_DIR" "PLAYWRIGHT_BROWSERS_PATH=$$PLAYWRIGHT_BROWSERS_PATH"
@@ -104,7 +108,7 @@ browser-runtime-check:
 worker-test:
 	$(HARNESS) bdd tests $(GO) test -tags bdd ./tests/bdd -count=1 -timeout 3m -run '^TestWorkerLifecycle$$' -v
 
-check: lint spec-check assertion-driver-test test
+check: lint spec-check assertion-driver-test capture-input-test test
 
 # Replace blockers with real suites and assertions, never success stubs.
 FUZZ_TIME ?= 10s
