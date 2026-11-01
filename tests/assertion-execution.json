@@ -447,9 +447,9 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^document \"([^\"]*)\" contains \"([^\"]*)\" but not \"([^\"]*)\"$",
-          "registration_line": 691,
+          "registration_line": 707,
           "bodies": [
             {
               "start": 5005,
@@ -468,9 +468,9 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^document \"([^\"]*)\" is absent from a search for \"([^\"]*)\"$",
-          "registration_line": 695,
+          "registration_line": 711,
           "bodies": [
             {
               "start": 7579,
@@ -489,9 +489,9 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^document \"([^\"]*)\" is present in a search for \"([^\"]*)\"$",
-          "registration_line": 696,
+          "registration_line": 712,
           "bodies": [
             {
               "start": 7807,
@@ -510,9 +510,9 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^existing document IDs are unchanged$",
-          "registration_line": 697,
+          "registration_line": 713,
           "bodies": [
             {
               "start": 8022,
@@ -531,9 +531,9 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^the unrelated segment retains its object key and is not uploaded$",
-          "registration_line": 698,
+          "registration_line": 714,
           "bodies": [
             {
               "start": 8382,
@@ -552,9 +552,9 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^the work report shows that only changed search records were analysed$",
-          "registration_line": 699,
+          "registration_line": 715,
           "bodies": [
             {
               "start": 8818,
@@ -602,9 +602,9 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^no search object or head write is planned$",
-          "registration_line": 704,
+          "registration_line": 720,
           "bodies": [
             {
               "start": 9749,
@@ -623,14 +623,14 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^the search manifest remains unchanged$",
-          "registration_line": 705,
+          "registration_line": 721,
           "bodies": [
             {
               "start": 9990,
-              "end": 10487,
-              "sha256": "73af38c3faa7902fd64846d8c47a45c1e37a986e090487daef866e1378e7c4b1"
+              "end": 10522,
+              "sha256": "dcf497d995cab5abf2bbbbc14a2d68f9875ed78f2eaed446ef5cad543b02e670"
             }
           ]
         }
@@ -644,13 +644,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^a hosting application's verified source revision can advance separately$",
-          "registration_line": 706,
+          "registration_line": 722,
           "bodies": [
             {
-              "start": 10532,
-              "end": 10831,
+              "start": 10567,
+              "end": 10866,
               "sha256": "a28c8ea3e20b4ee73126b918562c5a37f1320bc6c718ff46b6818080061a25fb"
             }
           ]
@@ -694,6 +694,19 @@
               "start": 12182,
               "end": 13508,
               "sha256": "faa67076f6d56b62344c1f9886b528a8426e3bedbfbfb9e2bfbf1a3b15eda77c"
+            }
+          ]
+        },
+        {
+          "path": "tests/bdd/deletion_steps_test.go",
+          "source_sha256": "6abdf02584d80afe158b420647bdf1c3fb998fed728d43b9ecb844f0796bdb44",
+          "expression": "^the shared postings and filter leaves are replaced without document \"([^\"]*)\"$",
+          "registration_line": 992,
+          "bodies": [
+            {
+              "start": 13582,
+              "end": 15127,
+              "sha256": "15855302546a552a77d29bb32034d85e752de363b9959a176605aebb1459decd"
             }
           ]
         }
@@ -988,13 +1001,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^neither the candidate manifest nor head is announced as published$",
-          "registration_line": 710,
+          "registration_line": 726,
           "bodies": [
             {
-              "start": 11366,
-              "end": 11761,
+              "start": 11401,
+              "end": 11796,
               "sha256": "f9c0f38d59bff5362d31d6790895be9c0f4ab4551ddad60ccb258b1db118d85b"
             }
           ]
@@ -1009,13 +1022,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^the parent remains readable$",
-          "registration_line": 711,
+          "registration_line": 727,
           "bodies": [
             {
-              "start": 11809,
-              "end": 11978,
+              "start": 11844,
+              "end": 12013,
               "sha256": "23b53df3570bdfbbfdd882a7ebe9e4ea9f47a9956fe15612fb2c4c280c65c091"
             }
           ]
@@ -1030,13 +1043,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^the candidate private checkpoint is not promoted$",
-          "registration_line": 712,
+          "registration_line": 728,
           "bodies": [
             {
-              "start": 12023,
-              "end": 12328,
+              "start": 12058,
+              "end": 12363,
               "sha256": "b987edbf3c22aa9bd6402854de60c5b13b52c0101e67babe5b045a34c56177de"
             }
           ]
@@ -1051,13 +1064,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^dependencies are verified before the manifest is published$",
-          "registration_line": 714,
+          "registration_line": 730,
           "bodies": [
             {
-              "start": 12817,
-              "end": 13271,
+              "start": 12852,
+              "end": 13306,
               "sha256": "305243e0e942883fc65ba229947cfa6d76e860c627f93d8b61e15654c9797b78"
             }
           ]
@@ -1072,13 +1085,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^the head is conditionally switched only after manifest verification$",
-          "registration_line": 715,
+          "registration_line": 731,
           "bodies": [
             {
-              "start": 13324,
-              "end": 13657,
+              "start": 13359,
+              "end": 13692,
               "sha256": "6ee69f8ee41ff4b646441f95eb78562e4a602284897bf4698e171160a4d746f4"
             }
           ]
@@ -1093,13 +1106,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^an exact candidate match permits verification to continue$",
-          "registration_line": 719,
+          "registration_line": 735,
           "bodies": [
             {
-              "start": 14965,
-              "end": 15265,
+              "start": 15000,
+              "end": 15300,
               "sha256": "ede7759ab1e9d61f0d7a2eba5b90c77133240c5870cde31d97a353dfcf71e7aa"
             }
           ]
@@ -1114,14 +1127,14 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^an unchanged parent permits the guarded write to be retried$",
-          "registration_line": 720,
+          "registration_line": 736,
           "bodies": [
             {
-              "start": 15310,
-              "end": 15710,
-              "sha256": "70dfb31d57af42d76ac0e349c9a415d3a5473de5af015897101fbd5446fb45b9"
+              "start": 15345,
+              "end": 15895,
+              "sha256": "1ee7978145df60fd9610c5d0bff547b1909f7251f605543fa02c0ba060a34ae8"
             }
           ]
         }
@@ -1135,13 +1148,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^any other generation stops publication without unconditional overwrite$",
-          "registration_line": 721,
+          "registration_line": 737,
           "bodies": [
             {
-              "start": 15754,
-              "end": 16326,
+              "start": 15939,
+              "end": 16511,
               "sha256": "7ff755edae4cda8f3bbec8f995ecc7dd0ea822047c3d00e2f670023b85b455a2"
             }
           ]
@@ -1156,13 +1169,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^a dry-run or unverified receipt cannot promote private state$",
-          "registration_line": 722,
+          "registration_line": 738,
           "bodies": [
             {
-              "start": 16381,
-              "end": 17138,
+              "start": 16566,
+              "end": 17323,
               "sha256": "e350d7e6c052244cf669c393705604563b45118e292aaf6095cb4fc9d82a9937"
             }
           ]
@@ -1400,13 +1413,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^a durable private journal records the visible candidate and retained parent$",
-          "registration_line": 726,
+          "registration_line": 742,
           "bodies": [
             {
-              "start": 17766,
-              "end": 18246,
+              "start": 17951,
+              "end": 18431,
               "sha256": "9faff420ecf9ea73f738a892fec01f3025fc0d2a15a09a434b50ce6e72252c96"
             }
           ]
@@ -1421,13 +1434,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^subsequent publication is blocked rather than built from an assumed parent head$",
-          "registration_line": 727,
+          "registration_line": 743,
           "bodies": [
             {
-              "start": 18298,
-              "end": 18712,
+              "start": 18483,
+              "end": 18897,
               "sha256": "943f6c505dd00834a413f8db48499f28ac67fcde0228c16d615c9310df8ca4f4"
             }
           ]
@@ -1442,14 +1455,14 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^the candidate's private state and receipts remain recoverable outside the public output$",
-          "registration_line": 728,
+          "registration_line": 744,
           "bodies": [
             {
-              "start": 18764,
-              "end": 19707,
-              "sha256": "7a142bfa528dd6ba5deab95f7fec2ed066845a6f12008d70a3aca243470f3144"
+              "start": 18949,
+              "end": 20085,
+              "sha256": "c137a66a2a64d9ce35a4c9a78e97c23d4909be267e28db4d68f0c1a93cd43969"
             }
           ]
         }
@@ -1463,13 +1476,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^its private checkpoint can be promoted$",
-          "registration_line": 730,
+          "registration_line": 746,
           "bodies": [
             {
-              "start": 19932,
-              "end": 20235,
+              "start": 20310,
+              "end": 20613,
               "sha256": "c01cca3c00167ebc65b6adedcafcdda4b962568890fb8c37bc4574111a2f58d7"
             }
           ]
@@ -1484,13 +1497,13 @@
       "bdd": [
         {
           "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "2f2fc8d241f80c5acc606e8597510bea5c898389ed355517b02d22712340b1f3",
+          "source_sha256": "dc43c337acdb94af7aab5286d94030184d2784a32947be6e42e6a54f2bee0577",
           "expression": "^a conditional rollback alternative must reconcile site state separately$",
-          "registration_line": 731,
+          "registration_line": 747,
           "bodies": [
             {
-              "start": 20288,
-              "end": 21996,
+              "start": 20666,
+              "end": 22374,
               "sha256": "1713b5bbd42022ae3cd34a684fc811044a3dfae3cefcf8207cfe659e3aa642ab"
             }
           ]
@@ -3289,26 +3302,26 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^body, metadata title and selected metadata have independent weighted positions$",
-          "registration_line": 835,
+          "registration_line": 897,
           "bodies": [
             {
-              "start": 35394,
-              "end": 36191,
+              "start": 37736,
+              "end": 38533,
               "sha256": "dd054d8f00789b75934b636117fe39b17dcaf28225fd3bbb49c597f89f24e8b2"
             }
           ]
         },
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^absent or unselected metadata creates no searchable field$",
-          "registration_line": 863,
+          "registration_line": 925,
           "bodies": [
             {
-              "start": 36279,
-              "end": 36466,
+              "start": 38621,
+              "end": 38808,
               "sha256": "80cbab1ca31b08a43338a61ea44757e32d833a0d13dbc0c466ecb8f0a1a7a5ff"
             }
           ]
@@ -3323,13 +3336,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^invalid selections and malformed selected text fail without partial fields$",
-          "registration_line": 871,
+          "registration_line": 933,
           "bodies": [
             {
-              "start": 36571,
-              "end": 37373,
+              "start": 38913,
+              "end": 39715,
               "sha256": "7fe0acd89af1003816816626d3cde67ed1d7780e8bd21ee1eecdd5db92fa2dde"
             }
           ]
@@ -3344,13 +3357,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^the v5 field manifest preserves independent roots and rejects invalid field membership$",
-          "registration_line": 33,
+          "registration_line": 37,
           "bodies": [
             {
-              "start": 1385,
-              "end": 2405,
+              "start": 1434,
+              "end": 2454,
               "sha256": "888d1a8cdc55d5394951bc3a4d234c0cf26f42f9b6b70589dae0b4d4f4dc3990"
             }
           ]
@@ -3365,13 +3378,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^the v5 field manifest preserves independent roots and rejects invalid field membership$",
-          "registration_line": 33,
+          "registration_line": 37,
           "bodies": [
             {
-              "start": 1385,
-              "end": 2405,
+              "start": 1434,
+              "end": 2454,
               "sha256": "888d1a8cdc55d5394951bc3a4d234c0cf26f42f9b6b70589dae0b4d4f4dc3990"
             }
           ]
@@ -3386,13 +3399,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^earlier schemas reject field roots and the field-aware reader admits v5$",
-          "registration_line": 69,
+          "registration_line": 73,
           "bodies": [
             {
-              "start": 2507,
-              "end": 3473,
+              "start": 2556,
+              "end": 3522,
               "sha256": "90857e252a60a8933c01d8cce3ab0637c5301fd0e9c5378de55af7ed0efe52ac"
             }
           ]
@@ -3407,19 +3420,19 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^field tree emission preserves local postings and URL-free sparse lengths$",
-          "registration_line": 95,
+          "registration_line": 99,
           "bodies": [
             {
-              "start": 3576,
-              "end": 5722,
-              "sha256": "0ebf321b3a939aa1bdb402c8b9e3c7ae3bfee968470a9da6e78aa1d7769fb0d4"
+              "start": 3625,
+              "end": 6003,
+              "sha256": "9e3baec7a5caba6cd21b326ab318d152a1b4270b459fa3dc5560d597e8fc12a8"
             },
             {
-              "start": 3957,
-              "end": 5246,
-              "sha256": "e04f2ae141d859d126bfe45ce041e3cc162fd1b29260b0107a705e8ac69004f2"
+              "start": 4052,
+              "end": 5374,
+              "sha256": "caa0e9466a9be493b86812d5bea639e2cba2052e7b10b0212eb2b4630ac11bfb"
             }
           ]
         }
@@ -3456,14 +3469,14 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^private field checkpoints reconstruct exact roots and reject corrupted closure without changing v4 inventory$",
-          "registration_line": 162,
+          "registration_line": 171,
           "bodies": [
             {
-              "start": 5861,
-              "end": 7967,
-              "sha256": "a07bd38c339c187db78ad6d79f09cac60682297db3fb45f8fdd9bd8683c473da"
+              "start": 6142,
+              "end": 8718,
+              "sha256": "da643798b8c8d3cb35fbcb54468bb3613ccf027569b3ea4475b7d8e20577beb8"
             }
           ]
         }
@@ -3477,14 +3490,14 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^private field checkpoints reconstruct exact roots and reject corrupted closure without changing v4 inventory$",
-          "registration_line": 162,
+          "registration_line": 171,
           "bodies": [
             {
-              "start": 5861,
-              "end": 7967,
-              "sha256": "a07bd38c339c187db78ad6d79f09cac60682297db3fb45f8fdd9bd8683c473da"
+              "start": 6142,
+              "end": 8718,
+              "sha256": "da643798b8c8d3cb35fbcb54468bb3613ccf027569b3ea4475b7d8e20577beb8"
             }
           ]
         }
@@ -3498,14 +3511,14 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^private field checkpoints reconstruct exact roots and reject corrupted closure without changing v4 inventory$",
-          "registration_line": 162,
+          "registration_line": 171,
           "bodies": [
             {
-              "start": 5861,
-              "end": 7967,
-              "sha256": "a07bd38c339c187db78ad6d79f09cac60682297db3fb45f8fdd9bd8683c473da"
+              "start": 6142,
+              "end": 8718,
+              "sha256": "da643798b8c8d3cb35fbcb54468bb3613ccf027569b3ea4475b7d8e20577beb8"
             }
           ]
         }
@@ -3519,13 +3532,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^explicit field emission migrates v4 once and preserves selection across no-op and changed batches$",
-          "registration_line": 211,
+          "registration_line": 231,
           "bodies": [
             {
-              "start": 8095,
-              "end": 10241,
+              "start": 8846,
+              "end": 10992,
               "sha256": "477ea6a5be595802c40c61e0ae18f1742df6b3e4510186ec2b01154a0c0a9f2d"
             }
           ]
@@ -3898,13 +3911,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^candidate field pages preserve all-match facets and materialise only selected local locations$",
-          "registration_line": 258,
+          "registration_line": 278,
           "bodies": [
             {
-              "start": 10365,
-              "end": 12249,
+              "start": 11116,
+              "end": 13000,
               "sha256": "2a018346ab9b35b5c87671c4227bfcc0f4c44012f86f027246112a318aaa2ae9"
             }
           ]
@@ -4011,13 +4024,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^candidate field pages preserve all-match facets and materialise only selected local locations$",
-          "registration_line": 258,
+          "registration_line": 278,
           "bodies": [
             {
-              "start": 10365,
-              "end": 12249,
+              "start": 11116,
+              "end": 13000,
               "sha256": "2a018346ab9b35b5c87671c4227bfcc0f4c44012f86f027246112a318aaa2ae9"
             }
           ]
@@ -4124,13 +4137,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^a disposable host publishes and verifies the complete field generation$",
-          "registration_line": 309,
+          "registration_line": 329,
           "bodies": [
             {
-              "start": 12350,
-              "end": 13619,
+              "start": 13101,
+              "end": 14370,
               "sha256": "40ab85260e80da1676de957827c184d2a6089dc51d0801cecf98de13ece4f920"
             }
           ]
@@ -4214,18 +4227,18 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^an English edit reuses Portuguese field roots and rebuilds only the English profile$",
-          "registration_line": 339,
+          "registration_line": 359,
           "bodies": [
             {
-              "start": 13733,
-              "end": 15143,
+              "start": 14484,
+              "end": 15894,
               "sha256": "ee333a8e3fa20f6028b3970595294b18f4f791f2511cb6ca41ffa269a5fb94b1"
             },
             {
-              "start": 13802,
-              "end": 14026,
+              "start": 14553,
+              "end": 14777,
               "sha256": "fb0755145f178d9c85c05015cc709d0b54bdf70e53b2b9fb49df2b080913acaa"
             }
           ]
@@ -4263,13 +4276,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^a title edit within one profile analyses only the changed document$",
-          "registration_line": 374,
+          "registration_line": 394,
           "bodies": [
             {
-              "start": 15240,
-              "end": 16302,
+              "start": 15991,
+              "end": 17053,
               "sha256": "70c4c55338117bb1ecedc0b3129962d8bf959596926a69128fed8df7d43ee76f"
             }
           ]
@@ -4284,13 +4297,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^a title-only edit reuses body field roots without encoding the body tree$",
-          "registration_line": 398,
+          "registration_line": 418,
           "bodies": [
             {
-              "start": 16405,
-              "end": 17301,
+              "start": 17156,
+              "end": 18052,
               "sha256": "1e90b50a6fd9415e399b0c0668abbf492f36b5baf79a5811addf53b5dbd4477d"
             }
           ]
@@ -4305,13 +4318,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^field length statistics encode only changed document buckets$",
-          "registration_line": 420,
+          "registration_line": 440,
           "bodies": [
             {
-              "start": 17392,
-              "end": 18478,
+              "start": 18143,
+              "end": 19229,
               "sha256": "9bf21445758fb5bf3265e6c8d38e20a4f2a576e69756c0055fa093fec777c244"
             }
           ]
@@ -4326,13 +4339,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^hot posting assembly encodes only changed canonical blocks$",
-          "registration_line": 443,
+          "registration_line": 463,
           "bodies": [
             {
-              "start": 18567,
-              "end": 19745,
+              "start": 19318,
+              "end": 20496,
               "sha256": "da4208e28c812fa2375563fbefe74f0935ee19370dc12c08205305c4014e0ed5"
             }
           ]
@@ -4347,14 +4360,14 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^public field preparation reuses untouched hot posting blocks$",
-          "registration_line": 470,
+          "registration_line": 490,
           "bodies": [
             {
-              "start": 19836,
-              "end": 21290,
-              "sha256": "2383583707e05fd0a81e5bdf2a28014e7d3a93faab5d7d03308ae5b77ecc8c85"
+              "start": 20587,
+              "end": 22447,
+              "sha256": "f7a9cde080d976d409a16c162b3a4649ba472f57a3c12a7893789a26c87519fc"
             }
           ]
         }
@@ -4368,13 +4381,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^ordinary lexical posting leaves reuse unchanged canonical ranges$",
-          "registration_line": 508,
+          "registration_line": 537,
           "bodies": [
             {
-              "start": 21385,
-              "end": 22535,
+              "start": 22542,
+              "end": 23692,
               "sha256": "e874f0fb07ecab004f2a5ffa212f0c621fd19d5e35100a832176f24f8a69c5fd"
             }
           ]
@@ -4389,14 +4402,14 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^private field state clones own nested document and checkpoint storage$",
-          "registration_line": 535,
+          "registration_line": 564,
           "bodies": [
             {
-              "start": 22635,
-              "end": 23557,
-              "sha256": "64bb8289feb6f8f2ceac050769a1ff6503cd83ef20d05e3530b40e179d9374db"
+              "start": 23792,
+              "end": 25346,
+              "sha256": "813687b332412108d7253cf698c14aaa39a71ef42d142a50507eecabf604f901"
             }
           ]
         }
@@ -4410,14 +4423,14 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^streamed private snapshots preserve state and canonical JSON$",
-          "registration_line": 803,
+          "registration_line": 852,
           "bodies": [
             {
-              "start": 34035,
-              "end": 34771,
-              "sha256": "4d339f4da1eb4b93cf51e51e456299465cd89e3e9aee9e092a881d0f14311a8f"
+              "start": 35954,
+              "end": 37113,
+              "sha256": "a98087377ee2348a216f34715c6de46f78c896712f8d772aad0fedf5a0f84e25"
             }
           ]
         }
@@ -4431,18 +4444,18 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^dense posting construction uses at most four MiB for ten thousand occurrences$",
-          "registration_line": 782,
+          "registration_line": 831,
           "bodies": [
             {
-              "start": 33162,
-              "end": 33944,
+              "start": 35081,
+              "end": 35863,
               "sha256": "25703414cbcb04062328e7dfa416d7c783001542788b9ed97417fba9b56424aa"
             },
             {
-              "start": 33669,
-              "end": 33785,
+              "start": 35588,
+              "end": 35704,
               "sha256": "15e263f9d5456af72c33a2f4e673f3e70a52d1605d8dcff9d3473429289ebfa2"
             }
           ]
@@ -4457,18 +4470,18 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^document analysis uses at most 96 KiB for 300 plain-word tokens$",
-          "registration_line": 767,
+          "registration_line": 816,
           "bodies": [
             {
-              "start": 32562,
-              "end": 33054,
+              "start": 34481,
+              "end": 34973,
               "sha256": "1f98154efba2a166c8e3533750400072da77da453e8e9923d4b6144aa97ef1e7"
             },
             {
-              "start": 32817,
-              "end": 32893,
+              "start": 34736,
+              "end": 34812,
               "sha256": "db7dbe80f441027c9619a76bf8ec42a747f4d2046fd703ac7156cbabf941542e"
             }
           ]
@@ -4483,14 +4496,14 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^posting document storage reserves distinct documents rather than occurrences$",
-          "registration_line": 747,
+          "registration_line": 793,
           "bodies": [
             {
-              "start": 31871,
-              "end": 32468,
-              "sha256": "5505c23a29232dc6c2b23e3e28a670f4aa3bc9c214b78cd93d9409e6ffe74676"
+              "start": 33660,
+              "end": 34387,
+              "sha256": "6216ae0eda1958b50b236b4a65f5ee1ea09f3b9344081425c7e0d5ba6339994f"
             }
           ]
         }
@@ -4504,13 +4517,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^title-only updates construct postings only for the changed field$",
-          "registration_line": 724,
+          "registration_line": 770,
           "bodies": [
             {
-              "start": 30854,
-              "end": 31764,
+              "start": 32643,
+              "end": 33553,
               "sha256": "22a97c32d243a39109ddb97ac0f50e21fb90b80eadcbcad386c6044996424ff5"
             }
           ]
@@ -4525,13 +4538,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^exact field membership comparison allocates no temporary maps$",
-          "registration_line": 715,
+          "registration_line": 761,
           "bodies": [
             {
-              "start": 30473,
-              "end": 30759,
+              "start": 32262,
+              "end": 32548,
               "sha256": "9e1ccd00bcb51d00c3160fb612cd63f58183a31ee87f2ff8d990b0b69277a8ba"
             }
           ]
@@ -4562,13 +4575,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^private scalar slice cloning uses at most one hundred allocations$",
-          "registration_line": 706,
+          "registration_line": 752,
           "bodies": [
             {
-              "start": 30098,
-              "end": 30381,
+              "start": 31887,
+              "end": 32170,
               "sha256": "b7a60a85642dbeff7e55783762576e763728f5877d5d351735f48d2ffc8e10fd"
             }
           ]
@@ -4599,13 +4612,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^the active fuzz gate exercises record decoding and plain-text analysis$",
-          "registration_line": 697,
+          "registration_line": 743,
           "bodies": [
             {
-              "start": 29765,
-              "end": 30002,
+              "start": 31554,
+              "end": 31791,
               "sha256": "26c5ca2469211b51c5f2330399c042ad922ed0f3b96dc6ba3b68575ef8f2a26f"
             }
           ]
@@ -4622,13 +4635,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^differential, cross-build and asset gates execute their declared checks$",
-          "registration_line": 686,
+          "registration_line": 732,
           "bodies": [
             {
-              "start": 29357,
-              "end": 29664,
+              "start": 31146,
+              "end": 31453,
               "sha256": "c282cffac351f01fd338f44453c16641d7782c2f608ddfa0e07774a90760e3ea"
             }
           ]
@@ -4647,13 +4660,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^private field ranking uses at most eleven thousand allocations for ten thousand documents$",
-          "registration_line": 677,
+          "registration_line": 723,
           "bodies": [
             {
-              "start": 28943,
-              "end": 29255,
+              "start": 30732,
+              "end": 31044,
               "sha256": "04fc6b557fb68afc9b96c68dfe557aba39827c61561b9d664a33158cb7e03a99"
             }
           ]
@@ -4684,13 +4697,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^sparse multi-unit ranking allocates only for the document intersection$",
-          "registration_line": 668,
+          "registration_line": 714,
           "bodies": [
             {
-              "start": 28532,
-              "end": 28823,
+              "start": 30321,
+              "end": 30612,
               "sha256": "49fa57bbfdfdc6b8933be86300881544e99e29e6643edf064309a6ee134d565e"
             }
           ]
@@ -4721,13 +4734,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^sparse cross-field clause ranking preserves full field frequencies within 512 KiB$",
-          "registration_line": 659,
+          "registration_line": 705,
           "bodies": [
             {
-              "start": 28138,
-              "end": 28431,
+              "start": 29927,
+              "end": 30220,
               "sha256": "2670b480782253812e9bc0f70badec87836a4313613c3d709bb2c892a06e4bfb"
             }
           ]
@@ -4758,13 +4771,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^lazy title display extraction skips term analysis$",
-          "registration_line": 650,
+          "registration_line": 696,
           "bodies": [
             {
-              "start": 27733,
-              "end": 28026,
+              "start": 29522,
+              "end": 29815,
               "sha256": "993a90b898f320c46cae4c2ca5c6e9a0ef5846f8ac8eac4e4cb84ee5b82e156c"
             }
           ]
@@ -4795,13 +4808,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^browser query dependencies exclude runtime regular expressions$",
-          "registration_line": 560,
+          "registration_line": 606,
           "bodies": [
             {
-              "start": 23650,
-              "end": 23930,
+              "start": 25439,
+              "end": 25719,
               "sha256": "b4b5adc616347ace8504bfcda35247b93f4300af1c9a6bfded58bce8d03fb9f4"
             }
           ]
@@ -4832,13 +4845,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^dense field clause tracking stays within four million bytes without losing field matches$",
-          "registration_line": 569,
+          "registration_line": 615,
           "bodies": [
             {
-              "start": 24049,
-              "end": 24342,
+              "start": 25838,
+              "end": 26131,
               "sha256": "7a4a83b8ede3ed011fbeb70ba514fbd4e873314c9177063e562400b125b08128"
             }
           ]
@@ -4869,13 +4882,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^single-unit field ranking stays within two and a half million bytes$",
-          "registration_line": 578,
+          "registration_line": 624,
           "bodies": [
             {
-              "start": 24440,
-              "end": 24740,
+              "start": 26229,
+              "end": 26529,
               "sha256": "7c5540a7efcec86e3206bbadf993e9d1edb5f150ec829c793d31e2842681ec8d"
             }
           ]
@@ -4906,13 +4919,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^first-block word-count recording stays within two hundred thousand bytes and rejects conflicting lengths$",
-          "registration_line": 587,
+          "registration_line": 633,
           "bodies": [
             {
-              "start": 24875,
-              "end": 25164,
+              "start": 26664,
+              "end": 26953,
               "sha256": "71caf37975e934e2d2c14a827f161c04b13fc265e42bce8e2dfeca5f2dda4dc3"
             }
           ]
@@ -4943,13 +4956,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^forward-prefix matching packs ten thousand documents within eleven thousand allocations$",
-          "registration_line": 596,
+          "registration_line": 642,
           "bodies": [
             {
-              "start": 25282,
-              "end": 25574,
+              "start": 27071,
+              "end": 27363,
               "sha256": "a32b77369774f672fc54ea0e82669dfa54e0ca65939e11ea1c53881d2c19df32"
             }
           ]
@@ -4980,13 +4993,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^prefix surface factors preserve Unicode and variant rules within two hundred and fifty allocations$",
-          "registration_line": 605,
+          "registration_line": 651,
           "bodies": [
             {
-              "start": 25703,
-              "end": 25992,
+              "start": 27492,
+              "end": 27781,
               "sha256": "250a2fe74d36ef942fed12bba37f55b9db15554f9d3e27dbcf99cf2c17f29ba0"
             }
           ]
@@ -5017,13 +5030,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^overlapping phrase output packs ten thousand documents within five hundred allocations$",
-          "registration_line": 614,
+          "registration_line": 660,
           "bodies": [
             {
-              "start": 26109,
-              "end": 26424,
+              "start": 27898,
+              "end": 28213,
               "sha256": "3a5d6e128c451a492a0d98a6d20938cea62144120880817ec6ad65013b96722b"
             }
           ]
@@ -5060,13 +5073,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^multi-unit ranking packs ten thousand documents within two hundred and fifty allocations$",
-          "registration_line": 623,
+          "registration_line": 669,
           "bodies": [
             {
-              "start": 26543,
-              "end": 26836,
+              "start": 28332,
+              "end": 28625,
               "sha256": "d1bc2da3301adbfd95b354105980104e2b71430926408ff25ad3c6bfe71398db"
             }
           ]
@@ -5097,13 +5110,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^multi-unit field ranking stays within one million nine hundred thousand bytes$",
-          "registration_line": 632,
+          "registration_line": 678,
           "bodies": [
             {
-              "start": 26944,
-              "end": 27239,
+              "start": 28733,
+              "end": 29028,
               "sha256": "98abf64daf5777dc499fb2a1b0e0694d7c4f2cc2d4b3a28f3d67e6e2179e331b"
             }
           ]
@@ -5134,13 +5147,13 @@
       "bdd": [
         {
           "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "7cf20abb68639cae2debcfd2721d097008e6b3914231f21b9863f5763bfb99a6",
+          "source_sha256": "7fff0aff2fe27e08d0b1ec20ea1df9bd7e34bf4dccff993f19c74627952b0f8d",
           "expression": "^field candidate handoff uses at most one hundred allocations for ten thousand documents$",
-          "registration_line": 641,
+          "registration_line": 687,
           "bodies": [
             {
-              "start": 27357,
-              "end": 27653,
+              "start": 29146,
+              "end": 29442,
               "sha256": "3bbf54c34a0bae965586ceae476b98499ffa609df3fa8d6344919c3b149516e9"
             }
           ]

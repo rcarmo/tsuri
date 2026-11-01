@@ -3,10 +3,14 @@
 package bdd
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -98,6 +102,7 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 			return fmt.Errorf("A-SC029-010 emit: %+v %v", roots, err)
 		}
 		seen := map[string]bool{}
+		heronOccurrences := make([]int, len(roots))
 		var walk func(format.Descriptor, int, bool) error
 		walk = func(d format.Descriptor, field int, stats bool) error {
 			seen[d.Path()] = true
@@ -128,6 +133,7 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 				for _, term := range r.Terms {
 					if term.Key == "heron" {
 						for _, occ := range term.Occurrences() {
+							heronOccurrences[field]++
 							position, weight := uint32(0), uint8(24)
 							if roots[field].Name == "title" {
 								position, weight = 1, 48
@@ -152,6 +158,9 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 			}
 			if err := walk(root.Postings, i, false); err != nil {
 				return err
+			}
+			if heronOccurrences[i] != 1 {
+				return fmt.Errorf("A-SC029-010 field %s visited %d heron occurrences; want 1", root.Name, heronOccurrences[i])
 			}
 		}
 		if len(seen) != len(files) {
@@ -179,6 +188,10 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		if err != nil || !reflect.DeepEqual(checked, files) {
 			return fmt.Errorf("A-SC029-012 checkpoint clone/reconstruction: %v", err)
 		}
+		if checkpoint.FieldTrees == nil || len(checkpoint.FieldTrees.Roots["en"]) == 0 || len(checkpoint.FieldTrees.Objects) == 0 {
+			return fmt.Errorf("A-SC029-013 missing checkpoint mutation targets")
+		}
+		corruptions := 0
 		for _, mode := range []string{"false-words", "extra-object", "missing-object", "selection"} {
 			bad := checkpoint.Clone()
 			switch mode {
@@ -194,9 +207,16 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 			case "selection":
 				bad.FieldTrees.Metadata = []string{"other"}
 			}
+			if reflect.DeepEqual(bad, checkpoint) {
+				return fmt.Errorf("A-SC029-013 %s did not mutate the checkpoint", mode)
+			}
+			corruptions++
 			if got, err := build.CheckFieldTrees(bad); err == nil || got != nil {
 				return fmt.Errorf("A-SC029-013 admitted %s", mode)
 			}
+		}
+		if corruptions != 4 {
+			return fmt.Errorf("A-SC029-013 visited %d corruptions; want 4", corruptions)
 		}
 		doc := checkpoint.Docs[checkpoint.IDs["a"]]
 		changed, err := build.Prepare(context.Background(), checkpoint, []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "changed title", Extraction: doc.Extraction}}}, build.MemorySink{})
@@ -495,9 +515,18 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		if next.Counters.FieldPostingBlocksEncoded != 2 || !reflect.DeepEqual(before, p.Candidate) {
 			return fmt.Errorf("A-SC029-050 hot routing: %+v", next.Counters)
 		}
-		for key, blocks := range next.Candidate.FieldTrees.HotBlocks["en"]["body"] {
+		previous := before.FieldTrees.HotBlocks["en"]["body"]
+		current := next.Candidate.FieldTrees.HotBlocks["en"]["body"]
+		if len(previous) != 2 || len(current) != 2 {
+			return fmt.Errorf("A-SC029-050 hot maps have %d/%d keys; want 2/2", len(previous), len(current))
+		}
+		for _, key := range []string{"heron", "marsh"} {
+			blocks := current[key]
+			if len(blocks) != 3 || len(previous[key]) != 3 {
+				return fmt.Errorf("A-SC029-050 %s blocks have %d/%d entries; want 3/3", key, len(previous[key]), len(blocks))
+			}
 			for _, i := range []int{0, 2} {
-				if blocks[i].Descriptor != before.FieldTrees.HotBlocks["en"]["body"][key][i].Descriptor {
+				if blocks[i].Descriptor != previous[key][i].Descriptor {
 					return fmt.Errorf("A-SC029-050 untouched block changed")
 				}
 			}
@@ -543,13 +572,30 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		before := p.Candidate.Clone()
 		copy := p.Candidate.Clone()
+		documents, fields := 0, 0
 		for _, doc := range copy.Docs {
+			if len(doc.Extraction.Tokens) == 0 || len(doc.Analysis.Terms) == 0 {
+				return fmt.Errorf("A-SC029-052 missing document mutation targets")
+			}
 			doc.Extraction.Tokens[0].Text = "altered"
 			doc.Analysis.Terms[0].Key = "altered"
+			documents++
+		}
+		if copy.FieldTrees == nil {
+			return fmt.Errorf("A-SC029-052 missing field mutation targets")
 		}
 		for id, record := range copy.FieldTrees.Documents {
-			record.Fields[0].Analysis.Terms[0].Key = "altered"
+			for i := range record.Fields {
+				if len(record.Fields[i].Analysis.Terms) == 0 {
+					return fmt.Errorf("A-SC029-052 missing field terms")
+				}
+				record.Fields[i].Analysis.Terms[0].Key = "altered"
+				fields++
+			}
 			copy.FieldTrees.Documents[id] = record
+		}
+		if documents != 1 || fields != 2 || reflect.DeepEqual(copy, before) {
+			return fmt.Errorf("A-SC029-052 mutated %d documents/%d fields; want 1/2", documents, fields)
 		}
 		if !reflect.DeepEqual(before, p.Candidate) {
 			return fmt.Errorf("A-SC029-052 clone aliases parent")
@@ -757,6 +803,9 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		if err != nil {
 			return err
 		}
+		if len(terms) != 1 || terms[0].Key != "heron" {
+			return fmt.Errorf("A-SC029-056 expected one heron term; got %+v", terms)
+		}
 		for _, term := range terms {
 			if len(term.Docs) != 3 || cap(term.Docs) != 3 {
 				return fmt.Errorf("A-SC029-056 document storage len%d cap%d;want3/3", len(term.Docs), cap(term.Docs))
@@ -812,6 +861,19 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		stored, err := state.Marshal(p.Candidate)
 		if err != nil {
 			return err
+		}
+		expectedJSON, err := json.Marshal(p.Candidate)
+		if err != nil {
+			return err
+		}
+		zr, err := gzip.NewReader(bytes.NewReader(stored))
+		if err != nil {
+			return err
+		}
+		actualJSON, readErr := io.ReadAll(zr)
+		closeErr := zr.Close()
+		if readErr != nil || closeErr != nil || !bytes.Equal(actualJSON, expectedJSON) {
+			return fmt.Errorf("A-SC029-053 canonical JSON differs: read %v, close %v", readErr, closeErr)
 		}
 		decoded, err := state.Unmarshal(stored)
 		if err != nil {

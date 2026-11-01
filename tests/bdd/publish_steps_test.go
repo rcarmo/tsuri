@@ -372,8 +372,11 @@ func (w *publishWorld) manifestUnchanged() error {
 	if err != nil {
 		return err
 	}
-	head, _, _ := w.site.host.ReadHead(context.Background())
 	_, _, perr := publish.Publish(context.Background(), w.site.store, w.site.host, w.plan, w.sink, publish.Options{})
+	head, _, err := w.site.host.ReadHead(context.Background())
+	if err != nil {
+		return err
+	}
 	ok := w.plan.Manifest == pub.Manifest && bytes.Equal(head, w.parent) && publish.CodeOf(perr) == publish.CodeInvalidPlan
 	return w.expect("A-SC008-002", ok, "manifest %s vs %s, publish error %v", w.plan.Manifest.Digest, pub.Manifest.Digest, perr)
 }
@@ -514,14 +517,15 @@ func (w *publishWorld) parentRetry() error {
 	if err != nil {
 		return err
 	}
-	swaps := 0
+	var guards []string
 	for _, o := range s.host.ops {
 		if strings.HasPrefix(o, "swap ") {
-			swaps++
+			guards = append(guards, strings.TrimPrefix(o, "swap "))
 		}
 	}
-	ok := perr == nil && w.receipt.Verified && w.report.Retries == 1 && swaps == 2 && w.headTag(s) == publish.Tag(w.plan.Head)
-	return w.expect("A-SC013-002", ok, "error %v, retries %d, swaps %d", perr, w.report.Retries, swaps)
+	parentTag := publish.Tag(w.plan.ParentHead)
+	ok := perr == nil && w.receipt.Verified && w.report.Retries == 1 && slices.Equal(guards, []string{parentTag, parentTag}) && w.headTag(s) == publish.Tag(w.plan.Head)
+	return w.expect("A-SC013-002", ok, "error %v, retries %d, guard tags %v", perr, w.report.Retries, guards)
 }
 
 func (w *publishWorld) otherStops() error {
@@ -606,9 +610,15 @@ func (w *publishWorld) privateRecoverable() error {
 		return err
 	}
 	var private []string
-	filepath.WalkDir(w.site.host.Dir, func(p string, d os.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
-			rel, _ := filepath.Rel(w.site.host.Dir, p)
+	err = filepath.WalkDir(w.site.host.Dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() {
+			rel, err := filepath.Rel(w.site.host.Dir, p)
+			if err != nil {
+				return err
+			}
 			rel = filepath.ToSlash(rel)
 			if rel != "head.json" && !strings.HasPrefix(rel, "objects/") && !strings.HasPrefix(rel, "fragments/") && !strings.HasPrefix(rel, "manifests/") {
 				private = append(private, rel)
@@ -616,7 +626,13 @@ func (w *publishWorld) privateRecoverable() error {
 		}
 		return nil
 	})
-	rel, _ := filepath.Rel(w.site.host.Dir, w.site.store.Dir)
+	if err != nil {
+		return w.expect("A-SC018-003", false, "public tree walk: %v", err)
+	}
+	rel, err := filepath.Rel(w.site.host.Dir, w.site.store.Dir)
+	if err != nil {
+		return err
+	}
 	ok := cand.Manifest == w.plan.Manifest && pub.Manifest == w.plan.Parent && len(private) == 0 && strings.HasPrefix(rel, "..")
 	return w.expect("A-SC018-003", ok, "candidate %s, published %s, public extras %v", cand.Manifest.Digest, pub.Manifest.Digest, private)
 }
