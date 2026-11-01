@@ -13,7 +13,7 @@ if [ -n "${WORKSPACE_TMP_BASE-}" ]; then
   base=$WORKSPACE_TMP_BASE
 elif [ "$ci" = true ]; then
   base=${RUNNER_TEMP:-${inherited:-$system}}
-elif { [ -d "$workspace" ] && [ -w "$workspace" ]; } || { [ ! -e "$workspace" ] && [ -d "$(dirname "$workspace")" ] && [ -w "$(dirname "$workspace")" ]; }; then
+elif [ -d "$workspace" ] && [ -w "$workspace" ]; then
   base=$workspace
 else
   base=${inherited:-$system}
