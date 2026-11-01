@@ -809,7 +809,7 @@ func initializeSearchSteps(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^both builds have identical files and head$`, w.identical)
 	ctx.Step(`^every file reachable from the head exists with its declared digest and no other file is written$`, w.reachable)
 	ctx.Step(`^the reviewed queries in "([^"]+)" return the reviewed URLs, positions and scores$`, w.reviewedQueries)
-	ctx.Step(`^searching "([^"]+)" in "([^"]+)" fetches one postings leaf, one query-value leaf and no fragment reference, fragment or sort leaf$`, w.segmented)
+	ctx.Step(`^searching "([^"]+)" in "([^"]+)" fetches one postings leaf and no query-value, fragment reference, fragment or sort leaf$`, w.segmented)
 	ctx.Step(`^requesting the first result's data fetches only its reference path and fragment$`, w.dataFetchesFragment)
 	ctx.Step(`^partitioning sparse hot postings preserves the reviewed complete occurrences and unrelated bucket bytes$`, w.hotPostingsPartition)
 	ctx.Step(`^private hot postings validate complete reused closure and reject undeclared layout or stale occurrences$`, w.privateHotValidation)

@@ -41,7 +41,7 @@ Feature: TSURI-006 native index build and query
     Then both builds have identical files and head
     And every file reachable from the head exists with its declared digest and no other file is written
     And the reviewed queries in "testdata/fixtures/index/expected.json" return the reviewed URLs, positions and scores
-    And searching "boats" in "en" fetches one postings leaf, one query-value leaf and no fragment reference, fragment or sort leaf
+    And searching "boats" in "en" fetches one postings leaf and no query-value, fragment reference, fragment or sort leaf
     And requesting the first result's data fetches only its reference path and fragment
     And partitioning sparse hot postings preserves the reviewed complete occurrences and unrelated bucket bytes
     And private hot postings validate complete reused closure and reject undeclared layout or stale occurrences

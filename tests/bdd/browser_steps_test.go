@@ -737,8 +737,23 @@ func (w *loadingWorld) reused() error {
 
 // --- SC-022: bootstrap -------------------------------------------------
 
+const testManifest = `{"format":{"major":2},"fixture":"compatible-entry"}`
+
 const testEntry = `export async function start({ headURL, head, assetBase }) {
   globalThis.__tsuriEntry = { headURL, formatMajor: head.format_major, assetBase };
+  const response = await fetch(new URL(head.manifest.path, headURL));
+  if (!response.ok) throw new Error('manifest fetch failed');
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const digest = Array.from(hash, b => b.toString(16).padStart(2, '0')).join('');
+  if (bytes.length !== head.manifest.size || digest !== head.manifest.digest) {
+    throw new Error('manifest identity mismatch');
+  }
+  const manifest = JSON.parse(new TextDecoder().decode(bytes));
+  if (manifest.format.major !== head.format_major || manifest.fixture !== 'compatible-entry') {
+    throw new Error('incompatible manifest');
+  }
+  globalThis.__tsuriEntry.manifestMajor = manifest.format.major;
   return { entry: 'test' };
 }
 `
@@ -750,8 +765,9 @@ type bootstrapResult struct {
 		Message string `json:"message"`
 	} `json:"error"`
 	Entry *struct {
-		FormatMajor int    `json:"formatMajor"`
-		AssetBase   string `json:"assetBase"`
+		FormatMajor   int    `json:"formatMajor"`
+		ManifestMajor int    `json:"manifestMajor"`
+		AssetBase     string `json:"assetBase"`
 	} `json:"entry"`
 }
 
@@ -767,9 +783,15 @@ type bootstrapWorld struct {
 	reqs   []string
 }
 
+func testManifestRef() format.FileRef {
+	sum := sha256.Sum256([]byte(testManifest))
+	digest := hex.EncodeToString(sum[:])
+	return format.FileRef{Path: format.ManifestPath(digest), Digest: digest, Size: uint32(len(testManifest))}
+}
+
 func headJSON(schema string, major int, client any) []byte {
 	m := map[string]any{"schema": schema, "format_major": major,
-		"manifest": map[string]any{"path": "manifests/" + strings.Repeat("ab", 32) + ".json", "digest": strings.Repeat("ab", 32), "size": 100}}
+		"manifest": testManifestRef()}
 	if client != nil {
 		m["client"] = client
 	}
@@ -798,6 +820,11 @@ func (w *bootstrapWorld) newer() error {
 		rw.Write(w.head)
 	})
 	mux.HandleFunc("/", func(rw http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/h/"+testManifestRef().Path {
+			rw.Header().Set("Content-Type", "application/json")
+			rw.Write([]byte(testManifest))
+			return
+		}
 		if r.URL.Path == "/h/"+w.entry {
 			rw.Header().Set("Content-Type", "text/javascript")
 			rw.Write([]byte(testEntry))
@@ -836,7 +863,10 @@ func (w *bootstrapWorld) compatibleFirst() error {
 	if !w.loaded.OK || w.loaded.Entry == nil || w.loaded.Entry.FormatMajor != 2 {
 		return fmt.Errorf("A-SC022-001 the entry did not start: %+v", w.loaded)
 	}
-	want := []string{"GET /h/head.json", "GET /h/" + w.entry}
+	if w.loaded.Entry.ManifestMajor != 2 {
+		return fmt.Errorf("A-SC022-001 the compatible entry did not decode its manifest: %+v", w.loaded.Entry)
+	}
+	want := []string{"GET /h/head.json", "GET /h/" + w.entry, "GET /h/" + testManifestRef().Path}
 	if !reflect.DeepEqual(w.reqs, want) {
 		return mismatch("A-SC022-001 bootstrap requests", want, w.reqs)
 	}
