@@ -1,5 +1,6 @@
 import {createHash} from 'node:crypto';
-import {realpath} from 'node:fs/promises';
+import {realpath, mkdir, mkdtemp, writeFile, chmod, rename, rm} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
 import {isAbsolute, join} from 'node:path';
 
 export const releaseSuites = ['check', 'bdd', 'browser', 'differential', 'fuzz', 'cross-build', 'assets', 'bench-browser'];
@@ -48,7 +49,28 @@ export async function snapshotInputs(source: string, overlayPath: string, assetD
   return {identity:{schema:'tsuri-release-inputs-v1',source,asset_dir:assetDir,overlay_path:overlayPath,overlay_sha256:sha(overlay),files:hashes}, files, overlay, provenance};
 }
 
+// The producer's paths stay mutable. Go reads only these private, read-only copies.
+export async function freezeInputs(candidate: InputSnapshot, metaDir: string): Promise<InputSnapshot> {
+  const destination = join(metaDir, 'inputs');
+  if (!existsSync(destination)) {
+    await mkdir(metaDir, {recursive:true});
+    const staging = await mkdtemp(join(metaDir, 'inputs-prepare-'));
+    try {
+      await chmod(staging, 0o700);
+      await mkdir(join(staging,'assets'), {mode:0o700});
+      for (const [name, bytes] of Object.entries(candidate.files)) await writeFile(join(staging,'assets',name),bytes,{mode:0o444});
+      const overlay = {Replace:Object.fromEntries(releaseFiles.map(n => [join(candidate.identity.source,'client/dist',n),join(destination,'assets',n)]))};
+      await writeFile(join(staging,'overlay.json'),JSON.stringify(overlay,null,2)+'\n',{mode:0o444});
+      await rename(staging,destination);
+    } catch (error) { await rm(staging,{recursive:true,force:true}); throw error; }
+  }
+  const frozen = await snapshotInputs(candidate.identity.source,join(destination,'overlay.json'),join(destination,'assets'));
+  if (!sameInputs(candidate.identity.files,frozen.identity.files)) throw Error('candidate assets differ from frozen execution inputs');
+  return frozen;
+}
+
 export function validateGateInputs(snapshot: InputSnapshot, gate: any): void {
+  if (gate?.outcome !== 'passed' || gate.revision_before !== gate.revision || gate.revision_after !== gate.revision) throw Error('gate revision outcome is not reusable');
   if (!gate || !sameInputs(gate.inputs_before, snapshot.identity) || !sameInputs(gate.inputs_after, snapshot.identity)) throw Error('gate release inputs changed or missing');
   if (gate.environment?.GOFLAGS !== '-overlay=' + snapshot.identity.overlay_path + ' -timeout=60m') throw Error('gate overlay flags differ from recorded inputs');
   if (gate.environment?.CGO_ENABLED !== '0') throw Error('gate did not record CGO_ENABLED=0');

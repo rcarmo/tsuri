@@ -1,7 +1,8 @@
 import {join} from 'node:path';
+import {randomUUID, createHash} from 'node:crypto';
 import {mkdir, chmod} from 'node:fs/promises';
 import {openSync, closeSync, appendFileSync, existsSync} from 'node:fs';
-import {releaseSuites, snapshotInputs, validateGateInputs, sameInputs} from './release-inputs';
+import {releaseSuites, snapshotInputs, freezeInputs, validateGateInputs, sameInputs} from './release-inputs';
 
 const [revision, source, work, assets] = Bun.argv.slice(2);
 if (!/^[a-f0-9]{40}$/.test(revision ?? '') || ![source,work,assets].every(p => p?.startsWith('/') && !/\s/.test(p))) throw Error('supply revision and absolute whitespace-free source, work and asset paths');
@@ -22,13 +23,13 @@ const assertClean = () => {
 };
 assertClean();
 run(['make','temp-dirs']);
-const overlay = join(work,'runs/release/overlay.json');
-const initial = await snapshotInputs(source,overlay,assets);
 const metaDir = join(work,'runs/final-'+revision.slice(0,12)), logDir = join(work,'logs/final-'+revision.slice(0,12));
 await mkdir(metaDir,{recursive:true}); await mkdir(logDir,{recursive:true});
+const candidate = await snapshotInputs(source,join(work,'runs/release/overlay.json'),assets);
+const initial = await freezeInputs(candidate,metaDir);
+const overlay = initial.identity.overlay_path, executionAssets = initial.identity.asset_dir;
 const go = Bun.which('go'); if (!go) throw Error('Go toolchain missing');
-const wrapper = join(work,'runs/assertion-drivers/go-json');
-await mkdir(join(work,'runs/assertion-drivers'),{recursive:true});
+const wrapper = join(metaDir,'go-json');
 const wrapperText = '#!/bin/sh\nif [ "$1" = test ]; then\n shift\n exec ' + "'"+go.replaceAll("'", "'\\''")+"'" + ' test -json -count=1 "$@"\nfi\nexec ' + "'"+go.replaceAll("'", "'\\''")+"'" + ' "$@"\n';
 if (await Bun.file(wrapper).exists() && await Bun.file(wrapper).text() !== wrapperText) throw Error('existing Go JSON wrapper differs; investigate before replacing it');
 await Bun.write(wrapper,wrapperText); await chmod(wrapper,0o755);
@@ -51,21 +52,23 @@ if (await Bun.file(versionsPath).exists() && !sameInputs(await Bun.file(versions
 await Bun.write(versionsPath,JSON.stringify(versions,null,2)+'\n');
 for (const name of releaseSuites) {
   assertClean();
-  const before = await snapshotInputs(source,overlay,assets);
+  const before = await snapshotInputs(source,overlay,executionAssets);
   if (!sameInputs(before.identity,initial.identity)) throw Error('release inputs changed between gates');
   const metaPath = join(metaDir,name+'.json');
   if (await Bun.file(metaPath).exists()) {
     const prior = await Bun.file(metaPath).json();
     validateGateInputs(before,prior);
-    const log = await Bun.file(prior.log).text();
-    if (prior.revision !== revision || prior.running || prior.exit_code !== 0 || prior.status_before !== '' || prior.status_after !== '' || !log.startsWith('revision='+revision+'\nstatus-before:\n') || !log.endsWith('exit_code=0\nstatus-after:\n')) throw Error('prior gate failed or incomplete; investigate without overwriting: '+name);
+    const raw = await Bun.file(prior.log).bytes(), log = new TextDecoder().decode(raw);
+    if (prior.revision !== revision || prior.running || prior.exit_code !== 0 || prior.status_before !== '' || prior.status_after !== '' || prior.log_sha256 !== createHash('sha256').update(raw).digest('hex') || !log.startsWith('revision='+revision+'\nstatus-before:\n') || !log.endsWith('exit_code=0\nstatus-after:\n')) throw Error('prior gate failed or incomplete; investigate without overwriting: '+name);
     console.log('Preserving completed exact-input gate:',name); continue;
   }
   const args = ['make',name,...(['check','assets'].includes(name)?['GO='+wrapper]:[]),...(name==='bench-browser'?['BENCH_REPORT='+join(metaDir,'browser-report.json')]:[])];
-  const log = join(logDir,name+'.txt'), started = new Date().toISOString();
+  const log = join(logDir,name+'-'+randomUUID()+'.txt'), started = new Date().toISOString();
   const gateEnvironment = {GOFLAGS:environment.GOFLAGS,CGO_ENABLED:environment.CGO_ENABLED,PLAYWRIGHT_BROWSERS_PATH:environment.PLAYWRIGHT_BROWSERS_PATH,go};
-  const base = {revision,status_before:'',command:args,log,started,environment:gateEnvironment,inputs_before:before.identity};
-  await Bun.write(log,'revision='+revision+'\nstatus-before:\nstarted='+started+'\ncommand='+JSON.stringify(args)+'\n');
+  const base = {revision,revision_before:revision,status_before:'',command:args,log,started,environment:gateEnvironment,inputs_before:before.identity};
+  const header = 'revision='+revision+'\nstatus-before:\nstarted='+started+'\ncommand='+JSON.stringify(args)+'\n';
+  const newLog = openSync(log,'wx');
+  try { appendFileSync(newLog,header); } finally { closeSync(newLog); }
   await Bun.write(metaPath,JSON.stringify({...base,running:true},null,2)+'\n');
   console.log('Starting gate:',name,started);
   const fd = openSync(log,'a');
@@ -73,12 +76,15 @@ for (const name of releaseSuites) {
   try { exitCode = await Bun.spawn(args,{cwd:source,env:environment,stdout:fd,stderr:fd}).exited; }
   finally { closeSync(fd); }
   const status = run(['git','status','--porcelain']);
+  const revisionAfter = run(['git','rev-parse','HEAD']);
   // A snapshot failure leaves the running record intact and blocks automatic reuse.
-  const after = await snapshotInputs(source,overlay,assets);
+  const after = await snapshotInputs(source,overlay,executionAssets);
+  const passed = exitCode === 0 && status === '' && revisionAfter === revision && sameInputs(before.identity,after.identity);
   appendFileSync(log,'\nexit_code='+exitCode+'\nstatus-after:\n'+status+(status?'\n':''));
-  await Bun.write(metaPath,JSON.stringify({...base,running:false,finished:new Date().toISOString(),exit_code:exitCode,status_after:status,inputs_after:after.identity},null,2)+'\n');
+  const logSHA256 = createHash('sha256').update(await Bun.file(log).bytes()).digest('hex');
+  await Bun.write(metaPath,JSON.stringify({...base,log_sha256:logSHA256,running:false,finished:new Date().toISOString(),exit_code:exitCode,revision_after:revisionAfter,outcome:passed?'passed':'failed',status_after:status,inputs_after:after.identity},null,2)+'\n');
   console.log('Finished gate:',name,'exit',exitCode);
-  if (exitCode || status || !sameInputs(before.identity,after.identity)) throw Error('gate failed or changed inputs; preserve observations and investigate: '+name);
+  if (!passed) throw Error('gate failed or changed inputs; preserve observations and investigate: '+name);
   assertClean();
 }
 assertClean();

@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {mkdtemp, rm, mkdir, chmod} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {join, resolve} from 'node:path';
+import {freezeInputs, snapshotInputs} from './release-inputs';
 
 // Synthetic logs exercise capture validation; they are never product evidence.
 const scratch = process.env.TSURI_SCRATCH_DIR;
@@ -39,13 +40,6 @@ async function fixture() {
   await write(join(assets, 'PROVENANCE.json'), provenance);
   const overlay = join(work, 'runs/release/overlay.json');
   await write(overlay, {Replace:Object.fromEntries(['PROVENANCE.json',...names].map(n => [join(source,'client/dist',n),join(assets,n)]))});
-  const identity = {
-    schema:'tsuri-release-inputs-v1', source, asset_dir:assets, overlay_path:overlay,
-    overlay_sha256:sha(await Bun.file(overlay).bytes()),
-    files:Object.fromEntries(await Promise.all(['PROVENANCE.json',...names].map(async n => {
-      const b = await Bun.file(join(assets,n)).bytes(); return [n,{sha256:sha(b),size:b.length}];
-    })))
-  };
   const inventory = [], catalogue = [], assertions = [], feature = ['Feature: Synthetic capture fixture'];
   for (let i=1;i<=29;i++) {
     const id = 'SC-' + String(i).padStart(3,'0');
@@ -64,6 +58,7 @@ async function fixture() {
   command(['git','-c','user.name=Synthetic fixture','-c','user.email=fixture@example.invalid','commit','-qm','Synthetic capture fixture'],source);
   const revision = command(['git','rev-parse','HEAD'],source);
   const meta = join(work,'runs/final-'+revision.slice(0,12));
+  const frozen = await freezeInputs(await snapshotInputs(source,overlay,assets),meta), identity=frozen.identity;
   const bodies: Record<string,string> = {
     check:'', bdd:'--- PASS: TestFieldDemoBrowser\n60 scenarios (60 passed)\n332 steps (332 passed)\n',
     browser:'7 scenarios (7 passed)\n44 steps (44 passed)\n',
@@ -76,20 +71,20 @@ async function fixture() {
   for (const name of suites) {
     const log = join(work,'logs',name+'.txt');
     await write(log, 'revision='+revision+'\nstatus-before:\n'+bodies[name]+'exit_code=0\nstatus-after:\n');
-    await write(join(meta,name+'.json'),{revision,exit_code:0,running:false,status_before:'',status_after:'',log,command:['make',name],environment:{GOFLAGS:'-overlay='+overlay+' -timeout=60m',CGO_ENABLED:'0',PLAYWRIGHT_BROWSERS_PATH:'/synthetic/browsers'},inputs_before:identity,inputs_after:identity});
+    await write(join(meta,name+'.json'),{revision,revision_before:revision,revision_after:revision,outcome:'passed',log_sha256:sha(await Bun.file(log).bytes()),exit_code:0,running:false,status_before:'',status_after:'',log,command:['make',name],environment:{GOFLAGS:'-overlay='+identity.overlay_path+' -timeout=60m',CGO_ENABLED:'0',PLAYWRIGHT_BROWSERS_PATH:'/synthetic/browsers'},inputs_before:identity,inputs_after:identity});
   }
   await write(join(meta,'complete.json'),{revision,suites});
   const benchmark = {verdict:'pass',runtime:provenance,browser:'SyntheticBrowser/1',cold_first_result:{p95_ms:1},warm:{p95_ms:1},peak_memory_bytes:1};
   await write(join(meta,'browser-report.json'),benchmark);
   await write(join(meta,'runtime-versions.json'),{go:'go version go1.27.1 linux/amd64',playwright_version:'SyntheticBrowser/1'});
-  for (const n of ['run-final-gates.ts','go-json']) await write(join(work,'runs/assertion-drivers',n),'synthetic preservation fixture\n');
+  await write(join(meta,'go-json'),'synthetic preservation fixture\n');
   const ordinary = join(root,'ordinary'), hot = join(root,'hot');
   for (const n of ['mixed-query-replay.bundle','mixed-query-replay.patch','logs/mixed-red.txt','logs/mixed-invalid-compilation.txt']) await write(join(ordinary,n),'synthetic\n');
   for (const n of ['hot-only-replay.bundle','hot-only-replay.patch','logs/hot-only-red.txt','logs/hot-only-green.txt']) await write(join(hot,n),'synthetic\n');
   const prior = join(root,'prior');
   for (const n of ['regression-replays.bundle','write-overlay.ts']) await write(join(prior,'tests/release-support',n),'synthetic\n');
   const archive = join(root,'prior.tar'); command(['tar','-cf',archive,'-C',prior,'.'],root);
-  const capture = () => Bun.spawnSync(['bun',join(source,'tools/capture-release.ts'),revision,source,work,assets,archive,ordinary,hot],{cwd:source});
+  const capture = (env: Record<string,string | undefined> = process.env) => Bun.spawnSync(['bun',join(source,'tools/capture-release.ts'),revision,source,work,assets,archive,ordinary,hot],{cwd:source,env});
   const rejected = () => {
     const p = capture(); expect(p.exitCode, p.stderr.toString()).not.toBe(0);
     expect(existsSync(join(meta,'archive/tests/release-report.json'))).toBe(false);
@@ -101,7 +96,7 @@ test('captures matching executed inputs and archives the validated bytes', async
   const f=await fixture(), p=f.capture(); expect(p.exitCode,p.stderr.toString()).toBe(0);
   expect(await Bun.file(join(f.meta,'archive/tests/release-support/release-assets/core.wasm')).text()).toBe('synthetic core.wasm');
   expect(await Bun.file(join(f.meta,'archive/tests/release-support/release-inputs.json')).json()).toEqual(f.identity);
-  expect(await Bun.file(join(f.meta,'archive/tests/release-support/release-overlay.json')).text()).toBe(await Bun.file(f.overlay).text());
+  expect(await Bun.file(join(f.meta,'archive/tests/release-support/release-overlay.json')).text()).toBe(await Bun.file(f.identity.overlay_path).text());
 });
 test('rejects asset mutation after gates', async () => {
   const f=await fixture(); await f.write(join(f.assets,'core.wasm'),'mutated after gates'); f.rejected();
@@ -129,12 +124,13 @@ test('rejects missing and changed per-gate inputs', async () => {
 });
 test('rejects an unexecuted source-currentness test', async () => {
   const f=await fixture(); const path=join(f.work,'logs/assets.txt'), log=await Bun.file(path).text();
-  await f.write(path,log.split('\n').filter(l=>!l.startsWith('{')).join('\n')); f.rejected();
+  await f.write(path,log.split('\n').filter(l=>!l.startsWith('{')).join('\n'));
+  const metaPath=join(f.meta,'assets.json'), meta=await Bun.file(metaPath).json();meta.log_sha256=sha(await Bun.file(path).bytes());await f.write(metaPath,meta);f.rejected();
 });
 
-async function runnerFixture() {
+async function runnerFixture(realOverlay = false) {
   const f=await fixture(), bin=join(f.root,'bin'); await mkdir(bin);
-  await rm(join(f.work,'runs/assertion-drivers/go-json'));
+  await rm(join(f.meta,'go-json'));
   const executable=async (path:string,text:string)=>{await f.write(path,text);await chmod(path,0o755);};
   await executable(join(bin,'go'),'#!/bin/sh\n[ "$1" = version ] || exit 9\necho "go version go1.27.1 linux/amd64"\n');
   await executable(join(bin,'chromium'),'#!/bin/sh\necho "SyntheticBrowser/1"\n');
@@ -143,8 +139,19 @@ case "$1" in
  temp-dirs) exit 0;;
  check|bdd|browser|differential|fuzz|cross-build|assets|bench-browser)
   echo "$1" >> '${f.work}/gate-counts'
+  if [ "$1" = check ] && [ -f '${f.work}/change-head' ]; then git -C '${f.source}' checkout --detach "$(cat '${f.work}/change-head')"; fi
+  if [ "$1" = check ] && [ -f '${f.work}/actual-overlay' ]; then
+    printf 'substituted while Go executes' > '${f.assets}/core.wasm'
+    GOCACHE='${process.env.GOCACHE}' GOMODCACHE='${process.env.GOMODCACHE}' '${Bun.which('go')}' test -count=1 -v ./... > '${f.work}/real-go.txt' 2>&1
+    result=$?
+    cp '${f.work}/original-core' '${f.assets}/core.wasm'
+    [ "$result" = 0 ] || exit "$result"
+  fi
   if [ "$1" = bdd ] && [ -f '${f.work}/fail-bdd' ]; then exit 2; fi
-  if [ "$1" = bdd ] && [ -f '${f.work}/mutate-bdd' ]; then printf '\\n' >> '${f.overlay}'; fi
+  if [ "$1" = bdd ] && [ -f '${f.work}/mutate-bdd' ]; then
+    overlay=\${GOFLAGS%% *}; overlay=\${overlay#-overlay=}
+    chmod u+w "$overlay"; printf '\\n' >> "$overlay"
+  fi
   echo 'synthetic runner gate';;
  *) exit 9;;
 esac
@@ -153,24 +160,42 @@ esac
   await f.write(join(f.source,'node_modules/playwright/index.js'),'export const chromium={executablePath:()=>'+JSON.stringify(join(bin,'chromium'))+'};\n');
   await f.write(join(f.source,'tools/run-harness.sh'),await Bun.file(join(import.meta.dir,'run-harness.sh')).bytes());
   await f.write(join(f.source,'tools/workpaths.sh'),"#!/bin/sh\nprintf '%s\\n' '"+f.work+"'\n");
+  if (realOverlay) {
+    await f.write(join(f.source,'go.mod'),'module syntheticcapture\n\ngo 1.27.1\n');
+    await f.write(join(f.source,'client/dist/core.wasm'),'synthetic core.wasm');
+    await f.write(join(f.source,'overlay_test.go'),`package syntheticcapture
+import (
+ _ "embed"
+ "testing"
+)
+//go:embed client/dist/core.wasm
+var core string
+func TestExecutedOverlay(t *testing.T) {
+ if core != "synthetic core.wasm" { t.Fatalf("unexpected overlay bytes: %q", core) }
+}
+`);
+    await f.write(join(f.work,'original-core'),'synthetic core.wasm');
+    await f.write(join(f.work,'actual-overlay'),'real Go overlay witness\n');
+  }
   command(['git','add','.'],f.source);
   command(['git','-c','user.name=Synthetic fixture','-c','user.email=fixture@example.invalid','commit','-qm','Synthetic runner fixture'],f.source);
   const revision=command(['git','rev-parse','HEAD'],f.source), meta=join(f.work,'runs/final-'+revision.slice(0,12));
   const run=()=>Bun.spawnSync(['bun',join(f.source,'tools/run-release-gates.ts'),revision,f.source,f.work,f.assets],{
-    cwd:f.source,env:{...process.env,PATH:bin+':'+process.env.PATH,TSURI_TMP_ROOT:f.work},timeout:20000
+    cwd:f.source,env:{...process.env,PATH:bin+':'+process.env.PATH,TSURI_TMP_ROOT:f.work},timeout:120000
   });
   const counts=async()=> (await Bun.file(join(f.work,'gate-counts')).text()).trim().split('\n');
-  return {...f,meta,run,counts};
+  return {...f,meta,revision,run,counts};
 }
 test('runner preserves completed exact-input gates without rerunning them',async()=>{
   const f=await runnerFixture(); let p=f.run(); expect(p.exitCode,p.stderr.toString()).toBe(0);
   expect(await f.counts()).toEqual(suites);
   p=f.run(); expect(p.exitCode,p.stderr.toString()).toBe(0); expect(await f.counts()).toEqual(suites);
-  for(const n of suites){const m=await Bun.file(join(f.meta,n+'.json')).json();expect(m.inputs_before).toEqual(f.identity);expect(m.inputs_after).toEqual(f.identity);}
+  const frozen=await snapshotInputs(f.source,join(f.meta,'inputs/overlay.json'),join(f.meta,'inputs/assets'));
+  for(const n of suites){const m=await Bun.file(join(f.meta,n+'.json')).json();expect(m.inputs_before).toEqual(frozen.identity);expect(m.inputs_after).toEqual(frozen.identity);}
 });
 test('runner rejects changed inputs before reusing a completed gate',async()=>{
   const f=await runnerFixture();const p=f.run();expect(p.exitCode,p.stderr.toString()).toBe(0);
-  const overlay=await Bun.file(f.overlay).text();await f.write(f.overlay,overlay+'\n');
+  const path=join(f.meta,'inputs/overlay.json'), overlay=await Bun.file(path).text();await chmod(path,0o644);await f.write(path,overlay+'\n');
   const retry=f.run();expect(retry.exitCode,retry.stderr.toString()).not.toBe(0);expect(await f.counts()).toEqual(suites);
 });
 test('runner detects input mutation during a gate and preserves both snapshots',async()=>{
@@ -186,4 +211,44 @@ test('runner preserves a failed attempt and does not rerun earlier gates',async(
   const receipt=await Bun.file(join(f.meta,'bdd.json')).text();
   const retry=f.run();expect(retry.exitCode,retry.stderr.toString()).not.toBe(0);expect(await f.counts()).toEqual(['check','bdd']);
   expect(await Bun.file(join(f.meta,'bdd.json')).text()).toBe(receipt);
+});
+
+test('review regression: actual Go consumes private assets during swap and restore',async()=>{
+  const f=await runnerFixture(true), p=f.run();
+  const observed=await Bun.file(join(f.work,'real-go.txt')).text();
+  expect(p.exitCode,observed+'\n'+p.stderr.toString()).toBe(0);
+  expect(observed).toContain('--- PASS: TestExecutedOverlay');
+  expect(await f.counts()).toEqual(suites);
+},120000);
+test('review regression: restoring HEAD cannot reuse a revision-mismatched receipt',async()=>{
+  const f=await runnerFixture();
+  command(['git','-c','user.name=Synthetic fixture','-c','user.email=fixture@example.invalid','commit','--allow-empty','-qm','Other clean HEAD'],f.source);
+  const other=command(['git','rev-parse','HEAD'],f.source);
+  command(['git','checkout','--detach',f.revision],f.source);
+  await f.write(join(f.work,'change-head'),other);
+  expect(f.run().exitCode).not.toBe(0);
+  command(['git','checkout','--detach',f.revision],f.source);await rm(join(f.work,'change-head'));
+  const retry=f.run();expect(retry.exitCode,retry.stderr.toString()).not.toBe(0);
+  expect(await f.counts()).toEqual(['check']);
+});
+test('review regression: capture archives original validated log bytes',async()=>{
+  const f=await fixture(), bin=join(f.root,'capture-bin');await mkdir(bin);
+  const log=join(f.work,'logs/bdd.txt'), original=await Bun.file(log).text(), git=Bun.which('git');
+  const shim=join(bin,'git');
+  await f.write(shim,`#!/bin/sh
+if [ "$3" = archive ]; then printf 'changed after validation\n' > '${log}'; fi
+exec '${git}' "$@"
+`);await chmod(shim,0o755);
+  const p=f.capture({...process.env,PATH:bin+':'+process.env.PATH});expect(p.exitCode,p.stderr.toString()).toBe(0);
+  expect(await Bun.file(log).text()).toBe('changed after validation\n');
+  expect(await Bun.file(join(f.meta,'archive/tests/release-support/logs/bdd.txt')).text()).toBe(original);
+});
+test('review regression: retry retains failed log at its original path',async()=>{
+  const f=await runnerFixture();await f.write(join(f.work,'fail-bdd'),'synthetic failure\n');
+  expect(f.run().exitCode).not.toBe(0);
+  const path=join(f.meta,'bdd.json'), failed=await Bun.file(path).json(), original=await Bun.file(failed.log).text();
+  await f.write(join(f.meta,'bdd-attempt-1.json'),failed);await rm(path);await rm(join(f.work,'fail-bdd'));
+  const p=f.run();expect(p.exitCode,p.stderr.toString()).toBe(0);
+  const retry=await Bun.file(path).json();
+  expect(retry.log).not.toBe(failed.log);expect(await Bun.file(failed.log).text()).toBe(original);
 });

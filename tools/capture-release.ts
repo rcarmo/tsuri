@@ -2,7 +2,7 @@ import {join, dirname} from 'node:path';
 import {mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {assertionWitnesses, type DriverManifest} from './assertion-witness';
-import {releaseSuites, snapshotInputs, validateCapturedInputs} from './release-inputs';
+import {releaseSuites, snapshotInputs, sameInputs, validateCapturedInputs} from './release-inputs';
 
 const [revision, source, work, assetDir, priorArchive, replayCheckpoint, hotReplay] = Bun.argv.slice(2);
 if (![source, work, assetDir, priorArchive, replayCheckpoint, hotReplay].every(p => p?.startsWith('/'))) throw Error('supply revision and absolute source, work, assets, prior archive and both replay checkpoint paths');
@@ -24,12 +24,13 @@ for (const name of ['capture-release.ts', 'assertion-witness.ts', 'release-input
 }
 const complete = await Bun.file(join(metaDir, 'complete.json')).json();
 if (complete.revision !== revision || JSON.stringify(complete.suites) !== JSON.stringify(suites)) throw Error('execution gates incomplete');
-const meta: Record<string, any> = {}, logs: Record<string, string> = {};
+const meta: Record<string, any> = {}, logs: Record<string, string> = {}, rawLogs: Record<string, Uint8Array> = {};
 for (const name of suites) {
   const m = await Bun.file(join(metaDir, name + '.json')).json();
-  const log = await Bun.file(m.log).text();
-  if (m.revision !== revision || m.exit_code !== 0 || m.running || m.status_before !== '' || m.status_after !== '' || !log.startsWith('revision=' + revision + '\nstatus-before:\n') || !log.endsWith('exit_code=0\nstatus-after:\n')) throw Error('incomplete clean-source gate ' + name);
-  meta[name] = m; logs[name] = plain(log);
+  const bytes = await Bun.file(m.log).bytes();
+  const log = new TextDecoder().decode(bytes);
+  if (m.log_sha256 !== sha(bytes) || m.revision !== revision || m.exit_code !== 0 || m.running || m.status_before !== '' || m.status_after !== '' || !log.startsWith('revision=' + revision + '\nstatus-before:\n') || !log.endsWith('exit_code=0\nstatus-after:\n')) throw Error('incomplete clean-source gate ' + name);
+  meta[name] = m; logs[name] = plain(log); rawLogs[name] = bytes;
 }
 const passedCount = (text: string, noun: string) => {
   const m = text.match(new RegExp('^(\\d+) ' + noun + ' \\((\\d+) passed\\)$', 'm'));
@@ -61,8 +62,17 @@ if (benchmark.verdict !== 'pass') throw Error('benchmark rejected candidate');
 const versions = await Bun.file(join(metaDir, 'runtime-versions.json')).json();
 if (!versions.go.includes('go1.27.1') || !versions.playwright_version) throw Error('missing runtime versions');
 if (!logs.bdd.includes('--- PASS: TestFieldDemoBrowser')) throw Error('missing actual preview browser driver');
-const inputs = await snapshotInputs(source, join(work, 'runs/release/overlay.json'), assetDir);
+const candidate = await snapshotInputs(source, join(work, 'runs/release/overlay.json'), assetDir);
+const inputs = await snapshotInputs(source, join(metaDir, 'inputs/overlay.json'), join(metaDir, 'inputs/assets'));
+if (!sameInputs(candidate.identity.files, inputs.identity.files)) throw Error('supplied assets differ from frozen execution inputs');
 validateCapturedInputs(inputs, meta, benchmark, logs.assets);
+let failedBDD: {metadata: any; bytes: Uint8Array} | undefined;
+if (await Bun.file(join(metaDir, 'bdd-attempt-1.json')).exists()) {
+  const failed = await Bun.file(join(metaDir, 'bdd-attempt-1.json')).json();
+  const bytes = await Bun.file(failed.log).bytes(), log = new TextDecoder().decode(bytes);
+  if (failed.log_sha256 !== sha(bytes) || failed.revision !== revision || failed.running !== false || failed.outcome !== 'failed' || !Number.isInteger(failed.exit_code) || typeof failed.status_after !== 'string' || failed.log === meta.bdd.log || !log.startsWith('revision='+revision+'\nstatus-before:\n') || !log.endsWith('exit_code='+failed.exit_code+'\nstatus-after:\n'+failed.status_after+(failed.status_after?'\n':''))) throw Error('preserved BDD failure log does not match its metadata');
+  failedBDD = {metadata:failed,bytes};
+}
 const provenance = inputs.provenance;
 const fixtures: Record<string, string> = {};
 for (const f of tracked.filter(f => !f.startsWith('tests/evidence/') && !f.startsWith('client/dist/') && (f.startsWith('testdata/') || f.startsWith('specs/') || /\.(go|js|ts|sh|json)$/.test(f) || ['Makefile', 'go.mod', 'go.sum'].includes(f)))) fixtures[f] = sha(await Bun.file(join(source, f)).bytes());
@@ -99,21 +109,20 @@ const saveSupport = async (name: string, bytes: Uint8Array | string, fixture = t
   const path = join(output, support, name); mkdirSync(dirname(path), {recursive: true}); await Bun.write(path, bytes);
   if (fixture) fixtures[support + '/' + name] = sha(await Bun.file(path).bytes());
 };
-for (const name of suites) { await saveSupport('logs/' + name + '.txt', await Bun.file(meta[name].log).bytes()); await saveSupport('metadata/' + name + '.json', JSON.stringify(meta[name], null, 2) + '\n'); }
+for (const name of suites) { await saveSupport('logs/' + name + '.txt', rawLogs[name]); await saveSupport('metadata/' + name + '.json', JSON.stringify(meta[name], null, 2) + '\n'); }
 for (const [name, bytes] of Object.entries(inputs.files)) await saveSupport('release-assets/' + name, bytes);
 await saveSupport('release-inputs.json', JSON.stringify(inputs.identity, null, 2) + '\n');
 await saveSupport('release-overlay.json', inputs.overlay);
 await saveSupport('browser-report.json', JSON.stringify(benchmark, null, 2) + '\n');
 await saveSupport('runtime-versions.json', JSON.stringify(versions, null, 2) + '\n');
 await saveSupport('assertion-witness.json', JSON.stringify(witness, null, 2) + '\n');
-await saveSupport('source-identity.json', JSON.stringify({revision, source_checkout: source, clean_before_after: true, build_id: provenance.build_id, sources: provenance.sources, source_overlay: join(work, 'runs/release/overlay.json'), ordinary_asset_source: assetDir}, null, 2) + '\n');
+await saveSupport('source-identity.json', JSON.stringify({revision, source_checkout: source, clean_before_after: true, build_id: provenance.build_id, sources: provenance.sources, source_overlay: inputs.identity.overlay_path, ordinary_asset_source: assetDir}, null, 2) + '\n');
 await saveSupport('run-release-gates.ts', await Bun.file(join(source, 'tools/run-release-gates.ts')).bytes());
-await saveSupport('go-json', await Bun.file(join(work, 'runs/assertion-drivers/go-json')).bytes());
-if (await Bun.file(join(metaDir, 'bdd-attempt-1.json')).exists()) {
-  const failed = await Bun.file(join(metaDir, 'bdd-attempt-1.json')).json();
-  await saveSupport('attempts/bdd-attempt-1.json', JSON.stringify(failed, null, 2) + '\n');
-  await saveSupport('attempts/bdd-attempt-1.txt', await Bun.file(failed.log).bytes());
-  await saveSupport('attempts/run-final-gates-attempt-1.ts', await Bun.file(join(work, 'runs/assertion-drivers/run-final-gates-attempt-1.ts')).bytes());
+await saveSupport('go-json', await Bun.file(join(metaDir, 'go-json')).bytes());
+if (failedBDD) {
+  await saveSupport('attempts/bdd-attempt-1.json', JSON.stringify(failedBDD.metadata, null, 2) + '\n');
+  await saveSupport('attempts/bdd-attempt-1.txt', failedBDD.bytes);
+  await saveSupport('attempts/run-release-gates.ts', await Bun.file(join(source, 'tools/run-release-gates.ts')).bytes());
 }
 const checkpoint = replayCheckpoint;
 for (const file of ['mixed-query-replay.bundle', 'mixed-query-replay.patch', 'logs/mixed-red.txt', 'logs/mixed-invalid-compilation.txt']) await saveSupport('replay/' + file, await Bun.file(join(checkpoint, file)).bytes());
