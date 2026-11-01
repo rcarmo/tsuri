@@ -16,6 +16,16 @@ An evidence run's optional `runtimes` array records `{name, version, client_buil
 
 Unknown JSON fields, trailing data, unsafe evidence paths, invalid identities and duplicate receipts fail. An absent report fails; it is not generated from the existence of features or test functions. The checker validates recorded evidence, not the truth of externally supplied receipts; maintainers must preserve execution logs and review the report. Current missing suites, stale fixture evidence and unagreed performance budgets keep the complete release gate red.
 
+## Assertion execution capture
+
+`tests/assertion-execution.json` declares execution requirements for every independent catalogue ID. Each BDD driver identifies its registered expression and line, the source-file SHA-256, and byte-range SHA-256 pins for the reviewed callback body. Cross-file callbacks include separate source/body pins. Native drivers identify source/body pins, package and exact top-level test names. Subprocess steps also require their independently observed named-native or suite witnesses.
+
+`tools/capture-release.ts` validates clean, exact-revision metadata and logs for all eight gates before writing an archive. `tools/assertion-witness.ts` requires the declared BDD steps in the successful Godog trace, or ordered Go JSON run/pass events for named native tests. Missing selections, skipped required tests or subtests, stale source/body pins, missing suite witnesses and seed-only fuzz observations reject capture. An assertion label, registered function or aggregate suite pass cannot supply a missing witness. Reviewed pins identify code; execution logs supply outcomes.
+
+Run capture from the frozen source with `bun tools/capture-release.ts REVISION SOURCE WORK ASSETS PRIOR_ARCHIVE ORDINARY_REPLAY HOT_REPLAY`. All paths must be absolute. `WORK` contains the exact-revision gate metadata and logs; the archive is written under its `runs/final-<12-digit-revision>/archive/` directory. Both replay directories contain preserved bundles, patches and logs. Capture rejects tooling that differs from the frozen source.
+
+The archive includes `tests/release-support/assertion-witness.json`, linking every ID to observed units and source identities. These witnesses supplement the existing evidence schema and independent review. They do not change historical receipts or authorise publication.
+
 ## Active fuzz gate
 
 `make fuzz` runs active Go fuzzing of public record decoding and plain-text analysis, not only their seed cases. `FUZZ_TIME` defaults to 10 seconds per target and can be extended for pre-release runs. Stored and decoded mutation inputs are bounded to 64 KiB in the decoder harness; the production decoder retains its separate format limits. Accepted records must re-encode and decode to the same typed value. Text inputs up to 64 KiB must preserve deterministic analysis and valid byte coordinates; malformed UTF-8 must return no partial output. The harness checks valid seeds and malformed inputs and uses the scoped Go fuzz cache. These targets do not cover publication interruption or replace independently reviewed relevance vectors.

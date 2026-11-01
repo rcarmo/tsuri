@@ -32,6 +32,12 @@ Make consumes dollar signs in variable values. Use `$$` for a literal regex end 
 
 `TestMixedHotQuery` covers A-SC026-015 with one request combining ordinary exact, hot exact/prefix and a phrase crossing ordinary/hot keys. It compares an ordinary-only generation with a real multi-block hot closure, checks independent document/position/weight expectations, and covers disabled/tiny/default caches, cancellation and corruption rollback. Its fixture uses the inherited schema-v3 hot-root contract; current query and field schemas retain their separate schema gates. The [inherited regression policy](../docs/decisions/inherited-regression-evidence.md) applies to replay sensitivity evidence.
 
+## Complete assertion execution map
+
+[`assertion-execution.json`](assertion-execution.json) covers all 210 independent catalogue IDs. It replaces label inference during new release capture; the supplementary ledger above remains available for its original mappings. The complete map requires 162 IDs to have observed BDD step bindings and 64 to have named-native bindings, with overlap for subprocess assertions. Its 109 distinct top-level native requirements use a different inventory from the preserved historical 125-test witness; those counts are not interchangeable.
+
+Run `make assertion-driver-test` for source/body pin, missing-step, zero-match, native-event, suite, fuzz and path-boundary guards. This target also runs inside `make check`. The tests use synthetic logs; current-revision acceptance still requires all eight real gates and independent review. The capture contract is in [TSURI-014](../docs/spec/TSURI-014-release-evidence.md#assertion-execution-capture).
+
 ## Evidence records
 
 `tests/evidence/<scenario>.json` uses schema `tsuri-evidence-v1`. Each record lists runs at full commit hashes from clean trees, with command, exit code, OS/architecture, Go and runner versions, fixture SHA-256 digests, assertion results and step counts. `internal/evidence` checks every record during `make test`:
