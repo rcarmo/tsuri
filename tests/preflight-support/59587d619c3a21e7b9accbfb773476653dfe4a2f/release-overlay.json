@@ -1,0 +1,9 @@
+{
+  "Replace": {
+    "/workspace/tmp/tsuri/worktrees/acceptance-20261101/client/dist/PROVENANCE.json": "/workspace/tmp/tsuri/worktrees/190446355/runs/preflight-59587d619c3a/inputs/assets/PROVENANCE.json",
+    "/workspace/tmp/tsuri/worktrees/acceptance-20261101/client/dist/core.wasm": "/workspace/tmp/tsuri/worktrees/190446355/runs/preflight-59587d619c3a/inputs/assets/core.wasm",
+    "/workspace/tmp/tsuri/worktrees/acceptance-20261101/client/dist/tsuri.js": "/workspace/tmp/tsuri/worktrees/190446355/runs/preflight-59587d619c3a/inputs/assets/tsuri.js",
+    "/workspace/tmp/tsuri/worktrees/acceptance-20261101/client/dist/wasm_exec.js": "/workspace/tmp/tsuri/worktrees/190446355/runs/preflight-59587d619c3a/inputs/assets/wasm_exec.js",
+    "/workspace/tmp/tsuri/worktrees/acceptance-20261101/client/dist/worker.js": "/workspace/tmp/tsuri/worktrees/190446355/runs/preflight-59587d619c3a/inputs/assets/worker.js"
+  }
+}

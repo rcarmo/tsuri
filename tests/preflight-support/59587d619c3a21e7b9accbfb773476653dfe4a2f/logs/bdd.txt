@@ -1,0 +1,702 @@
+revision=59587d619c3a21e7b9accbfb773476653dfe4a2f
+status-before:
+started=2026-11-01T12:05:24.757Z
+command=["make","bdd"]
+TSURI_BDD_TAGS='~@consumer-external' bash tools/run-harness.sh bdd tests go test -tags bdd -count=1 -v ./tests/bdd
+=== RUN   TestFeatures
+[1;37mFeature:[0m TSURI-003 and TSURI-004 linguistic analysis
+  Tsuri derives display tokens, positions and retrieval keys from extracted
+  text using an English, Portuguese or unknown language profile.
+=== RUN   TestFeatures/Native_analysis_meets_reviewed_language_vectors
+
+  [1;37mScenario Outline:[0m Native analysis meets reviewed language vectors      [1;30m# ../../specs/features/analysis.feature:6[0m
+    [36mGiven[0m [36mthe HTML fixture "[0m[1;36m<html>[0m[36m"[0m                                      [1;30m# bdd_test.go:82 -> *extractionWorld[0m
+    [36mAnd[0m [36mthe reviewed analysis vector "[0m[1;36m<expected>[0m[36m"[0m                        [1;30m# analysis_steps_test.go:137 -> *analysisWorld[0m
+    [36mWhen[0m [36mI extract and analyse it with the Tsuri analyser[0m                [1;30m# analysis_steps_test.go:138 -> *analysisWorld[0m
+    [36mThen[0m [36mthe display text and token spans equal the reviewed vector[0m      [1;30m# analysis_steps_test.go:139 -> *analysisWorld[0m
+    [36mAnd[0m [36mthe analysis record equals the reviewed vector[0m                   [1;30m# analysis_steps_test.go:140 -> *analysisWorld[0m
+    [36mAnd[0m [36meach reviewed query analyses to its reviewed terms[0m               [1;30m# analysis_steps_test.go:141 -> *analysisWorld[0m
+    [36mAnd[0m [36meach reviewed query word matches its reviewed document positions[0m [1;30m# analysis_steps_test.go:142 -> *analysisWorld[0m
+
+    [1;37mExamples:[0m
+      | [36mhtml[0m                                    | [36mexpected[0m                                         |
+      | [32mtestdata/fixtures/analysis/en.html[0m      | [32mtestdata/fixtures/analysis/en.expected.json[0m      |
+=== RUN   TestFeatures/Native_analysis_meets_reviewed_language_vectors#01
+      | [32mtestdata/fixtures/analysis/pt.html[0m      | [32mtestdata/fixtures/analysis/pt.expected.json[0m      |
+=== RUN   TestFeatures/Native_analysis_meets_reviewed_language_vectors#02
+      | [32mtestdata/fixtures/analysis/unknown.html[0m | [32mtestdata/fixtures/analysis/unknown.expected.json[0m |
+
+[1;37mFeature:[0m TSURI-002 HTML extraction
+  Tsuri extracts visible search text from standalone HTML before analysis.
+=== RUN   TestFeatures/HTML_extraction_preserves_reviewed_visible_text_and_ignores_non-searchable_subtrees
+
+  [1;37mScenario:[0m HTML extraction preserves reviewed visible text and ignores non-searchable subtrees   [1;30m# ../../specs/features/extraction.feature:5[0m
+    [32mGiven[0m [32mthe HTML fixture "testdata/fixtures/extraction/inline-ignore.html"[0m                      [1;30m# bdd_test.go:82 -> *extractionWorld[0m
+    [32mAnd[0m [32mthe reviewed extraction vector "testdata/fixtures/extraction/inline-ignore.expected.json"[0m [1;30m# bdd_test.go:83 -> *extractionWorld[0m
+    [32mWhen[0m [32mI extract it with the Tsuri HTML extractor[0m                                               [1;30m# bdd_test.go:84 -> *extractionWorld[0m
+    [32mThen[0m [32mthe extraction record equals the reviewed vector[0m                                         [1;30m# bdd_test.go:85 -> *extractionWorld[0m
+    [32mAnd[0m [32mignored, script and style text contributes no searchable occurrence[0m                       [1;30m# bdd_test.go:86 -> *extractionWorld[0m
+
+[1;37mFeature:[0m TSURI-005 public object format
+  Tsuri stores postings, directories, document values and fragments as
+  versioned, digest-named gzip CBOR objects and rejects defective objects
+  before using any part of them.
+=== RUN   TestFeatures/Format_goldens_round-trip,_keep_provenance_and_fail_with_typed_errors
+
+  [1;37mScenario:[0m Format goldens round-trip, keep provenance and fail with typed errors                                                                       [1;30m# ../../specs/features/format.feature:12[0m
+    [32mGiven[0m [32mthe format goldens "testdata/fixtures/format/cases.json"[0m                                                                                      [1;30m# format_steps_test.go:394 -> *formatWorld[0m
+    [32mWhen[0m [32mI decode each golden with its descriptor[0m                                                                                                       [1;30m# format_steps_test.go:396 -> *formatWorld[0m
+    [32mAnd[0m [32mgzip writer reuse preserves canonical bytes and independent encoded outputs[0m                                                                     [1;30m# format_steps_test.go:397 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeFormatSteps.func1[0m
+    [32mThen[0m [32meach valid golden decodes to its reviewed record[0m                                                                                               [1;30m# format_steps_test.go:420 -> *formatWorld[0m
+    [32mAnd[0m [32meach valid golden re-encodes to its reviewed CBOR bytes and decodes again[0m                                                                       [1;30m# format_steps_test.go:421 -> *formatWorld[0m
+    [32mAnd[0m [32mthe occurrences of key "ma" in "postings-pt" are:[0m                                                                                               [1;30m# format_steps_test.go:422 -> *formatWorld[0m
+      | [36mdoc[0m | [36mposition[0m | [36msurface[0m | [36mweight[0m | [36morigin[0m | [36mkind[0m | [36mvariant[0m |
+      | [36m3[0m   | [36m15[0m       | [36mmão[0m     | [36m24[0m     | [36m0[0m      | [36m0[0m    | [36mfalse[0m   |
+      | [36m3[0m   | [36m17[0m       | [36mmãos[0m    | [36m24[0m     | [36m0[0m      | [36m0[0m    | [36mfalse[0m   |
+      | [36m3[0m   | [36m21[0m       | [36mmá[0m      | [36m24[0m     | [36m0[0m      | [36m0[0m    | [36mfalse[0m   |
+      | [36m7[0m   | [36m0[0m        | [36mmãos[0m    | [36m168[0m    | [36m1[0m      | [36m0[0m    | [36mfalse[0m   |
+      | [36m7[0m   | [36m2[0m        | [36mmãos[0m    | [36m168[0m    | [36m1[0m      | [36m0[0m    | [36mfalse[0m   |
+    [32mAnd[0m [32mthe occurrences of key "maos" in "postings-pt" are:[0m                                                                                             [1;30m# format_steps_test.go:422 -> *formatWorld[0m
+      | [36mdoc[0m | [36mposition[0m | [36msurface[0m | [36mweight[0m | [36morigin[0m | [36mkind[0m | [36mvariant[0m |
+      | [36m3[0m   | [36m13[0m       | [36mmaos[0m    | [36m24[0m     | [36m0[0m      | [36m0[0m    | [36mfalse[0m   |
+      | [36m3[0m   | [36m17[0m       | [36mmãos[0m    | [36m24[0m     | [36m0[0m      | [36m0[0m    | [36mtrue[0m    |
+    [32mAnd[0m [32mthe occurrences of key "🐟" in "postings-pt" are:[0m                                                                                                [1;30m# format_steps_test.go:422 -> *formatWorld[0m
+      | [36mdoc[0m | [36mposition[0m | [36msurface[0m | [36mweight[0m | [36morigin[0m | [36mkind[0m | [36mvariant[0m |
+      | [36m7[0m   | [36m4[0m        | [36m🐟[0m       | [36m24[0m     | [36m2[0m      | [36m8[0m    | [36mfalse[0m   |
+    [32mAnd[0m [32mthe distinct occurrences of keys "ma maos" in "postings-pt" document 3 are at positions "13 15 17 21"[0m                                           [1;30m# format_steps_test.go:423 -> *formatWorld[0m
+    [32mAnd[0m [32manalysing "runsRunning" as "en" and encoding its postings keeps key "run" at position 0 with surfaces "running runs" as one distinct occurrence[0m [1;30m# format_steps_test.go:424 -> *formatWorld[0m
+    [32mAnd[0m [32m"postings-analyser-v0" is rejected for analyser "tsuri-analysis-v1" and profile "pt" with code "incompatible_analyser"[0m                          [1;30m# format_steps_test.go:425 -> *formatWorld[0m
+    [32mAnd[0m [32meach defective golden fails with its code and returns no record:[0m                                                                                [1;30m# format_steps_test.go:426 -> *formatWorld[0m
+      | [36mcase[0m                      | [36mcode[0m              |
+      | [36munsupported-major[0m         | [36munsupported_major[0m |
+      | [36mincorrect-digest[0m          | [36mdigest_mismatch[0m   |
+      | [36mtruncated[0m                 | [36mtruncated[0m         |
+      | [36minteger-overflow[0m          | [36moverflow[0m          |
+      | [36minvalid-text-span[0m         | [36minvalid_span[0m      |
+      | [36mduplicate-document-id[0m     | [36mduplicate[0m         |
+      | [36mnon-canonical-integer[0m     | [36mnon_canonical[0m     |
+      | [36munordered-keys[0m            | [36morder[0m             |
+      | [36mtrailing-gzip-data[0m        | [36mmalformed[0m         |
+      | [36mdecoded-size-understated[0m  | [36msize_limit[0m        |
+      | [36mkind-mismatch[0m             | [36mkind_mismatch[0m     |
+      | [36mnull-doc-values[0m           | [36mmalformed[0m         |
+      | [36mnull-fragment-anchors[0m     | [36mmalformed[0m         |
+      | [36mnull-term-surfaces[0m        | [36mmalformed[0m         |
+      | [36mempty-doc-values[0m          | [36minvalid[0m           |
+      | [36mfilter-unordered[0m          | [36morder[0m             |
+      | [36mfilter-nul-field[0m          | [36minvalid[0m           |
+      | [36mfilter-no-documents[0m       | [36minvalid[0m           |
+      | [36mfilter-zero-delta[0m         | [36morder[0m             |
+      | [36msort-non-canonical-number[0m | [36minvalid[0m           |
+      | [36msort-unordered-fields[0m     | [36morder[0m             |
+      | [36msort-unknown-type[0m         | [36minvalid[0m           |
+      | [36mfragment-duplicate-meta[0m   | [36mduplicate[0m         |
+      | [36mfragment-empty-filter[0m     | [36minvalid[0m           |
+    [32mAnd[0m [32mencoding invalid UTF-8 in a fragment title fails with code "malformed"[0m                                                                          [1;30m# format_steps_test.go:427 -> *formatWorld[0m
+    [32mAnd[0m [32mthe exact-key postings root matches its independent envelope and rejects zero document frequency[0m                                                [1;30m# format_steps_test.go:395 -> *formatWorld[0m
+
+[1;37mFeature:[0m The ordinary browser client consumes complete hot-postings closures
+=== RUN   TestFeatures/Hot-block_searches_preserve_complete_results_and_recover_after_late_faults
+
+  [1;37mScenario:[0m Hot-block searches preserve complete results and recover after late faults      [1;30m# ../../specs/features/hot-browser.feature:3[0m
+    [32mGiven[0m [32ma public v3 fixture with a hot key spanning at least three document blocks[0m        [1;30m# hot_browser_steps_test.go:403 -> *stepState[0m
+    [32mWhen[0m [32mthe ordinary browser client searches its exact key, prefix and phrase[0m              [1;30m# hot_browser_steps_test.go:404 -> *stepState[0m
+    [32mThen[0m [32mthe complete hot results match handwritten URL sets and native scores[0m              [1;30m# hot_browser_steps_test.go:405 -> *hotBrowserWorld[0m
+    [32mAnd[0m [32mhot searches fetch all matching blocks but no unrelated postings or fragments[0m       [1;30m# hot_browser_steps_test.go:406 -> *hotBrowserWorld[0m
+    [32mAnd[0m [32msuccessful hot searches reuse verified blocks without worker fetches[0m                [1;30m# hot_browser_steps_test.go:407 -> *hotBrowserWorld[0m
+    [32mWhen[0m [32mthe final hot block is missing or corrupt during fresh browser searches[0m            [1;30m# hot_browser_steps_test.go:408 -> *stepState[0m
+    [32mThen[0m [32mevery failed hot search rejects without partial results or pending-cache promotion[0m [1;30m# hot_browser_steps_test.go:409 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeHotBrowserSteps.func3[0m
+    [32mAnd[0m [32mrestoring the final block lets the same worker return complete results[0m              [1;30m# hot_browser_steps_test.go:410 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeHotBrowserSteps.func4[0m
+
+[1;37mFeature:[0m TSURI-006 native index build and query
+  Builds a generation from a fixture corpus with index.Build and queries it
+  with the native search engine (TSURI-006 index, docs/spec/TSURI-006-index.md).
+=== RUN   TestFeatures/A_fixture_corpus_builds_deterministically_and_answers_reviewed_queries
+
+  [1;37mScenario:[0m A fixture corpus builds deterministically and answers reviewed queries                                        [1;30m# ../../specs/features/index.feature:7[0m
+    [32mGiven[0m [32mthe index fixture corpus "testdata/fixtures/index/corpus.json"[0m                                                  [1;30m# search_steps_test.go:807 -> *indexWorld[0m
+    [32mWhen[0m [32mI build it twice with one term per postings leaf and two document IDs per query-value bucket[0m                     [1;30m# search_steps_test.go:808 -> *indexWorld[0m
+    [32mThen[0m [32mboth builds have identical files and head[0m                                                                        [1;30m# search_steps_test.go:809 -> *indexWorld[0m
+    [32mAnd[0m [32mevery file reachable from the head exists with its declared digest and no other file is written[0m                   [1;30m# search_steps_test.go:810 -> *indexWorld[0m
+    [32mAnd[0m [32mthe reviewed queries in "testdata/fixtures/index/expected.json" return the reviewed URLs, positions and scores[0m    [1;30m# search_steps_test.go:811 -> *indexWorld[0m
+    [32mAnd[0m [32msearching "boats" in "en" fetches one postings leaf and no query-value, fragment reference, fragment or sort leaf[0m [1;30m# search_steps_test.go:812 -> *indexWorld[0m
+    [32mAnd[0m [32mrequesting the first result's data fetches only its reference path and fragment[0m                                   [1;30m# search_steps_test.go:813 -> *indexWorld[0m
+    [32mAnd[0m [32mpartitioning sparse hot postings preserves the reviewed complete occurrences and unrelated bucket bytes[0m           [1;30m# search_steps_test.go:814 -> *indexWorld[0m
+    [32mAnd[0m [32mprivate hot postings validate complete reused closure and reject undeclared layout or stale occurrences[0m           [1;30m# search_steps_test.go:815 -> *indexWorld[0m
+    [32mAnd[0m [32mthe current generation emits verified v3 hot wrappers and complete document block trees[0m                           [1;30m# search_steps_test.go:816 -> *indexWorld[0m
+
+[1;37mFeature:[0m Private immutable records support path-local updates
+=== RUN   TestFeatures/An_edit_reuses_private_records_without_loading_the_complete_corpus
+
+  [1;37mScenario:[0m An edit reuses private records without loading the complete corpus [1;30m# ../../specs/features/private-records.feature:4[0m
+    [32mGiven[0m [32mprivate record trees containing 1000 and 10000 documents[0m             [1;30m# private_record_steps_test.go:203 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func21[0m
+    [32mWhen[0m [32mI replace one document record[0m                                         [1;30m# private_record_steps_test.go:223 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func22[0m
+SC-040 one-record edit: corpus=1000 nodes_read=6 nodes_written=6
+SC-040 one-record edit: corpus=10000 nodes_read=7 nodes_written=7
+    [32mThen[0m [32mat most 100 tree nodes are read and written for either corpus[0m         [1;30m# private_record_steps_test.go:234 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func23[0m
+    [32mAnd[0m [32mthe old root still returns the old owned record[0m                        [1;30m# private_record_steps_test.go:243 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func24[0m
+    [32mAnd[0m [32man unchanged replacement retains the root and writes no nodes[0m          [1;30m# private_record_steps_test.go:257 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func25[0m
+    [32mAnd[0m [32ma deletion removes only its key[0m                                        [1;30m# private_record_steps_test.go:266 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func26[0m
+    [32mAnd[0m [32mrebuilding the same records produces the same root[0m                     [1;30m# private_record_steps_test.go:281 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func27[0m
+=== RUN   TestFeatures/Root_handoff_rejects_stale,_cancelled_and_corrupt_candidates
+
+  [1;37mScenario:[0m Root handoff rejects stale, cancelled and corrupt candidates                               [1;30m# ../../specs/features/private-records.feature:14[0m
+    [32mThen[0m [32mthe private root handoff fixture verifies stale parents cancellation corruption and reopening[0m [1;30m# private_record_steps_test.go:293 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func28[0m
+=== RUN   TestFeatures/Verified-parent_handoff_checks_only_changed_closure
+
+  [1;37mScenario:[0m Verified-parent handoff checks only changed closure                         [1;30m# ../../specs/features/private-records.feature:18[0m
+    [32mThen[0m [32mthe verified private delta fixture checks bounded admission and trust failures[0m [1;30m# private_record_steps_test.go:187 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func19[0m
+=== RUN   TestFeatures/Persistent_document_routes_survive_edits_removals_and_profile_moves
+
+  [1;37mScenario:[0m Persistent document routes survive edits removals and profile moves          [1;30m# ../../specs/features/private-records.feature:22[0m
+    [32mThen[0m [32mthe persistent document fixture verifies stable IDs and exact delta memberships[0m [1;30m# private_record_steps_test.go:178 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func18[0m
+=== RUN   TestFeatures/Actual_analysed_fields_drive_persistent_affected_posting_routes
+
+  [1;37mScenario:[0m Actual analysed fields drive persistent affected posting routes                       [1;30m# ../../specs/features/private-records.feature:26[0m
+    [32mThen[0m [32mthe analysed document adapter fixture verifies lazy changed analysis and routed postings[0m [1;30m# private_record_steps_test.go:169 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func17[0m
+=== RUN   TestFeatures/Changed_analysed_routes_rebuild_only_their_postings_trees
+
+  [1;37mScenario:[0m Changed analysed routes rebuild only their postings trees                          [1;30m# ../../specs/features/private-records.feature:30[0m
+    [32mThen[0m [32mthe routed term fixture verifies exact postings block reuse and obsolete term removal[0m [1;30m# private_record_steps_test.go:160 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func16[0m
+=== RUN   TestFeatures/Common_term_edits_read_only_the_affected_numeric_bucket
+
+  [1;37mScenario:[0m Common term edits read only the affected numeric bucket                          [1;30m# ../../specs/features/private-records.feature:34[0m
+    [32mThen[0m [32mthe bucket posting fixture verifies bounded member reads and unchanged bucket reuse[0m [1;30m# private_record_steps_test.go:151 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func15[0m
+=== RUN   TestFeatures/Posting_directory_updates_preserve_unrelated_numeric_branches
+
+  [1;37mScenario:[0m Posting directory updates preserve unrelated numeric branches          [1;30m# ../../specs/features/private-records.feature:38[0m
+    [32mThen[0m [32mthe numeric directory fixture verifies path-local changes and exact roots[0m [1;30m# private_record_steps_test.go:142 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func14[0m
+=== RUN   TestFeatures/Field_totals_and_query_statistics_follow_changed_documents
+
+  [1;37mScenario:[0m Field totals and query statistics follow changed documents               [1;30m# ../../specs/features/private-records.feature:42[0m
+    [32mThen[0m [32mthe field statistics fixture verifies exact totals and bucket-local lengths[0m [1;30m# private_record_steps_test.go:133 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func13[0m
+=== RUN   TestFeatures/Lexical_wrapper_lookups_retain_unrelated_branches
+
+  [1;37mScenario:[0m Lexical wrapper lookups retain unrelated branches                          [1;30m# ../../specs/features/private-records.feature:46[0m
+    [32mThen[0m [32mthe lexical delta fixture verifies prefix keys and canonical path-local roots[0m [1;30m# private_record_steps_test.go:124 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func12[0m
+=== RUN   TestFeatures/Compressed_lexical_routes_support_long_keys_in_the_native_reader
+
+  [1;37mScenario:[0m Compressed lexical routes support long keys in the native reader              [1;30m# ../../specs/features/private-records.feature:50[0m
+    [32mThen[0m [32mthe compressed lexical fixture verifies long-key deltas and native search parity[0m [1;30m# private_record_steps_test.go:115 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func11[0m
+=== RUN   TestFeatures/Incremental_columns_preserve_lazy_display_and_owned_result_data
+
+  [1;37mScenario:[0m Incremental columns preserve lazy display and owned result data           [1;30m# ../../specs/features/private-records.feature:54[0m
+    [32mThen[0m [32mthe result column fixture verifies native search excerpts and language moves[0m [1;30m# private_record_steps_test.go:106 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func10[0m
+=== RUN   TestFeatures/Sparse_sort_column_deltas_preserve_types_and_unaffected_buckets
+
+  [1;37mScenario:[0m Sparse sort column deltas preserve types and unaffected buckets        [1;30m# ../../specs/features/private-records.feature:58[0m
+    [32mThen[0m [32mthe record sort fixture verifies sparse values type conflicts and removal[0m [1;30m# private_record_steps_test.go:97 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func9[0m
+=== RUN   TestFeatures/Incremental_filter_lookup_preserves_native_filtering_and_sorting
+
+  [1;37mScenario:[0m Incremental filter lookup preserves native filtering and sorting        [1;30m# ../../specs/features/private-records.feature:62[0m
+    [32mThen[0m [32mthe record filter fixture verifies native facets filters and sorted search[0m [1;30m# private_record_steps_test.go:88 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func8[0m
+=== RUN   TestFeatures/Record_generations_publish_head-last_and_recover_after_interruption
+
+  [1;37mScenario:[0m Record generations publish head-last and recover after interruption                 [1;30m# ../../specs/features/private-records.feature:66[0m
+    [32mThen[0m [32mthe record publication fixture verifies generation search no-op conflicts and recovery[0m [1;30m# private_record_steps_test.go:79 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func7[0m
+=== RUN   TestFeatures/Generation_registry_updates_do_not_enumerate_private_bucket_records
+
+  [1;37mScenario:[0m Generation registry updates do not enumerate private bucket records         [1;30m# ../../specs/features/private-records.feature:70[0m
+    [32mThen[0m [32mthe registry delta fixture verifies retained profiles and removed declarations[0m [1;30m# private_record_steps_test.go:70 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func6[0m
+=== RUN   TestFeatures/CLI_search_returns_field-local_excerpts_without_fabricated_body_matches
+
+  [1;37mScenario:[0m CLI search returns field-local excerpts without fabricated body matches      [1;30m# ../../specs/features/private-records.feature:74[0m
+    [32mThen[0m [32mthe CLI field output fixture verifies body title and selected metadata displays[0m [1;30m# private_record_steps_test.go:61 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func5[0m
+=== RUN   TestFeatures/Record_publication_rejects_unbound_generations_and_arbitrary_staging_writes
+
+  [1;37mScenario:[0m Record publication rejects unbound generations and arbitrary staging writes    [1;30m# ../../specs/features/private-records.feature:78[0m
+    [32mThen[0m [32mthe record audit fixture rejects forged noops manifest drift and extraneous paths[0m [1;30m# private_record_steps_test.go:52 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func4[0m
+=== RUN   TestFeatures/Legacy_CLI_preparation_explicitly_selects_searchable_fields
+
+  [1;37mScenario:[0m Legacy CLI preparation explicitly selects searchable fields                    [1;30m# ../../specs/features/private-records.feature:82[0m
+    [32mThen[0m [32mthe staged CLI field fixture verifies preparation publication and metadata search[0m [1;30m# private_record_steps_test.go:43 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func3[0m
+=== RUN   TestFeatures/Published_EN_PT_fields_work_through_the_real_Chromium_client
+
+  [1;37mScenario:[0m Published EN PT fields work through the real Chromium client                                [1;30m# ../../specs/features/private-records.feature:86[0m
+    [32mThen[0m [32mthe field demo browser fixture verifies local fields phrase isolation filters sorts and paging[0m [1;30m# private_record_steps_test.go:34 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func2[0m
+=== RUN   TestFeatures/Record_browser_bundles_reach_the_normal_interactive_preview
+
+  [1;37mScenario:[0m Record browser bundles reach the normal interactive preview                       [1;30m# ../../specs/features/private-records.feature:90[0m
+    [32mThen[0m [32mthe interactive record preview fixture verifies bootstrap fields links and load more[0m [1;30m# private_record_steps_test.go:25 -> gitea.local/rcarmo/tsuri/tests/bdd.initializePrivateRecordSteps.func1[0m
+
+[1;37mFeature:[0m TSURI-009 filters, negation, facets and typed sorts
+  Builds a generation from HTML pages with metadata, filter and sort
+  attributes (TSURI-002.12–002.15) and queries it with the native search
+  engine (docs/spec/TSURI-009-query.md, filters and sorts).
+=== RUN   TestFeatures/Filters,_negation,_facets_and_typed_sorts_follow_reviewed_expectations_across_updates
+
+  [1;37mScenario:[0m Filters, negation, facets and typed sorts follow reviewed expectations across updates  [1;30m# ../../specs/features/query.feature:8[0m
+    [32mGiven[0m [32mthe filter fixture pages in "testdata/fixtures/filters"[0m                                  [1;30m# filter_steps_test.go:499 -> *filterWorld[0m
+    [32mWhen[0m [32mI extract them and build a generation with one filter key per leaf[0m                        [1;30m# filter_steps_test.go:500 -> *filterWorld[0m
+    [32mThen[0m [32meach page's fields equal the reviewed fields in "testdata/fixtures/filters/expected.json"[0m [1;30m# filter_steps_test.go:501 -> *filterWorld[0m
+    [32mAnd[0m [32mthe reviewed requests return the reviewed URLs in the reviewed order[0m                       [1;30m# filter_steps_test.go:502 -> *filterWorld[0m
+    [32mAnd[0m [32mresult occurrence slices are exact-sized and isolated across results and repeated queries[0m  [1;30m# filter_steps_test.go:498 -> *filterWorld[0m
+    [32mAnd[0m [32mthe reviewed facet and whole-profile counts are returned[0m                                   [1;30m# filter_steps_test.go:503 -> *filterWorld[0m
+    [32mAnd[0m [32ma request filtering on "tag" "birds" loads only that filter key's leaf[0m                     [1;30m# filter_steps_test.go:504 -> *filterWorld[0m
+    [32mWhen[0m [32mI apply the reviewed update and rebuild incrementally[0m                                     [1;30m# filter_steps_test.go:505 -> *filterWorld[0m
+    [32mThen[0m [32mthe reviewed post-update requests and counts are returned[0m                                 [1;30m# filter_steps_test.go:506 -> *filterWorld[0m
+    [32mAnd[0m [32mevery reviewed request returns the same results as a full rebuild of the updated pages[0m     [1;30m# filter_steps_test.go:507 -> *filterWorld[0m
+    [32mAnd[0m [32mgiving a live number sort field a string value fails with "sort_type_conflict"[0m             [1;30m# filter_steps_test.go:508 -> *filterWorld[0m
+=== RUN   TestFeatures/Compact_text_results_defer_all_page_data_until_requested
+
+  [1;37mScenario:[0m Compact text results defer all page data until requested                                     [1;30m# ../../specs/features/query.feature:22[0m
+    [32mGiven[0m [32ma compact query fixture with three identical matching pages[0m                                    [1;30m# compact_steps_test.go:224 -> *compactWorld[0m
+    [32mWhen[0m [32mI query every matching page without a display lookup[0m                                            [1;30m# compact_steps_test.go:225 -> *compactWorld[0m
+    [32mThen[0m [32minitial results contain document IDs scores and owned matching locations but no URLs[0m            [1;30m# compact_steps_test.go:226 -> *compactWorld[0m
+    [32mAnd[0m [32mequal scores are ordered by document ID ascending[0m                                                [1;30m# compact_steps_test.go:227 -> *compactWorld[0m
+    [32mAnd[0m [32ma filter-only engine page loads query-only stats without page values[0m                             [1;30m# compact_steps_test.go:229 -> *compactWorld[0m
+    [32mAnd[0m [32mrequesting one result resolves only its page data with the original generation reference[0m         [1;30m# compact_steps_test.go:230 -> *compactWorld[0m
+    [32mAnd[0m [32man explicit engine page returns only selected matching locations while retaining the exact total[0m [1;30m# compact_steps_test.go:228 -> *compactWorld[0m
+
+[1;37mFeature:[0m Searchable fields use independent plain-text token coordinates
+=== RUN   TestFeatures/Plain-text_field_analysis_preserves_local_spans_and_shared_linguistic_rules
+
+  [1;37mScenario:[0m Plain-text field analysis preserves local spans and shared linguistic rules                              [1;30m# ../../specs/features/searchable-text.feature:3[0m
+    [32mGiven[0m [32mindependently reviewed plain-text fields with Unicode and HTML-like text[0m                                   [1;30m# plain_field_steps_test.go:113 -> *plainFieldWorld[0m
+    [32mWhen[0m [32mI analyse each field separately under the existing language profiles[0m                                        [1;30m# plain_field_steps_test.go:114 -> *plainFieldWorld[0m
+    [32mThen[0m [32meach field has the handwritten display text, local positions, spans and terms[0m                               [1;30m# plain_field_steps_test.go:115 -> *plainFieldWorld[0m
+    [32mAnd[0m [32mempty or punctuation-only fields have no terms and malformed UTF-8 has no partial output[0m                     [1;30m# plain_field_steps_test.go:116 -> *plainFieldWorld[0m
+    [32mAnd[0m [32mfield postings keep shared keys in separate positions and local length tables[0m                                [1;30m# plain_field_steps_test.go:117 -> *plainFieldWorld[0m
+    [32mAnd[0m [32mduplicate or invalid field identities fail without partial postings[0m                                          [1;30m# plain_field_steps_test.go:118 -> *plainFieldWorld[0m
+    [32mWhen[0m [32mI derive document fields with selected description metadata[0m                                                 [1;30m# document_field_steps_test.go:942 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func40[0m
+    [32mThen[0m [32mbody, metadata title and selected metadata have independent weighted positions[0m                              [1;30m# document_field_steps_test.go:951 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func41[0m
+    [32mAnd[0m [32mabsent or unselected metadata creates no searchable field[0m                                                    [1;30m# document_field_steps_test.go:979 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func42[0m
+    [32mAnd[0m [32minvalid selections and malformed selected text fail without partial fields[0m                                   [1;30m# document_field_steps_test.go:987 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func43[0m
+    [32mAnd[0m [32mthe v5 field manifest preserves independent roots and rejects invalid field membership[0m                       [1;30m# document_field_steps_test.go:40 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func2[0m
+    [32mAnd[0m [32mearlier schemas reject field roots and the field-aware reader admits v5[0m                                      [1;30m# document_field_steps_test.go:82 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func3[0m
+    [32mAnd[0m [32mfield tree emission preserves local postings and URL-free sparse lengths[0m                                     [1;30m# document_field_steps_test.go:108 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func4[0m
+    [32mAnd[0m [32mprivate field checkpoints reconstruct exact roots and reject corrupted closure without changing v4 inventory[0m [1;30m# document_field_steps_test.go:180 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func5[0m
+    [32mAnd[0m [32mexplicit field emission migrates v4 once and preserves selection across no-op and changed batches[0m            [1;30m# document_field_steps_test.go:240 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func6[0m
+    [32mAnd[0m [32mcandidate field pages preserve all-match facets and materialise only selected local locations[0m                [1;30m# document_field_steps_test.go:306 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func7[0m
+    [32mAnd[0m [32ma disposable host publishes and verifies the complete field generation[0m                                       [1;30m# document_field_steps_test.go:357 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func8[0m
+    [32mAnd[0m [32man English edit reuses Portuguese field roots and rebuilds only the English profile[0m                          [1;30m# document_field_steps_test.go:387 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func9[0m
+    [32mAnd[0m [32ma title edit within one profile analyses only the changed document[0m                                           [1;30m# document_field_steps_test.go:422 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func10[0m
+    [32mAnd[0m [32ma title-only edit reuses body field roots without encoding the body tree[0m                                     [1;30m# document_field_steps_test.go:446 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func11[0m
+    [32mAnd[0m [32mfield length statistics encode only changed document buckets[0m                                                 [1;30m# document_field_steps_test.go:468 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func12[0m
+    [32mAnd[0m [32mhot posting assembly encodes only changed canonical blocks[0m                                                   [1;30m# document_field_steps_test.go:491 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func13[0m
+    [32mAnd[0m [32mpublic field preparation reuses untouched hot posting blocks[0m                                                 [1;30m# document_field_steps_test.go:518 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func14[0m
+    [32mAnd[0m [32mordinary lexical posting leaves reuse unchanged canonical ranges[0m                                             [1;30m# document_field_steps_test.go:565 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func15[0m
+    [32mAnd[0m [32mprivate field state clones own nested document and checkpoint storage[0m                                        [1;30m# document_field_steps_test.go:592 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func16[0m
+    [32mAnd[0m [32mstreamed private snapshots preserve state and canonical JSON[0m                                                 [1;30m# document_field_steps_test.go:902 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func39[0m
+    [32mAnd[0m [32mdense posting construction uses at most four MiB for ten thousand occurrences[0m                                [1;30m# document_field_steps_test.go:871 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func38[0m
+    [32mAnd[0m [32mdocument analysis uses at most 96 KiB for 300 plain-word tokens[0m                                              [1;30m# document_field_steps_test.go:852 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func37[0m
+    [32mAnd[0m [32mposting document storage reserves distinct documents rather than occurrences[0m                                 [1;30m# document_field_steps_test.go:829 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func36[0m
+    [32mAnd[0m [32mtitle-only updates construct postings only for the changed field[0m                                             [1;30m# document_field_steps_test.go:806 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func35[0m
+    [32mAnd[0m [32mexact field membership comparison allocates no temporary maps[0m                                                [1;30m# document_field_steps_test.go:797 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func34[0m
+    [32mAnd[0m [32mprivate scalar slice cloning uses at most one hundred allocations[0m                                            [1;30m# document_field_steps_test.go:788 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func33[0m
+    [32mAnd[0m [32mthe active fuzz gate exercises record decoding and plain-text analysis[0m                                       [1;30m# document_field_steps_test.go:779 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func32[0m
+    [32mAnd[0m [32mdifferential, cross-build and asset gates execute their declared checks[0m                                      [1;30m# document_field_steps_test.go:768 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func31[0m
+    [32mAnd[0m [32mprivate field ranking uses at most eleven thousand allocations for ten thousand documents[0m                    [1;30m# document_field_steps_test.go:759 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func30[0m
+    [32mAnd[0m [32msparse multi-unit ranking allocates only for the document intersection[0m                                       [1;30m# document_field_steps_test.go:750 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func29[0m
+    [32mAnd[0m [32msparse cross-field clause ranking preserves full field frequencies within 512 KiB[0m                            [1;30m# document_field_steps_test.go:741 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func28[0m
+    [32mAnd[0m [32mlazy title display extraction skips term analysis[0m                                                            [1;30m# document_field_steps_test.go:732 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func27[0m
+    [32mAnd[0m [32mbrowser query dependencies exclude runtime regular expressions[0m                                               [1;30m# document_field_steps_test.go:642 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func17[0m
+    [32mAnd[0m [32mdense field clause tracking stays within four million bytes without losing field matches[0m                     [1;30m# document_field_steps_test.go:651 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func18[0m
+    [32mAnd[0m [32msingle-unit field ranking stays within two and a half million bytes[0m                                          [1;30m# document_field_steps_test.go:660 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func19[0m
+    [32mAnd[0m [32mfirst-block word-count recording stays within two hundred thousand bytes and rejects conflicting lengths[0m     [1;30m# document_field_steps_test.go:669 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func20[0m
+    [32mAnd[0m [32mforward-prefix matching packs ten thousand documents within eleven thousand allocations[0m                      [1;30m# document_field_steps_test.go:678 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func21[0m
+    [32mAnd[0m [32mprefix surface factors preserve Unicode and variant rules within two hundred and fifty allocations[0m           [1;30m# document_field_steps_test.go:687 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func22[0m
+    [32mAnd[0m [32moverlapping phrase output packs ten thousand documents within five hundred allocations[0m                       [1;30m# document_field_steps_test.go:696 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func23[0m
+    [32mAnd[0m [32mmulti-unit ranking packs ten thousand documents within two hundred and fifty allocations[0m                     [1;30m# document_field_steps_test.go:705 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func24[0m
+    [32mAnd[0m [32mmulti-unit field ranking stays within one million nine hundred thousand bytes[0m                                [1;30m# document_field_steps_test.go:714 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func25[0m
+    [32mAnd[0m [32mfield candidate handoff uses at most one hundred allocations for ten thousand documents[0m                      [1;30m# document_field_steps_test.go:723 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeDocumentFieldSteps.func26[0m
+
+[1;37mFeature:[0m Tsuri generates and serves a live segmented static search index
+  Tsuri is usable independently of any hosting application.
+  An incremental publication replaces affected segments and publishes no deletion segments.
+  Each scenario must be linked to its specification and executable evidence before acceptance.
+=== RUN   TestFeatures/A_public_checkout_builds_and_searches_an_example_without_private_dependencies
+
+  [1;37mScenario:[0m A public checkout builds and searches an example without private dependencies                [1;30m# ../../specs/features/tsuri-acceptance.feature:10[0m
+    [32mGiven[0m [32ma clean tagged Tsuri checkout with its public example corpus[0m                                   [1;30m# standalone_steps_test.go:345 -> *stepState[0m
+    [32mAnd[0m [32mno external application checkout or production credentials are available[0m                         [1;30m# standalone_steps_test.go:346 -> *stepState[0m
+    [32mAnd[0m [32mCgo is disabled and external Pagefind, Rust and Node executables are unavailable during indexing[0m [1;30m# standalone_steps_test.go:347 -> *stepState[0m
+    [32mWhen[0m [32mI build the documented CLI and index the example into a new private state and public output[0m     [1;30m# standalone_steps_test.go:348 -> *stepState[0m
+    [32mAnd[0m [32mI publish the prepared generation using the documented local-filesystem publisher[0m                [1;30m# standalone_steps_test.go:349 -> *stepState[0m
+    [32mAnd[0m [32mI serve only the public output over HTTP[0m                                                         [1;30m# standalone_steps_test.go:350 -> *stepState[0m
+    [32mThen[0m [32mthe browser query "fishing" returns the fixture's expected document[0m                             [1;30m# standalone_steps_test.go:351 -> *standaloneWorld[0m
+    [32mAnd[0m [32mthe output is searchable without a search API server[0m                                             [1;30m# standalone_steps_test.go:352 -> *standaloneWorld[0m
+    [32mAnd[0m [32mno private state, source path or publication receipt is served[0m                                   [1;30m# standalone_steps_test.go:353 -> *standaloneWorld[0m
+=== RUN   TestFeatures/HTML_extraction_excludes_ignored_content_while_preserving_visible_text
+
+  [1;37mScenario:[0m HTML extraction excludes ignored content while preserving visible text         [1;30m# ../../specs/features/tsuri-acceptance.feature:22[0m
+    [32mGiven[0m [32man HTML fixture with adjacent inline text, entities, image alt text and headings[0m [1;30m# extraction_profile_steps_test.go:18 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeExtractionProfileSteps.func1[0m
+    [32mAnd[0m [32mthe fixture contains ignored, script and style subtrees[0m                            [1;30m# extraction_profile_steps_test.go:24 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeExtractionProfileSteps.func2[0m
+    [32mWhen[0m [32mI analyse it under the pinned extraction profile[0m                                  [1;30m# extraction_profile_steps_test.go:32 -> *extractionWorld[0m
+    [32mThen[0m [32mthe display text, terms, weights and anchors equal the reviewed fixture[0m           [1;30m# extraction_profile_steps_test.go:33 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeExtractionProfileSteps.func3[0m
+    [32mAnd[0m [32mignored, script and style text contributes no searchable occurrence[0m                [1;30m# bdd_test.go:86 -> *extractionWorld[0m
+=== RUN   TestFeatures/Native_and_browser_analysis_meet_the_pinned_language_contract
+
+  [1;37mScenario Outline:[0m Native and browser analysis meet the pinned language contract    [1;30m# ../../specs/features/tsuri-acceptance.feature:30[0m
+    [36mGiven[0m [36mthe public "[0m[1;36m<profile>[0m[36m" fixture corpus and reviewed analysis vectors[0m        [1;30m# browser_steps_test.go:974 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeBrowserSteps.func3[0m
+    [36mWhen[0m [36mnative Go and the selected browser runtime analyse every document and query[0m [1;30m# browser_steps_test.go:975 -> *stepState[0m
+    [36mThen[0m [36mtokens, stems, variants, positions and spans equal the reviewed vectors[0m     [1;30m# browser_steps_test.go:976 -> *parityWorld[0m
+    [36mAnd[0m [36mthe two runtimes produce identical analysis records[0m                          [1;30m# browser_steps_test.go:977 -> *parityWorld[0m
+
+    [1;37mExamples:[0m
+      | [36mprofile[0m |
+      | [32munknown[0m |
+=== RUN   TestFeatures/Native_and_browser_analysis_meet_the_pinned_language_contract#01
+      | [32men[0m      |
+=== RUN   TestFeatures/Native_and_browser_analysis_meet_the_pinned_language_contract#02
+      | [32mpt[0m      |
+=== RUN   TestFeatures/Highlight_spans_survive_Unicode_and_compound-token_expansion
+
+  [1;37mScenario:[0m Highlight spans survive Unicode and compound-token expansion                [1;30m# ../../specs/features/tsuri-acceptance.feature:42[0m
+    [32mGiven[0m [32ma fragment containing decomposed accents, emoji, camelCase and HTML-like text[0m [1;30m# browser_steps_test.go:979 -> *stepState[0m
+    [32mAnd[0m [32mits reviewed display-token and anchor spans[0m                                     [1;30m# browser_steps_test.go:980 -> *stepState[0m
+    [32mWhen[0m [32mI query terms that share a display-token position[0m                              [1;30m# browser_steps_test.go:981 -> *stepState[0m
+    [32mAnd[0m [32mI request a result excerpt and its anchor sub-results[0m                           [1;30m# browser_steps_test.go:982 -> *stepState[0m
+    [32mThen[0m [32mthe marked tokens and section boundaries equal the reviewed fixture[0m            [1;30m# browser_steps_test.go:983 -> *highlightWorld[0m
+    [32mAnd[0m [32mno UTF-8 byte offset is used directly as a JavaScript UTF-16 string offset[0m      [1;30m# browser_steps_test.go:984 -> *highlightWorld[0m
+    [32mAnd[0m [32mrepeated matches mark each display token only once[0m                              [1;30m# browser_steps_test.go:985 -> *highlightWorld[0m
+    [32mAnd[0m [32mthe HTML-like content is rendered as text rather than executed markup[0m           [1;30m# browser_steps_test.go:986 -> *highlightWorld[0m
+=== RUN   TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted
+
+  [1;37mScenario Outline:[0m Malformed public objects fail before partial search results are accepted [1;30m# ../../specs/features/tsuri-acceptance.feature:53[0m
+    [36mGiven[0m [36ma valid manifest whose next required object has "[0m[1;36m<defect>[0m[36m"[0m                         [1;30m# search_steps_test.go:800 -> *defectWorld[0m
+    [36mWhen[0m [36mI load and decode that object[0m                                                       [1;30m# search_steps_test.go:801 -> *defectWorld[0m
+    [36mThen[0m [36mthe query returns a typed validation failure[0m                                        [1;30m# search_steps_test.go:802 -> *defectWorld[0m
+    [36mAnd[0m [36mno partial result is presented as a complete successful search[0m                       [1;30m# search_steps_test.go:803 -> *defectWorld[0m
+    [36mAnd[0m [36mthe failed object is not retained as successfully decoded[0m                            [1;30m# search_steps_test.go:804 -> *defectWorld[0m
+
+    [1;37mExamples:[0m
+      | [36mdefect[0m                   |
+      | [32munsupported format major[0m |
+=== RUN   TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#01
+      | [32mincorrect digest[0m         |
+=== RUN   TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#02
+      | [32mtruncated encoded object[0m |
+=== RUN   TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#03
+      | [32minteger overflow[0m         |
+=== RUN   TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#04
+      | [32minvalid text span[0m        |
+=== RUN   TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#05
+      | [32mduplicate document ID[0m    |
+=== RUN   TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#06
+      | [32mexcessive decoded size[0m   |
+=== RUN   TestFeatures/A_prefix_query_loads_matching_ranges_and_only_requested_fragments
+
+  [1;37mScenario:[0m A prefix query loads matching ranges and only requested fragments               [1;30m# ../../specs/features/tsuri-acceptance.feature:70[0m
+    [32mGiven[0m [32ma fixture with multiple postings leaves and a prefix spanning two adjacent ranges[0m [1;30m# browser_steps_test.go:988 -> *stepState[0m
+    [32mAnd[0m [32man unrelated third range and three matching result fragments[0m                        [1;30m# browser_steps_test.go:989 -> *stepState[0m
+    [32mWhen[0m [32mI search for the boundary-spanning prefix in a fresh browser cache[0m                 [1;30m# browser_steps_test.go:990 -> *stepState[0m
+    [32mThen[0m [32mthe query fetches all and only its required directory and postings objects[0m         [1;30m# browser_steps_test.go:991 -> *loadingWorld[0m
+    [32mAnd[0m [32mthe unrelated postings range is not requested[0m                                       [1;30m# browser_steps_test.go:992 -> *loadingWorld[0m
+    [32mAnd[0m [32mno result fragment is requested before its data is requested[0m                        [1;30m# browser_steps_test.go:993 -> *loadingWorld[0m
+    [32mWhen[0m [32mI request data for the first result[0m                                                [1;30m# browser_steps_test.go:994 -> *stepState[0m
+    [32mThen[0m [32monly that result's fragment is fetched[0m                                             [1;30m# browser_steps_test.go:995 -> *loadingWorld[0m
+    [32mAnd[0m [32ma repeated query reuses verified immutable objects[0m                                  [1;30m# browser_steps_test.go:996 -> *loadingWorld[0m
+    [32mAnd[0m [32moverlapping worker calls run in order and recover after a failed call[0m               [1;30m# browser_steps_test.go:997 -> *loadingWorld[0m
+=== RUN   TestFeatures/An_edit_removes_old_terms_and_reuses_unaffected_segments
+
+  [1;37mScenario:[0m An edit removes old terms and reuses unaffected segments                        [1;30m# ../../specs/features/tsuri-acceptance.feature:83[0m
+    [32mGiven[0m [32ma published fixture with stable document IDs and persisted lexical partitions[0m     [1;30m# publish_steps_test.go:750 -> *publishWorld[0m
+    [32mAnd[0m [32mdocument "a" contains "obsolete" but not "replacement"[0m                              [1;30m# publish_steps_test.go:751 -> *publishWorld[0m
+    [32mAnd[0m [32man unrelated segment is not referenced by any old or new occurrence of document "a"[0m [1;30m# publish_steps_test.go:752 -> *publishWorld[0m
+    [32mWhen[0m [32mI replace document "a" so it contains "replacement" but not "obsolete"[0m             [1;30m# publish_steps_test.go:753 -> *publishWorld[0m
+    [32mAnd[0m [32mI prepare and publish the updated generation[0m                                        [1;30m# publish_steps_test.go:754 -> *publishWorld[0m
+    [32mThen[0m [32mdocument "a" is absent from a search for "obsolete"[0m                                [1;30m# publish_steps_test.go:755 -> *publishWorld[0m
+    [32mAnd[0m [32mdocument "a" is present in a search for "replacement"[0m                               [1;30m# publish_steps_test.go:756 -> *publishWorld[0m
+    [32mAnd[0m [32mexisting document IDs are unchanged[0m                                                 [1;30m# publish_steps_test.go:757 -> *publishWorld[0m
+    [32mAnd[0m [32mthe unrelated segment retains its object key and is not uploaded[0m                    [1;30m# publish_steps_test.go:758 -> *publishWorld[0m
+    [32mAnd[0m [32mthe work report shows that only changed search records were analysed[0m                [1;30m# publish_steps_test.go:759 -> *publishWorld[0m
+=== RUN   TestFeatures/A_build_with_unchanged_search_content_does_not_publish_a_new_head
+
+  [1;37mScenario:[0m A build with unchanged search content does not publish a new head       [1;30m# ../../specs/features/tsuri-acceptance.feature:96[0m
+    [32mGiven[0m [32ma successfully published generation and its private checkpoint[0m            [1;30m# publish_steps_test.go:761 -> *publishWorld[0m
+    [32mWhen[0m [32ma new source revision changes only presentation outside searchable content[0m [1;30m# publish_steps_test.go:762 -> *publishWorld[0m
+    [32mAnd[0m [32mI prepare the same search records using the same profiles[0m                   [1;30m# publish_steps_test.go:763 -> *publishWorld[0m
+    [32mThen[0m [32mno search object or head write is planned[0m                                  [1;30m# publish_steps_test.go:764 -> *publishWorld[0m
+    [32mAnd[0m [32mthe search manifest remains unchanged[0m                                       [1;30m# publish_steps_test.go:765 -> *publishWorld[0m
+    [32mAnd[0m [32ma hosting application's verified source revision can advance separately[0m     [1;30m# publish_steps_test.go:766 -> *publishWorld[0m
+=== RUN   TestFeatures/Removing_a_document_omits_deleted_segments_rather_than_publishing_tombstones
+
+  [1;37mScenario:[0m Removing a document omits deleted segments rather than publishing tombstones             [1;30m# ../../specs/features/tsuri-acceptance.feature:105[0m
+    [32mGiven[0m [32ma published corpus with document "a" alone in one postings leaf[0m                            [1;30m# deletion_steps_test.go:1030 -> *deletionWorld[0m
+    [32mAnd[0m [32mdocument "a" also belongs to a filter and a shared postings leaf[0m                             [1;30m# deletion_steps_test.go:1031 -> *deletionWorld[0m
+    [32mWhen[0m [32mI explicitly remove document "a" and prepare the next generation[0m                            [1;30m# deletion_steps_test.go:1032 -> *deletionWorld[0m
+    [32mThen[0m [32mthe private plan omits the now-empty leaf from the new manifest[0m                             [1;30m# deletion_steps_test.go:1033 -> *deletionWorld[0m
+    [32mAnd[0m [32mno empty leaf, tombstone or deletion-delta file is staged for publication[0m                    [1;30m# deletion_steps_test.go:1034 -> *deletionWorld[0m
+    [32mAnd[0m [32mthe shared postings and filter leaves are replaced without document "a"[0m                      [1;30m# deletion_steps_test.go:1035 -> *deletionWorld[0m
+    [32mWhen[0m [32mI search the new published generation[0m                                                       [1;30m# deletion_steps_test.go:1036 -> *deletionWorld[0m
+    [32mThen[0m [32mdocument "a" contributes no result, phrase, facet count, negated-filter match or sort entry[0m [1;30m# deletion_steps_test.go:1037 -> *deletionWorld[0m
+    [32mAnd[0m [32mno current result references its obsolete fragment[0m                                           [1;30m# deletion_steps_test.go:1038 -> *deletionWorld[0m
+    [32mAnd[0m [32mobsolete object keys exist only in the private cleanup plan[0m                                  [1;30m# deletion_steps_test.go:1039 -> *deletionWorld[0m
+=== RUN   TestFeatures/Retained_snapshots_remain_usable_until_their_documented_expiry
+
+  [1;37mScenario:[0m Retained snapshots remain usable until their documented expiry          [1;30m# ../../specs/features/tsuri-acceptance.feature:118[0m
+    [32mGiven[0m [32man old tab pinned to a retained unexpired manifest[0m                        [1;30m# deletion_steps_test.go:1041 -> *deletionWorld[0m
+    [32mAnd[0m [32ma new manifest no longer references a removed segment[0m                       [1;30m# deletion_steps_test.go:1042 -> *deletionWorld[0m
+    [32mWhen[0m [32mthe old tab lazily requests a previously published object[0m                  [1;30m# deletion_steps_test.go:1043 -> *deletionWorld[0m
+    [32mThen[0m [32mthe retained object is still available without being republished[0m           [1;30m# deletion_steps_test.go:1044 -> *deletionWorld[0m
+    [32mAnd[0m [32ma new tab never selects that object through the new manifest[0m                [1;30m# deletion_steps_test.go:1045 -> *deletionWorld[0m
+    [32mWhen[0m [32mthe old snapshot expires[0m                                                   [1;30m# deletion_steps_test.go:1046 -> *deletionWorld[0m
+    [32mThen[0m [32mthe client refreshes its manifest before further lazy requests[0m             [1;30m# deletion_steps_test.go:1047 -> *deletionWorld[0m
+    [32mAnd[0m [32mgarbage collection never removes objects reachable from a retained snapshot[0m [1;30m# deletion_steps_test.go:1048 -> *deletionWorld[0m
+=== RUN   TestFeatures/Incremental_output_agrees_with_a_full_logical_rebuild
+
+  [1;37mScenario:[0m Incremental output agrees with a full logical rebuild                                                  [1;30m# ../../specs/features/tsuri-acceptance.feature:132[0m
+    [32mGiven[0m [32ma fixture sequence with insertion, replacement, removal, language change and new metadata fields[0m         [1;30m# deletion_steps_test.go:1050 -> *deletionWorld[0m
+    [32mWhen[0m [32mI apply the sequence incrementally with persisted IDs and partitions[0m                                      [1;30m# deletion_steps_test.go:1051 -> *deletionWorld[0m
+    [32mAnd[0m [32mI build the final live corpus from scratch under the same semantic profile[0m                                 [1;30m# deletion_steps_test.go:1052 -> *deletionWorld[0m
+    [32mThen[0m [32mcanonical result URLs, ordering, filter counts, phrase matches and excerpts agree for every fixture query[0m [1;30m# deletion_steps_test.go:1053 -> *deletionWorld[0m
+    [32mAnd[0m [32mscores agree within the specified numerical tolerance[0m                                                      [1;30m# deletion_steps_test.go:1054 -> *deletionWorld[0m
+    [32mAnd[0m [32mall corpus statistics describe only the final live documents[0m                                               [1;30m# deletion_steps_test.go:1055 -> *deletionWorld[0m
+    [32mAnd[0m [32mobject bytes need not match when the independent document registries differ[0m                                [1;30m# deletion_steps_test.go:1056 -> *deletionWorld[0m
+=== RUN   TestFeatures/An_upload_failure_cannot_expose_a_manifest_with_missing_objects
+
+  [1;37mScenario:[0m An upload failure cannot expose a manifest with missing objects [1;30m# ../../specs/features/tsuri-acceptance.feature:142[0m
+    [32mGiven[0m [32ma prepared candidate and an expected published parent head[0m        [1;30m# publish_steps_test.go:768 -> *publishWorld[0m
+    [32mWhen[0m [32man immutable dependency upload fails[0m                               [1;30m# publish_steps_test.go:769 -> *publishWorld[0m
+    [32mThen[0m [32mneither the candidate manifest nor head is announced as published[0m  [1;30m# publish_steps_test.go:770 -> *publishWorld[0m
+    [32mAnd[0m [32mthe parent remains readable[0m                                         [1;30m# publish_steps_test.go:771 -> *publishWorld[0m
+    [32mAnd[0m [32mthe candidate private checkpoint is not promoted[0m                    [1;30m# publish_steps_test.go:772 -> *publishWorld[0m
+    [32mWhen[0m [32mI retry the same validated plan successfully[0m                       [1;30m# publish_steps_test.go:773 -> *publishWorld[0m
+    [32mThen[0m [32mdependencies are verified before the manifest is published[0m         [1;30m# publish_steps_test.go:774 -> *publishWorld[0m
+    [32mAnd[0m [32mthe head is conditionally switched only after manifest verification[0m [1;30m# publish_steps_test.go:775 -> *publishWorld[0m
+=== RUN   TestFeatures/An_uncertain_head_write_is_reconciled_without_overwriting_a_newer_publisher
+
+  [1;37mScenario:[0m An uncertain head write is reconciled without overwriting a newer publisher          [1;30m# ../../specs/features/tsuri-acceptance.feature:153[0m
+    [32mGiven[0m [32ma verified candidate whose conditional head write returned an uncertain network result[0m [1;30m# publish_steps_test.go:777 -> *publishWorld[0m
+    [32mWhen[0m [32mI read back the current head[0m                                                            [1;30m# publish_steps_test.go:778 -> *publishWorld[0m
+    [32mThen[0m [32man exact candidate match permits verification to continue[0m                               [1;30m# publish_steps_test.go:779 -> *publishWorld[0m
+    [32mAnd[0m [32man unchanged parent permits the guarded write to be retried[0m                              [1;30m# publish_steps_test.go:780 -> *publishWorld[0m
+    [32mAnd[0m [32many other generation stops publication without unconditional overwrite[0m                   [1;30m# publish_steps_test.go:781 -> *publishWorld[0m
+    [32mAnd[0m [32ma dry-run or unverified receipt cannot promote private state[0m                             [1;30m# publish_steps_test.go:782 -> *publishWorld[0m
+=== RUN   TestFeatures/An_incomplete_directory_scan_does_not_delete_unseen_documents
+
+  [1;37mScenario:[0m An incomplete directory scan does not delete unseen documents [1;30m# ../../specs/features/tsuri-acceptance.feature:162[0m
+    [32mGiven[0m [32ma previous complete standalone index[0m                            [1;30m# cli_steps_test.go:793 -> *cliWorld[0m
+    [32mWhen[0m [32ma subsequent scan cannot read a configured source subtree[0m        [1;30m# cli_steps_test.go:794 -> *cliWorld[0m
+    [32mThen[0m [32mthe scan fails with a typed incomplete-input error[0m               [1;30m# cli_steps_test.go:795 -> *cliWorld[0m
+    [32mAnd[0m [32mno missing document is inferred to be deleted[0m                     [1;30m# cli_steps_test.go:796 -> *cliWorld[0m
+    [32mAnd[0m [32mno new head or private published checkpoint is committed[0m          [1;30m# cli_steps_test.go:797 -> *cliWorld[0m
+=== RUN   TestFeatures/The_browser_runtime_choice_is_supported_by_measured_evidence
+
+  [1;37mScenario:[0m The browser runtime choice is supported by measured evidence                       [1;30m# ../../specs/features/tsuri-acceptance.feature:170[0m
+    [32mGiven[0m [32mthe agreed corpus, query suite, browser device and network profile[0m                   [1;30m# bench_steps_test.go:696 -> *stepState[0m
+    [32mWhen[0m [32mI benchmark the candidate client against the ratified Tsuri performance budgets[0m       [1;30m# bench_steps_test.go:697 -> *stepState[0m
+    [32mThen[0m [32mthe report records compressed client bytes, language bytes and per-query requests[0m     [1;30m# bench_steps_test.go:698 -> *benchWorld[0m
+    [32mAnd[0m [32mit records cold startup, warm and cold latency percentiles and peak worker memory[0m      [1;30m# bench_steps_test.go:699 -> *benchWorld[0m
+    [32mAnd[0m [32mthe chosen runtime meets the ratified thresholds or has an explicit reviewed exception[0m [1;30m# bench_steps_test.go:700 -> *benchWorld[0m
+    [32mAnd[0m [32mcompile-only results are not reported as measured browser performance[0m                  [1;30m# bench_steps_test.go:701 -> *benchWorld[0m
+=== RUN   TestFeatures/Release_verification_rejects_unimplemented_acceptance_claims
+
+  [1;37mScenario:[0m Release verification rejects unimplemented acceptance claims                           [1;30m# ../../specs/features/tsuri-acceptance.feature:179[0m
+    [32mGiven[0m [32mthe release-required requirement and scenario inventory[0m                                  [1;30m# release_steps_test.go:160 -> *releaseWorld[0m
+    [32mWhen[0m [32many linked scenario is undefined, pending, skipped or lacks required runtime evidence[0m     [1;30m# release_steps_test.go:161 -> *releaseWorld[0m
+    [32mThen[0m [32mrelease verification fails[0m                                                                [1;30m# release_steps_test.go:162 -> gitea.local/rcarmo/tsuri/tests/bdd.initializeReleaseSteps.func3[0m
+    [32mAnd[0m [32mno requirement is marked verified solely because its Gherkin or test function exists[0m       [1;30m# release_steps_test.go:168 -> *releaseWorld[0m
+    [32mAnd[0m [32msuccessful evidence identifies the exact source revision, fixtures, runners and assertions[0m [1;30m# release_steps_test.go:169 -> *releaseWorld[0m
+=== RUN   TestFeatures/A_visible_but_unverified_candidate_blocks_subsequent_publication
+
+  [1;37mScenario:[0m A visible but unverified candidate blocks subsequent publication                    [1;30m# ../../specs/features/tsuri-acceptance.feature:187[0m
+    [32mGiven[0m [32mimmutable candidate objects and a manifest were verified and the head was switched[0m    [1;30m# publish_steps_test.go:784 -> *publishWorld[0m
+    [32mWhen[0m [32ma subsequent smoke test fails[0m                                                          [1;30m# publish_steps_test.go:785 -> *publishWorld[0m
+    [32mThen[0m [32ma durable private journal records the visible candidate and retained parent[0m            [1;30m# publish_steps_test.go:786 -> *publishWorld[0m
+    [32mAnd[0m [32msubsequent publication is blocked rather than built from an assumed parent head[0m         [1;30m# publish_steps_test.go:787 -> *publishWorld[0m
+    [32mAnd[0m [32mthe candidate's private state and receipts remain recoverable outside the public output[0m [1;30m# publish_steps_test.go:788 -> *publishWorld[0m
+    [32mWhen[0m [32mverification-only recovery succeeds for the same visible candidate[0m                     [1;30m# publish_steps_test.go:789 -> *publishWorld[0m
+    [32mThen[0m [32mits private checkpoint can be promoted[0m                                                 [1;30m# publish_steps_test.go:790 -> *publishWorld[0m
+    [32mAnd[0m [32ma conditional rollback alternative must reconcile site state separately[0m                 [1;30m# publish_steps_test.go:791 -> *publishWorld[0m
+=== RUN   TestFeatures/A_complete_export_works_on_an_empty_static_host
+
+  [1;37mScenario:[0m A complete export works on an empty static host                                [1;30m# ../../specs/features/tsuri-acceptance.feature:198[0m
+    [32mGiven[0m [32man index with reused objects from several prior incremental publications[0m         [1;30m# cli_steps_test.go:799 -> *cliWorld[0m
+    [32mWhen[0m [32mI request a complete export[0m                                                       [1;30m# cli_steps_test.go:800 -> *cliWorld[0m
+    [32mAnd[0m [32mI copy only that export into a fresh empty static destination[0m                      [1;30m# cli_steps_test.go:801 -> *cliWorld[0m
+    [32mThen[0m [32mevery object reachable from the head and manifest exists with the expected digest[0m [1;30m# cli_steps_test.go:802 -> *cliWorld[0m
+    [32mAnd[0m [32mthe compatible client starts and all fixture queries succeed[0m                       [1;30m# cli_steps_test.go:803 -> *cliWorld[0m
+    [32mAnd[0m [32mno request requires any previous destination or generation directory[0m               [1;30m# cli_steps_test.go:804 -> *cliWorld[0m
+=== RUN   TestFeatures/A_generic_Go_consumer_integrates_without_application-specific_dependencies
+
+  [1;37mScenario:[0m A generic Go consumer integrates without application-specific dependencies     [1;30m# ../../specs/features/tsuri-acceptance.feature:207[0m
+    [32mGiven[0m [32mthe public Go embedding example and fixture change records[0m                       [1;30m# cli_steps_test.go:806 -> *cliWorld[0m
+    [32mWhen[0m [32mone record's searchable content changes and another record's fingerprint does not[0m [1;30m# cli_steps_test.go:807 -> *cliWorld[0m
+    [32mAnd[0m [32mthe example prepares the update through the public library API[0m                     [1;30m# cli_steps_test.go:808 -> *cliWorld[0m
+    [32mThen[0m [32monly the changed record is reanalysed[0m                                             [1;30m# cli_steps_test.go:809 -> *cliWorld[0m
+    [32mAnd[0m [32mno external indexing process or temporary HTML site is required[0m                    [1;30m# cli_steps_test.go:810 -> *cliWorld[0m
+    [32mAnd[0m [32mthe hosting receipt contract controls checkpoint promotion[0m                         [1;30m# cli_steps_test.go:811 -> *cliWorld[0m
+    [32mAnd[0m [32mno consumer-specific package is imported by the example or core[0m                    [1;30m# cli_steps_test.go:812 -> *cliWorld[0m
+=== RUN   TestFeatures/Surface_and_stem_collisions_preserve_the_declared_query_semantics
+
+  [1;37mScenario:[0m Surface and stem collisions preserve the declared query semantics           [1;30m# ../../specs/features/tsuri-acceptance.feature:217[0m
+    [32mGiven[0m [32mreviewed fixtures where distinct surface tokens share a stemmed retrieval key[0m [1;30m# query_steps_test.go:211 -> *queryWorld[0m
+    [32mAnd[0m [32mthe fixtures include diacritic variants and compound parts at shared positions[0m  [1;30m# query_steps_test.go:212 -> *queryWorld[0m
+    [32mWhen[0m [32mI run exact, prefix and quoted queries under the pinned profile[0m                [1;30m# query_steps_test.go:213 -> *queryWorld[0m
+    [32mThen[0m [32mmatched documents and phrase eligibility equal the reviewed expectations[0m       [1;30m# query_steps_test.go:214 -> *queryWorld[0m
+    [32mAnd[0m [32mvariant ranking and highlight spans retain the correct surface occurrences[0m      [1;30m# query_steps_test.go:215 -> *queryWorld[0m
+=== RUN   TestFeatures/The_bootstrap_chooses_a_compatible_client_before_decoding_its_manifest
+
+  [1;37mScenario:[0m The bootstrap chooses a compatible client before decoding its manifest           [1;30m# ../../specs/features/tsuri-acceptance.feature:225[0m
+    [32mGiven[0m [32ma supported bootstrap head schema naming a newer format and immutable client entry[0m [1;30m# browser_steps_test.go:999 -> *stepState[0m
+    [32mWhen[0m [32mthe page's minimal bootstrap reads the head[0m                                         [1;30m# browser_steps_test.go:1000 -> *stepState[0m
+    [32mThen[0m [32mit loads the trusted compatible entry before that entry decodes the index manifest[0m  [1;30m# browser_steps_test.go:1001 -> *bootstrapWorld[0m
+    [32mAnd[0m [32mincompatible bootstrap versions fail with a clear upgrade error[0m                      [1;30m# browser_steps_test.go:1002 -> *bootstrapWorld[0m
+    [32mAnd[0m [32man entry outside the configured trusted asset origin and prefix is rejected[0m          [1;30m# browser_steps_test.go:1003 -> *bootstrapWorld[0m
+
+60 scenarios ([32m60 passed[0m)
+332 steps ([32m332 passed[0m)
+29m9.566154106s
+--- PASS: TestFeatures (1749.59s)
+    --- PASS: TestFeatures/Native_analysis_meets_reviewed_language_vectors (1.16s)
+    --- PASS: TestFeatures/Native_analysis_meets_reviewed_language_vectors#01 (0.00s)
+    --- PASS: TestFeatures/Native_analysis_meets_reviewed_language_vectors#02 (0.00s)
+    --- PASS: TestFeatures/HTML_extraction_preserves_reviewed_visible_text_and_ignores_non-searchable_subtrees (0.00s)
+    --- PASS: TestFeatures/Format_goldens_round-trip,_keep_provenance_and_fail_with_typed_errors (0.01s)
+    --- PASS: TestFeatures/Hot-block_searches_preserve_complete_results_and_recover_after_late_faults (5.58s)
+    --- PASS: TestFeatures/A_fixture_corpus_builds_deterministically_and_answers_reviewed_queries (0.03s)
+    --- PASS: TestFeatures/An_edit_reuses_private_records_without_loading_the_complete_corpus (147.28s)
+    --- PASS: TestFeatures/Root_handoff_rejects_stale,_cancelled_and_corrupt_candidates (0.39s)
+    --- PASS: TestFeatures/Verified-parent_handoff_checks_only_changed_closure (194.49s)
+    --- PASS: TestFeatures/Persistent_document_routes_survive_edits_removals_and_profile_moves (825.72s)
+    --- PASS: TestFeatures/Actual_analysed_fields_drive_persistent_affected_posting_routes (1.27s)
+    --- PASS: TestFeatures/Changed_analysed_routes_rebuild_only_their_postings_trees (1.73s)
+    --- PASS: TestFeatures/Common_term_edits_read_only_the_affected_numeric_bucket (206.00s)
+    --- PASS: TestFeatures/Posting_directory_updates_preserve_unrelated_numeric_branches (1.39s)
+    --- PASS: TestFeatures/Field_totals_and_query_statistics_follow_changed_documents (1.95s)
+    --- PASS: TestFeatures/Lexical_wrapper_lookups_retain_unrelated_branches (2.39s)
+    --- PASS: TestFeatures/Compressed_lexical_routes_support_long_keys_in_the_native_reader (2.40s)
+    --- PASS: TestFeatures/Incremental_columns_preserve_lazy_display_and_owned_result_data (3.89s)
+    --- PASS: TestFeatures/Sparse_sort_column_deltas_preserve_types_and_unaffected_buckets (2.32s)
+    --- PASS: TestFeatures/Incremental_filter_lookup_preserves_native_filtering_and_sorting (4.44s)
+    --- PASS: TestFeatures/Record_generations_publish_head-last_and_recover_after_interruption (10.51s)
+    --- PASS: TestFeatures/Generation_registry_updates_do_not_enumerate_private_bucket_records (8.66s)
+    --- PASS: TestFeatures/CLI_search_returns_field-local_excerpts_without_fabricated_body_matches (3.48s)
+    --- PASS: TestFeatures/Record_publication_rejects_unbound_generations_and_arbitrary_staging_writes (2.73s)
+    --- PASS: TestFeatures/Legacy_CLI_preparation_explicitly_selects_searchable_fields (1.42s)
+    --- PASS: TestFeatures/Published_EN_PT_fields_work_through_the_real_Chromium_client (13.50s)
+    --- PASS: TestFeatures/Record_browser_bundles_reach_the_normal_interactive_preview (13.53s)
+    --- PASS: TestFeatures/Filters,_negation,_facets_and_typed_sorts_follow_reviewed_expectations_across_updates (0.03s)
+    --- PASS: TestFeatures/Compact_text_results_defer_all_page_data_until_requested (0.00s)
+    --- PASS: TestFeatures/Plain-text_field_analysis_preserves_local_spans_and_shared_linguistic_rules (57.41s)
+    --- PASS: TestFeatures/A_public_checkout_builds_and_searches_an_example_without_private_dependencies (6.07s)
+    --- PASS: TestFeatures/HTML_extraction_excludes_ignored_content_while_preserving_visible_text (0.00s)
+    --- PASS: TestFeatures/Native_and_browser_analysis_meet_the_pinned_language_contract (0.79s)
+    --- PASS: TestFeatures/Native_and_browser_analysis_meet_the_pinned_language_contract#01 (0.78s)
+    --- PASS: TestFeatures/Native_and_browser_analysis_meet_the_pinned_language_contract#02 (0.76s)
+    --- PASS: TestFeatures/Highlight_spans_survive_Unicode_and_compound-token_expansion (1.04s)
+    --- PASS: TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted (0.00s)
+    --- PASS: TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#01 (0.00s)
+    --- PASS: TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#02 (0.00s)
+    --- PASS: TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#03 (0.00s)
+    --- PASS: TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#04 (0.00s)
+    --- PASS: TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#05 (0.00s)
+    --- PASS: TestFeatures/Malformed_public_objects_fail_before_partial_search_results_are_accepted#06 (0.00s)
+    --- PASS: TestFeatures/A_prefix_query_loads_matching_ranges_and_only_requested_fragments (2.22s)
+    --- PASS: TestFeatures/An_edit_removes_old_terms_and_reuses_unaffected_segments (1.63s)
+    --- PASS: TestFeatures/A_build_with_unchanged_search_content_does_not_publish_a_new_head (1.65s)
+    --- PASS: TestFeatures/Removing_a_document_omits_deleted_segments_rather_than_publishing_tombstones (0.56s)
+    --- PASS: TestFeatures/Retained_snapshots_remain_usable_until_their_documented_expiry (0.65s)
+    --- PASS: TestFeatures/Incremental_output_agrees_with_a_full_logical_rebuild (1.82s)
+    --- PASS: TestFeatures/An_upload_failure_cannot_expose_a_manifest_with_missing_objects (0.55s)
+    --- PASS: TestFeatures/An_uncertain_head_write_is_reconciled_without_overwriting_a_newer_publisher (2.02s)
+    --- PASS: TestFeatures/An_incomplete_directory_scan_does_not_delete_unseen_documents (0.37s)
+    --- PASS: TestFeatures/The_browser_runtime_choice_is_supported_by_measured_evidence (210.51s)
+    --- PASS: TestFeatures/Release_verification_rejects_unimplemented_acceptance_claims (0.02s)
+    --- PASS: TestFeatures/A_visible_but_unverified_candidate_blocks_subsequent_publication (1.60s)
+    --- PASS: TestFeatures/A_complete_export_works_on_an_empty_static_host (0.93s)
+    --- PASS: TestFeatures/A_generic_Go_consumer_integrates_without_application-specific_dependencies (0.69s)
+    --- PASS: TestFeatures/Surface_and_stem_collisions_preserve_the_declared_query_semantics (0.02s)
+    --- PASS: TestFeatures/The_bootstrap_chooses_a_compatible_client_before_decoding_its_manifest (0.67s)
+=== RUN   TestBrowserBenchmark
+    bench_steps_test.go:578: set TSURI_BENCH_REPORT to run the browser benchmark
+--- SKIP: TestBrowserBenchmark (0.00s)
+=== RUN   TestBenchmarkEmbeddedIdentity
+--- PASS: TestBenchmarkEmbeddedIdentity (0.02s)
+=== RUN   TestBenchmarkIsolation
+--- PASS: TestBenchmarkIsolation (0.00s)
+=== RUN   TestBenchmarkQueryMode
+--- PASS: TestBenchmarkQueryMode (0.00s)
+=== RUN   TestBenchmarkMemoryBudget
+=== RUN   TestBenchmarkMemoryBudget/within
+=== RUN   TestBenchmarkMemoryBudget/boundary
+=== RUN   TestBenchmarkMemoryBudget/exceeded
+=== RUN   TestBenchmarkMemoryBudget/unmeasured
+=== RUN   TestBenchmarkMemoryBudget/invalid
+--- PASS: TestBenchmarkMemoryBudget (0.00s)
+    --- PASS: TestBenchmarkMemoryBudget/within (0.00s)
+    --- PASS: TestBenchmarkMemoryBudget/boundary (0.00s)
+    --- PASS: TestBenchmarkMemoryBudget/exceeded (0.00s)
+    --- PASS: TestBenchmarkMemoryBudget/unmeasured (0.00s)
+    --- PASS: TestBenchmarkMemoryBudget/invalid (0.00s)
+=== RUN   TestBenchmarkDiagnosticCannotPassBudget
+--- PASS: TestBenchmarkDiagnosticCannotPassBudget (0.00s)
+=== RUN   TestBrowserSnapshotExpiryAfterCollection
+--- PASS: TestBrowserSnapshotExpiryAfterCollection (0.99s)
+=== RUN   TestFieldDemoBrowser
+    field_demo_test.go:95: interactive preview: bootstrap, EN title, PT metadata, links
+        {"checks":["en: title/meta/body, phrase isolation, filter/sort/exclusion, lazy data, paging","pt: title/meta/body, phrase isolation, filter/sort/exclusion, lazy data, paging"]}
+        
+--- PASS: TestFieldDemoBrowser (7.03s)
+=== RUN   TestMultiEngineSearch
+    multiengine_test.go:143: {"engine":"chromium","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        {"engine":"firefox","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        {"engine":"webkit","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        
+--- PASS: TestMultiEngineSearch (15.73s)
+=== RUN   TestMultiEngineFieldSearch
+    multiengine_test.go:143: {"engine":"chromium","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        {"engine":"firefox","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        {"engine":"webkit","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        
+--- PASS: TestMultiEngineFieldSearch (18.02s)
+=== RUN   TestPreviewLazyPages
+--- PASS: TestPreviewLazyPages (1.39s)
+=== RUN   TestRuntimeDiagnostic
+    runtime_diagnostic_test.go:35: set TSURI_DIAGNOSTIC_CORE to an externally built tsuridiag core
+--- SKIP: TestRuntimeDiagnostic (0.00s)
+=== RUN   TestTemporaryDirectoryPolicy
+--- PASS: TestTemporaryDirectoryPolicy (0.00s)
+=== RUN   TestWorkerLifecycle
+=== RUN   TestWorkerLifecycle/compile_failure
+=== RUN   TestWorkerLifecycle/constructor_failure
+=== RUN   TestWorkerLifecycle/close_pending
+=== RUN   TestWorkerLifecycle/unknown_response
+=== RUN   TestWorkerLifecycle/init_failure
+=== RUN   TestWorkerLifecycle/worker_error
+=== RUN   TestWorkerLifecycle/messageerror
+=== RUN   TestWorkerLifecycle/malformed_protocol
+=== RUN   TestWorkerLifecycle/send_failure_recovery
+=== RUN   TestWorkerLifecycle/operation_failure_recovery
+=== RUN   TestWorkerLifecycle/terminal_notification
+=== RUN   TestWorkerLifecycle/entry_reactor_normal_return_and_trap
+=== RUN   TestWorkerLifecycle/reactor_queue
+=== RUN   TestWorkerLifecycle/reactor_trap
+=== RUN   TestWorkerLifecycle/reactor_stale
+=== RUN   TestWorkerLifecycle/reactor_missing
+=== RUN   TestWorkerLifecycle/reactor_version
+=== RUN   TestWorkerLifecycle/reactor_import
+=== RUN   TestWorkerLifecycle/reactor_start
+=== RUN   TestWorkerLifecycle/reactor_init_trap
+=== RUN   TestWorkerLifecycle/reactor_misuse
+=== RUN   TestWorkerLifecycle/reactor_done
+--- PASS: TestWorkerLifecycle (1.99s)
+    --- PASS: TestWorkerLifecycle/compile_failure (0.20s)
+    --- PASS: TestWorkerLifecycle/constructor_failure (0.07s)
+    --- PASS: TestWorkerLifecycle/close_pending (0.07s)
+    --- PASS: TestWorkerLifecycle/unknown_response (0.07s)
+    --- PASS: TestWorkerLifecycle/init_failure (0.06s)
+    --- PASS: TestWorkerLifecycle/worker_error (0.07s)
+    --- PASS: TestWorkerLifecycle/messageerror (0.07s)
+    --- PASS: TestWorkerLifecycle/malformed_protocol (0.16s)
+    --- PASS: TestWorkerLifecycle/send_failure_recovery (0.07s)
+    --- PASS: TestWorkerLifecycle/operation_failure_recovery (0.07s)
+    --- PASS: TestWorkerLifecycle/terminal_notification (0.07s)
+    --- PASS: TestWorkerLifecycle/entry_reactor_normal_return_and_trap (0.14s)
+    --- PASS: TestWorkerLifecycle/reactor_queue (0.19s)
+    --- PASS: TestWorkerLifecycle/reactor_trap (0.09s)
+    --- PASS: TestWorkerLifecycle/reactor_stale (0.07s)
+    --- PASS: TestWorkerLifecycle/reactor_missing (0.06s)
+    --- PASS: TestWorkerLifecycle/reactor_version (0.06s)
+    --- PASS: TestWorkerLifecycle/reactor_import (0.07s)
+    --- PASS: TestWorkerLifecycle/reactor_start (0.07s)
+    --- PASS: TestWorkerLifecycle/reactor_init_trap (0.07s)
+    --- PASS: TestWorkerLifecycle/reactor_misuse (0.08s)
+    --- PASS: TestWorkerLifecycle/reactor_done (0.08s)
+PASS
+ok  	gitea.local/rcarmo/tsuri/tests/bdd	1794.962s
+
+exit_code=0
+status-after:

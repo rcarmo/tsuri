@@ -1,0 +1,2410 @@
+{
+  "schema": "tsuri-assertion-witness-v1",
+  "phase": "preflight",
+  "revision": "59587d619c3a21e7b9accbfb773476653dfe4a2f",
+  "excluded_test": "^TestRepositoryEvidence$",
+  "assertions": {
+    "A-SC001-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the browser query \"([^\"]+)\" returns the fixture's expected document$",
+        "source": "tests/bdd/standalone_steps_test.go",
+        "sha256": "47eac534728bbfa790f4ee068aafc923c8b6af6b1caacc0e656ee3a9944d4364"
+      }
+    ],
+    "A-SC001-002": [
+      {
+        "kind": "bdd",
+        "unit": "^the output is searchable without a search API server$",
+        "source": "tests/bdd/standalone_steps_test.go",
+        "sha256": "47eac534728bbfa790f4ee068aafc923c8b6af6b1caacc0e656ee3a9944d4364"
+      }
+    ],
+    "A-SC001-003": [
+      {
+        "kind": "bdd",
+        "unit": "^no private state, source path or publication receipt is served$",
+        "source": "tests/bdd/standalone_steps_test.go",
+        "sha256": "47eac534728bbfa790f4ee068aafc923c8b6af6b1caacc0e656ee3a9944d4364"
+      }
+    ],
+    "A-SC002-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the display text, terms, weights and anchors equal the reviewed fixture$",
+        "source": "tests/bdd/extraction_profile_steps_test.go",
+        "sha256": "6b77c5aa987d1d74636216e2f479d595c6e911edb6fd3b9e1c41f73d3f7a0aad"
+      }
+    ],
+    "A-SC002-002": [
+      {
+        "kind": "bdd",
+        "unit": "^the display text, terms, weights and anchors equal the reviewed fixture$",
+        "source": "tests/bdd/extraction_profile_steps_test.go",
+        "sha256": "6b77c5aa987d1d74636216e2f479d595c6e911edb6fd3b9e1c41f73d3f7a0aad"
+      }
+    ],
+    "A-SC003-001": [
+      {
+        "kind": "bdd",
+        "unit": "^tokens, stems, variants, positions and spans equal the reviewed vectors$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC003-002": [
+      {
+        "kind": "bdd",
+        "unit": "^the two runtimes produce identical analysis records$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC004-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the marked tokens and section boundaries equal the reviewed fixture$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC004-002": [
+      {
+        "kind": "bdd",
+        "unit": "^no UTF-8 byte offset is used directly as a JavaScript UTF-16 string offset$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC004-003": [
+      {
+        "kind": "bdd",
+        "unit": "^repeated matches mark each display token only once$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC004-004": [
+      {
+        "kind": "bdd",
+        "unit": "^the HTML-like content is rendered as text rather than executed markup$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC005-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the query returns a typed validation failure$",
+        "source": "tests/bdd/search_steps_test.go",
+        "sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c"
+      }
+    ],
+    "A-SC005-002": [
+      {
+        "kind": "bdd",
+        "unit": "^no partial result is presented as a complete successful search$",
+        "source": "tests/bdd/search_steps_test.go",
+        "sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c"
+      }
+    ],
+    "A-SC005-003": [
+      {
+        "kind": "bdd",
+        "unit": "^the failed object is not retained as successfully decoded$",
+        "source": "tests/bdd/search_steps_test.go",
+        "sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c"
+      }
+    ],
+    "A-SC006-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the query fetches all and only its required directory and postings objects$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC006-002": [
+      {
+        "kind": "bdd",
+        "unit": "^the unrelated postings range is not requested$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC006-003": [
+      {
+        "kind": "bdd",
+        "unit": "^no result fragment is requested before its data is requested$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC006-004": [
+      {
+        "kind": "bdd",
+        "unit": "^only that result's fragment is fetched$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC006-005": [
+      {
+        "kind": "bdd",
+        "unit": "^a repeated query reuses verified immutable objects$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC006-006": [
+      {
+        "kind": "bdd",
+        "unit": "^overlapping worker calls run in order and recover after a failed call$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC007-001": [
+      {
+        "kind": "bdd",
+        "unit": "^document \"([^\"]*)\" contains \"([^\"]*)\" but not \"([^\"]*)\"$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC007-002": [
+      {
+        "kind": "bdd",
+        "unit": "^document \"([^\"]*)\" is absent from a search for \"([^\"]*)\"$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC007-003": [
+      {
+        "kind": "bdd",
+        "unit": "^document \"([^\"]*)\" is present in a search for \"([^\"]*)\"$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC007-004": [
+      {
+        "kind": "bdd",
+        "unit": "^existing document IDs are unchanged$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC007-005": [
+      {
+        "kind": "bdd",
+        "unit": "^the unrelated segment retains its object key and is not uploaded$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC007-006": [
+      {
+        "kind": "bdd",
+        "unit": "^the work report shows that only changed search records were analysed$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC007-007": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/publish:TestPlanRejectsStaleReusedPostings",
+        "source": "publish/reused_postings_test.go",
+        "sha256": "338f8ab6a88b6992feb174cc86e17ca0f750f1f829294802de0091de2a51f117"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/publish:TestPlanRejectsMissingReusedPostingInventory",
+        "source": "publish/reused_postings_test.go",
+        "sha256": "338f8ab6a88b6992feb174cc86e17ca0f750f1f829294802de0091de2a51f117"
+      }
+    ],
+    "A-SC008-001": [
+      {
+        "kind": "bdd",
+        "unit": "^no search object or head write is planned$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC008-002": [
+      {
+        "kind": "bdd",
+        "unit": "^the search manifest remains unchanged$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC008-003": [
+      {
+        "kind": "bdd",
+        "unit": "^a hosting application's verified source revision can advance separately$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC009-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the private plan omits the now-empty leaf from the new manifest$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC009-002": [
+      {
+        "kind": "bdd",
+        "unit": "^no empty leaf, tombstone or deletion-delta file is staged for publication$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      },
+      {
+        "kind": "bdd",
+        "unit": "^the shared postings and filter leaves are replaced without document \"([^\"]*)\"$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC009-003": [
+      {
+        "kind": "bdd",
+        "unit": "^the shared postings and filter leaves are replaced without document \"([^\"]*)\"$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC009-004": [
+      {
+        "kind": "bdd",
+        "unit": "^document \"([^\"]*)\" contributes no result, phrase, facet count, negated-filter match or sort entry$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC009-005": [
+      {
+        "kind": "bdd",
+        "unit": "^no current result references its obsolete fragment$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC009-006": [
+      {
+        "kind": "bdd",
+        "unit": "^obsolete object keys exist only in the private cleanup plan$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC010-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the retained object is still available without being republished$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC010-002": [
+      {
+        "kind": "bdd",
+        "unit": "^a new tab never selects that object through the new manifest$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC010-003": [
+      {
+        "kind": "bdd",
+        "unit": "^the client refreshes its manifest before further lazy requests$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC010-004": [
+      {
+        "kind": "bdd",
+        "unit": "^garbage collection never removes objects reachable from a retained snapshot$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC010-005": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestSnapshotCharacterizationRefreshTiming",
+        "source": "search/snapshot_characterization_test.go",
+        "sha256": "fb83e958afab0b87561db8b27d8c4d32039e7b8f5ce1be928f490a84ce3d4fc1"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestSnapshotCharacterizationChangedRefresh",
+        "source": "search/snapshot_characterization_test.go",
+        "sha256": "fb83e958afab0b87561db8b27d8c4d32039e7b8f5ce1be928f490a84ce3d4fc1"
+      }
+    ],
+    "A-SC011-001": [
+      {
+        "kind": "bdd",
+        "unit": "^canonical result URLs, ordering, filter counts, phrase matches and excerpts agree for every fixture query$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC011-002": [
+      {
+        "kind": "bdd",
+        "unit": "^scores agree within the specified numerical tolerance$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC011-003": [
+      {
+        "kind": "bdd",
+        "unit": "^all corpus statistics describe only the final live documents$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC011-004": [
+      {
+        "kind": "bdd",
+        "unit": "^object bytes need not match when the independent document registries differ$",
+        "source": "tests/bdd/deletion_steps_test.go",
+        "sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc"
+      }
+    ],
+    "A-SC012-001": [
+      {
+        "kind": "bdd",
+        "unit": "^neither the candidate manifest nor head is announced as published$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC012-002": [
+      {
+        "kind": "bdd",
+        "unit": "^the parent remains readable$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC012-003": [
+      {
+        "kind": "bdd",
+        "unit": "^the candidate private checkpoint is not promoted$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC012-004": [
+      {
+        "kind": "bdd",
+        "unit": "^dependencies are verified before the manifest is published$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC012-005": [
+      {
+        "kind": "bdd",
+        "unit": "^the head is conditionally switched only after manifest verification$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC013-001": [
+      {
+        "kind": "bdd",
+        "unit": "^an exact candidate match permits verification to continue$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC013-002": [
+      {
+        "kind": "bdd",
+        "unit": "^an unchanged parent permits the guarded write to be retried$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC013-003": [
+      {
+        "kind": "bdd",
+        "unit": "^any other generation stops publication without unconditional overwrite$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC013-004": [
+      {
+        "kind": "bdd",
+        "unit": "^a dry-run or unverified receipt cannot promote private state$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC014-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the scan fails with a typed incomplete-input error$",
+        "source": "tests/bdd/cli_steps_test.go",
+        "sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092"
+      }
+    ],
+    "A-SC014-002": [
+      {
+        "kind": "bdd",
+        "unit": "^no missing document is inferred to be deleted$",
+        "source": "tests/bdd/cli_steps_test.go",
+        "sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092"
+      }
+    ],
+    "A-SC014-003": [
+      {
+        "kind": "bdd",
+        "unit": "^no new head or private published checkpoint is committed$",
+        "source": "tests/bdd/cli_steps_test.go",
+        "sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092"
+      }
+    ],
+    "A-SC016-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the report records compressed client bytes, language bytes and per-query requests$",
+        "source": "tests/bdd/bench_steps_test.go",
+        "sha256": "9c6ef640fc7891156868ba7cb1eb6888489dd51fc562288f4eebf347b49a3c3f"
+      }
+    ],
+    "A-SC016-002": [
+      {
+        "kind": "bdd",
+        "unit": "^it records cold startup, warm and cold latency percentiles and peak worker memory$",
+        "source": "tests/bdd/bench_steps_test.go",
+        "sha256": "9c6ef640fc7891156868ba7cb1eb6888489dd51fc562288f4eebf347b49a3c3f"
+      }
+    ],
+    "A-SC016-003": [
+      {
+        "kind": "bdd",
+        "unit": "^the chosen runtime meets the ratified thresholds or has an explicit reviewed exception$",
+        "source": "tests/bdd/bench_steps_test.go",
+        "sha256": "9c6ef640fc7891156868ba7cb1eb6888489dd51fc562288f4eebf347b49a3c3f"
+      }
+    ],
+    "A-SC016-004": [
+      {
+        "kind": "bdd",
+        "unit": "^compile-only results are not reported as measured browser performance$",
+        "source": "tests/bdd/bench_steps_test.go",
+        "sha256": "9c6ef640fc7891156868ba7cb1eb6888489dd51fc562288f4eebf347b49a3c3f"
+      }
+    ],
+    "A-SC017-001": [
+      {
+        "kind": "bdd",
+        "unit": "^any linked scenario is undefined, pending, skipped or lacks required runtime evidence$",
+        "source": "tests/bdd/release_steps_test.go",
+        "sha256": "e9f3b14fadcac55afaf01452b9a73a9e432f26bdca196c2c38a33bf361b7a757"
+      },
+      {
+        "kind": "bdd",
+        "unit": "^release verification fails$",
+        "source": "tests/bdd/release_steps_test.go",
+        "sha256": "e9f3b14fadcac55afaf01452b9a73a9e432f26bdca196c2c38a33bf361b7a757"
+      }
+    ],
+    "A-SC017-002": [
+      {
+        "kind": "bdd",
+        "unit": "^no requirement is marked verified solely because its Gherkin or test function exists$",
+        "source": "tests/bdd/release_steps_test.go",
+        "sha256": "e9f3b14fadcac55afaf01452b9a73a9e432f26bdca196c2c38a33bf361b7a757"
+      }
+    ],
+    "A-SC017-003": [
+      {
+        "kind": "bdd",
+        "unit": "^successful evidence identifies the exact source revision, fixtures, runners and assertions$",
+        "source": "tests/bdd/release_steps_test.go",
+        "sha256": "e9f3b14fadcac55afaf01452b9a73a9e432f26bdca196c2c38a33bf361b7a757"
+      }
+    ],
+    "A-SC018-001": [
+      {
+        "kind": "bdd",
+        "unit": "^a durable private journal records the visible candidate and retained parent$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC018-002": [
+      {
+        "kind": "bdd",
+        "unit": "^subsequent publication is blocked rather than built from an assumed parent head$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC018-003": [
+      {
+        "kind": "bdd",
+        "unit": "^the candidate's private state and receipts remain recoverable outside the public output$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC018-004": [
+      {
+        "kind": "bdd",
+        "unit": "^its private checkpoint can be promoted$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC018-005": [
+      {
+        "kind": "bdd",
+        "unit": "^a conditional rollback alternative must reconcile site state separately$",
+        "source": "tests/bdd/publish_steps_test.go",
+        "sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e"
+      }
+    ],
+    "A-SC019-001": [
+      {
+        "kind": "bdd",
+        "unit": "^every object reachable from the head and manifest exists with the expected digest$",
+        "source": "tests/bdd/cli_steps_test.go",
+        "sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092"
+      }
+    ],
+    "A-SC019-002": [
+      {
+        "kind": "bdd",
+        "unit": "^the compatible client starts and all fixture queries succeed$",
+        "source": "tests/bdd/cli_steps_test.go",
+        "sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092"
+      }
+    ],
+    "A-SC019-003": [
+      {
+        "kind": "bdd",
+        "unit": "^no request requires any previous destination or generation directory$",
+        "source": "tests/bdd/cli_steps_test.go",
+        "sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092"
+      }
+    ],
+    "A-SC020-001": [
+      {
+        "kind": "bdd",
+        "unit": "^only the changed record is reanalysed$",
+        "source": "tests/bdd/cli_steps_test.go",
+        "sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092"
+      }
+    ],
+    "A-SC020-002": [
+      {
+        "kind": "bdd",
+        "unit": "^no external indexing process or temporary HTML site is required$",
+        "source": "tests/bdd/cli_steps_test.go",
+        "sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092"
+      }
+    ],
+    "A-SC020-003": [
+      {
+        "kind": "bdd",
+        "unit": "^the hosting receipt contract controls checkpoint promotion$",
+        "source": "tests/bdd/cli_steps_test.go",
+        "sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092"
+      }
+    ],
+    "A-SC020-004": [
+      {
+        "kind": "bdd",
+        "unit": "^no consumer-specific package is imported by the example or core$",
+        "source": "tests/bdd/cli_steps_test.go",
+        "sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092"
+      }
+    ],
+    "A-SC021-001": [
+      {
+        "kind": "bdd",
+        "unit": "^matched documents and phrase eligibility equal the reviewed expectations$",
+        "source": "tests/bdd/query_steps_test.go",
+        "sha256": "9acc5f40dc13aaad4c173692f08547d95d969c92ea186b79149aa704c98b5595"
+      }
+    ],
+    "A-SC021-002": [
+      {
+        "kind": "bdd",
+        "unit": "^variant ranking and highlight spans retain the correct surface occurrences$",
+        "source": "tests/bdd/query_steps_test.go",
+        "sha256": "9acc5f40dc13aaad4c173692f08547d95d969c92ea186b79149aa704c98b5595"
+      }
+    ],
+    "A-SC022-001": [
+      {
+        "kind": "bdd",
+        "unit": "^it loads the trusted compatible entry before that entry decodes the index manifest$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC022-002": [
+      {
+        "kind": "bdd",
+        "unit": "^incompatible bootstrap versions fail with a clear upgrade error$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC022-003": [
+      {
+        "kind": "bdd",
+        "unit": "^an entry outside the configured trusted asset origin and prefix is rejected$",
+        "source": "tests/bdd/browser_steps_test.go",
+        "sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50"
+      }
+    ],
+    "A-SC023-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the extraction record equals the reviewed vector$",
+        "source": "tests/bdd/bdd_test.go",
+        "sha256": "2824cee98e7233d763c114c6e579279d9c5ddc432b37962e81d998f37457075e"
+      }
+    ],
+    "A-SC023-002": [
+      {
+        "kind": "bdd",
+        "unit": "^ignored, script and style text contributes no searchable occurrence$",
+        "source": "tests/bdd/bdd_test.go",
+        "sha256": "2824cee98e7233d763c114c6e579279d9c5ddc432b37962e81d998f37457075e"
+      }
+    ],
+    "A-SC024-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the display text and token spans equal the reviewed vector$",
+        "source": "tests/bdd/analysis_steps_test.go",
+        "sha256": "b313b3945908e5e9ae1e924243bf34730bdd51c3c7c009d80559865687ff262e"
+      }
+    ],
+    "A-SC024-002": [
+      {
+        "kind": "bdd",
+        "unit": "^the analysis record equals the reviewed vector$",
+        "source": "tests/bdd/analysis_steps_test.go",
+        "sha256": "b313b3945908e5e9ae1e924243bf34730bdd51c3c7c009d80559865687ff262e"
+      }
+    ],
+    "A-SC024-003": [
+      {
+        "kind": "bdd",
+        "unit": "^each reviewed query analyses to its reviewed terms$",
+        "source": "tests/bdd/analysis_steps_test.go",
+        "sha256": "b313b3945908e5e9ae1e924243bf34730bdd51c3c7c009d80559865687ff262e"
+      }
+    ],
+    "A-SC024-004": [
+      {
+        "kind": "bdd",
+        "unit": "^each reviewed query word matches its reviewed document positions$",
+        "source": "tests/bdd/analysis_steps_test.go",
+        "sha256": "b313b3945908e5e9ae1e924243bf34730bdd51c3c7c009d80559865687ff262e"
+      }
+    ],
+    "A-SC025-001": [
+      {
+        "kind": "bdd",
+        "unit": "^each valid golden decodes to its reviewed record$",
+        "source": "tests/bdd/format_steps_test.go",
+        "sha256": "1aa6b88653f13d03470fdbefd436486d193b146f7a1d2bd02c76885570117822"
+      }
+    ],
+    "A-SC025-002": [
+      {
+        "kind": "bdd",
+        "unit": "^each valid golden re-encodes to its reviewed CBOR bytes and decodes again$",
+        "source": "tests/bdd/format_steps_test.go",
+        "sha256": "1aa6b88653f13d03470fdbefd436486d193b146f7a1d2bd02c76885570117822"
+      }
+    ],
+    "A-SC025-003": [
+      {
+        "kind": "bdd",
+        "unit": "^the occurrences of key \"([^\"]+)\" in \"([^\"]+)\" are:$",
+        "source": "tests/bdd/format_steps_test.go",
+        "sha256": "1aa6b88653f13d03470fdbefd436486d193b146f7a1d2bd02c76885570117822"
+      },
+      {
+        "kind": "bdd",
+        "unit": "^the distinct occurrences of keys \"([^\"]+)\" in \"([^\"]+)\" document (\\d+) are at positions \"([^\"]+)\"$",
+        "source": "tests/bdd/format_steps_test.go",
+        "sha256": "1aa6b88653f13d03470fdbefd436486d193b146f7a1d2bd02c76885570117822"
+      },
+      {
+        "kind": "bdd",
+        "unit": "^analysing \"([^\"]+)\" as \"([^\"]+)\" and encoding its postings keeps key \"([^\"]+)\" at position (\\d+) with surfaces \"([^\"]+)\" as one distinct occurrence$",
+        "source": "tests/bdd/format_steps_test.go",
+        "sha256": "1aa6b88653f13d03470fdbefd436486d193b146f7a1d2bd02c76885570117822"
+      }
+    ],
+    "A-SC025-004": [
+      {
+        "kind": "bdd",
+        "unit": "^\"([^\"]+)\" is rejected for analyser \"([^\"]+)\" and profile \"([^\"]+)\" with code \"([^\"]+)\"$",
+        "source": "tests/bdd/format_steps_test.go",
+        "sha256": "1aa6b88653f13d03470fdbefd436486d193b146f7a1d2bd02c76885570117822"
+      }
+    ],
+    "A-SC025-005": [
+      {
+        "kind": "bdd",
+        "unit": "^each defective golden fails with its code and returns no record:$",
+        "source": "tests/bdd/format_steps_test.go",
+        "sha256": "1aa6b88653f13d03470fdbefd436486d193b146f7a1d2bd02c76885570117822"
+      }
+    ],
+    "A-SC025-006": [
+      {
+        "kind": "bdd",
+        "unit": "^encoding invalid UTF-8 in a fragment title fails with code \"([^\"]+)\"$",
+        "source": "tests/bdd/format_steps_test.go",
+        "sha256": "1aa6b88653f13d03470fdbefd436486d193b146f7a1d2bd02c76885570117822"
+      }
+    ],
+    "A-SC025-007": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestGunzipReuseAllocations",
+        "source": "format/gunzip_reuse_test.go",
+        "sha256": "9bf9b39cfc8ccdf8937a3e15cef0e90255c95c594dd5d41821d5b7c592dccc77"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestGunzipBoundedOutputAllocations",
+        "source": "format/gunzip_reuse_test.go",
+        "sha256": "9bf9b39cfc8ccdf8937a3e15cef0e90255c95c594dd5d41821d5b7c592dccc77"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestGunzipReuseFailureRecovery",
+        "source": "format/gunzip_reuse_test.go",
+        "sha256": "9bf9b39cfc8ccdf8937a3e15cef0e90255c95c594dd5d41821d5b7c592dccc77"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestGunzipIdleOwnership",
+        "source": "format/gunzip_reuse_test.go",
+        "sha256": "9bf9b39cfc8ccdf8937a3e15cef0e90255c95c594dd5d41821d5b7c592dccc77"
+      }
+    ],
+    "A-SC025-008": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestPostingsRootIndependentRoundTrip",
+        "source": "format/postings_root_test.go",
+        "sha256": "bb58181987629ccce060f523ad06410cc4d2f83f517ec5d071d72bea893dc2d2"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestPostingsRootUnicodeIdentity",
+        "source": "format/postings_root_test.go",
+        "sha256": "bb58181987629ccce060f523ad06410cc4d2f83f517ec5d071d72bea893dc2d2"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestPostingsRootDFBoundaries",
+        "source": "format/postings_root_test.go",
+        "sha256": "bb58181987629ccce060f523ad06410cc4d2f83f517ec5d071d72bea893dc2d2"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestPostingsRootRejectsZeroDF",
+        "source": "format/postings_root_test.go",
+        "sha256": "bb58181987629ccce060f523ad06410cc4d2f83f517ec5d071d72bea893dc2d2"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestPostingsRootInvalidFields",
+        "source": "format/postings_root_test.go",
+        "sha256": "bb58181987629ccce060f523ad06410cc4d2f83f517ec5d071d72bea893dc2d2"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestPostingsRootFailurePrecedence",
+        "source": "format/postings_root_test.go",
+        "sha256": "bb58181987629ccce060f523ad06410cc4d2f83f517ec5d071d72bea893dc2d2"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestPostingsRootRequireAnalyser",
+        "source": "format/postings_root_test.go",
+        "sha256": "bb58181987629ccce060f523ad06410cc4d2f83f517ec5d071d72bea893dc2d2"
+      }
+    ],
+    "A-SC025-009": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/format:TestEncodeIdleDestinationDetached",
+        "source": "format/gzip_detach_test.go",
+        "sha256": "6bceaf1309f3f99e6b6ab3423c4b58d24337d0a3deaffe06e20bee6aa8b6267b"
+      }
+    ],
+    "A-SC026-001": [
+      {
+        "kind": "bdd",
+        "unit": "^both builds have identical files and head$",
+        "source": "tests/bdd/search_steps_test.go",
+        "sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c"
+      }
+    ],
+    "A-SC026-002": [
+      {
+        "kind": "bdd",
+        "unit": "^every file reachable from the head exists with its declared digest and no other file is written$",
+        "source": "tests/bdd/search_steps_test.go",
+        "sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c"
+      }
+    ],
+    "A-SC026-003": [
+      {
+        "kind": "bdd",
+        "unit": "^the reviewed queries in \"([^\"]+)\" return the reviewed URLs, positions and scores$",
+        "source": "tests/bdd/search_steps_test.go",
+        "sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c"
+      }
+    ],
+    "A-SC026-004": [
+      {
+        "kind": "bdd",
+        "unit": "^searching \"([^\"]+)\" in \"([^\"]+)\" fetches one postings leaf and no query-value, fragment reference, fragment or sort leaf$",
+        "source": "tests/bdd/search_steps_test.go",
+        "sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c"
+      }
+    ],
+    "A-SC026-005": [
+      {
+        "kind": "bdd",
+        "unit": "^requesting the first result's data fetches only its reference path and fragment$",
+        "source": "tests/bdd/search_steps_test.go",
+        "sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c"
+      }
+    ],
+    "A-SC026-010": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestPrefixConsumesLeaves",
+        "source": "search/prefix_stream_test.go",
+        "sha256": "8aa88aa3fc43785882f021aeedac5f8724cf8fe7bc1b783f23041d458de65361"
+      }
+    ],
+    "A-SC026-011": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRequestDescriptorsSurviveEviction",
+        "source": "search/record_load_test.go",
+        "sha256": "9a49b761b55039d3269b6af31851792120ce0b2a0ea373dff4c7ff0a3c1f48f3"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestPrefixCursorProgress",
+        "source": "search/prefix_cursor_test.go",
+        "sha256": "8641be663a7cc54d7bea894f972220194f0235aec7fbdfa8ac64f0a8da006e80"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestPrefixCursorSupplyLifecycle",
+        "source": "search/prefix_cursor_test.go",
+        "sha256": "8641be663a7cc54d7bea894f972220194f0235aec7fbdfa8ac64f0a8da006e80"
+      }
+    ],
+    "A-SC026-012": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestStagedCrossRequestSupply",
+        "source": "search/staged_ownership_test.go",
+        "sha256": "8fe65ead196de522aca0fffac809bd7c68c87bfcab5e3680230988d8e0c69065"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestStagedOverlappingSupply",
+        "source": "search/staged_ownership_test.go",
+        "sha256": "8fe65ead196de522aca0fffac809bd7c68c87bfcab5e3680230988d8e0c69065"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestStagedRequestTeardown",
+        "source": "search/staged_ownership_test.go",
+        "sha256": "8fe65ead196de522aca0fffac809bd7c68c87bfcab5e3680230988d8e0c69065"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestStagedOverlappingSlotValidation",
+        "source": "search/staged_ownership_test.go",
+        "sha256": "8fe65ead196de522aca0fffac809bd7c68c87bfcab5e3680230988d8e0c69065"
+      }
+    ],
+    "A-SC026-013": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestQueryValuesWindowSparseRows",
+        "source": "search/query_values_window_test.go",
+        "sha256": "549f92c44eceba045eb68375d74c9d07357057e11f1f31c9eb2f551a840745e6"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestQueryWindowCacheModes",
+        "source": "search/query_values_window_test.go",
+        "sha256": "549f92c44eceba045eb68375d74c9d07357057e11f1f31c9eb2f551a840745e6"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestQueryWindowCallbackCleanup",
+        "source": "search/query_values_window_callbacks_test.go",
+        "sha256": "648d740563d1e6fdf938d57d36fb450af3f1a2478f6646353100904bf409288a"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCharacterizationRanges",
+        "source": "search/route_characterization_test.go",
+        "sha256": "2fb1253861f0dbacbdd8f3d3e636737d39645f6b29f7a8e538f64ad53ef8361b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCharacterizationDepth",
+        "source": "search/route_characterization_test.go",
+        "sha256": "2fb1253861f0dbacbdd8f3d3e636737d39645f6b29f7a8e538f64ad53ef8361b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCharacterizationSmallCache",
+        "source": "search/route_characterization_test.go",
+        "sha256": "2fb1253861f0dbacbdd8f3d3e636737d39645f6b29f7a8e538f64ad53ef8361b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCharacterizationCachedContext",
+        "source": "search/route_characterization_test.go",
+        "sha256": "2fb1253861f0dbacbdd8f3d3e636737d39645f6b29f7a8e538f64ad53ef8361b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCharacterizationCorruptLeafRollback",
+        "source": "search/route_characterization_test.go",
+        "sha256": "2fb1253861f0dbacbdd8f3d3e636737d39645f6b29f7a8e538f64ad53ef8361b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCharacterizationZeroRoot",
+        "source": "search/route_characterization_test.go",
+        "sha256": "2fb1253861f0dbacbdd8f3d3e636737d39645f6b29f7a8e538f64ad53ef8361b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCursorNeedOrderAndCompletion",
+        "source": "search/route_cursor_test.go",
+        "sha256": "3129e857954ce3fc3d3a7fd04e84fd21a61bf416b032d7a74f1072fd8f68aaa7"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCursorCopiesParentAndCloses",
+        "source": "search/route_cursor_test.go",
+        "sha256": "3129e857954ce3fc3d3a7fd04e84fd21a61bf416b032d7a74f1072fd8f68aaa7"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCursorGapAndEndedNext",
+        "source": "search/route_cursor_test.go",
+        "sha256": "3129e857954ce3fc3d3a7fd04e84fd21a61bf416b032d7a74f1072fd8f68aaa7"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCursorCachedContext",
+        "source": "search/route_cursor_test.go",
+        "sha256": "3129e857954ce3fc3d3a7fd04e84fd21a61bf416b032d7a74f1072fd8f68aaa7"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCursorSupplyLifecycle",
+        "source": "search/route_cursor_test.go",
+        "sha256": "3129e857954ce3fc3d3a7fd04e84fd21a61bf416b032d7a74f1072fd8f68aaa7"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCursorCancellationAndObjectErrors",
+        "source": "search/route_cursor_test.go",
+        "sha256": "3129e857954ce3fc3d3a7fd04e84fd21a61bf416b032d7a74f1072fd8f68aaa7"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRouteCursorSharedTokensAndExhaustion",
+        "source": "search/route_cursor_test.go",
+        "sha256": "3129e857954ce3fc3d3a7fd04e84fd21a61bf416b032d7a74f1072fd8f68aaa7"
+      }
+    ],
+    "A-SC026-014": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestDecodedCacheFailureAndDescriptor",
+        "source": "search/cache_test.go",
+        "sha256": "0863bd58b9dbc5a57fa46b13b094f5831fe390bc7130dad790e98073b35af368"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRequestDescriptorsSurviveEviction",
+        "source": "search/record_load_test.go",
+        "sha256": "9a49b761b55039d3269b6af31851792120ce0b2a0ea373dff4c7ff0a3c1f48f3"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestStagedRequestTeardown",
+        "source": "search/staged_ownership_test.go",
+        "sha256": "8fe65ead196de522aca0fffac809bd7c68c87bfcab5e3680230988d8e0c69065"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestStagedOverlappingSlotValidation",
+        "source": "search/staged_ownership_test.go",
+        "sha256": "8fe65ead196de522aca0fffac809bd7c68c87bfcab5e3680230988d8e0c69065"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestDataCharacterizationCommitsAndOwnership",
+        "source": "search/data_characterization_test.go",
+        "sha256": "e6529e9429cf83eef3a7ac98e794dd309bb94d83dd1e277de0e457815a1e5ea5"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestDataCharacterizationTwoRefreshCheckpoints",
+        "source": "search/data_characterization_test.go",
+        "sha256": "e6529e9429cf83eef3a7ac98e794dd309bb94d83dd1e277de0e457815a1e5ea5"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestDataCursorFragmentFailureKeepsQueryCommit",
+        "source": "search/data_cursor_test.go",
+        "sha256": "cdfd09527f0dc47cc69ca4de501f9ba53c10f172cc922126ad3e2fe5d6e76237"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestDataCursorRejectedSupplies",
+        "source": "search/data_cursor_test.go",
+        "sha256": "cdfd09527f0dc47cc69ca4de501f9ba53c10f172cc922126ad3e2fe5d6e76237"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestDataCursorTwoRefreshes",
+        "source": "search/data_cursor_refresh_test.go",
+        "sha256": "7e4c492e5c563ead9baf57a2b039d4397f9d85b41e1b441afb1baa70be402c19"
+      }
+    ],
+    "A-SC026-015": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestMixedHotQuery",
+        "source": "search/mixed_hot_query_test.go",
+        "sha256": "113e99257f73bcce5463f4d8095c407906d1f92a51ab377cb344ff67625bc1e3"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestMatcherCharacterizationExact",
+        "source": "search/matcher_characterization_test.go",
+        "sha256": "791fc18608205071620050251a89bb5258e89585594c8b0f5416c7687b4700b4"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestMatcherCharacterizationPrefix",
+        "source": "search/matcher_characterization_test.go",
+        "sha256": "791fc18608205071620050251a89bb5258e89585594c8b0f5416c7687b4700b4"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestMatcherCharacterizationLatePrefixWordCount",
+        "source": "search/matcher_characterization_test.go",
+        "sha256": "791fc18608205071620050251a89bb5258e89585594c8b0f5416c7687b4700b4"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestMatcherCharacterizationRepeatedWords",
+        "source": "search/matcher_characterization_test.go",
+        "sha256": "791fc18608205071620050251a89bb5258e89585594c8b0f5416c7687b4700b4"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestMatcherCursorExactAndPhrase",
+        "source": "search/matcher_cursor_test.go",
+        "sha256": "f78a472edd9737b5e2eff6b81e1a7c486645b8027f05a831205d1a67b8696164"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestMatcherCursorPrefix",
+        "source": "search/matcher_cursor_test.go",
+        "sha256": "f78a472edd9737b5e2eff6b81e1a7c486645b8027f05a831205d1a67b8696164"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestMatcherCursorReplacement",
+        "source": "search/matcher_cursor_test.go",
+        "sha256": "f78a472edd9737b5e2eff6b81e1a7c486645b8027f05a831205d1a67b8696164"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestMatcherCursorPrefixFailures",
+        "source": "search/matcher_cursor_test.go",
+        "sha256": "f78a472edd9737b5e2eff6b81e1a7c486645b8027f05a831205d1a67b8696164"
+      }
+    ],
+    "A-SC026-016": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestCachedLookupAllocations",
+        "source": "search/record_load_alloc_test.go",
+        "sha256": "c147b1e5e6ee19daf98498c665b3353881681fa64caafdcd076e613d5168cc2c"
+      }
+    ],
+    "A-SC026-017": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestPartitionPostingsSparseLocalRecords",
+        "source": "index/posting_blocks_test.go",
+        "sha256": "c6993f47fee92ee95310e3ef66ad6461789ec82e02385ef2c9808dde4bf87ce6"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestPartitionPostingsSoftTargetSingletons",
+        "source": "index/posting_blocks_test.go",
+        "sha256": "c6993f47fee92ee95310e3ef66ad6461789ec82e02385ef2c9808dde4bf87ce6"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestPartitionPostingsNumericBisection",
+        "source": "index/posting_blocks_test.go",
+        "sha256": "c6993f47fee92ee95310e3ef66ad6461789ec82e02385ef2c9808dde4bf87ce6"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestPartitionPostingsBucketReuseAndDeterminism",
+        "source": "index/posting_blocks_test.go",
+        "sha256": "c6993f47fee92ee95310e3ef66ad6461789ec82e02385ef2c9808dde4bf87ce6"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestPartitionPostingsBoundaryAndWholeBucketReuse",
+        "source": "index/posting_blocks_test.go",
+        "sha256": "c6993f47fee92ee95310e3ef66ad6461789ec82e02385ef2c9808dde4bf87ce6"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestPartitionPostingsCallerOwnership",
+        "source": "index/posting_blocks_test.go",
+        "sha256": "c6993f47fee92ee95310e3ef66ad6461789ec82e02385ef2c9808dde4bf87ce6"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestPartitionPostingsInvalidOptions",
+        "source": "index/posting_blocks_test.go",
+        "sha256": "c6993f47fee92ee95310e3ef66ad6461789ec82e02385ef2c9808dde4bf87ce6"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestPartitionPostingsInvalidRecordsNoPartialOutput",
+        "source": "index/posting_blocks_test.go",
+        "sha256": "c6993f47fee92ee95310e3ef66ad6461789ec82e02385ef2c9808dde4bf87ce6"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestPartitionPostingsHardLimitSingleton",
+        "source": "index/posting_blocks_test.go",
+        "sha256": "c6993f47fee92ee95310e3ef66ad6461789ec82e02385ef2c9808dde4bf87ce6"
+      }
+    ],
+    "A-SC026-018": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotContextSparseBlock",
+        "source": "search/hot_context_test.go",
+        "sha256": "c3d9d3937a1c7f92f0d40d26ffde988b5e0974efc98112f0e492dd867ed0dea9"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotContextBlockEndpointIDs",
+        "source": "search/hot_context_test.go",
+        "sha256": "c3d9d3937a1c7f92f0d40d26ffde988b5e0974efc98112f0e492dd867ed0dea9"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotContextBlockFailures",
+        "source": "search/hot_context_test.go",
+        "sha256": "c3d9d3937a1c7f92f0d40d26ffde988b5e0974efc98112f0e492dd867ed0dea9"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotContextDirectoryBoundsAndRole",
+        "source": "search/hot_context_test.go",
+        "sha256": "c3d9d3937a1c7f92f0d40d26ffde988b5e0974efc98112f0e492dd867ed0dea9"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotContextDirectoryParentAndWrongRole",
+        "source": "search/hot_context_test.go",
+        "sha256": "c3d9d3937a1c7f92f0d40d26ffde988b5e0974efc98112f0e492dd867ed0dea9"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotContextWrapper",
+        "source": "search/hot_context_test.go",
+        "sha256": "c3d9d3937a1c7f92f0d40d26ffde988b5e0974efc98112f0e492dd867ed0dea9"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotContextRootSchemaGate",
+        "source": "search/hot_context_test.go",
+        "sha256": "c3d9d3937a1c7f92f0d40d26ffde988b5e0974efc98112f0e492dd867ed0dea9"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotContextCachedReferenceValidation",
+        "source": "search/hot_context_test.go",
+        "sha256": "c3d9d3937a1c7f92f0d40d26ffde988b5e0974efc98112f0e492dd867ed0dea9"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotContextBlockNoAllocations",
+        "source": "search/hot_context_test.go",
+        "sha256": "c3d9d3937a1c7f92f0d40d26ffde988b5e0974efc98112f0e492dd867ed0dea9"
+      }
+    ],
+    "A-SC026-019": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestBlockCursorSparseProgress",
+        "source": "search/block_cursor_test.go",
+        "sha256": "096d6bab992d198d99662f5b292356308488e46e47d04910a5c5948b4640fb30"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestBlockCursorDFFailure",
+        "source": "search/block_cursor_test.go",
+        "sha256": "096d6bab992d198d99662f5b292356308488e46e47d04910a5c5948b4640fb30"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestBlockCursorDepthBoundary",
+        "source": "search/block_cursor_test.go",
+        "sha256": "096d6bab992d198d99662f5b292356308488e46e47d04910a5c5948b4640fb30"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestBlockCursorSupplyAndLateFailure",
+        "source": "search/block_cursor_test.go",
+        "sha256": "096d6bab992d198d99662f5b292356308488e46e47d04910a5c5948b4640fb30"
+      }
+    ],
+    "A-SC026-020": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotMatcherExactAndPrefix",
+        "source": "search/hot_matcher_test.go",
+        "sha256": "472838831286065a3f2015198a26a5c53f24f976fdb7d2b1a5ebd3d313877465"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotMatcherPhraseAndSchemaGate",
+        "source": "search/hot_matcher_test.go",
+        "sha256": "472838831286065a3f2015198a26a5c53f24f976fdb7d2b1a5ebd3d313877465"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotMatcherWrongDF",
+        "source": "search/hot_matcher_test.go",
+        "sha256": "472838831286065a3f2015198a26a5c53f24f976fdb7d2b1a5ebd3d313877465"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotMatcherLateCorruption",
+        "source": "search/hot_matcher_test.go",
+        "sha256": "472838831286065a3f2015198a26a5c53f24f976fdb7d2b1a5ebd3d313877465"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotMatcherWaitingBlockLifecycle",
+        "source": "search/hot_matcher_test.go",
+        "sha256": "472838831286065a3f2015198a26a5c53f24f976fdb7d2b1a5ebd3d313877465"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotMatcherStagedProgress",
+        "source": "search/hot_matcher_test.go",
+        "sha256": "472838831286065a3f2015198a26a5c53f24f976fdb7d2b1a5ebd3d313877465"
+      }
+    ],
+    "A-SC026-021": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotVerifyCompleteClosure",
+        "source": "search/hot_verify_test.go",
+        "sha256": "af4310d77fdba9f19df8d105e7b21d1fbddb804bde689ac9df43896221975d1a"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestHotVerifyLateBlockFailures",
+        "source": "search/hot_verify_test.go",
+        "sha256": "af4310d77fdba9f19df8d105e7b21d1fbddb804bde689ac9df43896221975d1a"
+      }
+    ],
+    "A-SC026-022": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestAssemblePostingsSparseClosure",
+        "source": "index/hot_tree_test.go",
+        "sha256": "242dc8696c9009da75ad4ab13fa0945675d29c429bb0179fe0a5622664394051"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestAssemblePostingsUnrelatedBucketReuse",
+        "source": "index/hot_tree_test.go",
+        "sha256": "242dc8696c9009da75ad4ab13fa0945675d29c429bb0179fe0a5622664394051"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestAssemblePostingsAllocationCeiling",
+        "source": "index/hot_tree_test.go",
+        "sha256": "242dc8696c9009da75ad4ab13fa0945675d29c429bb0179fe0a5622664394051"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestAssemblePostingsInvalidOptions",
+        "source": "index/hot_tree_test.go",
+        "sha256": "242dc8696c9009da75ad4ab13fa0945675d29c429bb0179fe0a5622664394051"
+      }
+    ],
+    "A-SC026-023": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestUndeclaredHotStateRejected",
+        "source": "build/hot_validation_test.go",
+        "sha256": "e44c39274e181986bba13e86eb3eb72d2dac72933d2deccf16a21ce7f61797a3"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestCheckPostingsAlwaysChecksLexicalIdentity",
+        "source": "build/hot_validation_test.go",
+        "sha256": "e44c39274e181986bba13e86eb3eb72d2dac72933d2deccf16a21ce7f61797a3"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestDeclaredHotStateValidation",
+        "source": "build/hot_validation_test.go",
+        "sha256": "e44c39274e181986bba13e86eb3eb72d2dac72933d2deccf16a21ce7f61797a3"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestPrivateHotStateFixtureOwnership",
+        "source": "build/hot_validation_test.go",
+        "sha256": "e44c39274e181986bba13e86eb3eb72d2dac72933d2deccf16a21ce7f61797a3"
+      }
+    ],
+    "A-SC026-024": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestPrivateHotExactInventoryRejectsOrphan",
+        "source": "build/inventory_validation_test.go",
+        "sha256": "9f42b0a69f7f22a829299c973bf74839044ea074e85c0ef34ae7e558102a5918"
+      }
+    ],
+    "A-SC026-025": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestColumnStateNoopHotMigration",
+        "source": "build/migration_hot_test.go",
+        "sha256": "84bae344ecdf8b1657b74c67554b65d7f27cceed8d9e7ce09d484b7d9a924483"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestPublicHotEmissionAndFullParity",
+        "source": "build/public_hot_test.go",
+        "sha256": "1394b02fe5573e2e81e3ad89bbb32f32e2679d983000f99d414ceb1386b3fbf0"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/cmd/tsuri:TestHotFullExportClosure",
+        "source": "cmd/tsuri/hot_export_test.go",
+        "sha256": "666e1cd5c3433527e9ec046e6f8b38773c33d2a904dfab0fed68a75b27b5cfd3"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/publish:TestHotPublicationRetainedClosureAndGC",
+        "source": "publish/hot_publication_test.go",
+        "sha256": "dc4f3f1adf9eca5932ed734672d520e8a69ddb97898c5278cc8fdfeb685bd2f9"
+      }
+    ],
+    "A-SC027-001": [
+      {
+        "kind": "bdd",
+        "unit": "^each page's fields equal the reviewed fields in \"[^\"]*\"$",
+        "source": "tests/bdd/filter_steps_test.go",
+        "sha256": "25cbb919cfefa5b1e3ee26a67f04ac4c481feee90b1eb9c23de34d342b8dab4e"
+      }
+    ],
+    "A-SC027-002": [
+      {
+        "kind": "bdd",
+        "unit": "^the reviewed requests return the reviewed URLs in the reviewed order$",
+        "source": "tests/bdd/filter_steps_test.go",
+        "sha256": "25cbb919cfefa5b1e3ee26a67f04ac4c481feee90b1eb9c23de34d342b8dab4e"
+      }
+    ],
+    "A-SC027-003": [
+      {
+        "kind": "bdd",
+        "unit": "^the reviewed facet and whole-profile counts are returned$",
+        "source": "tests/bdd/filter_steps_test.go",
+        "sha256": "25cbb919cfefa5b1e3ee26a67f04ac4c481feee90b1eb9c23de34d342b8dab4e"
+      }
+    ],
+    "A-SC027-004": [
+      {
+        "kind": "bdd",
+        "unit": "^a request filtering on \"([^\"]*)\" \"([^\"]*)\" loads only that filter key's leaf$",
+        "source": "tests/bdd/filter_steps_test.go",
+        "sha256": "25cbb919cfefa5b1e3ee26a67f04ac4c481feee90b1eb9c23de34d342b8dab4e"
+      }
+    ],
+    "A-SC027-005": [
+      {
+        "kind": "bdd",
+        "unit": "^the reviewed post-update requests and counts are returned$",
+        "source": "tests/bdd/filter_steps_test.go",
+        "sha256": "25cbb919cfefa5b1e3ee26a67f04ac4c481feee90b1eb9c23de34d342b8dab4e"
+      }
+    ],
+    "A-SC027-006": [
+      {
+        "kind": "bdd",
+        "unit": "^every reviewed request returns the same results as a full rebuild of the updated pages$",
+        "source": "tests/bdd/filter_steps_test.go",
+        "sha256": "25cbb919cfefa5b1e3ee26a67f04ac4c481feee90b1eb9c23de34d342b8dab4e"
+      }
+    ],
+    "A-SC027-007": [
+      {
+        "kind": "bdd",
+        "unit": "^giving a live number sort field a string value fails with \"([^\"]*)\"$",
+        "source": "tests/bdd/filter_steps_test.go",
+        "sha256": "25cbb919cfefa5b1e3ee26a67f04ac4c481feee90b1eb9c23de34d342b8dab4e"
+      }
+    ],
+    "A-SC027-009": [
+      {
+        "kind": "bdd",
+        "unit": "^result occurrence slices are exact-sized and isolated across results and repeated queries$",
+        "source": "tests/bdd/filter_steps_test.go",
+        "sha256": "25cbb919cfefa5b1e3ee26a67f04ac4c481feee90b1eb9c23de34d342b8dab4e"
+      },
+      {
+        "kind": "bdd",
+        "unit": "^giving a live number sort field a string value fails with \"([^\"]*)\"$",
+        "source": "tests/bdd/filter_steps_test.go",
+        "sha256": "25cbb919cfefa5b1e3ee26a67f04ac4c481feee90b1eb9c23de34d342b8dab4e"
+      }
+    ],
+    "A-SC028-001": [
+      {
+        "kind": "bdd",
+        "unit": "^the complete hot results match handwritten URL sets and native scores$",
+        "source": "tests/bdd/hot_browser_steps_test.go",
+        "sha256": "d7a9ca8f5ed1b0fd5876a8f073a1fc1a8c1dfd485c1ec28c878ebba25107a437"
+      }
+    ],
+    "A-SC028-002": [
+      {
+        "kind": "bdd",
+        "unit": "^hot searches fetch all matching blocks but no unrelated postings or fragments$",
+        "source": "tests/bdd/hot_browser_steps_test.go",
+        "sha256": "d7a9ca8f5ed1b0fd5876a8f073a1fc1a8c1dfd485c1ec28c878ebba25107a437"
+      }
+    ],
+    "A-SC028-003": [
+      {
+        "kind": "bdd",
+        "unit": "^successful hot searches reuse verified blocks without worker fetches$",
+        "source": "tests/bdd/hot_browser_steps_test.go",
+        "sha256": "d7a9ca8f5ed1b0fd5876a8f073a1fc1a8c1dfd485c1ec28c878ebba25107a437"
+      }
+    ],
+    "A-SC028-004": [
+      {
+        "kind": "bdd",
+        "unit": "^the final hot block is missing or corrupt during fresh browser searches$",
+        "source": "tests/bdd/hot_browser_steps_test.go",
+        "sha256": "d7a9ca8f5ed1b0fd5876a8f073a1fc1a8c1dfd485c1ec28c878ebba25107a437"
+      }
+    ],
+    "A-SC028-005": [
+      {
+        "kind": "bdd",
+        "unit": "^the final hot block is missing or corrupt during fresh browser searches$",
+        "source": "tests/bdd/hot_browser_steps_test.go",
+        "sha256": "d7a9ca8f5ed1b0fd5876a8f073a1fc1a8c1dfd485c1ec28c878ebba25107a437"
+      }
+    ],
+    "A-SC029-001": [
+      {
+        "kind": "bdd",
+        "unit": "^each field has the handwritten display text, local positions, spans and terms$",
+        "source": "tests/bdd/plain_field_steps_test.go",
+        "sha256": "569ab634071979aa43eba0c9ec241839cf3d9b7015c8a4ebc7f3a5312818365b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/analysis:TestAnalyseTextLocalCoordinates",
+        "source": "analysis/text_test.go",
+        "sha256": "49bd32d69dc562c87db35e597c34b5c7c9803506e9741de138785518ee7f4d1a"
+      }
+    ],
+    "A-SC029-002": [
+      {
+        "kind": "bdd",
+        "unit": "^empty or punctuation-only fields have no terms and malformed UTF-8 has no partial output$",
+        "source": "tests/bdd/plain_field_steps_test.go",
+        "sha256": "569ab634071979aa43eba0c9ec241839cf3d9b7015c8a4ebc7f3a5312818365b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/analysis:TestAnalyseTextBoundaries",
+        "source": "analysis/text_test.go",
+        "sha256": "49bd32d69dc562c87db35e597c34b5c7c9803506e9741de138785518ee7f4d1a"
+      }
+    ],
+    "A-SC029-003": [
+      {
+        "kind": "bdd",
+        "unit": "^field postings keep shared keys in separate positions and local length tables$",
+        "source": "tests/bdd/plain_field_steps_test.go",
+        "sha256": "569ab634071979aa43eba0c9ec241839cf3d9b7015c8a4ebc7f3a5312818365b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestFieldPostingsLocalIdentity",
+        "source": "index/field_postings_test.go",
+        "sha256": "f4051cbc4b286dc291b5f4bd24fd1075c6b2007521acc25b812d61e19471882b"
+      }
+    ],
+    "A-SC029-004": [
+      {
+        "kind": "bdd",
+        "unit": "^duplicate or invalid field identities fail without partial postings$",
+        "source": "tests/bdd/plain_field_steps_test.go",
+        "sha256": "569ab634071979aa43eba0c9ec241839cf3d9b7015c8a4ebc7f3a5312818365b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestFieldPostingsInvalid",
+        "source": "index/field_postings_test.go",
+        "sha256": "f4051cbc4b286dc291b5f4bd24fd1075c6b2007521acc25b812d61e19471882b"
+      }
+    ],
+    "A-SC029-005": [
+      {
+        "kind": "bdd",
+        "unit": "^body, metadata title and selected metadata have independent weighted positions$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "bdd",
+        "unit": "^absent or unselected metadata creates no searchable field$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-006": [
+      {
+        "kind": "bdd",
+        "unit": "^invalid selections and malformed selected text fail without partial fields$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-007": [
+      {
+        "kind": "bdd",
+        "unit": "^the v5 field manifest preserves independent roots and rejects invalid field membership$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-008": [
+      {
+        "kind": "bdd",
+        "unit": "^the v5 field manifest preserves independent roots and rejects invalid field membership$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-009": [
+      {
+        "kind": "bdd",
+        "unit": "^earlier schemas reject field roots and the field-aware reader admits v5$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-010": [
+      {
+        "kind": "bdd",
+        "unit": "^field tree emission preserves local postings and URL-free sparse lengths$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-011": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/index:TestFieldTreesEmptyAndInvalid",
+        "source": "index/field_trees_test.go",
+        "sha256": "42b5a8aa30c2dae098ea680ef10871c7d117cfac23655b05cb0bb37bb20c43b9"
+      }
+    ],
+    "A-SC029-012": [
+      {
+        "kind": "bdd",
+        "unit": "^private field checkpoints reconstruct exact roots and reject corrupted closure without changing v4 inventory$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-013": [
+      {
+        "kind": "bdd",
+        "unit": "^private field checkpoints reconstruct exact roots and reject corrupted closure without changing v4 inventory$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-014": [
+      {
+        "kind": "bdd",
+        "unit": "^private field checkpoints reconstruct exact roots and reject corrupted closure without changing v4 inventory$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-015": [
+      {
+        "kind": "bdd",
+        "unit": "^explicit field emission migrates v4 once and preserves selection across no-op and changed batches$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-016": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/publish:TestFieldPlanPublicationClosure",
+        "source": "publish/fields_test.go",
+        "sha256": "f9a1584f72d90c6b5b85396b99f8abeaef0ac41937dbcea6a9849593d111a6bb"
+      }
+    ],
+    "A-SC029-017": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/publish:TestFieldPlanPublicationClosure",
+        "source": "publish/fields_test.go",
+        "sha256": "f9a1584f72d90c6b5b85396b99f8abeaef0ac41937dbcea6a9849593d111a6bb"
+      }
+    ],
+    "A-SC029-018": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/publish:TestFieldPublishVerifiedReader",
+        "source": "publish/fields_test.go",
+        "sha256": "f9a1584f72d90c6b5b85396b99f8abeaef0ac41937dbcea6a9849593d111a6bb"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldClauseMatcherLocalPhrase",
+        "source": "search/field_matcher_cursor_test.go",
+        "sha256": "2a240624be8e669a85c2673434965071c65247636a035f3f5080aa902855391b"
+      }
+    ],
+    "A-SC029-019": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldClauseMatcherPrefixAndFailure",
+        "source": "search/field_matcher_cursor_test.go",
+        "sha256": "2a240624be8e669a85c2673434965071c65247636a035f3f5080aa902855391b"
+      }
+    ],
+    "A-SC029-020": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldClauseMatcherLateFailureNoPartial",
+        "source": "search/field_matcher_cursor_test.go",
+        "sha256": "2a240624be8e669a85c2673434965071c65247636a035f3f5080aa902855391b"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldClauseMatcherPrefixAndFailure",
+        "source": "search/field_matcher_cursor_test.go",
+        "sha256": "2a240624be8e669a85c2673434965071c65247636a035f3f5080aa902855391b"
+      }
+    ],
+    "A-SC029-021": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldRankCrossClauseLocations",
+        "source": "search/field_rank_test.go",
+        "sha256": "39404bdaef91515f561df06daf89d91f1b056262b4789e60970fe300eeaf9108"
+      }
+    ],
+    "A-SC029-022": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldRankRepeatedClauseDeduplicatesLocalLocation",
+        "source": "search/field_rank_test.go",
+        "sha256": "39404bdaef91515f561df06daf89d91f1b056262b4789e60970fe300eeaf9108"
+      }
+    ],
+    "A-SC029-023": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldQueryCoordinatorCompactAndPaging",
+        "source": "search/field_query_test.go",
+        "sha256": "db37e4ad7bec7dba09f489923ae91b8d32eb641399f19c69cc149a1374654103"
+      }
+    ],
+    "A-SC029-024": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldQueryCoordinatorFailureAndOwnership",
+        "source": "search/field_query_test.go",
+        "sha256": "db37e4ad7bec7dba09f489923ae91b8d32eb641399f19c69cc149a1374654103"
+      }
+    ],
+    "A-SC029-025": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldReferenceLazyValidation",
+        "source": "search/field_reference_test.go",
+        "sha256": "40f276f3d45cc6c385674f9596d99de2a442fa5d6a5f2e61c34b951385d798db"
+      }
+    ],
+    "A-SC029-026": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldReferenceLazyValidation",
+        "source": "search/field_reference_test.go",
+        "sha256": "40f276f3d45cc6c385674f9596d99de2a442fa5d6a5f2e61c34b951385d798db"
+      }
+    ],
+    "A-SC029-027": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldDisplayLazyLocalCoordinates",
+        "source": "search/field_display_test.go",
+        "sha256": "6d34dc2b0e55487f80a150a99d38cb257ae278af69c02d7790affad3cddc47ad"
+      }
+    ],
+    "A-SC029-028": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldPageDefersOwnedLocations",
+        "source": "search/field_page_storage_test.go",
+        "sha256": "43a05dd46337e096deb083cff76e9edff766172a283e0706675a2a3d683f96c8"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldDisplayLazyLocalCoordinates",
+        "source": "search/field_display_test.go",
+        "sha256": "6d34dc2b0e55487f80a150a99d38cb257ae278af69c02d7790affad3cddc47ad"
+      }
+    ],
+    "A-SC029-029": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldPageAllocationCost",
+        "source": "search/field_page_cost_test.go",
+        "sha256": "5c506bde0a2169652451fe02e183c0b7c0fd3767022cc8cc615d1b094d605378"
+      }
+    ],
+    "A-SC029-030": [
+      {
+        "kind": "bdd",
+        "unit": "^candidate field pages preserve all-match facets and materialise only selected local locations$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldPageDefersOwnedLocations",
+        "source": "search/field_page_storage_test.go",
+        "sha256": "43a05dd46337e096deb083cff76e9edff766172a283e0706675a2a3d683f96c8"
+      }
+    ],
+    "A-SC029-031": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldVerifyCompleteClosure",
+        "source": "search/field_verify_test.go",
+        "sha256": "598fd9103612bc809598f890435bcc58beef2e042368fd26c02225749a7012a6"
+      }
+    ],
+    "A-SC029-032": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldVerifyRejectsCorruptUnusedTrees",
+        "source": "search/field_verify_test.go",
+        "sha256": "598fd9103612bc809598f890435bcc58beef2e042368fd26c02225749a7012a6"
+      }
+    ],
+    "A-SC029-033": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldVerifyEmptyAndSparseMetadata",
+        "source": "search/field_verify_test.go",
+        "sha256": "598fd9103612bc809598f890435bcc58beef2e042368fd26c02225749a7012a6"
+      }
+    ],
+    "A-SC029-034": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldReaderPublicAdmission",
+        "source": "search/field_admission_test.go",
+        "sha256": "eddff5cf1e21814437b675730720af16707d2493c23aa217cacaaf93ecbd0da3"
+      }
+    ],
+    "A-SC029-035": [
+      {
+        "kind": "bdd",
+        "unit": "^candidate field pages preserve all-match facets and materialise only selected local locations$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-036": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/publish:TestFieldPublishVerificationFaultRecovery",
+        "source": "publish/fields_test.go",
+        "sha256": "f9a1584f72d90c6b5b85396b99f8abeaef0ac41937dbcea6a9849593d111a6bb"
+      }
+    ],
+    "A-SC029-037": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/publish:TestFieldPublicationRetainedClosureAndGC",
+        "source": "publish/fields_test.go",
+        "sha256": "f9a1584f72d90c6b5b85396b99f8abeaef0ac41937dbcea6a9849593d111a6bb"
+      }
+    ],
+    "A-SC029-038": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/cmd/tsuri:TestFieldFullExportClosure",
+        "source": "cmd/tsuri/field_export_test.go",
+        "sha256": "f25c6990c7fc1b5254fba16a3c836fc78107b1911b44068034fd9549d7aaf2e3"
+      }
+    ],
+    "A-SC029-039": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/publish:TestFieldPublicationRollback",
+        "source": "publish/fields_test.go",
+        "sha256": "f9a1584f72d90c6b5b85396b99f8abeaef0ac41937dbcea6a9849593d111a6bb"
+      }
+    ],
+    "A-SC029-040": [
+      {
+        "kind": "bdd",
+        "unit": "^a disposable host publishes and verifies the complete field generation$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-041": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/internal/browsercore:TestFieldDataWire",
+        "source": "internal/browsercore/field_data_test.go",
+        "sha256": "41f8e13eea914ca31042382ab0d682be458f59c1ff84a1f5e3bfd463baf6346f"
+      }
+    ],
+    "A-SC029-042": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldRankSingleClauseBorrowsScratchCost",
+        "source": "search/field_page_cost_test.go",
+        "sha256": "5c506bde0a2169652451fe02e183c0b7c0fd3767022cc8cc615d1b094d605378"
+      }
+    ],
+    "A-SC029-043": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestFieldIncrementalReusesUntouchedProfile",
+        "source": "build/field_incremental_test.go",
+        "sha256": "8095a40e21c58f0cec1bd1bf1dab25a890f2d4b9f29746acf78059620a654c12"
+      }
+    ],
+    "A-SC029-044": [
+      {
+        "kind": "bdd",
+        "unit": "^an English edit reuses Portuguese field roots and rebuilds only the English profile$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-045": [
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestFieldIncrementalReusesUntouchedProfile",
+        "source": "build/field_incremental_test.go",
+        "sha256": "8095a40e21c58f0cec1bd1bf1dab25a890f2d4b9f29746acf78059620a654c12"
+      }
+    ],
+    "A-SC029-046": [
+      {
+        "kind": "bdd",
+        "unit": "^a title edit within one profile analyses only the changed document$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-047": [
+      {
+        "kind": "bdd",
+        "unit": "^a title-only edit reuses body field roots without encoding the body tree$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-048": [
+      {
+        "kind": "bdd",
+        "unit": "^field length statistics encode only changed document buckets$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-049": [
+      {
+        "kind": "bdd",
+        "unit": "^hot posting assembly encodes only changed canonical blocks$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-050": [
+      {
+        "kind": "bdd",
+        "unit": "^public field preparation reuses untouched hot posting blocks$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-051": [
+      {
+        "kind": "bdd",
+        "unit": "^ordinary lexical posting leaves reuse unchanged canonical ranges$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-052": [
+      {
+        "kind": "bdd",
+        "unit": "^private field state clones own nested document and checkpoint storage$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestFieldStateCloneAllocationAndOwnership",
+        "source": "build/field_incremental_test.go",
+        "sha256": "8095a40e21c58f0cec1bd1bf1dab25a890f2d4b9f29746acf78059620a654c12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/state:TestCloneOwnsEveryMutableComponent",
+        "source": "state/clone_test.go",
+        "sha256": "b6ce0afd1f40e1c2ed4af285cc9a05488febd28f9afe5e3b018c9714fcbbe212"
+      }
+    ],
+    "A-SC029-053": [
+      {
+        "kind": "bdd",
+        "unit": "^streamed private snapshots preserve state and canonical JSON$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestFieldSnapshotStreamingCost",
+        "source": "build/field_pipeline_cost_test.go",
+        "sha256": "ae3d99e9c906c27ac5103f1ef3126bf9ecd4f8899927167f0263f2f88a9855ea"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/state:TestStreamingSnapshotPreservesJSONBytes",
+        "source": "state/stream_test.go",
+        "sha256": "0490c98e8f345e7ee15ff726b292c273d24dcc20eca9b287ea80e417acdf04b2"
+      }
+    ],
+    "A-SC029-054": [
+      {
+        "kind": "bdd",
+        "unit": "^dense posting construction uses at most four MiB for ten thousand occurrences$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-055": [
+      {
+        "kind": "bdd",
+        "unit": "^document analysis uses at most 96 KiB for 300 plain-word tokens$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/analysis:TestDocumentAnalysisStorage",
+        "source": "analysis/analyse_test.go",
+        "sha256": "70c57ad9959219ff82d659670fe528c58d3d177df5c4a0c6eedd0ddac898722c"
+      }
+    ],
+    "A-SC029-056": [
+      {
+        "kind": "bdd",
+        "unit": "^posting document storage reserves distinct documents rather than occurrences$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-057": [
+      {
+        "kind": "bdd",
+        "unit": "^title-only updates construct postings only for the changed field$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      }
+    ],
+    "A-SC029-058": [
+      {
+        "kind": "bdd",
+        "unit": "^exact field membership comparison allocates no temporary maps$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/build:TestFieldMembershipComparison",
+        "source": "build/field_incremental_test.go",
+        "sha256": "8095a40e21c58f0cec1bd1bf1dab25a890f2d4b9f29746acf78059620a654c12"
+      }
+    ],
+    "A-SC029-059": [
+      {
+        "kind": "bdd",
+        "unit": "^private scalar slice cloning uses at most one hundred allocations$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/state:TestCloneScalarSliceCost",
+        "source": "state/clone_test.go",
+        "sha256": "b6ce0afd1f40e1c2ed4af285cc9a05488febd28f9afe5e3b018c9714fcbbe212"
+      }
+    ],
+    "A-SC029-060": [
+      {
+        "kind": "bdd",
+        "unit": "^the active fuzz gate exercises record decoding and plain-text analysis$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "suite",
+        "unit": "fuzz",
+        "sha256": "358a00bfca31756eb1318e4f664b7bcb2d1edb2efd83483a3a49f9d734bd9bed"
+      }
+    ],
+    "A-SC029-061": [
+      {
+        "kind": "bdd",
+        "unit": "^differential, cross-build and asset gates execute their declared checks$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "suite",
+        "unit": "differential",
+        "sha256": "be4cf0f040d3a40289768100a6a2e3ac083da2f04c1bdf706aba434f956ba644"
+      },
+      {
+        "kind": "suite",
+        "unit": "cross-build",
+        "sha256": "412d1229be9e6e8933282ad416b48e034e3706af513dfa6a17daca1437d9f2bf"
+      },
+      {
+        "kind": "suite",
+        "unit": "assets",
+        "sha256": "6850c05b437441b0b50afd803ff8072a9ab4051d422f522b5ff6d4601466d084"
+      }
+    ],
+    "A-SC029-062": [
+      {
+        "kind": "bdd",
+        "unit": "^private field ranking uses at most eleven thousand allocations for ten thousand documents$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldRankSingleClauseBorrowsScratchCost",
+        "source": "search/field_page_cost_test.go",
+        "sha256": "5c506bde0a2169652451fe02e183c0b7c0fd3767022cc8cc615d1b094d605378"
+      }
+    ],
+    "A-SC029-063": [
+      {
+        "kind": "bdd",
+        "unit": "^sparse multi-unit ranking allocates only for the document intersection$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRankSparseConjunctionStorage",
+        "source": "search/rank_working_set_test.go",
+        "sha256": "4ab926b2582ac22f510d7ce93d40eb75b37093a89e75cc18b9d68a316be7545d"
+      }
+    ],
+    "A-SC029-064": [
+      {
+        "kind": "bdd",
+        "unit": "^sparse cross-field clause ranking preserves full field frequencies within 512 KiB$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldSparseCrossClauseStorage",
+        "source": "search/field_rank_test.go",
+        "sha256": "39404bdaef91515f561df06daf89d91f1b056262b4789e60970fe300eeaf9108"
+      }
+    ],
+    "A-SC029-065": [
+      {
+        "kind": "bdd",
+        "unit": "^lazy title display extraction skips term analysis$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldDisplaySkipsTermAnalysis",
+        "source": "search/field_display_test.go",
+        "sha256": "6d34dc2b0e55487f80a150a99d38cb257ae278af69c02d7790affad3cddc47ad"
+      }
+    ],
+    "A-SC029-066": [
+      {
+        "kind": "bdd",
+        "unit": "^browser query dependencies exclude runtime regular expressions$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/client:TestCoreHasNoHTTP",
+        "source": "client/client_test.go",
+        "sha256": "6a82060e4fb0b4b93d812ff48b11a3cceb21e1b851508dc99b46592d94b3227b"
+      }
+    ],
+    "A-SC029-067": [
+      {
+        "kind": "bdd",
+        "unit": "^dense field clause tracking stays within four million bytes without losing field matches$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldClauseTrackingStorage",
+        "source": "search/field_page_cost_test.go",
+        "sha256": "5c506bde0a2169652451fe02e183c0b7c0fd3767022cc8cc615d1b094d605378"
+      }
+    ],
+    "A-SC029-068": [
+      {
+        "kind": "bdd",
+        "unit": "^single-unit field ranking stays within two and a half million bytes$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldSingleUnitDirectStorage",
+        "source": "search/field_page_cost_test.go",
+        "sha256": "5c506bde0a2169652451fe02e183c0b7c0fd3767022cc8cc615d1b094d605378"
+      }
+    ],
+    "A-SC029-069": [
+      {
+        "kind": "bdd",
+        "unit": "^first-block word-count recording stays within two hundred thousand bytes and rejects conflicting lengths$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestMatcherWordCountReservation",
+        "source": "search/matcher_words_cost_test.go",
+        "sha256": "3a59850bc3fda9c4661b882a7ded787b737b0cd7bbb439f79cafe11f2f115bf0"
+      }
+    ],
+    "A-SC029-070": [
+      {
+        "kind": "bdd",
+        "unit": "^forward-prefix matching packs ten thousand documents within eleven thousand allocations$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestForwardPrefixPackedStorage",
+        "source": "search/position_storage_test.go",
+        "sha256": "ee0fae89ca40f9dcb5e7362f97b17744c2b758ed01a2ab48eefe56f0e833f3da"
+      }
+    ],
+    "A-SC029-071": [
+      {
+        "kind": "bdd",
+        "unit": "^prefix surface factors preserve Unicode and variant rules within two hundred and fifty allocations$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestPrefixSurfaceFactorReuse",
+        "source": "search/position_storage_test.go",
+        "sha256": "ee0fae89ca40f9dcb5e7362f97b17744c2b758ed01a2ab48eefe56f0e833f3da"
+      }
+    ],
+    "A-SC029-072": [
+      {
+        "kind": "bdd",
+        "unit": "^overlapping phrase output packs ten thousand documents within five hundred allocations$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestPhrasePackedOutputStorage",
+        "source": "search/position_hits_test.go",
+        "sha256": "f8bc6d0851805d887975a08e6417361f4214bd397307394abcee31558f1237b1"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestPhrasePositionOverflow",
+        "source": "search/position_hits_test.go",
+        "sha256": "f8bc6d0851805d887975a08e6417361f4214bd397307394abcee31558f1237b1"
+      }
+    ],
+    "A-SC029-073": [
+      {
+        "kind": "bdd",
+        "unit": "^multi-unit ranking packs ten thousand documents within two hundred and fifty allocations$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestRankPackedMultiUnitStorage",
+        "source": "search/rank_working_set_test.go",
+        "sha256": "4ab926b2582ac22f510d7ce93d40eb75b37093a89e75cc18b9d68a316be7545d"
+      }
+    ],
+    "A-SC029-074": [
+      {
+        "kind": "bdd",
+        "unit": "^multi-unit field ranking stays within one million nine hundred thousand bytes$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldMultiUnitDirectStorage",
+        "source": "search/field_rank_test.go",
+        "sha256": "39404bdaef91515f561df06daf89d91f1b056262b4789e60970fe300eeaf9108"
+      }
+    ],
+    "A-SC029-075": [
+      {
+        "kind": "bdd",
+        "unit": "^field candidate handoff uses at most one hundred allocations for ten thousand documents$",
+        "source": "tests/bdd/document_field_steps_test.go",
+        "sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12"
+      },
+      {
+        "kind": "native",
+        "unit": "gitea.local/rcarmo/tsuri/search:TestFieldCandidateRecordStorage",
+        "source": "search/field_rank_test.go",
+        "sha256": "39404bdaef91515f561df06daf89d91f1b056262b4789e60970fe300eeaf9108"
+      }
+    ],
+    "A-SC030-001": [
+      {
+        "kind": "bdd",
+        "unit": "^initial results contain document IDs scores and owned matching locations but no URLs$",
+        "source": "tests/bdd/compact_steps_test.go",
+        "sha256": "9e1ddc417e2d3abf3b6861376f189f152acd7d9d04dd7d0ea14b001ea5af3c5e"
+      }
+    ],
+    "A-SC030-002": [
+      {
+        "kind": "bdd",
+        "unit": "^equal scores are ordered by document ID ascending$",
+        "source": "tests/bdd/compact_steps_test.go",
+        "sha256": "9e1ddc417e2d3abf3b6861376f189f152acd7d9d04dd7d0ea14b001ea5af3c5e"
+      }
+    ],
+    "A-SC030-003": [
+      {
+        "kind": "bdd",
+        "unit": "^requesting one result resolves only its page data with the original generation reference$",
+        "source": "tests/bdd/compact_steps_test.go",
+        "sha256": "9e1ddc417e2d3abf3b6861376f189f152acd7d9d04dd7d0ea14b001ea5af3c5e"
+      }
+    ],
+    "A-SC030-004": [
+      {
+        "kind": "bdd",
+        "unit": "^an explicit engine page returns only selected matching locations while retaining the exact total$",
+        "source": "tests/bdd/compact_steps_test.go",
+        "sha256": "9e1ddc417e2d3abf3b6861376f189f152acd7d9d04dd7d0ea14b001ea5af3c5e"
+      }
+    ],
+    "A-SC030-005": [
+      {
+        "kind": "bdd",
+        "unit": "^a filter-only engine page loads query-only stats without page values$",
+        "source": "tests/bdd/compact_steps_test.go",
+        "sha256": "9e1ddc417e2d3abf3b6861376f189f152acd7d9d04dd7d0ea14b001ea5af3c5e"
+      }
+    ]
+  }
+}

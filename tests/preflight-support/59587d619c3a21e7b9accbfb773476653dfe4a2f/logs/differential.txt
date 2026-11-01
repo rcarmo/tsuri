@@ -1,0 +1,39 @@
+revision=59587d619c3a21e7b9accbfb773476653dfe4a2f
+status-before:
+started=2026-11-01T12:35:37.997Z
+command=["make","differential"]
+bash tools/run-harness.sh differential-native build go test ./search -count=1 -run '^Test(FixtureExpectations|FieldRank.*|FieldClauseMatcherLocalPhrase|CompactOrderUsesDocumentID)$' -v
+=== RUN   TestCompactOrderUsesDocumentID
+--- PASS: TestCompactOrderUsesDocumentID (0.00s)
+=== RUN   TestFieldClauseMatcherLocalPhrase
+--- PASS: TestFieldClauseMatcherLocalPhrase (0.00s)
+=== RUN   TestFieldRankSingleClauseBorrowsScratchCost
+--- PASS: TestFieldRankSingleClauseBorrowsScratchCost (0.03s)
+=== RUN   TestFieldRankCrossClauseLocations
+--- PASS: TestFieldRankCrossClauseLocations (0.00s)
+=== RUN   TestFieldRankSparseSlotsSortedAndOwned
+--- PASS: TestFieldRankSparseSlotsSortedAndOwned (0.00s)
+=== RUN   TestFieldRankRepeatedClauseDeduplicatesLocalLocation
+--- PASS: TestFieldRankRepeatedClauseDeduplicatesLocalLocation (0.00s)
+=== RUN   TestFixtureExpectations
+--- PASS: TestFixtureExpectations (0.00s)
+PASS
+ok  	gitea.local/rcarmo/tsuri/search	0.043s
+bash tools/run-harness.sh differential-browser tests go test -tags bdd ./tests/bdd -count=1 -run '^TestMultiEngine(Search|FieldSearch)$' -v
+=== RUN   TestMultiEngineSearch
+    multiengine_test.go:143: {"engine":"chromium","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        {"engine":"firefox","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        {"engine":"webkit","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        
+--- PASS: TestMultiEngineSearch (12.08s)
+=== RUN   TestMultiEngineFieldSearch
+    multiengine_test.go:143: {"engine":"chromium","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        {"engine":"firefox","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        {"engine":"webkit","build":"1eaef9e51b7cf762","ok":true,"result":{"userAgent":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Safari/605.1.15","isolated":false,"checks":"native scores/IDs/lazy URLs, concurrent/warm/page/filter/sort/highlight, late missing/corrupt recovery"}}
+        
+--- PASS: TestMultiEngineFieldSearch (11.79s)
+PASS
+ok  	gitea.local/rcarmo/tsuri/tests/bdd	23.903s
+
+exit_code=0
+status-after:

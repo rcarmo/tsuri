@@ -1,0 +1,176 @@
+revision=59587d619c3a21e7b9accbfb773476653dfe4a2f
+status-before:
+started=2026-11-01T12:36:32.249Z
+command=["make","bench-browser","BENCH_REPORT=/workspace/tmp/tsuri/worktrees/190446355/runs/preflight-59587d619c3a/browser-report.json"]
+TSURI_HARNESS_EXCLUSIVE=1 TSURI_BENCH_REPORT=/workspace/tmp/tsuri/worktrees/190446355/runs/preflight-59587d619c3a/browser-report.json bash tools/run-harness.sh benchmark tests go test -tags bdd -count=1 -timeout 60m -run TestBrowserBenchmark -v ./tests/bdd
+=== RUN   TestBrowserBenchmark
+    bench_steps_test.go:359: generated 10000 pages, 18029416 bytes
+    bench_steps_test.go:388: published 39808650 bytes
+    bench_steps_test.go:454: cold run 0: start 145 ms, query "beba" 1217 ms, 10000 results, 49 requests, WASM 39845888 bytes
+    bench_steps_test.go:454: cold run 1: start 152 ms, query "bero" 424 ms, 5151 results, 8 requests, WASM 15204352 bytes
+    bench_steps_test.go:454: cold run 2: start 166 ms, query "gocho" 225 ms, 334 results, 8 requests, WASM 8388608 bytes
+    bench_steps_test.go:454: cold run 3: start 146 ms, query "binicho" 142 ms, 32 results, 8 requests, WASM 6815744 bytes
+    bench_steps_test.go:454: cold run 4: start 140 ms, query "befo decho" 438 ms, 775 results, 50 requests, WASM 11534336 bytes
+    bench_steps_test.go:454: cold run 5: start 154 ms, query "bon*" 684 ms, 7328 results, 11 requests, WASM 20447232 bytes
+    bench_steps_test.go:454: cold run 6: start 153 ms, query "\"bebe bebi\"" 729 ms, 3585 results, 91 requests, WASM 23068672 bytes
+    bench_steps_test.go:454: cold run 7: start 159 ms, query "beba" 1187 ms, 10000 results, 49 requests, WASM 39845888 bytes
+    bench_steps_test.go:454: cold run 8: start 159 ms, query "bero" 417 ms, 5151 results, 8 requests, WASM 15204352 bytes
+    bench_steps_test.go:454: cold run 9: start 154 ms, query "gocho" 204 ms, 334 results, 8 requests, WASM 8388608 bytes
+    bench_steps_test.go:454: cold run 10: start 149 ms, query "binicho" 149 ms, 32 results, 8 requests, WASM 6815744 bytes
+    bench_steps_test.go:454: cold run 11: start 156 ms, query "befo decho" 391 ms, 775 results, 50 requests, WASM 11534336 bytes
+    bench_steps_test.go:454: cold run 12: start 141 ms, query "bon*" 469 ms, 7328 results, 11 requests, WASM 19398656 bytes
+    bench_steps_test.go:454: cold run 13: start 152 ms, query "\"bebe bebi\"" 751 ms, 3585 results, 91 requests, WASM 22020096 bytes
+    bench_steps_test.go:493: warm pass -1: "beba" 1401 ms, WASM 39845888 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass -1: "bero" 162 ms, WASM 40108032 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass -1: "gocho" 127 ms, WASM 40108032 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass -1: "binicho" 69 ms, WASM 40370176 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass -1: "befo decho" 359 ms, WASM 40370176 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass -1: "bon*" 217 ms, WASM 40894464 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass -1: "\"bebe bebi\"" 594 ms, WASM 51380224 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 0: "beba" 934 ms, WASM 90177536 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 0: "bero" 184 ms, WASM 92274688 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 0: "gocho" 10 ms, WASM 92274688 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 0: "binicho" 4 ms, WASM 92274688 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 0: "befo decho" 56 ms, WASM 95420416 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 0: "bon*" 465 ms, WASM 109051904 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 0: "\"bebe bebi\"" 243 ms, WASM 119013376 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 1: "beba" 903 ms, WASM 154140672 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 1: "bero" 171 ms, WASM 156237824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 1: "gocho" 9 ms, WASM 156237824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 1: "binicho" 2 ms, WASM 156237824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 1: "befo decho" 48 ms, WASM 159383552 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 1: "bon*" 402 ms, WASM 173015040 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 1: "\"bebe bebi\"" 223 ms, WASM 182452224 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 2: "beba" 847 ms, WASM 218103808 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 2: "bero" 194 ms, WASM 220200960 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 2: "gocho" 11 ms, WASM 220200960 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 2: "binicho" 3 ms, WASM 220200960 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 2: "befo decho" 57 ms, WASM 223346688 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 2: "bon*" 386 ms, WASM 236453888 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 2: "\"bebe bebi\"" 235 ms, WASM 246415360 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 3: "beba" 829 ms, WASM 283115520 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 3: "bero" 185 ms, WASM 283115520 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 3: "gocho" 10 ms, WASM 283115520 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 3: "binicho" 4 ms, WASM 283115520 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 3: "befo decho" 59 ms, WASM 283115520 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 3: "bon*" 401 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 3: "\"bebe bebi\"" 185 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 4: "beba" 385 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 4: "bero" 45 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 4: "gocho" 9 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 4: "binicho" 3 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 4: "befo decho" 61 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 4: "bon*" 108 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 4: "\"bebe bebi\"" 217 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 5: "beba" 391 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 5: "bero" 166 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 5: "gocho" 7 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 5: "binicho" 2 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 5: "befo decho" 45 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 5: "bon*" 401 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 5: "\"bebe bebi\"" 229 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 6: "beba" 894 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 6: "bero" 170 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 6: "gocho" 7 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 6: "binicho" 2 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 6: "befo decho" 42 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 6: "bon*" 359 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 6: "\"bebe bebi\"" 198 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 7: "beba" 845 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 7: "bero" 224 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 7: "gocho" 10 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 7: "binicho" 3 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 7: "befo decho" 59 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 7: "bon*" 372 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 7: "\"bebe bebi\"" 187 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 8: "beba" 838 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 8: "bero" 155 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 8: "gocho" 8 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 8: "binicho" 2 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 8: "befo decho" 44 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 8: "bon*" 387 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 8: "\"bebe bebi\"" 199 ms, WASM 290979840 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 9: "beba" 844 ms, WASM 317194240 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 9: "bero" 160 ms, WASM 320339968 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 9: "gocho" 10 ms, WASM 320339968 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 9: "binicho" 2 ms, WASM 320339968 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 9: "befo decho" 50 ms, WASM 323485696 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 9: "bon*" 434 ms, WASM 335544320 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 9: "\"bebe bebi\"" 209 ms, WASM 339214336 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 10: "beba" 784 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 10: "bero" 41 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 10: "gocho" 9 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 10: "binicho" 2 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 10: "befo decho" 43 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 10: "bon*" 122 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 10: "\"bebe bebi\"" 160 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 11: "beba" 871 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 11: "bero" 163 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 11: "gocho" 9 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 11: "binicho" 2 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 11: "befo decho" 52 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 11: "bon*" 476 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 11: "\"bebe bebi\"" 228 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 12: "beba" 763 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 12: "bero" 193 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 12: "gocho" 7 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 12: "binicho" 2 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 12: "befo decho" 47 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 12: "bon*" 364 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 12: "\"bebe bebi\"" 184 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 13: "beba" 812 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 13: "bero" 191 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 13: "gocho" 7 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 13: "binicho" 2 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 13: "befo decho" 44 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 13: "bon*" 411 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 13: "\"bebe bebi\"" 251 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 14: "beba" 826 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 14: "bero" 190 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 14: "gocho" 5 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 14: "binicho" 2 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 14: "befo decho" 18 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 14: "bon*" 131 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 14: "\"bebe bebi\"" 197 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 15: "beba" 782 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 15: "bero" 95 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 15: "gocho" 4 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 15: "binicho" 2 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 15: "befo decho" 20 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 15: "bon*" 127 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 15: "\"bebe bebi\"" 203 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 16: "beba" 833 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 16: "bero" 75 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 16: "gocho" 3 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 16: "binicho" 1 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 16: "befo decho" 19 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 16: "bon*" 123 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 16: "\"bebe bebi\"" 208 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 17: "beba" 369 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 17: "bero" 57 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 17: "gocho" 4 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 17: "binicho" 3 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 17: "befo decho" 19 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 17: "bon*" 374 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 17: "\"bebe bebi\"" 115 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 18: "beba" 400 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 18: "bero" 62 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 18: "gocho" 4 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 18: "binicho" 2 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 18: "befo decho" 20 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 18: "bon*" 424 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 18: "\"bebe bebi\"" 114 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 19: "beba" 381 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 19: "bero" 56 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 19: "gocho" 4 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 19: "binicho" 2 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 19: "befo decho" 20 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 19: "bon*" 490 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:493: warm pass 19: "\"bebe bebi\"" 122 ms, WASM 352845824 bytes, diagnostic heap 0 bytes, GC 0, total allocated 0, cache 0, pending 0, buffers 0, active 0
+    bench_steps_test.go:613: report /workspace/tmp/tsuri/worktrees/190446355/runs/preflight-59587d619c3a/browser-report.json: pass
+--- PASS: TestBrowserBenchmark (212.63s)
+PASS
+ok  	gitea.local/rcarmo/tsuri/tests/bdd	212.768s
+
+exit_code=0
+status-after:

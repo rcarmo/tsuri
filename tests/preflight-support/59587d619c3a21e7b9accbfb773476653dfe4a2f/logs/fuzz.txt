@@ -1,0 +1,25 @@
+revision=59587d619c3a21e7b9accbfb773476653dfe4a2f
+status-before:
+started=2026-11-01T12:36:03.061Z
+command=["make","fuzz"]
+bash tools/run-harness.sh fuzz-format tests go test ./format -run '^$' -fuzz '^FuzzDecodeRecord$' -fuzztime='10s' -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/96 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 96/96 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 57457 (19152/sec), new interesting: 12 (total: 108)
+fuzz: elapsed: 6s, execs: 105210 (15917/sec), new interesting: 17 (total: 113)
+fuzz: elapsed: 9s, execs: 127774 (7520/sec), new interesting: 22 (total: 118)
+fuzz: elapsed: 11s, execs: 186239 (29166/sec), new interesting: 25 (total: 121)
+PASS
+ok  	gitea.local/rcarmo/tsuri/format	11.035s
+bash tools/run-harness.sh fuzz-analysis tests go test ./analysis -run '^$' -fuzz '^FuzzAnalyseText$' -fuzztime='10s' -parallel=2
+fuzz: elapsed: 0s, gathering baseline coverage: 0/165 completed
+fuzz: elapsed: 0s, gathering baseline coverage: 165/165 completed, now fuzzing with 2 workers
+fuzz: elapsed: 3s, execs: 30793 (10262/sec), new interesting: 63 (total: 228)
+fuzz: elapsed: 6s, execs: 38893 (2699/sec), new interesting: 77 (total: 242)
+fuzz: elapsed: 9s, execs: 38893 (0/sec), new interesting: 77 (total: 242)
+fuzz: elapsed: 11s, execs: 38893 (0/sec), new interesting: 77 (total: 242)
+PASS
+ok  	gitea.local/rcarmo/tsuri/analysis	11.078s
+
+exit_code=0
+status-after:

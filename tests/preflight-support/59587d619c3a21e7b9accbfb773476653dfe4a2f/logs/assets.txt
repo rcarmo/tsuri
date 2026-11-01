@@ -1,0 +1,40 @@
+revision=59587d619c3a21e7b9accbfb773476653dfe4a2f
+status-before:
+started=2026-11-01T12:36:31.687Z
+command=["make","assets","GO=/workspace/tmp/tsuri/worktrees/190446355/runs/preflight-59587d619c3a/go-json"]
+bash tools/run-harness.sh assets tests /workspace/tmp/tsuri/worktrees/190446355/runs/preflight-59587d619c3a/go-json test ./client ./internal/clientsrc -count=1
+{"Time":"2026-11-01T12:36:31.990859927Z","Action":"start","Package":"gitea.local/rcarmo/tsuri/client"}
+{"Time":"2026-11-01T12:36:31.991033454Z","Action":"start","Package":"gitea.local/rcarmo/tsuri/internal/clientsrc"}
+{"Time":"2026-11-01T12:36:31.995597623Z","Action":"run","Package":"gitea.local/rcarmo/tsuri/internal/clientsrc","Test":"TestRequireWorkPath"}
+{"Time":"2026-11-01T12:36:31.995711084Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/internal/clientsrc","Test":"TestRequireWorkPath","Output":"=== RUN   TestRequireWorkPath\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:31.995747519Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/internal/clientsrc","Test":"TestRequireWorkPath","Output":"--- PASS: TestRequireWorkPath (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:31.995756797Z","Action":"pass","Package":"gitea.local/rcarmo/tsuri/internal/clientsrc","Test":"TestRequireWorkPath","Elapsed":0}
+{"Time":"2026-11-01T12:36:31.99576447Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/internal/clientsrc","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:31.995811511Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/internal/clientsrc","Output":"ok  \tgitea.local/rcarmo/tsuri/internal/clientsrc\t0.004s\n"}
+{"Time":"2026-11-01T12:36:31.995825247Z","Action":"pass","Package":"gitea.local/rcarmo/tsuri/internal/clientsrc","Elapsed":0.005}
+{"Time":"2026-11-01T12:36:31.996522458Z","Action":"run","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestFilesMatchProvenance"}
+{"Time":"2026-11-01T12:36:31.996557068Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestFilesMatchProvenance","Output":"=== RUN   TestFilesMatchProvenance\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.011149643Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestFilesMatchProvenance","Output":"--- PASS: TestFilesMatchProvenance (0.02s)\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.011220136Z","Action":"pass","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestFilesMatchProvenance","Elapsed":0.02}
+{"Time":"2026-11-01T12:36:32.011241963Z","Action":"run","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestDistIsCurrent"}
+{"Time":"2026-11-01T12:36:32.011245412Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestDistIsCurrent","Output":"=== RUN   TestDistIsCurrent\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.097857136Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestDistIsCurrent","Output":"--- PASS: TestDistIsCurrent (0.09s)\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.097928089Z","Action":"pass","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestDistIsCurrent","Elapsed":0.09}
+{"Time":"2026-11-01T12:36:32.097936769Z","Action":"run","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestBootstrapAndPreview"}
+{"Time":"2026-11-01T12:36:32.097943391Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestBootstrapAndPreview","Output":"=== RUN   TestBootstrapAndPreview\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.097952169Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestBootstrapAndPreview","Output":"--- PASS: TestBootstrapAndPreview (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.097956139Z","Action":"pass","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestBootstrapAndPreview","Elapsed":0}
+{"Time":"2026-11-01T12:36:32.097960855Z","Action":"run","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestCoreHasNoHTTP"}
+{"Time":"2026-11-01T12:36:32.097963563Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestCoreHasNoHTTP","Output":"=== RUN   TestCoreHasNoHTTP\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.202464013Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestCoreHasNoHTTP","Output":"--- PASS: TestCoreHasNoHTTP (0.10s)\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.202521549Z","Action":"pass","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestCoreHasNoHTTP","Elapsed":0.1}
+{"Time":"2026-11-01T12:36:32.202530976Z","Action":"run","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestBootstrapFitsItsLimit"}
+{"Time":"2026-11-01T12:36:32.202538187Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestBootstrapFitsItsLimit","Output":"=== RUN   TestBootstrapFitsItsLimit\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.202551269Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestBootstrapFitsItsLimit","Output":"--- PASS: TestBootstrapFitsItsLimit (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.202555772Z","Action":"pass","Package":"gitea.local/rcarmo/tsuri/client","Test":"TestBootstrapFitsItsLimit","Elapsed":0}
+{"Time":"2026-11-01T12:36:32.202558923Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-11-01T12:36:32.2034318Z","Action":"output","Package":"gitea.local/rcarmo/tsuri/client","Output":"ok  \tgitea.local/rcarmo/tsuri/client\t0.212s\n"}
+{"Time":"2026-11-01T12:36:32.203462391Z","Action":"pass","Package":"gitea.local/rcarmo/tsuri/client","Elapsed":0.213}
+
+exit_code=0
+status-after:
