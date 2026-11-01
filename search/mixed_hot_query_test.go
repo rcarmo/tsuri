@@ -135,18 +135,36 @@ func TestMixedHotQuery(t *testing.T) {
 	if !reflect.DeepEqual(want.Positions, positions) || !reflect.DeepEqual(want.Weights, weights) {
 		t.Fatalf("A-SC026-015 independent ordinary hits: %v / %v", want.Positions, want.Weights)
 	}
-	for _, budget := range []int64{-1, 1, 0} {
-		t.Run(fmtBudget(budget), func(t *testing.T) {
-			e := openEngine(mixed, budget)
-			for _, temperature := range []string{"cold", "warm"} {
+	for _, mode := range []struct {
+		name   string
+		budget int64
+	}{{"disabled", -1}, {"one-byte", 1}, {"retained", 0}} {
+		t.Run(mode.name, func(t *testing.T) {
+			budget := mode.budget
+			fetch := &MapFetcher{Files: mixed}
+			e, err := OpenWith(ctx, fetch, Options{CacheBytes: budget})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i, temperature := range []string{"cold", "repeat"} {
+				beforeRequests := len(fetch.Requests)
 				got, err := e.Query(ctx, Request{Text: text, Profile: "en"})
 				if err != nil || got.Total != 1 || len(got.Results) != 1 {
 					t.Fatalf("A-SC026-015 %s query: %+v %v", temperature, got, err)
 				}
 				r := got.Results[0]
-				if r.DocID != want.DocID || math.Abs(r.Score-want.Score) > 1e-12 || !reflect.DeepEqual(r.Positions, positions) || !reflect.DeepEqual(r.Weights, weights) {
+				if r.DocID != want.DocID || math.IsNaN(r.Score) || math.IsInf(r.Score, 0) || math.Abs(r.Score-want.Score) > 1e-12 || !reflect.DeepEqual(r.Positions, positions) || !reflect.DeepEqual(r.Weights, weights) {
 					t.Fatalf("A-SC026-015 %s disagrees with ordinary units: %+v", temperature, r)
 				}
+				requests := len(fetch.Requests) - beforeRequests
+				if i == 1 && budget == 0 {
+					if requests != 0 {
+						t.Fatalf("A-SC026-015 retained warm query fetched %d objects", requests)
+					}
+				} else if requests == 0 {
+					t.Fatalf("A-SC026-015 %s query did not fetch required objects", temperature)
+				}
+				t.Logf("%s query requests=%d", temperature, requests)
 			}
 			before := e.CacheStats()
 			cancelled, cancel := context.WithCancel(ctx)

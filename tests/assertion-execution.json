@@ -434,6 +434,33 @@
                   "sha256": "d3e0bb882a03fd4fad8c923aa219bdb5287c2ca49a4142306469b3f2ed815816"
                 }
               ]
+            },
+            {
+              "path": "tests/bdd/reactor_stub_test.go",
+              "source_sha256": "bb9139fa4c85961c51825e8b1c008e4c1a6a85cd0345b41b5c7e4fde72748b92",
+              "bodies": [
+                {
+                  "start": 272,
+                  "end": 5122,
+                  "sha256": "c4ee8893ee14d6271608a91bcbee54b82d078c1e95150749071825b9b8d980a7"
+                },
+                {
+                  "start": 5312,
+                  "end": 11660,
+                  "sha256": "b16d6f7cd0b423ae80c08193f38536cba598d1543b3b00805c23ff59011bf707"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/worker_lifecycle_test.go",
+              "source_sha256": "69207738d744ea1491de87fc4c6adfcb7f57d60f1abd06dbdd0b37a571f0b8aa",
+              "bodies": [
+                {
+                  "start": 4298,
+                  "end": 6314,
+                  "sha256": "697314754dc3a822ec7ecc7aa6d19c6c3f449dc2895351e1283c94ba15440a59"
+                }
+              ]
             }
           ]
         }
@@ -2051,7 +2078,10 @@
           "path": "format/gunzip_reuse_test.go",
           "package": "./format",
           "tests": [
-            "TestGunzipReuseAllocations"
+            "TestGunzipReuseAllocations",
+            "TestGunzipBoundedOutputAllocations",
+            "TestGunzipReuseFailureRecovery",
+            "TestGunzipIdleOwnership"
           ],
           "source_sha256": "9bf9b39cfc8ccdf8937a3e15cef0e90255c95c594dd5d41821d5b7c592dccc77",
           "bodies": [
@@ -2059,6 +2089,21 @@
               "start": 516,
               "end": 831,
               "sha256": "cb2e28b7e42c9ba0977501075dc5587fbd3c6f37a105582eca6b42df857ad37e"
+            },
+            {
+              "start": 1049,
+              "end": 1361,
+              "sha256": "93b31acd048b08940453c0eb63ed4af6c2622cf62a4812b85b4a18ffec6eb1e6"
+            },
+            {
+              "start": 1413,
+              "end": 3322,
+              "sha256": "1e55cfb7813bb10fbd0dff3c42acc17632ca672001d0a9d0d948e347bcb13a97"
+            },
+            {
+              "start": 3367,
+              "end": 4020,
+              "sha256": "24bec01c389cf2be73709eaaef7d6bc5adfac8b200536d501d4b115ee66f8d48"
             }
           ]
         }
@@ -2294,6 +2339,27 @@
               "sha256": "8662d1846dea013ff6dfd0476f82368211e27bc60ced9b56b8ec464760f0e5f5"
             }
           ]
+        },
+        {
+          "path": "search/prefix_cursor_test.go",
+          "package": "./search",
+          "tests": [
+            "TestPrefixCursorProgress",
+            "TestPrefixCursorSupplyLifecycle"
+          ],
+          "source_sha256": "8641be663a7cc54d7bea894f972220194f0235aec7fbdfa8ac64f0a8da006e80",
+          "bodies": [
+            {
+              "start": 1012,
+              "end": 2530,
+              "sha256": "eb9c0f96c41638c6aa14aa14a6dd40a196ef9db4dadd78284d984b8dbff4eb6d"
+            },
+            {
+              "start": 2583,
+              "end": 4345,
+              "sha256": "458a2373fb5e34b8178ec06b3721e6fc6e971ddafbc334d8eebcc097f27298d9"
+            }
+          ]
         }
       ],
       "suites": []
@@ -2379,6 +2445,102 @@
               "sha256": "766ac15d30bf0f9ee117853269180ec5c8acca608a036715673ccac8c68d26dd"
             }
           ]
+        },
+        {
+          "path": "search/route_characterization_test.go",
+          "package": "./search",
+          "tests": [
+            "TestRouteCharacterizationRanges",
+            "TestRouteCharacterizationDepth",
+            "TestRouteCharacterizationSmallCache",
+            "TestRouteCharacterizationCachedContext",
+            "TestRouteCharacterizationCorruptLeafRollback",
+            "TestRouteCharacterizationZeroRoot"
+          ],
+          "source_sha256": "2fb1253861f0dbacbdd8f3d3e636737d39645f6b29f7a8e538f64ad53ef8361b",
+          "bodies": [
+            {
+              "start": 699,
+              "end": 2981,
+              "sha256": "f82706a42a61b14448264d6f32f31fd9b5e0db36e1913d37043891177530b98d"
+            },
+            {
+              "start": 3033,
+              "end": 4193,
+              "sha256": "103ce545e3d70ef2aec0eb09b28e8ea56c7d1256bc3017453271bf7e796e1a94"
+            },
+            {
+              "start": 4250,
+              "end": 5242,
+              "sha256": "f6561a534134438a0643fb8a3a6652f8f761a054dfb0de68a0a1e8bd44c0622b"
+            },
+            {
+              "start": 5302,
+              "end": 7213,
+              "sha256": "78fd4c23ab4a4bc5a6d406a3121bf18b1c33b1caef683cbb96d65dc27f3fe780"
+            },
+            {
+              "start": 7279,
+              "end": 8698,
+              "sha256": "d1f4f875825a941cc001fdf0b267d1d9ce56bdfbc8d879a2e17a935639157e96"
+            },
+            {
+              "start": 8999,
+              "end": 10295,
+              "sha256": "0afe97631363c08c8b301d8e6b64cafcd948c2e25582c7419433701d4454b259"
+            }
+          ]
+        },
+        {
+          "path": "search/route_cursor_test.go",
+          "package": "./search",
+          "tests": [
+            "TestRouteCursorNeedOrderAndCompletion",
+            "TestRouteCursorCopiesParentAndCloses",
+            "TestRouteCursorGapAndEndedNext",
+            "TestRouteCursorCachedContext",
+            "TestRouteCursorSupplyLifecycle",
+            "TestRouteCursorCancellationAndObjectErrors",
+            "TestRouteCursorSharedTokensAndExhaustion"
+          ],
+          "source_sha256": "3129e857954ce3fc3d3a7fd04e84fd21a61bf416b032d7a74f1072fd8f68aaa7",
+          "bodies": [
+            {
+              "start": 1717,
+              "end": 3793,
+              "sha256": "ec585e498239224298fb363fc073a4136569553c0db0aaf338e792d3a3c1a0fc"
+            },
+            {
+              "start": 3851,
+              "end": 4600,
+              "sha256": "ffce7186a47b31271bb6db51808848e96ec6bc9c6916d2009e8a94c41796df8f"
+            },
+            {
+              "start": 4652,
+              "end": 5519,
+              "sha256": "fc2eba800f203c2ae4909a69d015f7a60e254822b1c0bd5cf193f97868a052a1"
+            },
+            {
+              "start": 5569,
+              "end": 7207,
+              "sha256": "6194d5493f5eea0d1ae597c093b14866e7707aea0a7e84323a1c723bad5ec60c"
+            },
+            {
+              "start": 7259,
+              "end": 8932,
+              "sha256": "94e2f5a91d376ffa4da150bc35a62d1a16c57641f1ddd038a4571bc3fad6b0d5"
+            },
+            {
+              "start": 8996,
+              "end": 10658,
+              "sha256": "5340118d53f3781fe4c9aa0692ce76bd56e42d19c591407d572d78d9111c9178"
+            },
+            {
+              "start": 10720,
+              "end": 12349,
+              "sha256": "0279b510ba59bd6171deba9b70a3ea1c7d033789d2a7a2d3922f6673545eb8e3"
+            }
+          ]
         }
       ],
       "suites": []
@@ -2438,6 +2600,63 @@
               "sha256": "0190705633d7f65a31844b02a14eaabdc7c24d81108a4113510671416dda82ee"
             }
           ]
+        },
+        {
+          "path": "search/data_characterization_test.go",
+          "package": "./search",
+          "tests": [
+            "TestDataCharacterizationCommitsAndOwnership",
+            "TestDataCharacterizationTwoRefreshCheckpoints"
+          ],
+          "source_sha256": "e6529e9429cf83eef3a7ac98e794dd309bb94d83dd1e277de0e457815a1e5ea5",
+          "bodies": [
+            {
+              "start": 4291,
+              "end": 6389,
+              "sha256": "131f4eecfc6c37814c09bac931c0bd3abd25eed6cfe8c18dfcd3746b20eda48c"
+            },
+            {
+              "start": 6456,
+              "end": 8806,
+              "sha256": "e26745340d4179e8e8d3c803b809b0eb6a69c87d2b13594b9186b45c02c1d700"
+            }
+          ]
+        },
+        {
+          "path": "search/data_cursor_test.go",
+          "package": "./search",
+          "tests": [
+            "TestDataCursorFragmentFailureKeepsQueryCommit",
+            "TestDataCursorRejectedSupplies"
+          ],
+          "source_sha256": "cdfd09527f0dc47cc69ca4de501f9ba53c10f172cc922126ad3e2fe5d6e76237",
+          "bodies": [
+            {
+              "start": 3044,
+              "end": 4585,
+              "sha256": "ee5f8a13127211afdd8402963261bba2f7dbc27e9900c2ae4ae24cb6b61eb41f"
+            },
+            {
+              "start": 4637,
+              "end": 5889,
+              "sha256": "b61c8b6b5f5abe5c04f2933930db4b12d0f0a649ef911ba8dab5061b08ba55e8"
+            }
+          ]
+        },
+        {
+          "path": "search/data_cursor_refresh_test.go",
+          "package": "./search",
+          "tests": [
+            "TestDataCursorTwoRefreshes"
+          ],
+          "source_sha256": "7e4c492e5c563ead9baf57a2b039d4397f9d85b41e1b441afb1baa70be402c19",
+          "bodies": [
+            {
+              "start": 161,
+              "end": 2063,
+              "sha256": "5e8814b99c3fdac1c473fadcf4dbbeee7a4fc9569d32a7ef9abadae4316d9342"
+            }
+          ]
         }
       ],
       "suites": []
@@ -2453,12 +2672,78 @@
           "tests": [
             "TestMixedHotQuery"
           ],
-          "source_sha256": "5972fa4ccf95250ce9051edc63b5a56f90db35c5e8ec028ae7cedf78c3969072",
+          "source_sha256": "113e99257f73bcce5463f4d8095c407906d1f92a51ab377cb344ff67625bc1e3",
           "bodies": [
             {
               "start": 2359,
-              "end": 6048,
-              "sha256": "0d0a2e9f16f174266ff94580d0219121dba8ba919b2835e090f42329d8f3875b"
+              "end": 6713,
+              "sha256": "6a1e49fb43dce46a612807384cd2c62bb2e432e37de6db6a0f2fcc75711b1613"
+            }
+          ]
+        },
+        {
+          "path": "search/matcher_characterization_test.go",
+          "package": "./search",
+          "tests": [
+            "TestMatcherCharacterizationExact",
+            "TestMatcherCharacterizationPrefix",
+            "TestMatcherCharacterizationLatePrefixWordCount",
+            "TestMatcherCharacterizationRepeatedWords"
+          ],
+          "source_sha256": "791fc18608205071620050251a89bb5258e89585594c8b0f5416c7687b4700b4",
+          "bodies": [
+            {
+              "start": 1716,
+              "end": 3185,
+              "sha256": "5e9aa9c67550629c496f8c730aff85ba33773cc68e10bee3502e17a17d18c5e5"
+            },
+            {
+              "start": 3240,
+              "end": 4929,
+              "sha256": "626258b084db4e7e19963064cc7bfa6e4c51117e0f06ecd0f977d19a5c20ecf4"
+            },
+            {
+              "start": 4997,
+              "end": 5896,
+              "sha256": "3d523232221bbb563bc21a29fcb91bca11e60c5dfc1bce08344c3b27b35db10e"
+            },
+            {
+              "start": 5958,
+              "end": 7055,
+              "sha256": "ddb65ec746227595fb3f04b4dae0104cc0ea07e233eb942e967a2a344e6791d2"
+            }
+          ]
+        },
+        {
+          "path": "search/matcher_cursor_test.go",
+          "package": "./search",
+          "tests": [
+            "TestMatcherCursorExactAndPhrase",
+            "TestMatcherCursorPrefix",
+            "TestMatcherCursorReplacement",
+            "TestMatcherCursorPrefixFailures"
+          ],
+          "source_sha256": "f78a472edd9737b5e2eff6b81e1a7c486645b8027f05a831205d1a67b8696164",
+          "bodies": [
+            {
+              "start": 2769,
+              "end": 4239,
+              "sha256": "ad6f6813d28851b20827c85b7a4f0043a98b932e37f30cfbaaa7fde8ce3f8c70"
+            },
+            {
+              "start": 4284,
+              "end": 4999,
+              "sha256": "e5e06d461148bccd4cec506dd1e226d6f0e49948255670b2338b8083959065eb"
+            },
+            {
+              "start": 6365,
+              "end": 7513,
+              "sha256": "ade5fa6a65ece647503fff01a45b7044885bb46bed37874636580510d65a0bd1"
+            },
+            {
+              "start": 7566,
+              "end": 9730,
+              "sha256": "a3d1b9ed6cfa3441ac05f34fd62e253d32c26b78904e56497b319f448e717546"
             }
           ]
         }
@@ -3230,7 +3515,23 @@
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "analysis/text_test.go",
+          "package": "./analysis",
+          "tests": [
+            "TestAnalyseTextLocalCoordinates"
+          ],
+          "source_sha256": "49bd32d69dc562c87db35e597c34b5c7c9803506e9741de138785518ee7f4d1a",
+          "bodies": [
+            {
+              "start": 631,
+              "end": 2695,
+              "sha256": "3551be3983ec739c0deb7f1181c354cfc2a47ad897441017db9e187c2a03cc05"
+            }
+          ]
+        }
+      ],
       "suites": []
     },
     {
@@ -3251,7 +3552,23 @@
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "analysis/text_test.go",
+          "package": "./analysis",
+          "tests": [
+            "TestAnalyseTextBoundaries"
+          ],
+          "source_sha256": "49bd32d69dc562c87db35e597c34b5c7c9803506e9741de138785518ee7f4d1a",
+          "bodies": [
+            {
+              "start": 2742,
+              "end": 3727,
+              "sha256": "929f39845c1c4332f5602c437049b94cb23acf10c552e696d03207a209874c4f"
+            }
+          ]
+        }
+      ],
       "suites": []
     },
     {
@@ -3272,7 +3589,23 @@
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "index/field_postings_test.go",
+          "package": "./index",
+          "tests": [
+            "TestFieldPostingsLocalIdentity"
+          ],
+          "source_sha256": "f4051cbc4b286dc291b5f4bd24fd1075c6b2007521acc25b812d61e19471882b",
+          "bodies": [
+            {
+              "start": 937,
+              "end": 2727,
+              "sha256": "a932c9510f94e0d6d7fbf4182a1e8c88e021b8ce3358481b63097d313085abe6"
+            }
+          ]
+        }
+      ],
       "suites": []
     },
     {
@@ -3293,7 +3626,23 @@
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "index/field_postings_test.go",
+          "package": "./index",
+          "tests": [
+            "TestFieldPostingsInvalid"
+          ],
+          "source_sha256": "f4051cbc4b286dc291b5f4bd24fd1075c6b2007521acc25b812d61e19471882b",
+          "bodies": [
+            {
+              "start": 2773,
+              "end": 4011,
+              "sha256": "ee7a5c587f3ce4f1ebcf2760b9cfe6739c8b91d4f9af4da1a9419b7d9592601b"
+            }
+          ]
+        }
+      ],
       "suites": []
     },
     {
@@ -3923,7 +4272,23 @@
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "search/field_page_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldPageDefersOwnedLocations"
+          ],
+          "source_sha256": "43a05dd46337e096deb083cff76e9edff766172a283e0706675a2a3d683f96c8",
+          "bodies": [
+            {
+              "start": 114,
+              "end": 1974,
+              "sha256": "229ef697c8d24ed24615503bd18243d45574ca6765c1a9f8d283f6da61d0e31d"
+            }
+          ]
+        }
+      ],
       "suites": []
     },
     {
@@ -4414,7 +4779,38 @@
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "build/field_incremental_test.go",
+          "package": "./build",
+          "tests": [
+            "TestFieldStateCloneAllocationAndOwnership"
+          ],
+          "source_sha256": "8095a40e21c58f0cec1bd1bf1dab25a890f2d4b9f29746acf78059620a654c12",
+          "bodies": [
+            {
+              "start": 19182,
+              "end": 20444,
+              "sha256": "15b69e7eab004042e66f8bc71eafdd55756905ac138f09d2923ab93331e7bd52"
+            }
+          ]
+        },
+        {
+          "path": "state/clone_test.go",
+          "package": "./state",
+          "tests": [
+            "TestCloneOwnsEveryMutableComponent"
+          ],
+          "source_sha256": "7bd92e6e1d1a633f0d1e85d9763c3f2b7acf0d7966a523706bcc14a00a748186",
+          "bodies": [
+            {
+              "start": 176,
+              "end": 2972,
+              "sha256": "10f7045a5b3c08ed58bf162a290a62c9db31b22bf6ae2760ea5084831132085c"
+            }
+          ]
+        }
+      ],
       "suites": []
     },
     {
@@ -4435,7 +4831,38 @@
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "build/field_pipeline_cost_test.go",
+          "package": "./build",
+          "tests": [
+            "TestFieldSnapshotStreamingCost"
+          ],
+          "source_sha256": "ae3d99e9c906c27ac5103f1ef3126bf9ecd4f8899927167f0263f2f88a9855ea",
+          "bodies": [
+            {
+              "start": 2632,
+              "end": 3520,
+              "sha256": "215e3a4cd688660ef23f812a73b28615297009843308dd2294d0c87a623be968"
+            }
+          ]
+        },
+        {
+          "path": "state/stream_test.go",
+          "package": "./state",
+          "tests": [
+            "TestStreamingSnapshotPreservesJSONBytes"
+          ],
+          "source_sha256": "0490c98e8f345e7ee15ff726b292c273d24dcc20eca9b287ea80e417acdf04b2",
+          "bodies": [
+            {
+              "start": 146,
+              "end": 663,
+              "sha256": "4870a7f5710af88e477b4aa37ba145054735ccaed88520b4c918ef993accf14d"
+            }
+          ]
+        }
+      ],
       "suites": []
     },
     {
@@ -4487,7 +4914,23 @@
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "analysis/analyse_test.go",
+          "package": "./analysis",
+          "tests": [
+            "TestDocumentAnalysisStorage"
+          ],
+          "source_sha256": "70c57ad9959219ff82d659670fe528c58d3d177df5c4a0c6eedd0ddac898722c",
+          "bodies": [
+            {
+              "start": 249,
+              "end": 825,
+              "sha256": "93bf7f8ef9f8ae9101334615ce7e408df85ce432b0631414288e906df38cc5f0"
+            }
+          ]
+        }
+      ],
       "suites": []
     },
     {

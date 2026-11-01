@@ -36,7 +36,7 @@ harness-cleanup-test: | temp-dirs
 	@bash tools/run-harness_test.sh
 
 assertion-driver-test: | temp-dirs
-	$(HARNESS) assertion-drivers tests bun test tools/assertion-witness.test.ts
+	$(HARNESS) assertion-drivers tests bun test tools/assertion-witness.test.ts tools/assertion-map.test.ts
 
 CAPTURE_TEST ?= .
 capture-input-test: | temp-dirs

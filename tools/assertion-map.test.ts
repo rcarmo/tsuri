@@ -1,0 +1,71 @@
+import { expect, test } from 'bun:test';
+import { resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import type { DriverManifest, SourcePin } from './assertion-witness';
+
+const repo = resolve(import.meta.dir, '..');
+const manifest: DriverManifest = await Bun.file(resolve(repo, 'tests/assertion-execution.json')).json();
+const required: Record<string, string[]> = {
+  'A-SC025-007': ['TestGunzipBoundedOutputAllocations', 'TestGunzipReuseFailureRecovery', 'TestGunzipIdleOwnership'],
+  'A-SC026-011': ['TestPrefixCursorProgress', 'TestPrefixCursorSupplyLifecycle'],
+  'A-SC026-013': ['TestRouteCharacterizationRanges', 'TestRouteCharacterizationDepth', 'TestRouteCharacterizationSmallCache', 'TestRouteCharacterizationCachedContext', 'TestRouteCharacterizationCorruptLeafRollback', 'TestRouteCharacterizationZeroRoot', 'TestRouteCursorNeedOrderAndCompletion', 'TestRouteCursorCopiesParentAndCloses', 'TestRouteCursorGapAndEndedNext', 'TestRouteCursorCachedContext', 'TestRouteCursorSupplyLifecycle', 'TestRouteCursorCancellationAndObjectErrors', 'TestRouteCursorSharedTokensAndExhaustion'],
+  'A-SC026-014': ['TestDataCharacterizationCommitsAndOwnership', 'TestDataCharacterizationTwoRefreshCheckpoints', 'TestDataCursorFragmentFailureKeepsQueryCommit', 'TestDataCursorRejectedSupplies', 'TestDataCursorTwoRefreshes'],
+  'A-SC026-015': ['TestMixedHotQuery', 'TestMatcherCharacterizationExact', 'TestMatcherCharacterizationPrefix', 'TestMatcherCharacterizationLatePrefixWordCount', 'TestMatcherCharacterizationRepeatedWords', 'TestMatcherCursorExactAndPhrase', 'TestMatcherCursorPrefix', 'TestMatcherCursorReplacement', 'TestMatcherCursorPrefixFailures'],
+  'A-SC029-001': ['TestAnalyseTextLocalCoordinates'],
+  'A-SC029-002': ['TestAnalyseTextBoundaries'],
+  'A-SC029-003': ['TestFieldPostingsLocalIdentity'],
+  'A-SC029-004': ['TestFieldPostingsInvalid'],
+  'A-SC029-030': ['TestFieldPageDefersOwnedLocations'],
+  'A-SC029-052': ['TestFieldStateCloneAllocationAndOwnership', 'TestCloneOwnsEveryMutableComponent'],
+  'A-SC029-053': ['TestFieldSnapshotStreamingCost', 'TestStreamingSnapshotPreservesJSONBytes'],
+  'A-SC029-055': ['TestDocumentAnalysisStorage'],
+};
+
+test('reviewed manifest covers the catalogue and current source bytes', async () => {
+  const catalogue = await Bun.file(resolve(repo, 'specs/tsuri-release-assertions.json')).json();
+  const ids = catalogue.scenarios.flatMap((s: any) => s.assertions).sort();
+  expect(manifest.assertions.map(a => a.id).sort()).toEqual(ids);
+  expect(new Set(ids).size).toBe(210);
+  const sources: SourcePin[] = manifest.assertions.flatMap(a => [
+    ...a.native, ...a.bdd, ...a.bdd.flatMap(d => d.checks ?? []),
+  ]);
+  const hash = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+  for (const pin of sources) {
+    const bytes = await Bun.file(resolve(repo, pin.path)).bytes();
+    expect(hash(bytes)).toBe(pin.source_sha256);
+    expect(pin.bodies.length).toBeGreaterThan(0);
+    for (const body of pin.bodies) {
+      expect(body.start).toBeGreaterThanOrEqual(0);
+      expect(body.end).toBeGreaterThan(body.start);
+      expect(body.end).toBeLessThanOrEqual(bytes.length);
+      expect(hash(bytes.subarray(body.start, body.end))).toBe(body.sha256);
+    }
+  }
+});
+
+for (const [id, names] of Object.entries(required)) {
+  test(`${id} requires the reviewed native witnesses`, () => {
+    const row = manifest.assertions.find(a => a.id === id)!;
+    const bound = new Set(row.native.flatMap(d => d.tests));
+    for (const name of names) expect(bound.has(name)).toBe(true);
+  });
+}
+
+test('worker queue pins delegated browser assertions and fixtures', async () => {
+  const row = manifest.assertions.find(a => a.id === 'A-SC006-006')!;
+  const checks = row.bdd.flatMap(d => d.checks ?? []);
+  for (const [path, constants] of [
+    ['tests/bdd/reactor_stub_test.go', ['reactorStub', 'reactorBrowserHarness']],
+    ['tests/bdd/worker_lifecycle_test.go', ['lifecycleAssertions']],
+  ] as [string, string[]][]) {
+    const check = checks.find(c => c.path === path);
+    expect(check).toBeDefined();
+    const bytes = await Bun.file(resolve(repo, path)).bytes();
+    for (const name of constants) {
+      const declaration = Buffer.from(`const ${name} = `);
+      const start = Buffer.from(bytes).indexOf(declaration) + declaration.length;
+      expect(start).toBeGreaterThan(declaration.length);
+      expect(check!.bodies.some(p => p.start === start && p.end > start)).toBe(true);
+    }
+  }
+});
