@@ -88,6 +88,20 @@ test("rejects skipped, failed and cached native tests", async () => {
   f.observations.check = valid + "\n" + JSON.stringify({ Action: "output", Output: "ok  gitea.local/rcarmo/tsuri/search (cached)\n" });
   await expect(f.check()).rejects.toThrow("cached native execution");
 });
+test("rejects package failure after named passes, even in another package", async () => {
+  const f = await fixture(); f.useNative(); const valid = f.observations.check;
+  for (const Package of ["gitea.local/rcarmo/tsuri/search", "gitea.local/rcarmo/tsuri/other"]) {
+    f.observations.check = valid + "\n" + JSON.stringify({ Action: "fail", Package });
+    await expect(f.check()).rejects.toThrow("failed native package");
+  }
+});
+test("rejects a skipped required package but permits empty unrelated packages", async () => {
+  const f = await fixture(); f.useNative(); const valid = f.observations.check;
+  f.observations.check = valid + "\n" + JSON.stringify({ Action: "skip", Package: "gitea.local/rcarmo/tsuri/other" });
+  expect((await f.check())[id][0].kind).toBe("native");
+  f.observations.check = valid + "\n" + JSON.stringify({ Action: "skip", Package: "gitea.local/rcarmo/tsuri/search" });
+  await expect(f.check()).rejects.toThrow("unexecuted native test");
+});
 test("rejects wrong package and missing named test declaration", async () => {
   const f = await fixture(); f.useNative();
   f.manifest.assertions[0].native[0].tests = ["TestAbsent"];

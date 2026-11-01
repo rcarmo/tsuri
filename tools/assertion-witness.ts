@@ -58,6 +58,7 @@ export async function assertionWitnesses(
   });
   const events = observations.check.split("\n").filter(line => line.startsWith("{")).map(line => JSON.parse(line));
   if (events.some(e => e.Action === "output" && /^ok\s+.*\(cached\)/.test(e.Output ?? ""))) throw Error("cached native execution");
+  if (events.some(e => e.Action === "fail" && !e.Test)) throw Error("failed native package");
   const started = new Set<string>(), passed = new Set<string>();
   const rejected = events.filter(e => ["fail", "skip"].includes(e.Action) && e.Test).map(e => e.Package + ":" + e.Test);
   for (const event of events) {
@@ -88,7 +89,7 @@ export async function assertionWitnesses(
       for (const test of driver.tests) {
         if (!/^Test\w+$/.test(test) || !new RegExp("^func " + test + "\\(", "m").test(text)) throw Error("missing named test " + entry.id + ":" + test);
         const unit = "gitea.local/rcarmo/tsuri/" + driver.package.slice(2) + ":" + test;
-        if (!passed.has(unit) || rejected.some(name => name === unit || name.startsWith(unit + "/"))) throw Error("unexecuted native test " + entry.id + ":" + test);
+        if (!passed.has(unit) || events.some(e => e.Action === "skip" && !e.Test && e.Package === "gitea.local/rcarmo/tsuri/" + driver.package.slice(2)) || rejected.some(name => name === unit || name.startsWith(unit + "/"))) throw Error("unexecuted native test " + entry.id + ":" + test);
         witnesses.push({ kind: "native", unit, source: driver.path, sha256: driver.source_sha256 });
       }
     }
