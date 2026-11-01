@@ -29,7 +29,7 @@ A generation is one immutable manifest that embeds the top level of each tree. S
 
 ## Reference corpus and parameters
 
-The reference corpus `R65k` is generated deterministically by `tools/refcorpus` (M0). It has:
+The reference corpus `R65k` is generated deterministically by `cmd/refcorpus` (M0, TSURI-006.17–.20). It has:
 
 - 65,536 live pages, in English and Portuguese;
 - a mean of 800 display tokens per page, with a Zipf-distributed vocabulary;

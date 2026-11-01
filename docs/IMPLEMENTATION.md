@@ -31,7 +31,7 @@ Nothing is deployed without explicit approval.
 
 | Phase | Deliverable | Exit evidence |
 |---|---|---|
-| M0 | `tools/refcorpus`: deterministic R65k generator (EN/PT, Zipf vocabulary, metadata, filters, sorts) and a metrics harness that reports objects, bytes, requests and timings per operation | Generator is reproducible by digest; the harness runs on a 1k slice |
+| M0 | `internal/refcorpus` and `cmd/refcorpus` (TSURI-006.17–.20): deterministic R65k generator (EN/PT, Zipf vocabulary, metadata, filters, sorts) and a metrics harness that reports objects, bytes, requests and timings per operation | Generator is reproducible by digest; the harness runs on a 1k slice |
 | M1 | `format` rewrite and independent Bun goldens (`tools/format-golden`) | SC-025 assertions A-SC025-001–010 |
 | M2 | `tree` package: chunking rule, node codec, build, edit with resynchronisation, diff, aggregates | SC-070 property tests (incremental = rebuild, byte-identical); SC-071 shape and locality tests |
 | M3 | `state` rewrite: object store, pointer and candidate files, journal, lock, `docs`/`keys`/`intervals` trees, ID allocation with quarantine | SC-075; crash-safety unit tests for every rename |

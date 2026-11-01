@@ -14,7 +14,7 @@ Every command takes flags only in `--name value` or `--name=value` form, then th
 | `recover` | `--state DIR --out DIR` | Runs verification-only recovery of an interrupted publication and commits its receipt. |
 | `rollback` | `--state DIR --out DIR` | Conditionally restores the parent head of an unverified publication. |
 | `check` | `--out DIR`; or `--deep --state DIR --out DIR` with `--site DIR` or `--records FILE` | Verifies the generation the head names (TSURI-006.14) and lists its reachable paths. `--deep` also runs the rebuild audit (TSURI-007.10). |
-| `search` | `--out DIR`, optional `--profile P` (default `en`), `--filter FIELD:VALUE` (repeatable; any-of per field), `--exclude FIELD:VALUE` (repeatable), `--sort FIELD` or `--sort FIELD:desc`, `--facets`, `--limit N` (default 10, 1–1000); one positional `QUERY` (may be empty) | Explains a query: results with URL, score, positions, excerpt and UTF-16 highlight ranges, plus facets when requested. |
+| `search` | `--out DIR`, optional `--profile P` (default `en`), `--filter FIELD:VALUE` (repeatable; any-of per field), `--exclude FIELD:VALUE` (repeatable), `--sort FIELD` or `--sort FIELD:desc`, `--facets`, `--trace`, `--limit N` (default 10, 1–1000); one positional `QUERY` (may be empty) | Explains a query: results with URL, score, positions, excerpt and UTF-16 highlight ranges, plus facets when requested. |
 | `export` | `--out DIR --dest DIR` | Writes a complete export (TSURI-001.9). |
 | `gc` | `--state DIR --out DIR --retention D --lifetime D --grace D`, optional `--retain MANIFEST-PATH` (repeatable), `--apply` | Prints the `PlanGC` plan (TSURI-008.5); `--apply` executes it with `CollectGarbage`. A retained manifest must name a retained generation, otherwise `usage`. Durations use Go syntax (`90m`, `48h`). |
 | `serve` | `--out DIR`, optional `--addr HOST:PORT` (default `127.0.0.1:8080`) | Serves the public output with package `web` until interrupted. |
@@ -48,5 +48,7 @@ The standalone checkout fixture builds its browser client from source using Go a
 | SC-020 | Running `examples/embed` twice, where the second record set changes one record and keeps another, analyses one document and skips one, writes only the state and output directories, promotes nothing in a dry run, and imports no package outside the standard library, the module and its declared requirements. |
 
 ### Field-aware search output
+
+`search --trace` adds `fetched`: the public paths the query read, in order, each with its stored byte count, and the head and manifest included. A path served from the engine cache within the command is not listed again. The harness of TSURI-006.20 counts requests from this list.
 
 `search` returns `fields` in each hit: sorted field names with local positions, excerpt and UTF-16 highlights. Title- or metadata-only hits have no fabricated body positions or body highlights. Display derivation uses the loaded fragment and native FieldDisplays validation, not a second HTML parse or cross-field offsets.

@@ -137,6 +137,17 @@ with *k*₁ = 1.2 and *b* = 0.75. The sum is over fields in which *w* matches *d
 
 Results are ordered by descending score, then ascending document ID. Each result lists its matched positions per field in ascending order.
 
+## Reference corpus and metrics
+
+The reference corpus and harness are maintainer tooling (`internal/refcorpus`, `cmd/refcorpus`). They are not part of the public API and are not linked into `tsuri`.
+
+| ID | Requirement |
+|---|---|
+| TSURI-006.17 | `refcorpus.Generate(profile)` yields pages in ascending key order. Each page has a source key, URL, language and a complete HTML document (TSURI-002) with a `data-tsuri-body` root, `h1` title, `h2` headings with IDs, metadata `description` and `summary` (`data-tsuri-meta`), filters `section` (one value), `tag` (one to five values) and `year` (`data-tsuri-filter`), and sorts `date` (number) and `title` (string) (`data-tsuri-sort`). Output depends only on the profile: the same profile gives the same bytes on every platform and Go release. Randomness comes from a SplitMix64 stream seeded by profile seed, page index and purpose, never from `math/rand` or map order. |
+| TSURI-006.18 | Profile `r65k` has 65,536 pages, seed 1, 70 % English and 30 % Portuguese pages, body length drawn from a fixed piecewise-uniform histogram approximating a log-normal with mean about 800 tokens (50–8,000), and per-language vocabularies of 60,000 (English) and 50,000 (Portuguese) words drawn by Zipf rank with exponent 1. The highest ranks are fixed function words; the rest are generated from language syllable tables, with Portuguese words carrying accents and `-ção`/`-ões`-style endings. Any prefix `r65k` slice of *n* pages equals the first *n* pages of the full corpus. `refcorpus digest` prints the SHA-256 of the canonical page stream; the 1,000-page digest is pinned in a unit test, and changing it requires review. |
+| TSURI-006.19 | `refcorpus.NewMutator(profile, seed)` applies operations of a caller-chosen kind to a deterministically chosen live page: body edit (one paragraph replaced), metadata edit, tag edit, add and remove. The same seed and kind sequence give the same operations. Each page's content is a function of its index and its body, metadata and filter revisions, so a page edited and then reverted to the same revisions has the same bytes. Removed indices are never reused; added pages take indices from the profile's page count upwards. |
+| TSURI-006.20 | `refcorpus measure` drives a `tsuri` binary through its CLI only: an initial complete build of the slice, then the configured operation batches (by default 1, 10 and 100 body edits, one metadata edit, one filter edit, one add, one remove and a no-op), each through `prepare` and `publish`, then a fixed query set through `search --trace`. It writes a `tsuri-metrics-v1` JSON report: generator profile, slice and digest; binary digest and `version` output; OS, architecture and CPU count; for each operation, wall, user and system time and peak RSS of each command, objects and stored bytes added and removed under the output directory, whether `head.json` changed, and total output and private-state size; for each query, wall time, result count and, when `fetched` is present, request count and bytes (otherwise null). All work stays under the given work directory. |
+
 ## Acceptance
 
 | Scenario | Check |
