@@ -28,8 +28,13 @@ configuration changes rebuild from independently assigned IDs and may enumerate
 the parent public graph; sparse edits use routed windows without fragment reads.
 Its object lists are per-editor deltas, before global sharing reconciliation.
 
-Exact global object deltas and interval membership require further verification
-before publication can start.
+`CheckPlan` runs these stages, combines the per-editor deltas and reconciles
+objects shared between source-key and URL-owner roots with bounded presence
+probes. It derives interval membership edits, excludes interval bookkeeping
+from that membership, and requires exact canonical additions and release sets.
+It rechecks the published snapshot even after a verification failure; a changed
+source pointer returns `conflict`. Verification performs no source/host writes,
+produces no publication receipt and accepts scratch dry-run plans.
 
 ```sh
 make test-focused TEST_PKGS=./internal/rewrite/publish TEST_RUN=.

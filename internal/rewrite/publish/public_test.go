@@ -183,13 +183,18 @@ func TestPublicSparseBound(t *testing.T) {
 		}
 		return s.Fetch(ctx, d)
 	}
-	if _, err = checkPublic(context.Background(), fetch, p, e, private); err != nil {
+	public, err := checkPublic(context.Background(), fetch, p, e, private)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if reads >= 100 || fragments != 0 {
+	publicReads := reads
+	if err = checkDelta(context.Background(), fetch, p, e, private, public); err != nil {
+		t.Fatal(err)
+	}
+	if reads >= 200 || fragments != 0 {
 		t.Fatalf("unbounded public proof: reads=%d fragments=%d", reads, fragments)
 	}
-	t.Logf("512-holder public proof: fetches=%d fragments=%d", reads, fragments)
+	t.Logf("512-holder public proof: fetches=%d; public+global/interval fetches=%d fragments=%d", publicReads, reads, fragments)
 }
 func TestPublicTransitionScenarios(t *testing.T) {
 	verified := false

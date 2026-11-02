@@ -3,7 +3,6 @@ package build
 import (
 	"bytes"
 	"context"
-	"math"
 	"slices"
 	"strings"
 
@@ -268,39 +267,6 @@ func lookupReference(ctx context.Context, fetch tree.Fetch, d format.Descriptor,
 			}
 		}
 	}
-	raw, err := fetch(ctx, d)
-	if err != nil {
-		return format.Entry{}, 0, err
-	}
-	record, err := format.DecodeRecord(raw, d, format.Context{Private: true})
-	if err != nil {
-		return format.Entry{}, 0, err
-	}
-	e := format.Entry{Child: d, Aggregate: []uint64{}}
-	switch v := record.(type) {
-	case *format.KeyLeaf:
-		if len(v.Rows) == 0 {
-			return e, 0, corruptPlan("empty referenced leaf")
-		}
-		e.Low = format.TextKey(v.Rows[0].SourceKey)
-		e.High = format.TextKey(v.Rows[len(v.Rows)-1].SourceKey)
-		e.Count = uint32(len(v.Rows))
-		return e, 0, nil
-	case *format.Node:
-		if v.Role != format.RoleKeys || len(v.Entries) == 0 {
-			return e, 0, corruptPlan("unexpected lookup node")
-		}
-		e.Low = v.Entries[0].Low
-		e.High = v.Entries[len(v.Entries)-1].High
-		var count uint64
-		for _, child := range v.Entries {
-			count += uint64(child.Count)
-		}
-		if count > math.MaxUint32 {
-			return e, 0, corruptPlan("lookup node count overflow")
-		}
-		e.Count = uint32(count)
-		return e, v.Level, nil
-	}
-	return e, 0, corruptPlan("unexpected lookup object")
+	// The caller meters this fetch explicitly; suppress the tree observer.
+	return tree.Describe(tree.Observe(ctx, tree.Observer{}), fetch, privateCollection(format.RoleKeys), d)
 }

@@ -20,6 +20,9 @@ func FuzzPublicTransitions(f *testing.F) {
 		}
 		s, p, doc, o := preparedEnvelope(t)
 		provePublic(t, s, p)
+		if err := CheckPlan(context.Background(), s, p); err != nil {
+			t.Fatal(err)
+		}
 		fixtureCommit(t, s, p)
 		o.Client = nil
 		for step, op := range operations {
@@ -44,6 +47,9 @@ func FuzzPublicTransitions(f *testing.F) {
 			changes.Complete = op&8 != 0
 			p = nextPrivate(t, s, changes, o)
 			provePublic(t, s, p)
+			if err := CheckPlan(context.Background(), s, p); err != nil {
+				t.Fatal(err)
+			}
 			if !p.Unchanged {
 				fixtureCommit(t, s, p)
 			}

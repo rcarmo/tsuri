@@ -21,6 +21,8 @@ It imports only the replacement object codec and the CBOR library.
   compares the root with a canonical full build. Cross-collection checks
   belong to the index/search verifier.
 - `Totals` reads checked root counts and aggregates without fetching.
+- `Describe` derives one object's checked range, count, aggregate and level
+  with one fetch and no child traversal. It supplies metadata for presence probes.
 - `HasReference` follows one metadata route to a known object level. It
   compares the digest and full entry metadata without fetching a leaf. This
   distinguishes an object replaced in one private lookup root from an object
