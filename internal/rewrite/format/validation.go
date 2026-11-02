@@ -713,7 +713,15 @@ func orderComposite(a, b string, first bool) error {
 	return nil
 }
 
-func validateContext(r Record, ctx Context) error {
+// CheckContext checks an already validated, immutable decoded record against
+// its current reference. Cached records require this check on every reuse.
+func CheckContext(r Record, ctx Context) error {
+	if nilRecord(r) {
+		return fail(CodeInvalid, "missing decoded record")
+	}
+	if r.Kind().Private() && !ctx.Private {
+		return fail(CodeDescriptor, "private record in public store")
+	}
 	var analyser, profile, field, key, value string
 	switch v := r.(type) {
 	case *Manifest:
@@ -736,6 +744,9 @@ func validateContext(r Record, ctx Context) error {
 		if v.Role >= 64 && !ctx.Private {
 			return fail(CodeDescriptor, "private node in public store")
 		}
+	case *Fragment, *DocLeaf, *KeyLeaf, *IntervalLeaf:
+	default:
+		return fail(CodeInvalid, "context check requires a decoded record")
 	}
 	if key != "" && ctx.Key != "" && key != ctx.Key || value != "" && ctx.Value != "" && value != ctx.Value {
 		return fail(CodeInvalid, "parent key or value differs")

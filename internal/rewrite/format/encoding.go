@@ -236,7 +236,7 @@ func DecodeRecord(stored []byte, d Descriptor, ctx Context) (Record, error) {
 	if e = r.Validate(); e != nil {
 		return nil, e
 	}
-	if e = validateContext(r, ctx); e != nil {
+	if e = CheckContext(r, ctx); e != nil {
 		return nil, e
 	}
 	reader.input.Reset(nil)

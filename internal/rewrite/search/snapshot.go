@@ -44,19 +44,25 @@ type Fetcher interface {
 	Fetch(context.Context, string, int64) ([]byte, error)
 }
 type Options struct {
+	// Zero uses DefaultCacheBytes; a negative value disables object retention.
+	CacheBytes       int64
 	SnapshotLifetime time.Duration
 	Now              func() time.Time
 }
 
 // Engine is single-owner; callbacks may replace a suspended metadata operation.
 type Engine struct {
-	fetcher   Fetcher
-	options   Options
-	head      format.Head
-	manifest  *format.Manifest
-	opened    time.Time
-	active    *SnapshotCursor
-	nextToken uint64
+	fetcher        Fetcher
+	options        Options
+	head           format.Head
+	manifest       *format.Manifest
+	opened         time.Time
+	active         *SnapshotCursor
+	nextToken      uint64
+	request        *objectRequest
+	cache          map[format.Digest]*cached
+	cacheBytes     int64
+	oldest, newest *cached
 }
 
 // Need identifies one bounded response. Tokens are never reused by an engine.
@@ -64,7 +70,7 @@ type Need struct {
 	Token uint64
 	Path  string
 	Limit int64
-	owner *SnapshotCursor
+	owner any
 }
 type SnapshotStep struct {
 	Need *Need
@@ -79,6 +85,7 @@ type SnapshotCursor struct {
 	started, waiting, done bool
 	need                   Need
 	terminal               error
+	baseRequest            *objectRequest
 }
 
 func BeginOpen(f Fetcher, o Options) (*Engine, *SnapshotCursor, error) {
@@ -95,7 +102,7 @@ func (e *Engine) start(refresh bool) *SnapshotCursor {
 	if e.active != nil {
 		e.active.Close()
 	}
-	c := &SnapshotCursor{e: e, refresh: refresh}
+	c := &SnapshotCursor{e: e, refresh: refresh, baseRequest: e.request}
 	e.active = c
 	return c
 }
@@ -143,6 +150,7 @@ func (c *SnapshotCursor) release() {
 	}
 	c.head = nil
 	c.manifest = nil
+	c.baseRequest = nil
 	c.waiting = false
 	c.done = true
 }
@@ -161,13 +169,14 @@ func (c *SnapshotCursor) fail(err error) (SnapshotStep, error) {
 	return SnapshotStep{}, err
 }
 func (c *SnapshotCursor) live(ctx context.Context) error {
-	if c.e.active != c {
+	valid := func() bool { return c.e.active == c && c.e.request == c.baseRequest }
+	if !valid() {
 		return failure(c.path(), CodeInconsistent, "metadata operation replaced or closed")
 	}
 	if err := ctx.Err(); err != nil {
 		return wrap(c.path(), err)
 	}
-	if c.e.active != c {
+	if !valid() {
 		return failure(c.path(), CodeInconsistent, "metadata operation replaced or closed")
 	}
 	return nil
@@ -246,6 +255,9 @@ func (c *SnapshotCursor) Next(ctx context.Context) (SnapshotStep, error) {
 		return c.fail(err)
 	}
 	// All fallible checks and callbacks precede this atomic metadata commit.
+	if c.e.manifest == nil || c.e.head.Manifest != c.head.Manifest {
+		c.e.resetObjects()
+	}
 	c.e.head, c.e.manifest, c.e.opened = *c.head, c.manifest, opened
 	c.release()
 	return SnapshotStep{Done: true}, nil
