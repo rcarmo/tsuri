@@ -61,7 +61,9 @@ func TestPublicationCrashChild(t *testing.T) {
 	}
 	defer h.Close()
 	armed = true
-	if _, err = Publish(ctx, s, h, p, protocolOptions(t, p)); err != nil {
+	verifyOptions := protocolOptions(t, p)
+	verifyOptions.Verify = VerifyCandidate
+	if _, err = Publish(ctx, s, h, p, verifyOptions); err != nil {
 		t.Fatal(err)
 	}
 	t.Fatal("crash point was not reached")

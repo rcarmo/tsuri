@@ -102,7 +102,9 @@ func phase(t testing.TB, s *state.Store, want state.Phase) {
 func protocolFixture(t testing.TB) (*state.Store, *build.Plan, *protocolHost, Options) {
 	s, p, _, _ := preparedEnvelope(t)
 	h := &protocolHost{Host: openHost(t, s.OutputDir(), LocalHostOptions{})}
-	return s, p, h, protocolOptions(t, p)
+	o := protocolOptions(t, p)
+	o.Verify = VerifyCandidate
+	return s, p, h, o
 }
 func protocolSuccess(t *testing.T) {
 	ctx := context.Background()

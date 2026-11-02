@@ -54,8 +54,20 @@ Publication and recovery require `Options.Verify`, the native engine callback
 that opens and checks changed public contexts. The controller supplies bounded,
 validated host reads and checks their durable local bytes. It also validates the
 private-tree descriptor delta without fetching equal subtrees. `Options.Smoke`
-runs after verification. The native-engine callback is an integration requirement;
-protocol fixtures supply a checked-object verifier. The protocol suite covers
+runs after verification. `VerifyCandidate` implements the native callback: it
+opens the explicit hosted manifest, checks candidate/parent models, diffs public
+roots and binds additions to candidate parent metadata. Changed posting/member
+roots are compared through their owning rows; candidate statistics check IDs and
+field lengths. Only replacement fragments and changed client assets are fetched.
+Equal subtrees and unchanged fragments are not scanned. An operation-local raw
+cache is bounded at 8 MiB; decoded tree state belongs to individual reads. The
+callback needs no preparation plan and does not acquire the store lock.
+
+`specs/native.feature` covers native recovery/commit, sparse verification, and
+reader expiry through publication and interval GC. Tests check failed-refresh
+metadata ownership, refresh-before-read after collection, stale references,
+contextual forgeries, configuration/profile transitions and visible-failure
+rollback. The protocol suite covers
 receipt identity, upload retry, smoke failure, recovery after reopen, guarded
 rollback and returned/abrupt durability failures.
 
