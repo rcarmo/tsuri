@@ -25,6 +25,12 @@ field-value and member-ID routes. Reordered or repeated set values preserve
 identity; additions, releases and both inline transitions equal complete builds.
 Terms and members share the same bounded inline probe.
 
+`EditSorts` edits ID-routed typed rows and returns owned field roots plus exact
+object additions/releases. It validates previous types and values. A field may
+change type only when no unchanged holders remain; empty fields disappear.
+Unchanged fields require no reads. Prepare applies statistics and values edits
+directly through the shared tree editor, then combines all profile roots.
+
 Tests cover literal run/flag/delta expectations, duplicate occurrences, exact
 4 KiB and one-byte-over boundaries for both bodies, complete chunked closures,
 real EN/PT analyses and maximum IDs, concurrent callers, and separate occurrence
