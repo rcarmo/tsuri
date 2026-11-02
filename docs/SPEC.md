@@ -172,7 +172,7 @@ The head (`tsuri-head-v1`) names the manifest path and digest, the format major 
 
 The manifest holds lineage, a search-content revision, format, analyser and ranking versions, per-profile statistics, the client reference and the root descriptor of every collection. Git or build revisions belong in the private receipt, so they never cause a head rewrite when searchable content is unchanged. Each descriptor records kind, digest, stored and decoded sizes and, where relevant, key range and aggregates.
 
-Object keys are the full SHA-256 of the exact stored bytes. Gzip settings are fixed (no timestamp, no name, fixed level) and the codec is pinned; no local path, wall-clock time or map order enters an object. The envelope `[magic, format_major, kind, payload]` separates object domains. Manifests contain no self-referential digest. No-op builds keep the same generation and head.
+Object keys are the full SHA-256 of the exact stored bytes. Gzip settings are fixed (no timestamp, no name, fixed level) and the codec is pinned; no local path, wall-clock time or map order enters an object. The envelope `[magic, format_major, format_minor, kind, payload]` separates object domains. Manifests contain no self-referential digest. No-op builds keep the same generation and head.
 
 Encoding is deterministic CBOR: definite lengths, shortest integers, canonical ordering of maps and sets, and explicit absent-versus-empty rules. IDs and positions are `uint32`; weights are bounded; Go's `int` width never defines the wire schema. Decoders reject overflow, invalid UTF-8 or spans, duplicate IDs or keys, overlapping ranges, excessive nesting, trailing bytes and decompression bombs, and limit both declared and actual decoded size.
 

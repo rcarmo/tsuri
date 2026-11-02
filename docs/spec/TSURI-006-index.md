@@ -115,7 +115,7 @@ Document lookups (statistics, values, sorts) route by ID the same way. A query b
 
 ### Staged loading
 
-Readers load through a staged need/supply cursor, so the browser host can fetch objects and resume the core. A cursor has one outstanding need at a time and repeats the same need until it is supplied. It rejects wrong, duplicate or stale supplies, and it ends on cancellation or replacement without committing pending objects. Only the outer successful operation commits its objects to the cache. Root depth is 0. Depth 8 is the deepest valid level (TSURI-006.15). A cursor retains copied routing metadata, not ancestor records.
+Readers load through a staged need/supply cursor, so the browser host can fetch objects and resume the core. A cursor has one outstanding need at a time and repeats the same need until it is supplied. It rejects wrong, duplicate or stale supplies, and it ends on cancellation or replacement without committing pending objects. Only the outer successful operation commits its objects to the cache. Root depth is 0. Depth 7 is the deepest valid level, giving at most eight levels including the embedded root (TSURI-006.15). A cursor retains copied routing metadata, not ancestor records.
 
 ## Ranking: `tsuri-ranking-v1`
 

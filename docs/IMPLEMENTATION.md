@@ -2,6 +2,8 @@
 
 This is a complete rewrite of the index, state, publication, query and client code to the [index layout](decisions/index-layout.md). There is no migration, no compatibility reader and no adapter: a phase replaces old code outright and deletes what it replaces. Existing published outputs and private stores are rebuilt from source.
 
+Replacement packages are developed under `internal/rewrite/` with their final package names and contracts. They do not import the pipeline they replace. M8 moves them to their public package paths and switches all callers in one integration change; it leaves no duplicate implementation. This keeps each replacement testable without adding adapters or publishing a partially connected pipeline.
+
 Every phase follows spec → Gherkin → failing tests → implementation → verification, as in [AGENTS.md](../AGENTS.md). A phase is complete only when:
 
 - its tests pass under `make test` and the race detector

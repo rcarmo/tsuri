@@ -71,7 +71,7 @@ A *node entry* is `[low, high, child descriptor, count u32, [aggregate u64…]]`
 - `count` is the number of leaf rows below it.
 - Entries are in ascending key order with non-overlapping ranges.
 - At level 1 children are leaves of the role's kind; at level *n* > 1 they are nodes of the same role at level *n* − 1.
-- A node has at least one entry.
+- A node has at least one entry. Non-empty nodes and embedded roots have levels 1–7; level 1 points to leaves. Level 0 is used only for an empty embedded root.
 
 A *root* is `[role u8, level u8, [entry…]]`, the same shape as a node payload, embedded in its parent record rather than stored. An empty tree is the root `[role, 0, []]`.
 
@@ -81,7 +81,7 @@ A *root* is `[role u8, level u8, [entry…]]`, the same shape as a node payload,
 - `body` is either `[0, [posting…]]` (inline) or `[1, root]`, where `root` has role 2 and describes the term's posting chunks. The inline/chunked choice follows TSURI-006.5.
 - `posting` is `[doc_delta u32, word_count u32, [run…]]`, and `run` is `[weight u8, flags u8, surface u32, [position…]]`, where `surface` indexes the term's surfaces. A posting has at least one run and a run at least one position. Runs are ordered by weight, flags and surface, with no two equal. The first position is absolute and later ones are positive differences; every position is below `word_count`, the document's length in this field. Different runs may share a position, but no complete occurrence appears twice.
 - `flags` bits 0–1 are the origin (0 body, 1 heading, 2 attribute), bits 2–3 the kind (0 word, 1 compound, 2 emoji) and bit 4 the variant flag. Other bits are zero.
-- A PostingChunk holds the postings of one term for a contiguous document-ID range. Its key, profile, field and analyser equal the referencing term's, and its first `doc_delta` is absolute.
+- A PostingChunk holds the postings of one term for a contiguous document-ID range. Its key, profile, field and analyser equal the referencing term's, and its first `doc_delta` is absolute. Its surface indices refer to the parent term's surface dictionary and are checked against that dictionary when loaded.
 
 ### Filters
 
@@ -111,7 +111,7 @@ Rows are in ascending document-ID order, unique.
 
 - `asset` is `[path, digest bytes32, size u32]` for each browser client file (TSURI-012.3).
 - `profile` is `[name, documents u32, [field…], stats_root, values_root, filters_root, [sort…]]`.
-- `field` is `[name, documents u32, total_words u64, terms_root]`. Field names are sorted and unique: `body`, `title`, then `meta:<name>`. Body and title are always present.
+- `field` is `[name, documents u32, total_words u64, terms_root]`. Field names are unique and follow this order: `body`, `title`, then `meta:<name>` ordered by metadata name. Body and title are always present.
 - `sort` is `[field, type u8, root]`.
 - Profiles are sorted by name.
 - Roots are embedded (`[role, level, [entry…]]`). Their roles must match their position in the record.
@@ -119,8 +119,9 @@ Rows are in ascending document-ID order, unique.
 
 ### Private records
 
-- `doc_record` is `[doc_id u32, source_key, fingerprint bytes32, profile, url, [field_keys…], [filter…], [sort…], fragment descriptor]`.
+- `doc_record` is `[doc_id u32, source_key, fingerprint bytes32, profile, url, [field_keys…], [filter…], [doc_sort…], fragment descriptor]`.
 - `field_keys` is `[field, [key…]]`, the sorted retrieval keys the document contributes to that field. It is what an update needs to remove the document's old postings.
+- `doc_sort` is `[field, type u8, value]`, ordered by unique field name; its type and value follow `sort_row`.
 - `key_row` is `[source_key, doc_id u32]`.
 - `interval_row` is `[digest bytes32, [[added u64, released u64]…]]`, where `released` is 0 while the object is current (TSURI-008.4).
 
