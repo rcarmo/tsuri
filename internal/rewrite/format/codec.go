@@ -13,20 +13,21 @@ import (
 type Code string
 
 const (
-	CodeDescriptor       Code = "descriptor"
-	CodeSize             Code = "size_limit"
-	CodeDigest           Code = "digest_mismatch"
-	CodeTruncated        Code = "truncated"
-	CodeMalformed        Code = "malformed"
-	CodeUnsupportedMajor Code = "unsupported_major"
-	CodeKind             Code = "kind_mismatch"
-	CodeNonCanonical     Code = "non_canonical"
-	CodeOverflow         Code = "overflow"
-	CodeInvalidSpan      Code = "invalid_span"
-	CodeDuplicate        Code = "duplicate"
-	CodeOrder            Code = "order"
-	CodeInvalid          Code = "invalid"
-	CodeAnalyser         Code = "incompatible_analyser"
+	CodeDescriptor        Code = "descriptor"
+	CodeSize              Code = "size_limit"
+	CodeDigest            Code = "digest_mismatch"
+	CodeTruncated         Code = "truncated"
+	CodeMalformed         Code = "malformed"
+	CodeUnsupportedSchema Code = "unsupported_schema"
+	CodeUnsupportedMajor  Code = "unsupported_major"
+	CodeKind              Code = "kind_mismatch"
+	CodeNonCanonical      Code = "non_canonical"
+	CodeOverflow          Code = "overflow"
+	CodeInvalidSpan       Code = "invalid_span"
+	CodeDuplicate         Code = "duplicate"
+	CodeOrder             Code = "order"
+	CodeInvalid           Code = "invalid"
+	CodeAnalyser          Code = "incompatible_analyser"
 )
 
 type Error struct {

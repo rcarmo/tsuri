@@ -125,6 +125,12 @@ The payload is defined in TSURI-005. Readers must:
 
 N for ranking is the profile `documents`. avgdl for a field is `total_words / documents` of that field.
 
+### Head encoding
+
+`format.Head` contains schema, format major, a manifest `FileRef` and an optional client entry `FileRef`. A file reference has path, lower-case SHA-256 digest and positive `uint32` size. The manifest reference uses exactly `manifests/<digest>.cbor.gz`, with size at most 256 KiB. A client entry uses exactly `client/<16 lower-case hex digits>/tsuri.js`; its agreement with the manifest asset list is checked when opening the generation. A library generation may omit the client entry.
+
+`format.EncodeHead` validates and emits compact JSON in the order `schema`, `format_major`, `manifest`, `client`, omitting an absent client. Reference fields are ordered `path`, `digest`, `size`. `format.DecodeHead` accepts insignificant whitespace and property reordering but rejects invalid UTF-8, duplicate or unknown properties, missing or null required fields, explicit null client, trailing values and non-integer or out-of-range sizes. It reads a byte slice of at most 4 KiB and returns no partial head on failure. Failures use `size_limit` for the byte/manifest limits, `malformed` for JSON shape, `unsupported_schema` for the schema, `unsupported_major` for the major, `descriptor` for file digests and `invalid` for reference paths or zero sizes. The head byte-limit and JSON-shape checks precede schema/major and reference checks. Returned heads and encoded bytes are caller-owned.
+
 ## Routing
 
 Exact lookup:

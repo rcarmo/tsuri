@@ -1,0 +1,152 @@
+package format
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"strings"
+	"unicode/utf8"
+)
+
+const HeadSchema = "tsuri-head-v1"
+const MaxHeadSize = 4 << 10
+const MaxManifestStoredSize = 256 << 10
+
+type FileRef struct {
+	Path   string `json:"path"`
+	Digest Digest `json:"digest"`
+	Size   uint32 `json:"size"`
+}
+type Head struct {
+	Schema      string   `json:"schema"`
+	FormatMajor uint32   `json:"format_major"`
+	Manifest    FileRef  `json:"manifest"`
+	Client      *FileRef `json:"client,omitempty"`
+}
+
+func (head Head) validate() error {
+	if head.Schema != HeadSchema {
+		return fail(CodeUnsupportedSchema, "head schema %q", head.Schema)
+	}
+	if head.FormatMajor != Major {
+		return fail(CodeUnsupportedMajor, "head format major %d", head.FormatMajor)
+	}
+	for _, ref := range []*FileRef{&head.Manifest, head.Client} {
+		if ref == nil {
+			continue
+		}
+		if !ref.Digest.Valid() {
+			return fail(CodeDescriptor, "invalid head file digest")
+		}
+		if ref.Size == 0 {
+			return fail(CodeInvalid, "empty head file")
+		}
+	}
+	if head.Manifest.Size > MaxManifestStoredSize {
+		return fail(CodeSize, "stored manifest exceeds 256 KiB")
+	}
+	if head.Manifest.Path != "manifests/"+string(head.Manifest.Digest)+".cbor.gz" {
+		return fail(CodeInvalid, "invalid manifest path")
+	}
+	if head.Client != nil {
+		build := strings.TrimSuffix(strings.TrimPrefix(head.Client.Path, "client/"), "/tsuri.js")
+		if len(build) != 16 || head.Client.Path != "client/"+build+"/tsuri.js" {
+			return fail(CodeInvalid, "invalid client entry path")
+		}
+		for _, char := range build {
+			if !(char >= '0' && char <= '9' || char >= 'a' && char <= 'f') {
+				return fail(CodeInvalid, "invalid client build ID")
+			}
+		}
+	}
+	return nil
+}
+
+// EncodeHead emits the canonical compact JSON representation.
+func EncodeHead(head Head) ([]byte, error) {
+	if err := head.validate(); err != nil {
+		return nil, err
+	}
+	data, err := json.Marshal(head)
+	if err != nil {
+		return nil, fail(CodeMalformed, "head JSON: %v", err)
+	}
+	if len(data) > MaxHeadSize {
+		return nil, fail(CodeSize, "head exceeds 4 KiB")
+	}
+	return data, nil
+}
+
+// headObject admits only the named non-null properties. Parsing properties
+// before struct decoding prevents duplicate and case-folded field names.
+func headObject(raw []byte, required []string, optional string) (map[string]json.RawMessage, error) {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	token, err := decoder.Token()
+	if err != nil || token != json.Delim('{') {
+		return nil, fail(CodeMalformed, "expected a head JSON object")
+	}
+	fields := make(map[string]json.RawMessage, len(required)+1)
+	for decoder.More() {
+		token, err := decoder.Token()
+		if err != nil {
+			return nil, fail(CodeMalformed, "head JSON property: %v", err)
+		}
+		key, ok := token.(string)
+		if !ok {
+			return nil, fail(CodeMalformed, "head JSON property is not a string")
+		}
+		allowed := optional != "" && key == optional
+		for _, name := range required {
+			allowed = allowed || key == name
+		}
+		if _, exists := fields[key]; exists || !allowed {
+			return nil, fail(CodeMalformed, "unknown or duplicate head property %q", key)
+		}
+		var value json.RawMessage
+		if err := decoder.Decode(&value); err != nil || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
+			return nil, fail(CodeMalformed, "invalid or null head property %q", key)
+		}
+		fields[key] = value
+	}
+	if token, err := decoder.Token(); err != nil || token != json.Delim('}') {
+		return nil, fail(CodeMalformed, "incomplete head JSON object")
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return nil, fail(CodeMalformed, "trailing head JSON data")
+	}
+	for _, name := range required {
+		if _, exists := fields[name]; !exists {
+			return nil, fail(CodeMalformed, "missing head property %q", name)
+		}
+	}
+	return fields, nil
+}
+
+// DecodeHead validates bounded JSON without exposing a partial result.
+func DecodeHead(data []byte) (*Head, error) {
+	if len(data) > MaxHeadSize {
+		return nil, fail(CodeSize, "head exceeds 4 KiB")
+	}
+	if !utf8.Valid(data) {
+		return nil, fail(CodeMalformed, "head JSON is not UTF-8")
+	}
+	fields, err := headObject(data, []string{"schema", "format_major", "manifest"}, "client")
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range []string{"manifest", "client"} {
+		if raw, exists := fields[name]; exists {
+			if _, err := headObject(raw, []string{"path", "digest", "size"}, ""); err != nil {
+				return nil, err
+			}
+		}
+	}
+	var head Head
+	if err := json.Unmarshal(data, &head); err != nil {
+		return nil, fail(CodeMalformed, "head JSON shape: %v", err)
+	}
+	if err := head.validate(); err != nil {
+		return nil, err
+	}
+	return &head, nil
+}

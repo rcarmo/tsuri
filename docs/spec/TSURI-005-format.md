@@ -134,7 +134,8 @@ Rows are in ascending document-ID order, unique.
 | `digest_mismatch` | SHA-256 of the stored bytes differs |
 | `truncated` | Gzip or CBOR ends early, CRC fails or decompression is short |
 | `malformed` | Trailing data, a forbidden CBOR type, wrong magic, a byte string that is not a 32-byte digest, or a record shape mismatch |
-| `unsupported_major` | Envelope major is not 2 |
+| `unsupported_schema` | Head schema is not `tsuri-head-v1` |
+| `unsupported_major` | Envelope or head major is not 2 |
 | `kind_mismatch` | Envelope kind differs from the descriptor kind |
 | `non_canonical` | Valid CBOR not in core deterministic encoding |
 | `overflow` | An integer or running document ID exceeds its width |
