@@ -39,8 +39,51 @@ posting chunks out of 17 (four posting fetches); all collections together make
 23 fetches for 16 distinct objects. This measures public composition, not the
 complete Prepare controller or full SC-073 acceptance.
 
-Remaining M4 work:
-- parent/head reconstruction, ID assignment and stored-candidate Prepare;
-- private docs/keys/URLs roots, interval updates and preparation counters;
-- complete-input/configuration handling, scratch-only dry runs and unchanged plans;
-- end-to-end `Output.Write` and bounded whole-Prepare acceptance.
+## Stored candidates
+
+`Prepare(ctx, store, changes, options)` routes private source keys and document
+records, skips equal fingerprints, assigns IDs against published retention,
+validates final URL ownership and composes the public profiles. Complete input
+removes omitted holders; a changed configuration requires complete input and
+rebuilds all public collections. An empty generation is valid.
+
+Prepare updates docs, source keys, URL owners and revision intervals, installs
+immutable objects and replaces `candidate.json`. It does not change the
+published pointer or create a publication journal. An unchanged plan is
+returned before revision allocation and writes no payload, including at the
+maximum revision. A safe prepared journal is abandoned only for a fully
+validated effective replacement; unresolved publication phases block Prepare.
+
+Keys and URL owners can share objects. Per-root replacements are reconciled
+against the other candidate root before global release. Additions are also
+checked against the other parent root. A shared object keeps its open interval
+until both roots stop referencing it. Interval bookkeeping is excluded from
+its own membership ledger.
+
+`Options.Client` is optional. Nil inherits declarations and the optional entry;
+a supplied bundle replaces them. An empty entry selects library mode even with
+assets. Published paths cannot acquire different bytes. The plan snapshots
+only newly declared client files; inherited bytes are supplied separately when
+materialising local output. Parent head identity is reconstructed from the
+manifest declarations and stored canonical head hash.
+
+`Plan.Reader()` overlays public/private additions on immutable source objects.
+`Plan.Output(ctx, assets)` loads the complete public closure on demand and
+returns an owned `index.Output`. Ordinary preparation does not walk that closure.
+The caller verifies the delta against the plan's parent before publication.
+
+Dry runs require an explicit scratch directory, disjoint from source and public
+output after symlink resolution. They read source snapshots without locking or
+settling it and store only the scratch candidate. A changed source pointer or
+blocking publication journal invalidates the snapshot. The scratch candidate
+may reference unchanged source objects; it is not an independent commit store.
+Concurrent GC isolation is not provided by this optimistic snapshot.
+
+Counters record actual successful fetches, completed leaf encodings, installed
+immutable files and candidate JSON bytes. Existing identical files count zero
+writes. The 10,000-document whole-Prepare test loads and analyses one holder,
+reads no fragment, performs 134 source fetches, emits six public and 17 private
+objects, releases 23 objects and completes 51 leaf encodings. Its installed
+payload and pointer bytes total 155,164. Filesystem changes and complete public
+and private roots are checked independently after the measured operation.
+Delta-verifier rejection cases belong to `publish.CheckPlan`.

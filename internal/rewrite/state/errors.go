@@ -13,6 +13,7 @@ const (
 	CodeInvalidPlan                  Code = "invalid_plan"
 	CodeInvalidReceipt               Code = "invalid_receipt"
 	CodeBlocked                      Code = "blocked"
+	CodeConflict                     Code = "conflict"
 	CodeIDExhausted                  Code = "id_exhausted"
 	CodeRevisionExhausted            Code = "revision_exhausted"
 	CodeConfigChangeRequiresComplete Code = "config_change_requires_complete"

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"sort"
+	"strings"
 	"unicode/utf8"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -57,7 +58,7 @@ func Normalise(input ChangeSet) (ChangeSet, error) {
 		if change.Upsert != nil {
 			key = change.Upsert.SourceKey
 		}
-		if key == "" || !text(key) {
+		if key == "" || !text(key) || strings.ContainsRune(key, 0) {
 			return ChangeSet{}, invalid("invalid source key")
 		}
 		winners[key] = change
@@ -94,7 +95,7 @@ func ordered[V any](values map[string]V) []string {
 
 func normaliseDocument(doc Document) (Document, error) {
 	e := &doc.Extraction
-	if doc.SourceKey == "" || doc.URL == "" || !text(doc.SourceKey, doc.URL, doc.Title, e.SourceKey, e.Profile, e.Language, e.DisplayText) || e.SourceKey != "" && e.SourceKey != doc.SourceKey {
+	if doc.SourceKey == "" || doc.URL == "" || strings.ContainsRune(doc.SourceKey, 0) || strings.ContainsRune(doc.URL, 0) || !text(doc.SourceKey, doc.URL, doc.Title, e.SourceKey, e.Profile, e.Language, e.DisplayText) || e.SourceKey != "" && e.SourceKey != doc.SourceKey {
 		return Document{}, invalid("invalid document identity or text")
 	}
 	e.Tokens = append([]analysis.Token{}, e.Tokens...)

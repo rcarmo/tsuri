@@ -49,7 +49,7 @@ func NewOutput(ctx context.Context, generation GenerationResult, client *format.
 		if err != nil {
 			return nil, err
 		}
-		refs, err := publicReferences(record)
+		refs, err := PublicReferences(record)
 		if err != nil {
 			return nil, err
 		}
@@ -150,9 +150,9 @@ func (output *Output) Write(ctx context.Context, destination string) error {
 	return output.write(ctx, destination, nil)
 }
 
-// publicReferences collects immediate descriptors; it does not perform the
+// PublicReferences collects immediate descriptors; it does not perform the
 // contextual cross-record checks owned by search.Verify.
-func publicReferences(record format.Record) ([]format.Descriptor, error) {
+func PublicReferences(record format.Record) ([]format.Descriptor, error) {
 	refs := []format.Descriptor{}
 	root := func(r format.Root) {
 		for _, entry := range r.Entries {
