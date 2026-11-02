@@ -183,6 +183,10 @@ Document lookups (statistics, values, sorts) route by ID the same way. A query b
 
 Readers load through a staged need/supply cursor, so the browser host can fetch objects and resume the core. A cursor has one outstanding need at a time and repeats the same need until it is supplied. It rejects wrong, duplicate or stale supplies, and it ends on cancellation or replacement without committing pending objects. Only the outer successful operation commits its objects to the cache. Root depth is 0. Depth 7 is the deepest valid level, giving at most eight levels including the embedded root (TSURI-006.15). A cursor retains copied routing metadata, not ancestor records.
 
+Metadata opening and refresh use the same native and host-driven cursor. Each need contains an engine-wide monotonically increasing token, path and byte limit; repeating an advance before supply returns the same need. A wrong, duplicate, foreign-cursor or replaced supply fails the cursor with `inconsistent` and publishes no staged metadata. Cancellation preserves its context error. Tokens cannot wrap or be reused after a snapshot change. Readers are single-owner; a fetch or clock callback that starts a replacement metadata operation invalidates the suspended operation before it can commit.
+
+`format.DecodeManifest` checks a head manifest reference, exact stored length and digest before deriving the bounded decoded length from the gzip trailer and calling `DecodeRecord`. Gzip framing, CRC, canonical CBOR and manifest validation remain codec checks. Opening with a head also requires its optional client reference to equal a declared manifest asset. Metadata opening reads only the head and manifest; whole-generation validation is `Verify`.
+
 ## Ranking: `tsuri-ranking-v1`
 
 A query is analysed with `analysis.AnalyseQuery` under the requested profile. A query word matches an occurrence when any of its keys equals the occurrence's key; compound-part query terms do not match. A document matches when every query word matches at least one occurrence in it.
