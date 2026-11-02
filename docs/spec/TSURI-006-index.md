@@ -50,6 +50,14 @@ Fragments are separate objects referenced from value rows. Profile totals (*N*, 
 | TSURI-006.15 | A tree has at most 8 levels including the embedded root. A route deeper than that fails with `invalid` before fetching the next object. |
 | TSURI-006.16 | Prefix expansion and chunked postings are consumed object by object; a reader retains accumulated hits, not decoded leaves outside the byte-bounded cache. Disabling or evicting the cache must not change results, scores, positions or failures. |
 
+## Collection assembly
+
+`index.BuildTerms(ctx, profile, field, documents)` assembles one field's terms from assigned document IDs and their `analysis.Analysis` values. Input order does not affect its result, and input data remains caller-owned. IDs are unique; each analysis has the current analyser version and the requested profile. Word counts fit `uint32`; term positions refer to that field's display-token coordinates.
+
+For each retrieval key, the builder sorts its unique surface strings by bytes and remaps all runs to that dictionary. Document postings are ID ordered. Runs are ordered by `(weight, flags, surface)` and positions are sorted, deduplicated and delta encoded. Flags encode origin, term kind and variant as TSURI-005 specifies. DF counts distinct documents, not runs or term occurrences. Each posting stores the analysis's complete field word count.
+
+The inline-size test includes the complete canonical `[0, postings]` body, with its first document ID absolute and subsequent IDs delta encoded. At most 4 KiB stays inline; larger bodies use `tree.Build` with the postings role and full analyser/profile/field/key/surface context. The terms collection also uses `tree.Build`. The result includes the terms root and every emitted terms/postings object, deduplicated and digest ordered. Invalid analysis/context fails with a typed format error; cancellation returns no partial result. This primitive is not a full generation builder or incremental Prepare.
+
 ## Content-defined chunking
 
 Each tree level is a sequence of *rows* (at level 0) or node entries (above), in ascending key order. The chunker cuts it into chunks:
