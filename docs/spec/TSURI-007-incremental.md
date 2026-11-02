@@ -94,6 +94,12 @@ Counters count actual successful object fetches by collection role, including re
 
 A dry run requires an explicit scratch directory disjoint from source and public output in both directions after symlink resolution. It reads source snapshots without locking, settling or creating the source store. Its scratch candidate may refer to unchanged immutable objects in the source snapshot; it is not an independent store for commit. A changed source pointer during planning invalidates the dry-run snapshot. The caller runs delta verification against the source plus scratch objects; no publication or receipt promotion is implied.
 
+## Publication plan boundary
+
+Delta verification first binds the plan to the exact published pointer snapshot, canonical parent and candidate heads, manifest models and stored bytes. A changed candidate advances the published revision once, preserves lineage, starts with the published retained list and supplies every newly declared client file. An unchanged plan equals the published pointer and has no object, release or client-file delta. Configuration changes require complete input.
+
+Every supplied object has a unique digest, exact descriptor and validated bytes. Public uploads exclude private leaves and private-role nodes; private writes exclude public records. The candidate manifest occurs exactly once among public uploads. Releases are ordered, unique and disjoint from additions. Asset bytes match declarations and cannot replace bytes under a published path. These envelope checks precede contextual tree provenance and independent changed-row verification; well-formed stored bytes alone do not prove a valid delta.
+
 ## Profile composition
 
 Prepare analyses each effective upsert once and groups previous and replacement contributions by profile. A profile move removes the old contribution and inserts the replacement under its new analyser profile, preserving the assigned ID. Statistics and values use ID-row tree edits; terms, filters and typed sorts use their nested collection editors. The prior statistics/value memberships must agree with the changed document records, including their field presence, URL and fragment descriptor. Profile and field document/word totals come from checked statistics aggregates, never from the number of submitted changes.
