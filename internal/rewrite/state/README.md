@@ -6,7 +6,8 @@ are separate phases.
 
 ## Durable store
 
-- `Open` resolves store and output paths without creating files. The paths
+- `Open` resolves store and output paths without creating files. `Dir` and
+  `OutputDir` expose those resolved paths for scratch separation checks. The paths
   must be disjoint, including after symlink resolution. Read-only `Root`,
   `Candidate` and `Journal` snapshots do not settle or create a store.
 - `WithLock` shares an in-process queue and an OS directory lock, runs
@@ -20,6 +21,12 @@ are separate phases.
   order and UTC dates are checked before writing and after decoding.
 - Pointer writes sync a temporary file, rename it and sync the directory.
   Objects are installed with a no-replace hard link and verified on reuse.
+  Reuse syncs the object directory before trusting its entry. `ObjectWrites`
+  returns an owned digest/size snapshot of files installed in the locked
+  operation, including a linked file followed by a returned error. Identical
+  existing files and failed pre-link attempts do not count. The method
+  is available only while the lock is active and excludes temporary and
+  pointer files.
   Reads are bounded and confined with `os.Root`; object digests, sizes and
   codec validity are checked before returning caller-owned bytes.
 - `RecordVerified` derives retention from the published parent and receipt,

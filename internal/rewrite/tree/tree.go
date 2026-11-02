@@ -34,6 +34,11 @@ func (b *builder) emit(record format.Record) (format.Descriptor, error) {
 	if e != nil {
 		return d, e
 	}
+	if d.Kind == b.collection.Role.LeafKind() {
+		if observe := workObserver(b.ctx).Chunk; observe != nil {
+			observe(b.collection.Role, d)
+		}
+	}
 	b.objects[d.Digest] = Object{Descriptor: d, Stored: stored}
 	return d, nil
 }
@@ -262,6 +267,9 @@ func (l *loader) record(d format.Descriptor) (format.Record, error) {
 	raw, e := l.fetch(l.ctx, d)
 	if e != nil {
 		return nil, fmt.Errorf("tree object %s: %w", d.Digest, e)
+	}
+	if observe := workObserver(l.ctx).Read; observe != nil {
+		observe(l.collection.Role, d)
 	}
 	r, e := format.DecodeRecord(raw, d, l.collection.context())
 	if e != nil {

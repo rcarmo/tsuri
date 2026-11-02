@@ -26,6 +26,8 @@ A state pointer is compact JSON with these fields:
 - `retained`: `[[revision, manifest descriptor, docs root, keys root, urls root, published_at, superseded_at]…]`, sorted by revision. The final timestamp is empty for the current generation; times are RFC 3339 UTC.
 - `manifest` and `head_tag` of the generation it describes
 
+An identical existing object is not rewritten, but its containing directory is synced before the object is trusted, including after an interrupted installation.
+
 Private records hold no extraction text and no whole-corpus snapshot. `head_tag` is the lowercase SHA-256 of the canonical head JSON bytes, not a host's opaque ETag. It is known when preparing a candidate and does not change during publication.
 
 ### Durable identities and verification
@@ -79,6 +81,18 @@ Pointer JSON uses compact root tuples `[role, level, entries]` and entry tuples 
 ```
 
 Tokens are `[text, start, end, position, weight, origin]`; anchors are `[id, element, text, start_position, end_position]`. Metadata rows are `[key, value]`, filter rows `[key, sorted_unique_values]`, and sort rows `[key, type, value]`. These rows are ordered by key bytes, and absent collections encode as empty arrays, never null. Extraction text, coordinates, weights, origins, anchors and all metadata participate, including metadata not selected for search. Source keys identify the document and do not participate in its search fingerprint. This operation does not analyse terms or read the store. Both functions return `invalid_plan` for malformed inputs.
+
+## Prepare options and plan data
+
+`build.Prepare(ctx, store, changes, options)` accepts a `state.Store`, `ChangeSet` and `Options`. Options contain the stored configuration, an optional lineage, an optional `ClientBundle`, and `DryRun`/`ScratchDir`. A first generation uses the supplied lineage or a random identifier; subsequent generations preserve the published lineage and reject a conflicting explicit option. An empty first generation is valid. Identical configuration, effective documents, assets and client entry yield an unchanged plan before checking revision exhaustion.
+
+A nil client bundle inherits the parent's asset declarations and optional entry. A supplied bundle snapshots its `index.AssetFile` bytes and replaces the declarations; an empty entry denotes a library head, even when files are declared. Every file is below `client/`, is non-empty and has a unique path. An entry must name a declared valid `tsuri.js` path. An already published asset path cannot acquire different bytes. New client files are held in the plan for publication; they are not CBOR objects in the private store. Materialising a complete local Output requires bytes for every declared asset, including inherited files.
+
+A `Plan` owns its normalised changes, parent snapshot/manifest/head, candidate pointer/manifest/head, public and private object deltas, new client files, released descriptors and counters. Parent head bytes are reconstructed by matching the stored head tag against the manifest with no entry or one of its valid declared entries. A mismatch is corrupt state. Preparation does not infer an entry merely because assets exist. Candidate retention starts from the published retained list; only verified publication finalises it.
+
+Counters count actual successful object fetches by collection role, including repeated fetches and transition probes. Chunk re-cuts count every successful shared-tree leaf encoding, including transient or hash-identical encodings, but not nodes, fragments or manifests. Object writes count newly installed immutable files by role, not attempts that find identical bytes already present. Bytes written count those stored bytes plus a replaced candidate pointer's JSON bytes; directory syncs are not payload bytes. Dry-run write counters refer to scratch files, never source or host writes.
+
+A dry run requires an explicit scratch directory disjoint from source and public output in both directions after symlink resolution. It reads source snapshots without locking, settling or creating the source store. Its scratch candidate may refer to unchanged immutable objects in the source snapshot; it is not an independent store for commit. A changed source pointer during planning invalidates the dry-run snapshot. The caller runs delta verification against the source plus scratch objects; no publication or receipt promotion is implied.
 
 ## Profile composition
 

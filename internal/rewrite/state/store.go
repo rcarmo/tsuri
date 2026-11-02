@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
@@ -25,6 +26,9 @@ type Store struct {
 }
 
 func (s *Store) Dir() string { return s.dir }
+
+// OutputDir is the resolved public path used to validate disjoint scratch stores.
+func (s *Store) OutputDir() string { return s.output }
 
 // Open resolves both paths without creating a directory or pointer.
 func Open(dir, output string, options ...Option) (*Store, error) {
@@ -239,10 +243,12 @@ func (s *Store) Journal(ctx context.Context) (*Journal, error) {
 }
 
 type Locked struct {
-	store  *Store
-	ctx    context.Context
-	root   *os.Root
-	active atomic.Bool
+	store    *Store
+	ctx      context.Context
+	root     *os.Root
+	active   atomic.Bool
+	writesMu sync.Mutex
+	writes   map[format.Digest]uint32
 }
 
 func (tx *Locked) check() error {
@@ -251,6 +257,22 @@ func (tx *Locked) check() error {
 	}
 	return tx.ctx.Err()
 }
+
+// ObjectWrites snapshots the digest and stored size of objects installed in
+// this locked operation. An identical existing file is not a write.
+func (tx *Locked) ObjectWrites() (map[format.Digest]uint32, error) {
+	if err := tx.check(); err != nil {
+		return nil, err
+	}
+	tx.writesMu.Lock()
+	defer tx.writesMu.Unlock()
+	out := make(map[format.Digest]uint32, len(tx.writes))
+	for digest, size := range tx.writes {
+		out[digest] = size
+	}
+	return out, nil
+}
+
 func (tx *Locked) Root() (*Snapshot, error) {
 	if e := tx.check(); e != nil {
 		return nil, e
@@ -394,7 +416,16 @@ func (tx *Locked) PutObject(stored []byte, d format.Descriptor) error {
 		if !bytes.Equal(existing, stored) {
 			return fail(CodeCorruptState, "existing object differs from digest bytes")
 		}
-		return nil
+		return tx.syncDir(filepath.Dir(name), name)
 	}
 	return tx.writeObject(name, stored, d)
+}
+
+func (tx *Locked) noteObjectWrite(d format.Descriptor) {
+	tx.writesMu.Lock()
+	defer tx.writesMu.Unlock()
+	if tx.writes == nil {
+		tx.writes = make(map[format.Digest]uint32)
+	}
+	tx.writes[d.Digest] = d.StoredSize
 }

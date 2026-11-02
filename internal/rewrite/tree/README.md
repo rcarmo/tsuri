@@ -21,13 +21,23 @@ It imports only the replacement object codec and the CBOR library.
   compares the root with a canonical full build. Cross-collection checks
   belong to the index/search verifier.
 - `Totals` reads checked root counts and aggregates without fetching.
+- `HasReference` follows one metadata route to a known object level. It
+  compares the digest and full entry metadata without fetching a leaf. This
+  distinguishes an object replaced in one private lookup root from an object
+  still shared by another root.
+- `Observe` attaches synchronous per-context callbacks for successful fetches
+  and completed leaf encodings. Repeated fetches and hash-identical or
+  discarded re-cuts count; cached nodes do not. Nodes, fragments and manifests
+  are not leaf encodings. A child observer does not alter its parent. Callers
+  sharing a context across goroutines must supply concurrency-safe callbacks.
 
 `Build`, `Edit` and `Lookup` return no partial result after a failure. `Walk`
 may have called its visitor before failing; callers must not publish
 accumulated rows until it succeeds. Fetchers receive the whole descriptor,
 including its stored-byte limit. The request-local loader
 rejects conflicting descriptors for one digest. It retains route nodes but
-not decoded leaf records; no cache survives an operation.
+not decoded leaf records; no cache survives an operation. Observer callbacks
+report completed work even when the surrounding operation later fails.
 
 ## Verification
 

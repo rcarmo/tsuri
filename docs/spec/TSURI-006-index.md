@@ -137,6 +137,8 @@ The edit returns:
 
 Diffing two roots descends only into entries whose descriptors differ. Publication planning, delta verification and GC use this diff (TSURI-007, TSURI-008).
 
+`tree.HasReference` checks one known object reference at its stored level by routing its high key. It compares the complete entry metadata when the digest matches and reads only route nodes, never leaf payloads. An absent range, height or digest returns false; conflicting metadata is an error. This supports global object deltas when the private source-key and URL-owner trees share immutable objects: a descriptor replaced in one root is not released while another candidate root still references it. Such presence checks follow affected reference ranges; they never scan either complete tree.
+
 ## Manifest
 
 The payload is defined in TSURI-005. Readers must:

@@ -132,6 +132,12 @@ func TestSC070AllCollections(t *testing.T) {
 			if e = Verify(testContext, objectSource(built.Objects), c, built.Root); e != nil {
 				t.Fatal(e)
 			}
+			for _, entry := range built.Root.Entries {
+				found, err := HasReference(testContext, nil, c, built.Root, built.Root.Level-1, entry)
+				if err != nil || !found {
+					t.Fatal("embedded reference differs for collection role", role, err)
+				}
+			}
 			for _, index := range []int{0, 251, 499} {
 				item, found, e := Lookup(testContext, objectSource(built.Objects), c, built.Root, items[index].Key())
 				if e != nil || !found || !bytes.Equal(item.CBOR(), items[index].CBOR()) {

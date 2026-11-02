@@ -158,10 +158,11 @@ func (tx *Locked) writeObject(name string, data []byte, d format.Descriptor) (er
 		if !bytes.Equal(existing, data) {
 			return fail(CodeCorruptState, "conflicting existing object")
 		}
-		return nil
+		return tx.syncDir(filepath.Dir(name), name)
 	} else if e != nil {
 		return corrupt(e)
 	}
+	tx.noteObjectWrite(d)
 	if e = tx.store.event("linked", name); e != nil {
 		return e
 	}
