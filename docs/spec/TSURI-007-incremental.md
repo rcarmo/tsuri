@@ -17,21 +17,34 @@ A store is one directory, outside the public output after symbolic links are res
 
 A state pointer is compact JSON with these fields:
 
+- `schema`: `tsuri-state-2`
 - `lineage` and `revision`
 - `analyser`
 - `config`: format minor, selected metadata fields
-- `docs`, `keys` and `intervals` roots, as private descriptors or empty
+- `docs`, `keys` and `intervals` embedded private roots
 - `ids`: `{"next", "quarantine":[[id, source_key, released_revision]…]}`; `next` is an unsigned integer in `[0, 2³²]`, with `2³²` meaning that sequential IDs are exhausted. Quarantine rows are sorted by ID and remain in the registry until restored or reallocated, including after retention makes them free.
 - `retained`: `[[revision, manifest descriptor, docs root, keys root, published_at, superseded_at]…]`, sorted by revision. The final timestamp is empty for the current generation; times are RFC 3339 UTC.
 - `manifest` and `head_tag` of the generation it describes
 
-The store holds no extraction text and no whole-corpus snapshot.
+Private records hold no extraction text and no whole-corpus snapshot. `head_tag` is the lowercase SHA-256 of the canonical head JSON bytes, not a host's opaque ETag. It is known when preparing a candidate and does not change during publication.
+
+### Durable identities and verification
+
+The journal schema is `tsuri-journal-2`. It records the analyser, phase, lineage, candidate revision and manifest descriptor, candidate head tag, parent revision/manifest/head tag, the SHA-256 of the exact published pointer bytes (empty for a first publication), and the host's parent ETag for conditional writes. Phases are `prepared`, `objects-verified`, `head-swap-pending`, `head-visible-unverified`, `verified` and `conflict`. A candidate content digest binds the canonical pointer with an empty retained list, so finalising retention cannot change that identity. Its full candidate pointer digest is binding only in `verified`. All phases require the content digest and the lineage, revision, manifest and head tag to match.
+
+A receipt contains lineage, revision, parent and candidate manifest digests, candidate head tag, `verified`, `dry_run` and `verified_at` (RFC 3339 UTC). A verified non-dry-run receipt must match the candidate, journal and published parent. Receipt identity is evidence supplied by the publication controller, not an authentication mechanism.
+
+`state.RecordVerified` finalises the candidate's retained list from the published parent's list and the receipt: it dates the parent's end and appends the candidate's manifest and docs/keys roots. It durably replaces `candidate.json`, then records a `verified` journal bound to those exact candidate bytes and the receipt. An interruption before that journal update leaves the previous recoverable phase; recovery may verify again and repeat finalisation from the published parent. `state.Commit` requires that verified journal and exact receipt, renames candidate to root, syncs the directory, then removes and syncs the journal. `Settle` clears a verified journal only when the root already equals its bound candidate pointer digest and identity. A mismatch is `corrupt_state`, never an implicit promotion.
+
+A missing pointer returns an absent value; it does not create a file. Candidate roots must match the docs/keys/intervals roles and the embedded root limit. Docs and keys root counts must agree; that live count plus the number of quarantine rows must equal `ids.next`, since every issued ID is either live or quarantined. Current docs root ranges must stay below `ids.next`. Retained roots have their respective docs/keys roles and strictly increasing revisions. Only the final retained generation may have an empty end timestamp. A published pointer must retain its current generation with that empty timestamp. Retained end timestamps cannot precede publication, and a later retained generation cannot be published before the preceding generation ends. Store and public output paths must be disjoint in both directions after symlink resolution. A cancelled lock acquisition or Settle must return without invoking the locked callback.
+
+Pointer JSON uses compact root tuples `[role, level, entries]` and entry tuples `[low, high, descriptor, count, aggregate]`; key JSON values are role-selected unsigned IDs, source-key strings or lowercase digest strings. Unknown or duplicate JSON properties, null required fields and trailing values are corrupt state.
 
 ## Requirements
 
 | ID | Requirement |
 |---|---|
-| TSURI-007.1 | **Store integrity.** Pointer and journal files are written to a temporary file, synced and renamed, and the directory is synced after every rename or removal. Objects are written once under their digest, then synced. A pointer is read up to 4 MiB and a journal up to 64 KiB; larger, unparsable, or schema- or analyser-mismatched files are `corrupt_state`. Prepare (except dry run), Publish, Recover, Rollback, Commit and GC hold the store's exclusive lock (`flock` on the store directory, shared within the process). A missing `root.json` is a new, empty lineage. A store inside the public output, or a path that cannot be resolved, fails with `invalid_plan`. |
+| TSURI-007.1 | **Store integrity.** Pointer and journal files are written to a temporary file, synced and renamed, and the directory is synced after every rename or removal. Objects are written once under their digest, then synced. A pointer is read up to 4 MiB and a journal up to 64 KiB; larger, unparsable, or schema- or analyser-mismatched files are `corrupt_state`. Prepare (except dry run), Publish, Recover, Rollback, Commit and GC hold the store's exclusive lock (`flock` on the store directory, shared within the process). A missing `root.json` is a new, empty lineage. Overlapping store and public output paths in either direction, or a path that cannot be resolved, fail with `invalid_plan`. |
 | TSURI-007.2 | **Configuration.** `config` holds the format minor and the sorted metadata field selection. Filters and sorts come from page metadata (TSURI-009.17/.20). A change set whose configuration differs from the published one is accepted only when it is complete (TSURI-007.3), and then every collection is rebuilt; otherwise it fails with `config_change_requires_complete`. |
 | TSURI-007.3 | **Change sets.** A change set is an ordered list of upserts (source key, URL, title, extraction, metadata) and removals (source key), plus a `complete` flag. When a key appears several times, the last change wins. With `complete`, every live key absent from the set is removed. Source keys and URLs are non-empty; live URLs stay unique. Removing every document is allowed and gives an empty generation. |
 | TSURI-007.4 | **Fingerprints.** A search fingerprint is the SHA-256 of the canonical CBOR of the analyser, configuration, URL, title, extraction and metadata. An upsert whose fingerprint equals the live document's is skipped without analysis. |
@@ -58,7 +71,7 @@ The store holds no extraction text and no whole-corpus snapshot.
 | `blocked` | The journal holds a pending head switch, a visible unverified or verified candidate, or an unresolved conflict |
 | `conflict` | The head is neither parent nor candidate, or the conditional switch failed |
 | `upload` | An object or manifest upload or read-back failed |
-| `invalid_plan` | `CheckPlan` failed, or the store is inside the output |
+| `invalid_plan` | `CheckPlan` failed, or store and output paths overlap |
 | `invalid_receipt` | A receipt is dry-run, unverified or does not match the candidate and parent |
 | `corrupt_state` | A pointer, journal or private object cannot be read or fails validation |
 | `verification` | Post-switch checks or the smoke check failed |

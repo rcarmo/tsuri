@@ -1,8 +1,45 @@
 # Private state
 
-The ID registry implements TSURI-007.5 without scanning live document trees.
-Durable pointers, objects, locking and commit/recovery are the remaining M3
-work; this package is not yet an integrated state store.
+This staged package owns the private file store and ID registry. It uses the
+replacement codec and tree packages; publication and application integration
+are separate phases.
+
+## Durable store
+
+- `Open` resolves store and output paths without creating files. The paths
+  must be disjoint, including after symlink resolution. Read-only `Root`,
+  `Candidate` and `Journal` snapshots do not settle or create a store.
+- `WithLock` shares an in-process queue and an OS directory lock, runs
+  `Settle`, checks cancellation, then calls the operation. `Locked` is confined
+  to that callback and expires on return, including panic. Directory mutation
+  requires `flock` support; other targets return `invalid_plan`. Execution has
+  been tested on Linux, not on the other supported Unix targets.
+- Pointers and journals have 4 MiB and 64 KiB limits. JSON rejects unknown,
+  duplicate and null required properties. Private roots use compact tuples
+  and the tree's embedded-root limit. Configuration, roles, counts, retention
+  order and UTC dates are checked before writing and after decoding.
+- Pointer writes sync a temporary file, rename it and sync the directory.
+  Objects are installed with a no-replace hard link and verified on reuse.
+  Reads are bounded and confined with `os.Root`; object digests, sizes and
+  codec validity are checked before returning caller-owned bytes.
+- `RecordVerified` derives retention from the published parent and receipt,
+  writes the final candidate, then binds a verified journal to its exact
+  bytes. Candidate content identity excludes the retention amendment.
+- `Commit` checks the receipt, journal, candidate and exact published parent,
+  promotes candidate to root and clears the journal. `Settle` finishes only
+  an already-promoted, exactly bound root; it never promotes an unverified
+  candidate. Receipts are controller-supplied evidence, not authentication.
+- `CheckReady` blocks unresolved publication; `Discard` abandons only
+  pre-switch work. The publication controller may `ClearJournal` after host
+  reconciliation. GC must invalidate a pre-switch journal before changing
+  its parent pointer, and cannot collect during an unresolved switch.
+
+Private docs, keys and intervals use the shared tree engine. Contribution
+keys survive storage; private document records do not persist extraction text.
+
+## ID registry
+
+The registry implements TSURI-007.5 without scanning live document trees.
 
 - `Release` records removals by ID and release revision. The caller supplies
   normalised removals: a last-wins upsert is not also a removal.
@@ -21,6 +58,10 @@ work; this package is not yet an integrated state store.
 
 Strict SC-075 scenarios and a 2,000-generation map-based oracle cover retained
 holders, repeated key lifetimes, lowest-free allocation and exhaustion.
+The staged SC-074 store scenarios cover immutable writes, bounded decoding,
+locking, cancellation and verified promotion. Fault tests inject returned
+errors and abrupt subprocess exits at verification/commit durability points;
+they do not establish the remote publication protocol's acceptance.
 
 ```sh
 make test-focused TEST_PKGS=./internal/rewrite/state TEST_RUN=.
