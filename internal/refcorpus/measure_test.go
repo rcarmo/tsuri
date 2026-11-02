@@ -1,0 +1,151 @@
+package refcorpus
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+// TestMetricsCLIHelper runs as a child process, allowing the harness to be
+// tested without importing or building the indexing implementation.
+func TestMetricsCLIHelper(t *testing.T) {
+	if os.Getenv("TSURI_METRICS_HELPER") != "1" {
+		return
+	}
+	args := os.Args
+	for len(args) > 0 && args[0] != "--" {
+		args = args[1:]
+	}
+	if len(args) < 2 {
+		os.Exit(2)
+	}
+	args = args[1:]
+	flag := func(key string) string {
+		for i := range args {
+			if args[i] == key && i+1 < len(args) {
+				return args[i+1]
+			}
+		}
+		return ""
+	}
+	switch args[0] {
+	case "version":
+		fmt.Println(`{"version":"synthetic"}`)
+	case "prepare":
+		state := flag("--state")
+		os.MkdirAll(state, 0755)
+		// Initial generation is A, a body edit is B, and reapplying the same
+		// records file for the no-op must leave B unchanged.
+		generation := "A"
+		if path := flag("--records"); path != "" {
+			b, _ := os.ReadFile(path)
+			if strings.Contains(string(b), `"upsert"`) {
+				generation = "B"
+			}
+		}
+		os.WriteFile(filepath.Join(state, "candidate"), []byte(generation), 0644)
+		previous, _ := os.ReadFile(filepath.Join(state, "current"))
+		json.NewEncoder(os.Stdout).Encode(map[string]bool{"unchanged": string(previous) == generation})
+	case "publish":
+		state, out := flag("--state"), flag("--out")
+		b, _ := os.ReadFile(filepath.Join(state, "candidate"))
+		os.MkdirAll(filepath.Join(out, "objects"), 0755)
+		os.WriteFile(filepath.Join(out, "objects", string(b)), []byte("object-"+string(b)), 0644)
+		os.WriteFile(filepath.Join(out, "head.json"), b, 0644)
+		os.WriteFile(filepath.Join(state, "current"), b, 0644)
+		fmt.Println(`{}`)
+	case "search":
+		if flag("--trace") == "fail" {
+			os.Exit(9)
+		}
+		if strings.Contains(strings.Join(args, " "), "--trace") {
+			fmt.Println(`{"total":2,"fetched":[{"path":"head.json","stored_bytes":1},{"path":"objects/B","stored_bytes":8}]}`)
+		} else {
+			fmt.Println(`{"total":2}`)
+		}
+	default:
+		os.Exit(2)
+	}
+	os.Exit(0)
+}
+
+func helperMeasure(t *testing.T, trace bool) (MetricsReport, error) {
+	t.Helper()
+	t.Setenv("TSURI_METRICS_HELPER", "1")
+	binary, _ := os.Executable()
+	p := R65k()
+	p.Pages = 4
+	return Measure(context.Background(), MeasureOptions{Binary: binary, Arguments: []string{"-test.run=^TestMetricsCLIHelper$", "--"}, Work: filepath.Join(t.TempDir(), "work"), Profile: p, Batches: []Batch{{"body", 1}, {"noop", 1}}, Trace: trace})
+}
+func TestMeasureOutputChangesAndMissingTraces(t *testing.T) {
+	r, err := helperMeasure(t, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Schema != "tsuri-metrics-v1" || r.Status != "passed" || len(r.Operations) != 3 || len(r.Queries) < 6 {
+		t.Fatalf("incomplete report: %+v", r)
+	}
+	initial, edit, noop := r.Operations[0], r.Operations[1], r.Operations[2]
+	if initial.AddedObjects != 1 || initial.AddedBytes != 8 || !initial.HeadChanged || edit.AddedObjects != 1 || edit.AddedBytes != 8 || !edit.HeadChanged || noop.HeadChanged || noop.AddedObjects != 0 || noop.AddedBytes != 0 {
+		t.Fatalf("wrong deltas: %+v", r.Operations)
+	}
+	for i, op := range r.Operations {
+		expected := 2
+		if i == 2 {
+			expected = 1
+		}
+		if len(op.Commands) != expected || op.StateBytes == 0 || op.OutputBytes == 0 {
+			t.Fatalf("incomplete metrics: %+v", op)
+		}
+		for _, cmd := range op.Commands {
+			if cmd.WallMS <= 0 {
+				t.Fatal("no command timing")
+			}
+		}
+	}
+	for _, q := range r.Queries {
+		if q.Requests != nil || q.Bytes != nil || q.Results != 2 {
+			t.Fatalf("wrong untraced query: %+v", q)
+		}
+	}
+	b, err := json.Marshal(r)
+	if err != nil || !strings.Contains(string(b), `"requests":null`) {
+		t.Fatalf("missing JSON null: %s %v", b, err)
+	}
+}
+func TestMeasureExplicitTraces(t *testing.T) {
+	r, err := helperMeasure(t, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range r.Queries {
+		if q.Requests == nil || *q.Requests != 2 || q.Bytes == nil || *q.Bytes != 9 {
+			t.Fatalf("wrong trace: %+v", q)
+		}
+	}
+}
+func TestParseBatchesRejectsInvalidInput(t *testing.T) {
+	for _, s := range []string{"", "oops:1", "body:0", "body:-1", "body:100001", "body:x", "noop:2", "body:1,"} {
+		if _, err := ParseBatches(s); err == nil {
+			t.Fatalf("accepted %q", s)
+		}
+	}
+}
+func TestMeasureRejectsNonEmptyWorkAndCancellation(t *testing.T) {
+	p := R65k()
+	p.Pages = 1
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "keep"), []byte("keep"), 0644)
+	if _, err := Measure(context.Background(), MeasureOptions{Work: dir, Profile: p}); err == nil {
+		t.Fatal("accepted occupied work directory")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := Measure(ctx, MeasureOptions{Work: filepath.Join(t.TempDir(), "work"), Profile: p}); err == nil {
+		t.Fatal("ignored cancellation")
+	}
+}

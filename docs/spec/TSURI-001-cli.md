@@ -49,6 +49,6 @@ The standalone checkout fixture builds its browser client from source using Go a
 
 ### Field-aware search output
 
-`search --trace` adds `fetched`: the public paths the query read, in order, each with its stored byte count, and the head and manifest included. A path served from the engine cache within the command is not listed again. The harness of TSURI-006.20 counts requests from this list.
+`search --trace` adds `fetched`: the public paths the query read, in order, each as `{path, stored_bytes}`, with the head and manifest included. A path served from the engine cache within the command is not listed again. The harness of TSURI-006.20 counts requests from this list.
 
 `search` returns `fields` in each hit: sorted field names with local positions, excerpt and UTF-16 highlights. Title- or metadata-only hits have no fabricated body positions or body highlights. Display derivation uses the loaded fragment and native FieldDisplays validation, not a second HTML parse or cross-field offsets.

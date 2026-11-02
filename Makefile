@@ -169,6 +169,21 @@ bench-browser:
 	@mkdir -p $(dir $(BENCH_REPORT))
 	TSURI_HARNESS_EXCLUSIVE=1 TSURI_BENCH_REPORT=$(abspath $(BENCH_REPORT)) $(HARNESS) benchmark tests $(GO) test -tags bdd -count=1 -timeout 60m -run TestBrowserBenchmark -v ./tests/bdd
 
+.PHONY: refcorpus-tools refcorpus-measure
+PAGES ?= 1000
+METRICS_REPORT ?= $(TSURI_TMP_ROOT)/runs/refcorpus-report.json
+REFCORPUS_OPS ?= body:1,body:10,body:100,meta:1,tag:1,add:1,remove:1,noop:1
+REFCORPUS_FLAGS ?=
+refcorpus-tools: | temp-dirs
+	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) refcorpus-build build $(GO) build -o '$(TSURI_BUILD_DIR)/refcorpus' ./cmd/refcorpus
+	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) refcorpus-build build $(GO) build -o '$(TSURI_BUILD_DIR)/tsuri-measure' ./cmd/tsuri
+
+refcorpus-measure: refcorpus-tools
+	@work=$$(mktemp -d '$(TSURI_TMP_ROOT)/runs/refcorpus.XXXXXX'); \
+	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) refcorpus tests '$(TSURI_BUILD_DIR)/refcorpus' measure \
+	  --tsuri '$(TSURI_BUILD_DIR)/tsuri-measure' --pages '$(PAGES)' --work "$$work" \
+	  --ops '$(REFCORPUS_OPS)' --report '$(METRICS_REPORT)' $(REFCORPUS_FLAGS)
+
 RELEASE_REPORT ?= tests/release-report.json
 release-check: | temp-dirs
 	$(HARNESS) native build $(GO) run ./cmd/release-check -root . -report '$(RELEASE_REPORT)'
