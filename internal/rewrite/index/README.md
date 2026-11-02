@@ -37,7 +37,16 @@ field has one type. Empty generations contain only a manifest. The stored
 manifest limit is 256 KiB, regardless of its decoded size. Ordered asset
 descriptors are caller-supplied; assembly does not read asset files.
 
-Staged drivers establish collection/profile/generation assembly only, not
-Prepare, query or publication acceptance. Head and `Output.Write` remain M4
-work. Prepare, private roots, bounded incremental edits/counters and dry runs
-belong to build.
+`NewOutput` validates and snapshots the complete public closure and declared
+client asset bytes. It rejects private-role nodes, missing or surplus objects,
+and mismatching assets. `Output.Write` is a single-writer local exporter:
+immutable files and manifest first, atomic head replacement last. Existing
+immutable bytes must match; an unchanged head keeps its file identity and
+modification time. Rooted filesystem operations reject symlink entries; returned
+errors clean up only the call's own temporary files. Fault tests cover initial
+and subsequent writes, cancellation, retries and independent destinations.
+
+Staged drivers establish assembly and local export only, not Prepare, query or
+publication acceptance. Local export checks completeness, not an independent
+source/row audit. Prepare, private roots, bounded incremental edits/counters and
+dry runs belong to build.

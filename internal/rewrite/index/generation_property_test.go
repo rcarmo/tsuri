@@ -12,6 +12,7 @@ import (
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/tree"
 )
 
 func TestBuildGenerationStoredManifestLimit(t *testing.T) {
@@ -70,6 +71,23 @@ func TestBuildGenerationChunkedClosure(t *testing.T) {
 		t.Fatal("fixture does not exercise nested closure", kinds)
 	}
 	verifyGenerationClosure(t, result)
+	output, err := NewOutput(context.Background(), result, nil, nil)
+	if err != nil || output == nil || len(output.files) != len(result.Objects) {
+		t.Fatal("chunked generation did not form a complete output", err)
+	}
+	for _, kind := range []format.Kind{format.KindPostingChunk, format.KindMemberChunk, format.KindNode} {
+		incomplete := result
+		incomplete.Objects = append([]tree.Object{}, result.Objects...)
+		for i, object := range incomplete.Objects {
+			if object.Descriptor.Kind == kind {
+				incomplete.Objects = append(incomplete.Objects[:i], incomplete.Objects[i+1:]...)
+				break
+			}
+		}
+		if output, err := NewOutput(context.Background(), incomplete, nil, nil); err == nil || output != nil {
+			t.Fatalf("missing %d object was accepted", kind)
+		}
+	}
 }
 
 func TestBuildGenerationConcurrent(t *testing.T) {
