@@ -81,18 +81,16 @@ func parentGeneration(ctx context.Context, s *state.Store, parent *state.Snapsho
 	if !ok || m.Lineage != parent.Pointer.Lineage || m.Revision != parent.Pointer.Revision || m.Analyser != parent.Pointer.Analyser {
 		return nil, nil, corruptPlan("parent manifest identity differs")
 	}
-	choices := []*format.FileRef{nil}
-	for _, a := range m.Assets {
-		choices = append(choices, &format.FileRef{Path: a.Path, Digest: a.Digest, Size: a.Size})
+	head, err := format.RestoreHead(parent.Pointer.Manifest, m.Assets, parent.Pointer.HeadTag)
+	if err != nil {
+		return nil, nil, corruptPlan("parent head tag does not match its manifest and declared entries")
 	}
-	for _, client := range choices {
-		head, err := headBytes(parent.Pointer.Manifest, client)
-		if err == nil && hashBytes(head) == parent.Pointer.HeadTag {
-			p.ParentHead = head
-			return m, client, nil
-		}
+	decoded, err := format.DecodeHead(head)
+	if err != nil {
+		return nil, nil, err
 	}
-	return nil, nil, corruptPlan("parent head tag does not match its manifest and declared entries")
+	p.ParentHead = head
+	return m, decoded.Client, nil
 }
 func roleName(r format.Role) string {
 	return map[format.Role]string{format.RoleTerms: "terms", format.RolePostings: "postings", format.RoleFilters: "filters", format.RoleMembers: "members", format.RoleStats: "stats", format.RoleValues: "values", format.RoleSorts: "sorts", format.RoleDocs: "docs", format.RoleKeys: "keys", format.RoleIntervals: "intervals"}[r]

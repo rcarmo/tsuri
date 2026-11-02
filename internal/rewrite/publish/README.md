@@ -43,6 +43,22 @@ locks serialise competing writers. Failed post-mutation durability steps return
 the same writer. Host tests cover competing processes, cancelled lock waits,
 immutable retries and injected durability failures.
 
+`Publish` holds the private lock, checks the plan and durable additions, uploads
+and reads back dependencies before the manifest, then journals and conditionally
+switches the head. `Recover` uses persisted identity without the plan. `Rollback`
+revokes verified receipts before restoring the parent. Both reconcile uncertain
+responses; foreign heads become blocking conflicts. Private promotion remains a
+separate `state.Commit` operation.
+
+Publication and recovery require `Options.Verify`, the native engine callback
+that opens and checks changed public contexts. The controller supplies bounded,
+validated host reads and checks their durable local bytes. It also validates the
+private-tree descriptor delta without fetching equal subtrees. `Options.Smoke`
+runs after verification. The native-engine callback is an integration requirement;
+protocol fixtures supply a checked-object verifier. The protocol suite covers
+receipt identity, upload retry, smoke failure, recovery after reopen, guarded
+rollback and returned/abrupt durability failures.
+
 ```sh
 make test-focused TEST_PKGS=./internal/rewrite/publish TEST_RUN=.
 make test-focused CGO_ENABLED=1 GOFLAGS=-race TEST_PKGS=./internal/rewrite/publish TEST_RUN=.

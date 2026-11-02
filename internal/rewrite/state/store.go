@@ -279,6 +279,14 @@ func (tx *Locked) Root() (*Snapshot, error) {
 	}
 	return readPointer(tx.ctx, tx.root, "root.json", true)
 }
+
+// Fetch reads an immutable object through the locked directory capability.
+func (tx *Locked) Fetch(ctx context.Context, d format.Descriptor) ([]byte, error) {
+	if err := tx.check(); err != nil {
+		return nil, err
+	}
+	return readObject(ctx, tx.root, d)
+}
 func (tx *Locked) Candidate() (*Snapshot, error) {
 	if e := tx.check(); e != nil {
 		return nil, e

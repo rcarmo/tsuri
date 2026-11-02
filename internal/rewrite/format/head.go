@@ -2,7 +2,9 @@ package format
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"io"
 	"strings"
 	"unicode/utf8"
@@ -75,6 +77,27 @@ func EncodeHead(head Head) ([]byte, error) {
 		return nil, fail(CodeSize, "head exceeds 4 KiB")
 	}
 	return data, nil
+}
+
+// RestoreHead reconstructs the canonical head selected by a stored digest.
+func RestoreHead(d Descriptor, assets []Asset, tag Digest) ([]byte, error) {
+	if err := d.Validate(false); err != nil {
+		return nil, err
+	}
+	if d.Kind != KindManifest || !tag.Valid() {
+		return nil, fail(CodeDescriptor, "invalid stored head identity")
+	}
+	choices := []*FileRef{nil}
+	for _, asset := range assets {
+		choices = append(choices, &FileRef{Path: asset.Path, Digest: asset.Digest, Size: asset.Size})
+	}
+	for _, client := range choices {
+		raw, err := EncodeHead(Head{Schema: HeadSchema, FormatMajor: Major, Manifest: FileRef{Path: d.Path(), Digest: d.Digest, Size: d.StoredSize}, Client: client})
+		if err == nil && Digest(fmt.Sprintf("%x", sha256.Sum256(raw))) == tag {
+			return raw, nil
+		}
+	}
+	return nil, fail(CodeDigest, "stored head tag differs from manifest and declared entries")
 }
 
 // headObject admits only the named non-null properties. Parsing properties
