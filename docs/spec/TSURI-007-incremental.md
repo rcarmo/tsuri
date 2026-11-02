@@ -94,6 +94,14 @@ Counters count actual successful object fetches by collection role, including re
 
 A dry run requires an explicit scratch directory disjoint from source and public output in both directions after symlink resolution. It reads source snapshots without locking, settling or creating the source store. Its scratch candidate may refer to unchanged immutable objects in the source snapshot; it is not an independent store for commit. A changed source pointer during planning invalidates the dry-run snapshot. The caller runs delta verification against the source plus scratch objects; no publication or receipt promotion is implied.
 
+## Host operations
+
+`publish.Host` supplies bounded `Read(ctx, path, limit)`, immutable `Put(ctx, path, bytes)`, `Head(ctx)` and conditional `SwapHead(ctx, expectedETag, bytes)`. A missing head has nil bytes and an empty ETag. A nil replacement removes the head conditionally; other replacements are canonical head JSON. A failed precondition returns `ErrPrecondition`. A head mutation followed by a failed durability step returns `ErrUncertain`, preserving its cause. Other errors do not imply that the switch succeeded. Callers resolve uncertainty by reading the head.
+
+`NewLocalHost(ctx, directory, options)` opens or creates a confined public directory. Its immutable paths are under `objects/`, `manifests/` or `client/`; object and manifest names match the stored-byte SHA-256 digest. Writes refuse to replace different bytes, reject non-regular files and preserve identical files' modification times. Reads enforce their byte limit before allocation and return `fs.ErrNotExist` for missing paths. Successful writes and identical-file retries seal containing directories. `Deleter.Delete` removes only immutable public paths, treats absence as success and refuses `head.json`.
+
+Local head switches compare and mutate under one process-wide directory lock and one exclusive advisory directory lock. All local host instances addressing the same directory share that serialisation, including separate processes. Lock waits honour cancellation. The head changes by a synced temporary-file rename or a guarded unlink, followed by a directory sync. The same rooted writer handles complete local exports and incremental host writes.
+
 ## Publication plan boundary
 
 Delta verification first binds the plan to the exact published pointer snapshot, canonical parent and candidate heads, manifest models and stored bytes. A changed candidate advances the published revision once, preserves lineage, starts with the published retained list and supplies every newly declared client file. An unchanged plan equals the published pointer and has no object, release or client-file delta. Configuration changes require complete input.

@@ -3,47 +3,12 @@ package state
 import (
 	"context"
 	"errors"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/dirlock"
 	"os"
 	"path/filepath"
-	"sync"
 )
 
-type lockQueue struct {
-	token chan struct{}
-	refs  int
-}
-
-var processLocks = struct {
-	sync.Mutex
-	entries map[string]*lockQueue
-}{entries: map[string]*lockQueue{}}
-
-func processLock(ctx context.Context, path string) (func(), error) {
-	processLocks.Lock()
-	q := processLocks.entries[path]
-	if q == nil {
-		q = &lockQueue{token: make(chan struct{}, 1)}
-		q.token <- struct{}{}
-		processLocks.entries[path] = q
-	}
-	q.refs++
-	processLocks.Unlock()
-	drop := func() {
-		processLocks.Lock()
-		q.refs--
-		if q.refs == 0 {
-			delete(processLocks.entries, path)
-		}
-		processLocks.Unlock()
-	}
-	select {
-	case <-ctx.Done():
-		drop()
-		return nil, ctx.Err()
-	case <-q.token:
-		return func() { q.token <- struct{}{}; drop() }, nil
-	}
-}
+func processLock(ctx context.Context, path string) (func(), error) { return dirlock.Process(ctx, path) }
 func (s *Store) durableMkdir(path string) error {
 	info, e := os.Stat(path)
 	if e == nil {

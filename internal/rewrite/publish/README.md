@@ -1,4 +1,4 @@
-# Publication plan envelopes
+# Publication
 
 `checkEnvelope` binds a plan to the exact published pointer snapshot and
 canonical parent/candidate heads, manifest models and stored bytes. It checks
@@ -35,6 +35,13 @@ from that membership, and requires exact canonical additions and release sets.
 It rechecks the published snapshot even after a verification failure; a changed
 source pointer returns `conflict`. Verification performs no source/host writes,
 produces no publication receipt and accepts scratch dry-run plans.
+
+`LocalHost` uses the shared rooted `publicfs` writer for immutable uploads,
+bounded reads and conditional head replacement. Process and advisory directory
+locks serialise competing writers. Failed post-mutation durability steps return
+`ErrUncertain`; callers reconcile by reading the head. Complete local exports use
+the same writer. Host tests cover competing processes, cancelled lock waits,
+immutable retries and injected durability failures.
 
 ```sh
 make test-focused TEST_PKGS=./internal/rewrite/publish TEST_RUN=.
