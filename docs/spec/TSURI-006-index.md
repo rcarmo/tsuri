@@ -58,6 +58,10 @@ For each retrieval key, the builder sorts its unique surface strings by bytes an
 
 The inline-size test includes the complete canonical `[0, postings]` body, with its first document ID absolute and subsequent IDs delta encoded. At most 4 KiB stays inline; larger bodies use `tree.Build` with the postings role and full analyser/profile/field/key/surface context. The terms collection also uses `tree.Build`. The result includes the terms root and every emitted terms/postings object, deduplicated and digest ordered. Invalid analysis/context fails with a typed format error; cancellation returns no partial result. This primitive is not a full generation builder or incremental Prepare.
 
+`index.BuildFilters(ctx, profile, documents)` assembles the filters and members collections from assigned IDs and filter maps. IDs are unique, including documents without filters. Names and values are non-empty UTF-8 without U+0000; profile and field context names follow the same rule even for empty collections. Repeated values in one document contribute once. An empty value set contributes no membership. Rows are ordered by `field U+0000 value`, and each row's IDs are sorted and delta encoded. Counts are distinct-document counts.
+
+The complete canonical `[0, member_deltas]` body stays inline at 4 KiB and uses a contextual members tree above that limit. Both collections use `tree.Build`. The returned closure is unique and digest ordered. Caller maps and slices are not mutated; invalid inputs and cancellation return no partial result. This primitive performs no query filtering, facet computation or sort assembly.
+
 ## Content-defined chunking
 
 Each tree level is a sequence of *rows* (at level 0) or node entries (above), in ascending key order. The chunker cuts it into chunks:

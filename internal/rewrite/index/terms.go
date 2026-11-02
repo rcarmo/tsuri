@@ -6,7 +6,6 @@ import (
 	"math"
 	"slices"
 	"sort"
-	"unicode/utf8"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
@@ -67,7 +66,7 @@ func BuildTerms(ctx context.Context, profile, field string, documents []FieldDoc
 	if err := ctx.Err(); err != nil {
 		return tree.Result{}, err
 	}
-	if profile == "" || field == "" || !utf8.ValidString(profile) || !utf8.ValidString(field) {
+	if !validName(profile) || !validName(field) {
 		return tree.Result{}, invalid(format.CodeInvalid, "invalid field context")
 	}
 	if uint64(len(documents)) > math.MaxUint32 {
@@ -90,7 +89,7 @@ func BuildTerms(ctx context.Context, profile, field string, documents []FieldDoc
 			if err := ctx.Err(); err != nil {
 				return tree.Result{}, err
 			}
-			if term.Key == "" || term.Surface == "" || !utf8.ValidString(term.Key) || !utf8.ValidString(term.Surface) {
+			if !validName(term.Key) || !validName(term.Surface) {
 				return tree.Result{}, invalid(format.CodeInvalid, "invalid retrieval key or surface")
 			}
 			if term.Position >= doc.Analysis.WordCount {
@@ -138,26 +137,7 @@ func BuildTerms(ctx context.Context, profile, field string, documents []FieldDoc
 			objects[object.Descriptor.Digest] = object
 		}
 	}
-	result, err := tree.Build(ctx, collection, items)
-	if err != nil {
-		return tree.Result{}, err
-	}
-	for _, object := range result.Objects {
-		objects[object.Descriptor.Digest] = object
-	}
-	digests := make([]format.Digest, 0, len(objects))
-	for digest := range objects {
-		digests = append(digests, digest)
-	}
-	slices.Sort(digests)
-	result.Objects = make([]tree.Object, 0, len(digests))
-	for _, digest := range digests {
-		result.Objects = append(result.Objects, objects[digest])
-	}
-	if err := ctx.Err(); err != nil {
-		return tree.Result{}, err
-	}
-	return result, nil
+	return finishCollection(ctx, collection, items, objects)
 }
 
 type runKey struct {
