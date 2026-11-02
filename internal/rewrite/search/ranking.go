@@ -9,8 +9,11 @@ import (
 const K1, B, BodyWeight = 1.2, 0.75, 24.0
 
 type rankedDocument struct {
-	id    uint32
-	score float64
+	id      uint32
+	score   float64
+	present bool
+	text    string
+	number  float64
 }
 
 func betterDocument(a, b rankedDocument) bool {
@@ -20,6 +23,9 @@ func betterDocument(a, b rankedDocument) bool {
 // keepCandidate keeps the worst selected document at the root without boxing
 // each candidate through heap.Interface.
 func keepCandidate(h []rankedDocument, d rankedDocument, limit int) []rankedDocument {
+	return keepCandidateBy(h, d, limit, betterDocument)
+}
+func keepCandidateBy(h []rankedDocument, d rankedDocument, limit int, betterDocument func(rankedDocument, rankedDocument) bool) []rankedDocument {
 	if limit == 0 {
 		return h
 	}
@@ -63,20 +69,20 @@ func completeField(units []matchUnit, id uint32) bool {
 	}
 	return true
 }
-func (c *QueryCursor) rank(ctx context.Context) (Response, error) {
+func (c *QueryCursor) matchingIDs(ctx context.Context) ([]uint32, error) {
 	q := c.q
-	fail := func(message string) (Response, error) {
-		return Response{}, failure(q.e.head.Manifest.Path, CodeInconsistent, message)
+	fail := func(message string) ([]uint32, error) {
+		return nil, failure(q.e.head.Manifest.Path, CodeInconsistent, message)
 	}
 	if len(c.matches) == 0 || len(c.fields) == 0 {
-		return Response{}, nil
+		return nil, nil
 	}
 	// Full field/unit DF is checked before the conjunctive intersection.
 	for _, clause := range c.matches {
 		for field, units := range clause {
 			for _, unit := range units {
 				if err := q.guard(ctx); err != nil {
-					return Response{}, err
+					return nil, err
 				}
 				state := c.fields[field]
 				if len(unit.docs) > 0 && (uint64(len(unit.docs)) > uint64(state.field.Documents) || state.field.TotalWords == 0) {
@@ -99,7 +105,7 @@ func (c *QueryCursor) rank(ctx context.Context) (Response, error) {
 	n := 0
 	for _, id := range ids {
 		if err := q.guard(ctx); err != nil {
-			return Response{}, err
+			return nil, err
 		}
 		if n > 0 && ids[n-1] == id {
 			continue
@@ -127,50 +133,48 @@ func (c *QueryCursor) rank(ctx context.Context) (Response, error) {
 	if uint64(n) > uint64(c.profile.Documents) {
 		return fail("query matches exceed profile document count")
 	}
-	response := Response{Total: n}
-	limit := n
-	if page := c.request.Page; page != nil {
-		limit = min(n, min(n, page.Offset)+min(page.Limit, n-min(n, page.Offset)))
+	return ids, nil
+}
+func (c *QueryCursor) score(ctx context.Context, id uint32) (float64, error) {
+	q := c.q
+	if err := q.guard(ctx); err != nil {
+		return 0, err
 	}
-	selected := make([]rankedDocument, 0, limit)
-	for _, id := range ids {
-		if err := q.guard(ctx); err != nil {
-			return Response{}, err
-		}
-		score := 0.0
-		for _, clause := range c.matches {
-			for field, units := range clause {
-				if !completeField(units, id) {
-					continue
+	score := 0.0
+	for _, clause := range c.matches {
+		for field, units := range clause {
+			if !completeField(units, id) {
+				continue
+			}
+			state := c.fields[field]
+			words, ok := state.words[id]
+			if !ok || words == 0 {
+				return 0, failure(q.e.head.Manifest.Path, CodeInconsistent, "matching document has no field length")
+			}
+			avg := float64(state.field.TotalWords) / float64(state.field.Documents)
+			for _, unit := range units {
+				if err := q.guard(ctx); err != nil {
+					return 0, err
 				}
-				state := c.fields[field]
-				words, ok := state.words[id]
-				if !ok || words == 0 {
-					return fail("matching document has no field length")
+				tf := 0.0
+				for _, hit := range unit.docs[id] {
+					tf += hit.value / BodyWeight
 				}
-				avg := float64(state.field.TotalWords) / float64(state.field.Documents)
-				for _, unit := range units {
-					if err := q.guard(ctx); err != nil {
-						return Response{}, err
-					}
-					tf := 0.0
-					for _, hit := range unit.docs[id] {
-						tf += hit.value / BodyWeight
-					}
-					df := float64(len(unit.docs))
-					idf := math.Log1p((float64(state.field.Documents) - df + 0.5) / (df + 0.5))
-					normaliser := K1 * (1 - B + B*float64(words)/avg)
-					score += idf * tf * (K1 + 1) / (tf + normaliser)
-				}
+				df := float64(len(unit.docs))
+				idf := math.Log1p((float64(state.field.Documents) - df + 0.5) / (df + 0.5))
+				normaliser := K1 * (1 - B + B*float64(words)/avg)
+				score += idf * tf * (K1 + 1) / (tf + normaliser)
 			}
 		}
-		if math.IsNaN(score) || math.IsInf(score, 0) || score < 0 {
-			return fail("invalid query score")
-		}
-		selected = keepCandidate(selected, rankedDocument{id: id, score: score}, limit)
-		c.peakCandidates = max(c.peakCandidates, len(selected))
 	}
-	sort.Slice(selected, func(i, j int) bool { return betterDocument(selected[i], selected[j]) })
+	if math.IsNaN(score) || math.IsInf(score, 0) || score < 0 {
+		return 0, failure(q.e.head.Manifest.Path, CodeInconsistent, "invalid query score")
+	}
+	return score, nil
+}
+func (c *QueryCursor) materialise(ctx context.Context, ids []uint32, selected []rankedDocument, facets map[string]map[string]int) (Response, error) {
+	q := c.q
+	response := Response{Total: len(ids), Facets: facets}
 	if page := c.request.Page; page != nil {
 		offset := min(len(selected), page.Offset)
 		selected = selected[offset:]

@@ -11,14 +11,27 @@ import (
 // Page selects a zero-based window; a zero limit means 20 results.
 type Page struct{ Offset, Limit int }
 
-// Request selects text matches in one exact manifest profile.
+type Filter struct {
+	Field          string
+	Any, All, None []string
+}
+type Sort struct {
+	Field      string
+	Descending bool
+}
+
+// Request selects matches in one exact manifest profile.
 type Request struct {
 	Text, Profile string
+	Filters       []Filter
+	Sort          *Sort
+	Facets        bool
 	Page          *Page
 }
 type Response struct {
 	Total   int
 	Results []Result
+	Facets  map[string]map[string]int
 }
 type QueryStep struct {
 	Need     *Need
@@ -44,6 +57,8 @@ type QueryCursor struct {
 	fields                                []queryField
 	clauses                               []matchClause
 	matches                               []queryClause
+	selection                             *selectionCursor
+	valuesOnly                            bool
 	clause, field                         int
 	need                                  *Need
 	done                                  bool
@@ -57,6 +72,22 @@ func validateQuery(r Request) error {
 	}
 	if r.Page != nil && (r.Page.Offset < 0 || r.Page.Limit < 0 || r.Page.Limit > 1000) {
 		return failure("head.json", format.CodeInvalid, "invalid result page")
+	}
+	valid := func(s string) bool { return s != "" && utf8.ValidString(s) && !strings.ContainsRune(s, 0) }
+	for _, f := range r.Filters {
+		if !valid(f.Field) {
+			return failure("head.json", format.CodeInvalid, "invalid filter field")
+		}
+		for _, values := range [][]string{f.Any, f.All, f.None} {
+			for _, v := range values {
+				if !valid(v) {
+					return failure("head.json", format.CodeInvalid, "invalid filter value")
+				}
+			}
+		}
+	}
+	if r.Sort != nil && !valid(r.Sort.Field) {
+		return failure("head.json", format.CodeInvalid, "invalid sort field")
 	}
 	return nil
 }
@@ -79,7 +110,22 @@ func (e *Engine) BeginQuery(r Request) *QueryCursor {
 	if e.request != nil {
 		e.request.abort()
 	}
-	c.request = Request{Text: strings.Clone(r.Text), Profile: strings.Clone(r.Profile)}
+	c.request = Request{Text: strings.Clone(r.Text), Profile: strings.Clone(r.Profile), Facets: r.Facets}
+	for _, f := range r.Filters {
+		copyValues := func(v []string) []string {
+			out := make([]string, len(v))
+			for i, s := range v {
+				out[i] = strings.Clone(s)
+			}
+			return out
+		}
+		c.request.Filters = append(c.request.Filters, Filter{Field: strings.Clone(f.Field), Any: copyValues(f.Any), All: copyValues(f.All), None: copyValues(f.None)})
+	}
+	if r.Sort != nil {
+		value := *r.Sort
+		value.Field = strings.Clone(value.Field)
+		c.request.Sort = &value
+	}
 	if r.Page != nil {
 		page := *r.Page
 		if page.Limit == 0 {
@@ -102,6 +148,7 @@ func (c *QueryCursor) release() {
 	c.fields = nil
 	c.clauses = nil
 	c.matches = nil
+	c.selection = nil
 	c.profile = format.Profile{}
 	c.request = Request{}
 	c.done = true
@@ -221,7 +268,21 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 		c.matcher = nil
 		c.field++
 	}
-	response, err := c.rank(ctx)
+	if c.selection == nil {
+		ids, err := c.matchingIDs(ctx)
+		if err != nil {
+			return c.fail(err)
+		}
+		c.selection = newSelection(c, ids)
+	}
+	step, err := c.selection.Next(ctx)
+	if err != nil {
+		return c.fail(err)
+	}
+	if step.Need != nil {
+		return c.waiting(step.Need), nil
+	}
+	response, err := c.materialise(ctx, c.selection.ids, c.selection.selected, c.selection.facets)
 	if err != nil {
 		return c.fail(err)
 	}
@@ -250,6 +311,8 @@ func (c *QueryCursor) Supply(ctx context.Context, n Need, raw []byte, fetchErr e
 		err = c.refresh.Supply(ctx, n, raw, fetchErr)
 	} else if c.matcher != nil {
 		err = c.matcher.Supply(ctx, n, raw, fetchErr)
+	} else if c.selection != nil {
+		err = c.selection.Supply(ctx, n, raw, fetchErr)
 	} else {
 		return fail(failure(n.Path, CodeInconsistent, "query has no outstanding dependency"))
 	}
@@ -278,6 +341,17 @@ func (c *QueryCursor) run(ctx context.Context) (Response, error) {
 			return Response{}, err
 		}
 	}
+}
+
+// FilterValues lists profile membership counts.
+func (e *Engine) FilterValues(ctx context.Context, profile string) (map[string]map[string]int, error) {
+	if !utf8.ValidString(profile) {
+		return nil, failure("head.json", format.CodeInvalid, "invalid profile")
+	}
+	c := e.BeginQuery(Request{Profile: profile})
+	c.valuesOnly = true
+	r, err := c.run(ctx)
+	return r.Facets, err
 }
 
 // Query executes the same continuation used by staged hosts.

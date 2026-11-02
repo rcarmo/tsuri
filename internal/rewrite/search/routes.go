@@ -12,6 +12,7 @@ import (
 type routeSpan struct {
 	Low, High *format.Key
 	Prefix    string
+	IDs       []uint32
 }
 type routeFrame struct {
 	entries []format.Entry
@@ -63,6 +64,12 @@ func (s routeSpan) entries(entries []format.Entry) []format.Entry {
 		if s.Prefix != "" && e.Low.Text > s.Prefix && !strings.HasPrefix(e.Low.Text, s.Prefix) {
 			break
 		}
+		if s.IDs != nil {
+			i := sort.Search(len(s.IDs), func(i int) bool { return s.IDs[i] >= e.Low.ID })
+			if i == len(s.IDs) || s.IDs[i] > e.High.ID {
+				continue
+			}
+		}
 		selected = append(selected, cloneRouteEntry(e))
 	}
 	return selected
@@ -96,6 +103,20 @@ func newRoute(ctx context.Context, q *objectRequest, c tree.Collection, root for
 		if err := tree.CheckKey(c, format.TextKey(span.Prefix)); err != nil {
 			return fail(err)
 		}
+	}
+	if span.IDs != nil {
+		if c.Role != format.RoleSorts && c.Role != format.RoleStats && c.Role != format.RoleValues && c.Role != format.RoleMembers {
+			return fail(failure(path, format.CodeInvalid, "candidate IDs require an ID collection"))
+		}
+		for i, id := range span.IDs {
+			if err := tree.CheckKey(c, format.IDKey(id)); err != nil {
+				return fail(err)
+			}
+			if i > 0 && id <= span.IDs[i-1] {
+				return fail(failure(path, format.CodeOrder, "candidate IDs must increase"))
+			}
+		}
+		span.IDs = append(make([]uint32, 0, len(span.IDs)), span.IDs...)
 	}
 	if span.Low != nil {
 		key := cloneRouteKey(*span.Low)
