@@ -68,6 +68,13 @@ func TestSC025ValidationMatrix(t *testing.T) {
 			p.Runs[0].Positions = []uint32{1, ^uint32(0)}
 		}, CodeOverflow},
 		{"surface range", "term-leaf", func(r Record) { r.(*TermLeaf).Terms[0].Body.Postings[0].Runs[0].Surface = 3 }, CodeInvalid},
+		{"chunk surface range", "posting-chunk", func(r Record) { r.(*PostingChunk).Postings[1].Runs[0].Surface = 1 }, CodeInvalid},
+		{"missing surfaces", "posting-chunk", func(r Record) { r.(*PostingChunk).Postings[1].Surfaces = nil }, CodeInvalid},
+		{"empty surface", "posting-chunk", func(r Record) { r.(*PostingChunk).Postings[1].Surfaces[0] = "" }, CodeInvalid},
+		{"NUL surface", "posting-chunk", func(r Record) { r.(*PostingChunk).Postings[1].Surfaces[0] = "a\x00b" }, CodeInvalid},
+		{"unordered surfaces", "posting-chunk", func(r Record) { r.(*PostingChunk).Postings[0].Surfaces[0] = "z" }, CodeOrder},
+		{"duplicate surfaces", "posting-chunk", func(r Record) { r.(*PostingChunk).Postings[0].Surfaces[0] = "mão" }, CodeDuplicate},
+		{"unused surface", "posting-chunk", func(r Record) { r.(*PostingChunk).Postings[1].Surfaces = []string{"mãos", "z"} }, CodeInvalid},
 		{"term root role", "term-chunked", func(r Record) { r.(*TermLeaf).Terms[0].Body.Root.Role = RoleMembers }, CodeInvalid},
 		{"term root count", "term-chunked", func(r Record) { r.(*TermLeaf).Terms[0].DF = 9 }, CodeInvalid},
 		{"membership root count", "filter-chunked", func(r Record) { r.(*FilterLeaf).Memberships[0].Count = 9 }, CodeInvalid},

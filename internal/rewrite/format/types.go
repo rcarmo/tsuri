@@ -283,11 +283,10 @@ type TermLeaf struct {
 	Terms    []Term
 }
 type Term struct {
-	_        struct{} `cbor:",toarray"`
-	Key      string
-	Surfaces []string
-	DF       uint32
-	Body     PostingBody
+	_    struct{} `cbor:",toarray"`
+	Key  string
+	DF   uint32
+	Body PostingBody
 }
 type PostingChunk struct {
 	_        struct{} `cbor:",toarray"`
@@ -301,6 +300,7 @@ type Posting struct {
 	_         struct{} `cbor:",toarray"`
 	DocDelta  uint32
 	WordCount uint32
+	Surfaces  []string
 	Runs      []Run
 }
 type Run struct {

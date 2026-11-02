@@ -99,7 +99,7 @@ func deltaIDs(deltas []uint32) error {
 	}
 	return nil
 }
-func postings(rows []Posting, surfaces *uint32) error {
+func postings(rows []Posting) error {
 	ids := make([]uint32, len(rows))
 	for i, p := range rows {
 		ids[i] = p.DocDelta
@@ -111,13 +111,27 @@ func postings(rows []Posting, surfaces *uint32) error {
 		if p.WordCount == 0 || len(p.Runs) == 0 {
 			return fail(CodeInvalid, "empty posting")
 		}
+		if len(p.Surfaces) == 0 {
+			return fail(CodeInvalid, "empty surface dictionary")
+		}
+		for i, surface := range p.Surfaces {
+			previous := ""
+			if i > 0 {
+				previous = p.Surfaces[i-1]
+			}
+			if e := order(previous, surface, i == 0); e != nil {
+				return e
+			}
+		}
+		used := make([]bool, len(p.Surfaces))
 		for i, r := range p.Runs {
 			if r.Flags&^uint8(31) != 0 || r.Flags&3 == 3 || (r.Flags>>2)&3 == 3 {
 				return fail(CodeInvalid, "invalid flags")
 			}
-			if surfaces != nil && r.Surface >= *surfaces {
+			if uint64(r.Surface) >= uint64(len(p.Surfaces)) {
 				return fail(CodeInvalid, "surface out of range")
 			}
+			used[r.Surface] = true
 			if len(r.Positions) == 0 {
 				return fail(CodeInvalid, "empty run")
 			}
@@ -142,6 +156,11 @@ func postings(rows []Posting, surfaces *uint32) error {
 				if position >= uint64(p.WordCount) {
 					return fail(CodeInvalidSpan, "position outside field")
 				}
+			}
+		}
+		for _, present := range used {
+			if !present {
+				return fail(CodeInvalid, "unused surface dictionary entry")
 			}
 		}
 	}
@@ -387,18 +406,8 @@ func validate(r Record) error {
 			if e := order(prev, t.Key, i == 0); e != nil {
 				return e
 			}
-			if len(t.Surfaces) == 0 || t.DF == 0 {
+			if t.DF == 0 {
 				return fail(CodeInvalid, "empty term")
-			}
-			seen := map[string]bool{}
-			for _, s := range t.Surfaces {
-				if e := text(s); e != nil {
-					return e
-				}
-				if seen[s] {
-					return fail(CodeDuplicate, "surface")
-				}
-				seen[s] = true
 			}
 			if t.Body.Chunked {
 				if len(t.Body.Postings) != 0 {
@@ -414,8 +423,7 @@ func validate(r Record) error {
 				if !zeroRoot(t.Body.Root) {
 					return fail(CodeInvalid, "inactive posting root")
 				}
-				n := uint32(len(t.Surfaces))
-				if e := postings(t.Body.Postings, &n); e != nil {
+				if e := postings(t.Body.Postings); e != nil {
 					return e
 				}
 				if len(t.Body.Postings) != int(t.DF) {
@@ -433,7 +441,7 @@ func validate(r Record) error {
 				return e
 			}
 		}
-		return postings(v.Postings, nil)
+		return postings(v.Postings)
 	case FilterLeaf:
 		if e := text(v.Profile); e != nil {
 			return e
@@ -714,11 +722,6 @@ func validateContext(r Record, ctx Context) error {
 		analyser, profile, field = v.Analyser, v.Profile, v.Field
 	case *PostingChunk:
 		analyser, profile, field, key = v.Analyser, v.Profile, v.Field, v.Key
-		if ctx.SurfaceCount != nil {
-			if e := postings(v.Postings, ctx.SurfaceCount); e != nil {
-				return e
-			}
-		}
 	case *FilterLeaf:
 		profile = v.Profile
 	case *MemberChunk:

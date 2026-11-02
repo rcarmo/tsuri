@@ -77,11 +77,11 @@ A *root* is `[role u8, level u8, [entry…]]`, the same shape as a node payload,
 
 ### Terms and postings
 
-- `term` is `[key, [surface…], df u32, body]`. Keys are non-empty, unique and ascending; surfaces are non-empty and unique; `df` is the number of distinct documents.
+- `term` is `[key, df u32, body]`. Keys are non-empty, unique and ascending; `df` is the number of distinct documents.
 - `body` is either `[0, [posting…]]` (inline) or `[1, root]`, where `root` has role 2 and describes the term's posting chunks. The inline/chunked choice follows TSURI-006.5.
-- `posting` is `[doc_delta u32, word_count u32, [run…]]`, and `run` is `[weight u8, flags u8, surface u32, [position…]]`, where `surface` indexes the term's surfaces. A posting has at least one run and a run at least one position. Runs are ordered by weight, flags and surface, with no two equal. The first position is absolute and later ones are positive differences; every position is below `word_count`, the document's length in this field. Different runs may share a position, but no complete occurrence appears twice.
+- `posting` is `[doc_delta u32, word_count u32, [surface…], [run…]]`, and `run` is `[weight u8, flags u8, surface u32, [position…]]`, where `surface` indexes this posting's dictionary. Dictionary strings are non-empty, unique and in ascending UTF-8 byte order; every entry is referenced by a run. The dictionary contains only this document's surfaces for this retrieval key, so changing another document cannot renumber its runs. A posting has at least one run and a run at least one position. Runs are ordered by weight, flags and surface, with no two equal. The first position is absolute and later ones are positive differences; every position is below `word_count`, the document's length in this field. Different runs may share a position, but no complete occurrence appears twice.
 - `flags` bits 0–1 are the origin (0 body, 1 heading, 2 attribute), bits 2–3 the kind (0 word, 1 compound, 2 emoji) and bit 4 the variant flag. Other bits are zero.
-- A PostingChunk holds the postings of one term for a contiguous document-ID range. Its key, profile, field and analyser equal the referencing term's, and its first `doc_delta` is absolute. Its surface indices refer to the parent term's surface dictionary and are checked against that dictionary when loaded.
+- A PostingChunk holds the postings of one term for a contiguous document-ID range. Its key, profile, field and analyser equal the referencing term's, and its first `doc_delta` is absolute. Each posting's surface indices are checked against its own dictionary, without a parent dictionary or dictionary-size context.
 
 ### Filters
 

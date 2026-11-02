@@ -73,17 +73,6 @@ func (c Collection) checkItem(item Item) error {
 	if c.Role == format.RoleStats && len(item.aggregate) != int(c.FieldCount)*2 {
 		return fail(format.CodeInvalid, "item statistics width differs")
 	}
-	if c.Role == format.RolePostings && c.Context.SurfaceCount != nil {
-		v, e := c.Value(item)
-		if e != nil {
-			return e
-		}
-		for _, run := range v.(format.Posting).Runs {
-			if run.Surface >= *c.Context.SurfaceCount {
-				return fail(format.CodeInvalid, "posting surface outside parent dictionary")
-			}
-		}
-	}
 	return nil
 }
 func (c Collection) pack(value any) (Item, error) {

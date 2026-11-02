@@ -23,7 +23,6 @@ type termDocument struct {
 	terms []analysis.Term
 }
 type termGroup struct {
-	surfaces  map[string]struct{}
 	documents map[uint32]*termDocument
 }
 
@@ -100,10 +99,9 @@ func BuildTerms(ctx context.Context, profile, field string, documents []FieldDoc
 			}
 			group := groups[term.Key]
 			if group == nil {
-				group = &termGroup{surfaces: make(map[string]struct{}), documents: make(map[uint32]*termDocument)}
+				group = &termGroup{documents: make(map[uint32]*termDocument)}
 				groups[term.Key] = group
 			}
-			group.surfaces[term.Surface] = struct{}{}
 			entry := group.documents[doc.ID]
 			if entry == nil {
 				entry = &termDocument{words: doc.Analysis.WordCount}
@@ -146,18 +144,6 @@ type runKey struct {
 }
 
 func assembleTerm(ctx context.Context, profile, field, key string, group *termGroup) (format.Term, []tree.Object, error) {
-	if uint64(len(group.surfaces)) > math.MaxUint32 {
-		return format.Term{}, nil, invalid(format.CodeOverflow, "too many surfaces")
-	}
-	surfaces := make([]string, 0, len(group.surfaces))
-	for surface := range group.surfaces {
-		surfaces = append(surfaces, surface)
-	}
-	sort.Strings(surfaces)
-	dictionary := make(map[string]uint32, len(surfaces))
-	for i, surface := range surfaces {
-		dictionary[surface] = uint32(i)
-	}
 	ids := make([]uint32, 0, len(group.documents))
 	for id := range group.documents {
 		ids = append(ids, id)
@@ -169,6 +155,19 @@ func assembleTerm(ctx context.Context, profile, field, key string, group *termGr
 			return format.Term{}, nil, err
 		}
 		doc := group.documents[id]
+		surfaces := make([]string, 0, len(doc.terms))
+		for _, term := range doc.terms {
+			surfaces = append(surfaces, term.Surface)
+		}
+		sort.Strings(surfaces)
+		surfaces = slices.Compact(surfaces)
+		if uint64(len(surfaces)) > math.MaxUint32 {
+			return format.Term{}, nil, invalid(format.CodeOverflow, "too many surfaces")
+		}
+		dictionary := make(map[string]uint32, len(surfaces))
+		for i, surface := range surfaces {
+			dictionary[surface] = uint32(i)
+		}
 		positions := make(map[runKey][]uint32)
 		for _, term := range doc.terms {
 			flags, err := termFlags(term)
@@ -186,7 +185,7 @@ func assembleTerm(ctx context.Context, profile, field, key string, group *termGr
 			a, b := runs[i], runs[j]
 			return a.weight < b.weight || a.weight == b.weight && (a.flags < b.flags || a.flags == b.flags && a.surface < b.surface)
 		})
-		posting := format.Posting{DocDelta: id, WordCount: doc.words, Runs: make([]format.Run, 0, len(runs))}
+		posting := format.Posting{DocDelta: id, WordCount: doc.words, Surfaces: surfaces, Runs: make([]format.Run, 0, len(runs))}
 		for _, run := range runs {
 			values := positions[run]
 			slices.Sort(values)
@@ -208,7 +207,7 @@ func assembleTerm(ctx context.Context, profile, field, key string, group *termGr
 		inline[i].DocDelta = absolute - previous
 		previous = absolute
 	}
-	term := format.Term{Key: key, Surfaces: surfaces, DF: uint32(len(ids)), Body: format.PostingBody{Postings: inline}}
+	term := format.Term{Key: key, DF: uint32(len(ids)), Body: format.PostingBody{Postings: inline}}
 	raw, err := term.Body.MarshalCBOR()
 	if err != nil {
 		return format.Term{}, nil, err
@@ -216,8 +215,7 @@ func assembleTerm(ctx context.Context, profile, field, key string, group *termGr
 	if len(raw) <= tree.InlineLimit {
 		return term, nil, nil
 	}
-	surfaceCount := uint32(len(surfaces))
-	collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: profile, Field: field, Key: key, SurfaceCount: &surfaceCount}}
+	collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: profile, Field: field, Key: key}}
 	items := make([]tree.Item, 0, len(postings))
 	for _, posting := range postings {
 		item, err := collection.Item(posting)

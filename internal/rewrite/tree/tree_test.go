@@ -95,11 +95,11 @@ func TestSC070AllCollections(t *testing.T) {
 			for i := 0; i < 500; i++ {
 				id := uint32(i * 2)
 				key := fmt.Sprintf("k%05d", i)
-				posting := format.Posting{DocDelta: id, WordCount: 5, Runs: []format.Run{{Weight: 24, Positions: []uint32{0, 2}}}}
+				posting := format.Posting{DocDelta: id, WordCount: 5, Surfaces: []string{key}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0, 2}}}}
 				var v any
 				switch role {
 				case format.RoleTerms:
-					v = format.Term{Key: key, Surfaces: []string{key}, DF: 1, Body: format.PostingBody{Postings: []format.Posting{posting}}}
+					v = format.Term{Key: key, DF: 1, Body: format.PostingBody{Postings: []format.Posting{posting}}}
 				case format.RolePostings:
 					v = posting
 				case format.RoleFilters:

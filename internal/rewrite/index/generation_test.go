@@ -93,8 +93,7 @@ func verifyGenerationClosure(t testing.TB, result GenerationResult) {
 			walk(tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: p.Name, Field: field.Name}}, field.Terms, func(value any) {
 				term := value.(format.Term)
 				if term.Body.Chunked {
-					count := uint32(len(term.Surfaces))
-					walk(tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: p.Name, Field: field.Name, Key: term.Key, SurfaceCount: &count}}, term.Body.Root, nil)
+					walk(tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: p.Name, Field: field.Name, Key: term.Key}}, term.Body.Root, nil)
 				}
 			})
 		}

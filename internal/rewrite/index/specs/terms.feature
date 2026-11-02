@@ -13,3 +13,9 @@ Feature: Deterministic field terms assembly
     When its complete inline body exceeds the inline limit
     Then the term references a canonical contextual postings tree
     And the emitted closure verifies without mutating the input
+
+  @SC-073 @TSURI-007.7
+  Scenario: A new surface leaves distant posting chunks unchanged
+    Given ten thousand assigned documents share one retrieval key and surface
+    When the first document gains an earlier-sorted surface
+    Then distant posting chunks retain their exact stored bytes

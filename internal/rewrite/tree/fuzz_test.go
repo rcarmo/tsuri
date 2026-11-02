@@ -12,7 +12,7 @@ import (
 func FuzzEditMatchesBuild(f *testing.F) {
 	c := Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en", Field: "body"}}
 	term := func(key string, size int) (Item, error) {
-		return c.Item(format.Term{Key: key, Surfaces: []string{strings.Repeat("x", size)}, DF: 1, Body: format.PostingBody{Postings: []format.Posting{{WordCount: 1, Runs: []format.Run{{Positions: []uint32{0}}}}}}})
+		return c.Item(format.Term{Key: key, DF: 1, Body: format.PostingBody{Postings: []format.Posting{{WordCount: 1, Surfaces: []string{strings.Repeat("x", size)}, Runs: []format.Run{{Positions: []uint32{0}}}}}}})
 	}
 	var original []Item
 	for i := 0; i < 200; i++ {

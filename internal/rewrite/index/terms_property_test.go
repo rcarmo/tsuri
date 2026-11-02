@@ -52,8 +52,7 @@ func checkTermOracle(t testing.TB, documents []FieldDocument, result tree.Result
 		rows := term.Body.Postings
 		absolute := term.Body.Chunked
 		if absolute {
-			surfaces := uint32(len(term.Surfaces))
-			collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: term.Key, SurfaceCount: &surfaces}}
+			collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: term.Key}}
 			if err := tree.Verify(context.Background(), fetchObjects(result), collection, term.Body.Root); err != nil {
 				t.Fatal(err)
 			}
@@ -78,13 +77,13 @@ func checkTermOracle(t testing.TB, documents []FieldDocument, result tree.Result
 				t.Fatal("posting lost field word count")
 			}
 			for _, run := range row.Runs {
-				if int(run.Surface) >= len(term.Surfaces) {
+				if int(run.Surface) >= len(row.Surfaces) {
 					t.Fatal("surface outside dictionary")
 				}
 				var position uint32
 				for _, delta := range run.Positions {
 					position += delta
-					key := occurrence{term.Key, term.Surfaces[run.Surface], doc, position, run.Weight, run.Flags}
+					key := occurrence{term.Key, row.Surfaces[run.Surface], doc, position, run.Weight, run.Flags}
 					if actual[key] {
 						t.Fatal("duplicate emitted occurrence")
 					}

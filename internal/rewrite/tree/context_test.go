@@ -19,20 +19,18 @@ func TestSC070CollectionContext(t *testing.T) {
 	if _, e = Build(testContext, b, []Item{item}); format.CodeOf(e) != format.CodeInvalid {
 		t.Fatalf("statistics width mismatch accepted: %v", e)
 	}
-	count := uint32(1)
-	c := Collection{Role: format.RolePostings, Context: format.Context{Profile: "en", Field: "body", Key: "x", SurfaceCount: &count}}
-	posting := format.Posting{WordCount: 1, Runs: []format.Run{{Positions: []uint32{0}, Surface: 1}}}
+	c := Collection{Role: format.RolePostings, Context: format.Context{Profile: "en", Field: "body", Key: "x"}}
+	posting := format.Posting{WordCount: 1, Surfaces: []string{"x"}, Runs: []format.Run{{Positions: []uint32{0}, Surface: 1}}}
 	if _, e = c.Item(posting); format.CodeOf(e) != format.CodeInvalid {
-		t.Fatalf("surface outside parent dictionary accepted: %v", e)
+		t.Fatalf("surface outside row dictionary accepted: %v", e)
 	}
-	c.Context.SurfaceCount = nil
-	row, e := c.Item(posting)
+	// Pack bypasses Item validation to test Build's own record validation.
+	row, e := c.pack(posting)
 	if e != nil {
 		t.Fatal(e)
 	}
-	c.Context.SurfaceCount = &count
 	if _, e = Build(testContext, c, []Item{row}); format.CodeOf(e) != format.CodeInvalid {
-		t.Fatalf("moved posting escaped parent context: %v", e)
+		t.Fatalf("invalid posting escaped build validation: %v", e)
 	}
 	ctx, cancel := context.WithCancel(testContext)
 	cancel()

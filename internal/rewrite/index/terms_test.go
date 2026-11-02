@@ -75,12 +75,12 @@ func TestBuildTermsRuns(t *testing.T) {
 		t.Fatalf("wrong term rows: %+v", terms)
 	}
 	cafe := terms[0]
-	if cafe.DF != 2 || !reflect.DeepEqual(cafe.Surfaces, []string{"cafe", "café"}) || cafe.Body.Chunked {
+	if cafe.DF != 2 || cafe.Body.Chunked {
 		t.Fatalf("wrong dictionary/DF: %+v", cafe)
 	}
 	want := []format.Posting{
-		{DocDelta: 2, WordCount: 10, Runs: []format.Run{{Weight: 72, Flags: format.OriginHeading, Surface: 1, Positions: []uint32{2, 3}}}},
-		{DocDelta: 5, WordCount: 12, Runs: []format.Run{{Weight: 24, Flags: format.OriginBody, Surface: 1, Positions: []uint32{3}}, {Weight: 24, Flags: format.OriginAttribute | format.KindCompound | format.FlagVariant, Surface: 0, Positions: []uint32{4}}}},
+		{DocDelta: 2, WordCount: 10, Surfaces: []string{"café"}, Runs: []format.Run{{Weight: 72, Flags: format.OriginHeading, Surface: 0, Positions: []uint32{2, 3}}}},
+		{DocDelta: 5, WordCount: 12, Surfaces: []string{"cafe", "café"}, Runs: []format.Run{{Weight: 24, Flags: format.OriginBody, Surface: 1, Positions: []uint32{3}}, {Weight: 24, Flags: format.OriginAttribute | format.KindCompound | format.FlagVariant, Surface: 0, Positions: []uint32{4}}}},
 	}
 	if !reflect.DeepEqual(cafe.Body.Postings, want) {
 		t.Fatalf("runs %+v, want %+v", cafe.Body.Postings, want)
@@ -122,8 +122,7 @@ func TestBuildTermsChunked(t *testing.T) {
 		t.Fatal("large postings were not chunked")
 	}
 	term := terms[0]
-	surfaces := uint32(len(term.Surfaces))
-	collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: term.Key, SurfaceCount: &surfaces}}
+	collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: term.Key}}
 	fetch := fetchObjects(result)
 	if err := tree.Verify(context.Background(), fetch, collection, term.Body.Root); err != nil {
 		t.Fatal(err)
@@ -152,9 +151,83 @@ func TestBuildTermsChunked(t *testing.T) {
 	}
 }
 
+func TestBuildTermsSurfaceLocality(t *testing.T) {
+	documents := largeTerms(10000)
+	before, err := BuildTerms(context.Background(), "en", "body", documents)
+	if err != nil {
+		t.Fatal(err)
+	}
+	documents[0].Analysis.Terms = append(documents[0].Analysis.Terms, analysis.Term{Key: "w:common", Surface: "aaa", Position: 1, Weight: 24, Origin: "body", Kind: analysis.KindWord})
+	after, err := BuildTerms(context.Background(), "en", "body", documents)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := make(map[format.Digest]tree.Object)
+	for _, object := range before.Objects {
+		if object.Descriptor.Kind == format.KindPostingChunk {
+			old[object.Descriptor.Digest] = object
+		}
+	}
+	reused := 0
+	for _, object := range after.Objects {
+		if previous, ok := old[object.Descriptor.Digest]; ok {
+			if !bytes.Equal(previous.Stored, object.Stored) {
+				t.Fatal("same digest has different stored bytes")
+			}
+			reused++
+		}
+	}
+	t.Logf("posting chunks: before=%d reused=%d", len(old), reused)
+	if len(old) < 3 || reused < len(old)/2 {
+		t.Fatalf("a surface in one document rewrote distant postings: %d/%d chunks reused", reused, len(old))
+	}
+	checkTermOracle(t, documents, after)
+
+	oldTerm, newTerm := readTerms(t, before)[0], readTerms(t, after)[0]
+	collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: "w:common"}}
+	row, err := collection.Item(format.Posting{DocDelta: 0, WordCount: 2, Surfaces: []string{"aaa", "common"}, Runs: []format.Run{
+		{Weight: 24, Surface: 0, Positions: []uint32{1}},
+		{Weight: 24, Surface: 1, Positions: []uint32{0}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reads := make(map[format.Digest]bool)
+	fetch := fetchObjects(before)
+	counting := func(ctx context.Context, d format.Descriptor) ([]byte, error) {
+		if d.Kind == format.KindPostingChunk {
+			reads[d.Digest] = true
+		}
+		return fetch(ctx, d)
+	}
+	edited, err := tree.Edit(context.Background(), counting, collection, oldTerm.Body.Root, []tree.Mutation{{Key: format.IDKey(0), Item: &row}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	editedWire, err := format.PayloadCBOR(format.Node(edited.Root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fullWire, err := format.PayloadCBOR(format.Node(newTerm.Body.Root))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(editedWire, fullWire) {
+		t.Fatalf("one-row edit differs from full rebuild: edited=%+v rebuilt=%+v", edited.Root, newTerm.Body.Root)
+	}
+	t.Logf("one-row edit: reads=%d/%d posting chunks, emitted=%d objects", len(reads), len(old), len(edited.Objects))
+	if len(reads) >= len(old)/2 {
+		t.Fatal("one-row edit fetched distant posting chunks")
+	}
+	union := tree.Result{Objects: append(slices.Clone(before.Objects), edited.Objects...)}
+	if err := tree.Verify(context.Background(), fetchObjects(union), collection, edited.Root); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestBuildTermsInlineBoundary(t *testing.T) {
-	documents := largeTerms(371)
-	for i := range 10 {
+	documents := largeTerms(215)
+	for i := range 7 {
 		documents[i].Analysis.WordCount = 24
 	}
 	result, err := BuildTerms(context.Background(), "en", "body", documents)
@@ -169,7 +242,7 @@ func TestBuildTermsInlineBoundary(t *testing.T) {
 	if err != nil || len(raw) != 4096 {
 		t.Fatal("boundary fixture is not exactly 4 KiB", len(raw), err)
 	}
-	documents[10].Analysis.WordCount = 24
+	documents[7].Analysis.WordCount = 24
 	result, err = BuildTerms(context.Background(), "en", "body", documents)
 	if err != nil {
 		t.Fatal(err)

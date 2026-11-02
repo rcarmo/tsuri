@@ -3,8 +3,9 @@
 `BuildTerms` assembles a field's terms and postings from assigned IDs and
 analyser output. It uses the shared tree builder for both roles.
 
-Surface dictionaries, runs, positions and document IDs are canonical and
-input-order independent. The complete inline body stays inline at 4 KiB and
+Each posting owns its byte-sorted surface dictionary; no run index depends on
+another document's surfaces. Dictionaries, runs, positions and document IDs are
+canonical and input-order independent. The complete inline body stays inline at 4 KiB and
 uses a contextual postings tree above it. Returned objects form the complete
 terms/postings closure, unique and digest ordered. Caller analyses are never
 mutated; cancelled or invalid inputs return no partial result.
@@ -17,7 +18,9 @@ are non-empty UTF-8 without NUL, including empty-collection context names.
 Tests cover literal run/flag/delta expectations, duplicate occurrences, exact
 4 KiB and one-byte-over boundaries for both bodies, complete chunked closures,
 real EN/PT analyses and maximum IDs, concurrent callers, and separate occurrence
-and membership-map oracles with permutation fuzzing.
+and membership-map oracles with permutation fuzzing. A 10,000-document surface
+change also checks distant chunk reuse and bounded one-row editing against a
+full build.
 
 ```sh
 make test-focused TEST_PKGS=./internal/rewrite/index TEST_RUN=.

@@ -32,6 +32,9 @@ func TestFieldTermsScenarios(t *testing.T) {
 		s.Step(`^its complete inline body exceeds the inline limit$`, func() error { return run("boundary", TestBuildTermsInlineBoundary) })
 		s.Step(`^the term references a canonical contextual postings tree$`, verified)
 		s.Step(`^the emitted closure verifies without mutating the input$`, verified)
+		s.Step(`^ten thousand assigned documents share one retrieval key and surface$`, func() error { passed = false; return nil })
+		s.Step(`^the first document gains an earlier-sorted surface$`, func() error { return run("surface-locality", TestBuildTermsSurfaceLocality) })
+		s.Step(`^distant posting chunks retain their exact stored bytes$`, verified)
 	}}
 	if suite.Run() != 0 {
 		t.Fatal("field terms scenarios failed")

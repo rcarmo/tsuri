@@ -187,9 +187,9 @@
       "file": "term-leaf.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "f106157b8eff9aa4bec58b5bb2805c2961f92546c09f70671b799537f62efe3a",
-        "stored_size": 109,
-        "decoded_size": 99
+        "digest": "8b697c061013c41f622fd5e681f135fef27d3851a25bc4154c06c1f44744da4d",
+        "stored_size": 112,
+        "decoded_size": 106
       },
       "record": {
         "Analyser": "tsuri-analysis-v1",
@@ -198,11 +198,6 @@
         "Terms": [
           {
             "Key": "ma",
-            "Surfaces": [
-              "mão",
-              "mãos",
-              "má"
-            ],
             "DF": 2,
             "Body": {
               "Chunked": false,
@@ -210,11 +205,24 @@
                 {
                   "DocDelta": 3,
                   "WordCount": 22,
+                  "Surfaces": [
+                    "má",
+                    "mão",
+                    "mãos"
+                  ],
                   "Runs": [
                     {
                       "Weight": 24,
                       "Flags": 0,
                       "Surface": 0,
+                      "Positions": [
+                        21
+                      ]
+                    },
+                    {
+                      "Weight": 24,
+                      "Flags": 0,
+                      "Surface": 1,
                       "Positions": [
                         15
                       ]
@@ -222,17 +230,9 @@
                     {
                       "Weight": 24,
                       "Flags": 0,
-                      "Surface": 1,
-                      "Positions": [
-                        17
-                      ]
-                    },
-                    {
-                      "Weight": 24,
-                      "Flags": 0,
                       "Surface": 2,
                       "Positions": [
-                        21
+                        17
                       ]
                     }
                   ]
@@ -240,11 +240,14 @@
                 {
                   "DocDelta": 4,
                   "WordCount": 5,
+                  "Surfaces": [
+                    "mãos"
+                  ],
                   "Runs": [
                     {
                       "Weight": 168,
                       "Flags": 1,
-                      "Surface": 1,
+                      "Surface": 0,
                       "Positions": [
                         0,
                         2
@@ -257,19 +260,16 @@
           }
         ]
       },
-      "cbor_sha256": "264983fee1ce8963085a864dfca3208b56377f822aa79d89ca932a7a7000007b"
+      "cbor_sha256": "883372dfebf05f7bd7bed53f4ba42d092f182649bafc83d7da884ab103bed202"
     },
     {
       "name": "posting-chunk",
       "file": "posting-chunk.cbor.gz",
       "descriptor": {
         "kind": 4,
-        "digest": "310c238d72475856bed35a4d59bba81a9974c8401bde9dd52134a07fe93426eb",
-        "stored_size": 90,
-        "decoded_size": 78
-      },
-      "context": {
-        "SurfaceCount": 3
+        "digest": "86e919a00db0cb0240de4df905375e6338b950d425cefee92048f18f7f61de97",
+        "stored_size": 107,
+        "decoded_size": 101
       },
       "record": {
         "Analyser": "tsuri-analysis-v1",
@@ -280,11 +280,24 @@
           {
             "DocDelta": 3,
             "WordCount": 22,
+            "Surfaces": [
+              "má",
+              "mão",
+              "mãos"
+            ],
             "Runs": [
               {
                 "Weight": 24,
                 "Flags": 0,
                 "Surface": 0,
+                "Positions": [
+                  21
+                ]
+              },
+              {
+                "Weight": 24,
+                "Flags": 0,
+                "Surface": 1,
                 "Positions": [
                   15
                 ]
@@ -292,17 +305,9 @@
               {
                 "Weight": 24,
                 "Flags": 0,
-                "Surface": 1,
-                "Positions": [
-                  17
-                ]
-              },
-              {
-                "Weight": 24,
-                "Flags": 0,
                 "Surface": 2,
                 "Positions": [
-                  21
+                  17
                 ]
               }
             ]
@@ -310,11 +315,14 @@
           {
             "DocDelta": 4,
             "WordCount": 5,
+            "Surfaces": [
+              "mãos"
+            ],
             "Runs": [
               {
                 "Weight": 168,
                 "Flags": 1,
-                "Surface": 1,
+                "Surface": 0,
                 "Positions": [
                   0,
                   2
@@ -324,7 +332,7 @@
           }
         ]
       },
-      "cbor_sha256": "29e4ceddb6c476156956ee11a150e0f3190f6336ca078b038ad1a10425b12eb9"
+      "cbor_sha256": "faf9c28ae9c906b96d9d98e8a67d3357597a1040a6fb34feb545531195d58c9f"
     },
     {
       "name": "filter-leaf",
@@ -598,9 +606,9 @@
       "file": "term-chunked.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "0054ce2f233e5d31aa75d9f864dec342532e03dae4d36ef0052cdac33d31ad37",
-        "stored_size": 88,
-        "decoded_size": 100
+        "digest": "5a851a351d4177efe8ad97be08e4b3acf34919a996385b80849b7c08d14bc0c1",
+        "stored_size": 81,
+        "decoded_size": 94
       },
       "record": {
         "Terms": [
@@ -629,7 +637,7 @@
           }
         ]
       },
-      "cbor_sha256": "7414ac968c69b62396b8638a5e14a932a84327cf6fb2286a154ab57428ed86d6"
+      "cbor_sha256": "f8910c91e4d26990f75adfee5775d0646ec8c0fdc21bc77e0f2e586531c62a5d"
     },
     {
       "name": "filter-chunked",
@@ -710,7 +718,7 @@
       "file": "flags.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "7a7b6af9acf903b1aceabf332a749bc892510a53133868042fc5b5b43d401ed4",
+        "digest": "a613107b977993c58acd7fefcdc5331b12506b9aef4a014b20cb0b973f93be05",
         "stored_size": 86,
         "decoded_size": 73
       },
@@ -744,7 +752,7 @@
           }
         ]
       },
-      "cbor_sha256": "e9fb8398a2234d4d2a73dfa3dbee615ac1343f2e876f56bc04dbc5d1050e4b4b"
+      "cbor_sha256": "41d30a331ea76ae8d9e44f7f2afdfe423f7c2976b2c813f55a2ff821d9beb610"
     },
     {
       "name": "major-0",
@@ -1216,9 +1224,9 @@
       "file": "analyser.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "e2afc87db63911508d8ea6267a7217979d816a0f7b9df6725d6b8791d04027de",
-        "stored_size": 100,
-        "decoded_size": 87
+        "digest": "916b5b71e98dd20abe386477f3b32fe665cbafdbe8f2a99865892fec0ed1bf9c",
+        "stored_size": 103,
+        "decoded_size": 94
       },
       "code": "incompatible_analyser"
     },
@@ -1227,9 +1235,9 @@
       "file": "context-profile.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "f106157b8eff9aa4bec58b5bb2805c2961f92546c09f70671b799537f62efe3a",
-        "stored_size": 109,
-        "decoded_size": 99
+        "digest": "8b697c061013c41f622fd5e681f135fef27d3851a25bc4154c06c1f44744da4d",
+        "stored_size": 112,
+        "decoded_size": 106
       },
       "context": {
         "Profile": "en"
@@ -1241,9 +1249,9 @@
       "file": "context-field.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "f106157b8eff9aa4bec58b5bb2805c2961f92546c09f70671b799537f62efe3a",
-        "stored_size": 109,
-        "decoded_size": 99
+        "digest": "8b697c061013c41f622fd5e681f135fef27d3851a25bc4154c06c1f44744da4d",
+        "stored_size": 112,
+        "decoded_size": 106
       },
       "context": {
         "Field": "title"
@@ -1255,12 +1263,9 @@
       "file": "context-surface.cbor.gz",
       "descriptor": {
         "kind": 4,
-        "digest": "310c238d72475856bed35a4d59bba81a9974c8401bde9dd52134a07fe93426eb",
-        "stored_size": 90,
-        "decoded_size": 78
-      },
-      "context": {
-        "SurfaceCount": 2
+        "digest": "38844eec40773959a02f89eeef7017c92f8b1999e8931bf0e24937d6cf2c2399",
+        "stored_size": 75,
+        "decoded_size": 58
       },
       "code": "invalid"
     },
@@ -1269,9 +1274,9 @@
       "file": "context-key.cbor.gz",
       "descriptor": {
         "kind": 4,
-        "digest": "310c238d72475856bed35a4d59bba81a9974c8401bde9dd52134a07fe93426eb",
-        "stored_size": 90,
-        "decoded_size": 78
+        "digest": "86e919a00db0cb0240de4df905375e6338b950d425cefee92048f18f7f61de97",
+        "stored_size": 107,
+        "decoded_size": 101
       },
       "context": {
         "Key": "other"
@@ -1308,9 +1313,9 @@
       "file": "unordered-terms.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "2596df76d3ef8075cba6a5aed8ce7ac3529525e847116c31690303e12629d2ea",
-        "stored_size": 114,
-        "decoded_size": 159
+        "digest": "c8ed14b37484355f560331e95a0f7e418cff7120f06dcc0729dfda27e12452b9",
+        "stored_size": 117,
+        "decoded_size": 173
       },
       "code": "order"
     },
@@ -1319,9 +1324,9 @@
       "file": "duplicate-terms.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "a8850fa15e30ebd1cdab03a97d9379f67300de86dad7405ca00d34da65d77b76",
-        "stored_size": 111,
-        "decoded_size": 160
+        "digest": "aac9a9bb771c8a3d7d8ae6c9732181b4e3bb275941b1b55fa9f42e258bc37011",
+        "stored_size": 114,
+        "decoded_size": 174
       },
       "code": "duplicate"
     },
@@ -1329,21 +1334,54 @@
       "name": "duplicate-surfaces",
       "file": "duplicate-surfaces.cbor.gz",
       "descriptor": {
-        "kind": 3,
-        "digest": "c79a4d830642f9e1fa542635a1bc92772376941a72d68a6d2536e7a321c33eff",
-        "stored_size": 107,
-        "decoded_size": 98
+        "kind": 4,
+        "digest": "05d3fd914105c0e9a83670a44ec6b99e02c416603e6d207fc7621b3305708a74",
+        "stored_size": 76,
+        "decoded_size": 63
       },
       "code": "duplicate"
+    },
+    {
+      "name": "unordered-surfaces",
+      "file": "unordered-surfaces.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "ac2ee06a5021ca8d58bd62cba39ec9a3bf992d7fbe9cc199eb67c1417100c6d3",
+        "stored_size": 79,
+        "decoded_size": 62
+      },
+      "code": "order"
+    },
+    {
+      "name": "unused-surface",
+      "file": "unused-surface.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "199680e40c504587e0a3d6a5d0bc5ac1394916a0c5d596dafe665845c229fd08",
+        "stored_size": 79,
+        "decoded_size": 62
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "empty-surfaces",
+      "file": "empty-surfaces.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "342f2a1455565fd78979193a55cbb8d5bde495148cdde69a9c08760d5e14885d",
+        "stored_size": 69,
+        "decoded_size": 53
+      },
+      "code": "invalid"
     },
     {
       "name": "invalid-flags",
       "file": "invalid-flags.cbor.gz",
       "descriptor": {
         "kind": 4,
-        "digest": "3deafd3f71f205e5692d2f0057ddd848db1bfdef677ee7c26e23908aeaa78eb6",
-        "stored_size": 69,
-        "decoded_size": 53
+        "digest": "41cd9ad367084f873470b611d69fcf0db13939899c652a7733787585de853332",
+        "stored_size": 76,
+        "decoded_size": 59
       },
       "code": "invalid"
     },
@@ -1352,9 +1390,9 @@
       "file": "position-range.cbor.gz",
       "descriptor": {
         "kind": 4,
-        "digest": "49c5d0af5d935698adcc4634cb04d893d1bb81d9bfbdcfdf7093e858061d69d8",
-        "stored_size": 68,
-        "decoded_size": 52
+        "digest": "12a4203019a421149a79b782490138460a7ea7f08675d1ff684b34ca2d228773",
+        "stored_size": 75,
+        "decoded_size": 58
       },
       "code": "invalid_span"
     },
@@ -1363,9 +1401,9 @@
       "file": "duplicate-position.cbor.gz",
       "descriptor": {
         "kind": 4,
-        "digest": "0e9425710920547e760f52db5da48bde952b0be366eb780c8756a49d25089062",
-        "stored_size": 69,
-        "decoded_size": 53
+        "digest": "154e0b80a20c205b9c3aba11bb1dd701a9281430e4e03b14b914fb0cd2f992c8",
+        "stored_size": 76,
+        "decoded_size": 59
       },
       "code": "duplicate"
     },
@@ -1396,9 +1434,9 @@
       "file": "df-mismatch.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "117f8535c2f65f6e11db6e31fb3e6bddb2c53bba1345b665de8b9a4660fb41a6",
-        "stored_size": 109,
-        "decoded_size": 99
+        "digest": "d5fb7a873a1e791a6444a8b5c3f952925f22814e8c81de4f261a2bb6fff31a69",
+        "stored_size": 112,
+        "decoded_size": 106
       },
       "code": "invalid"
     },

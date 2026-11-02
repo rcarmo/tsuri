@@ -89,13 +89,12 @@ func init() {
 // Context contains only expectations available from the parent or reader.
 // Tree range/count/aggregate checks are performed by package tree.
 type Context struct {
-	Private      bool
-	Analyser     string
-	Profile      string
-	Field        string
-	Key          string
-	Value        string
-	SurfaceCount *uint32
+	Private  bool
+	Analyser string
+	Profile  string
+	Field    string
+	Key      string
+	Value    string
 }
 
 func nilRecord(r Record) bool {
