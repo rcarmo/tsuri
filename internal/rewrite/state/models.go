@@ -45,8 +45,8 @@ func (c Config) Validate() error {
 		return fail(CodeCorruptState, "unsupported state configuration")
 	}
 	for i, s := range c.Metadata {
-		if !keyValid(s) || i > 0 && c.Metadata[i-1] >= s {
-			return fail(CodeCorruptState, "metadata selection is not ordered and unique")
+		if s == "title" || !keyValid(s) || i > 0 && c.Metadata[i-1] >= s {
+			return fail(CodeCorruptState, "metadata selection requires ordered unique non-reserved names")
 		}
 	}
 	return nil

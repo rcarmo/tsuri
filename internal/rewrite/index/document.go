@@ -17,8 +17,8 @@ func fieldNames(metadata []string) ([]string, error) {
 	}
 	names := []string{"body", "title"}
 	for i, key := range metadata {
-		if !validName(key) || i > 0 && metadata[i-1] >= key {
-			return nil, invalid(format.CodeInvalid, "metadata selection must be ordered unique names")
+		if key == "title" || !validName(key) || i > 0 && metadata[i-1] >= key {
+			return nil, invalid(format.CodeInvalid, "metadata selection requires ordered unique non-reserved names")
 		}
 		names = append(names, "meta:"+key)
 	}
@@ -81,7 +81,11 @@ func AnalyseDocument(ctx context.Context, profile string, metadata []string, doc
 	if err != nil {
 		return DocumentAnalysis{}, err
 	}
-	fragment := format.Fragment{DocID: doc.ID, URL: doc.URL, Title: doc.Title, Text: e.DisplayText, Spans: make([]format.Span, 0, len(e.Tokens)), Anchors: make([]format.Anchor, 0, len(e.Anchors)), Meta: []format.Meta{}, Filters: []format.Filter{}}
+	titleText := doc.Title
+	if e.Fields != nil && e.Fields.Meta["title"] != "" {
+		titleText = e.Fields.Meta["title"]
+	}
+	fragment := format.Fragment{DocID: doc.ID, URL: doc.URL, Title: titleText, Text: e.DisplayText, Spans: make([]format.Span, 0, len(e.Tokens)), Anchors: make([]format.Anchor, 0, len(e.Anchors)), Meta: []format.Meta{}, Filters: []format.Filter{}}
 	for i, token := range e.Tokens {
 		if token.Position != uint32(i) || token.Start >= token.End || uint64(token.End) > uint64(len(e.DisplayText)) || token.Text != e.DisplayText[token.Start:token.End] {
 			return DocumentAnalysis{}, invalid(format.CodeInvalidSpan, "display token does not match its coordinates")
@@ -98,6 +102,9 @@ func AnalyseDocument(ctx context.Context, profile string, metadata []string, doc
 	}
 	if e.Fields != nil {
 		for _, key := range mapKeys(e.Fields.Meta) {
+			if key == "title" && e.Fields.Meta[key] == "" {
+				continue
+			}
 			fragment.Meta = append(fragment.Meta, format.Meta{Key: key, Value: e.Fields.Meta[key]})
 		}
 		for _, key := range mapKeys(e.Fields.Filters) {
@@ -117,7 +124,7 @@ func AnalyseDocument(ctx context.Context, profile string, metadata []string, doc
 	if err != nil {
 		return DocumentAnalysis{}, err
 	}
-	_, title, err := analysis.AnalyseText(doc.Title, e.Language, 24)
+	_, title, err := analysis.AnalyseText(titleText, e.Language, 48)
 	if err != nil {
 		return DocumentAnalysis{}, err
 	}

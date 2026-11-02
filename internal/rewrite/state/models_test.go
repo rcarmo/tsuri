@@ -58,6 +58,13 @@ func rejectRequiredFields(t *testing.T, name string, data []byte, decode func([]
 		t.Fatal("unknown field accepted", name, e)
 	}
 }
+func TestConfigRejectsReservedTitle(t *testing.T) {
+	config := Config{Metadata: []string{"title"}}
+	if err := config.Validate(); CodeOf(err) != CodeCorruptState {
+		t.Fatalf("reserved metadata title accepted: %v", err)
+	}
+}
+
 func TestStateRequiredJSONFields(t *testing.T) {
 	p := pointerFixture(t, 1)
 	encoded, e := EncodePointer(p)
