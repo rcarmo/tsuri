@@ -21,8 +21,15 @@ Sparse checks read no stored fragments; verification leaves source state and
 preparation counters unchanged. The returned proof includes analyses and tree
 deltas for public-tree and interval verification.
 
-Public-tree provenance, manifest totals, exact global object deltas and interval
-membership require further verification before publication can start.
+`checkPublic` derives the contextual public roots through shared low-level
+statistics/value/tree, terms, filters and typed-sort editors. It compares the
+canonical expected manifest, including every profile and field total. Complete
+configuration changes rebuild from independently assigned IDs and may enumerate
+the parent public graph; sparse edits use routed windows without fragment reads.
+Its object lists are per-editor deltas, before global sharing reconciliation.
+
+Exact global object deltas and interval membership require further verification
+before publication can start.
 
 ```sh
 make test-focused TEST_PKGS=./internal/rewrite/publish TEST_RUN=.
