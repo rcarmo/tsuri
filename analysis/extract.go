@@ -12,7 +12,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"gitea.local/rcarmo/tsuri/format"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 )
@@ -264,7 +263,11 @@ func elementText(n *html.Node) string {
 func sortValue(s string) SortValue {
 	if isNumberText(s) {
 		if v, err := strconv.ParseFloat(s, 64); err == nil && !math.IsInf(v, 0) {
-			return SortValue{Type: SortNumber, Value: format.CanonicalNumber(v)}
+			value := strconv.FormatFloat(v, 'g', -1, 64)
+			if v == 0 {
+				value = "0"
+			}
+			return SortValue{Type: SortNumber, Value: value}
 		}
 	}
 	return SortValue{Type: SortString, Value: s}

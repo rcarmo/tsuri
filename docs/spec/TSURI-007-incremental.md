@@ -64,6 +64,22 @@ Pointer JSON uses compact root tuples `[role, level, entries]` and entry tuples 
 | TSURI-007.18 | **Equivalence.** Applying any change sequence to a lineage gives the same bytes as a full build of the final live set with the same ID assignment (TSURI-006.2). A fresh lineage built from the same live pages may assign different IDs. It must still agree for every query: URLs and order, positions, phrases, excerpts, facet and filter counts, and per-profile totals. Scores agree within a relative difference of 1e-9. |
 | TSURI-007.19 | **Crash safety.** A crash at any point leaves `root.json` describing the last committed generation, and leaves either no journal or a journal that Recover, Rollback or Settle can resolve. Objects written by an abandoned Prepare are unreferenced and are removed by GC (TSURI-008.5). |
 
+## Prepare inputs and fingerprints
+
+`build.Document` holds `SourceKey`, `URL`, `Title` and an `analysis.Extraction`; the extraction's `Fields` holds metadata, filters and typed sorts. Its extraction source key may be empty or equal to `SourceKey`. `build.Change` holds either an upsert document or a non-empty removal key, never both. `build.ChangeSet` holds the ordered changes and the `Complete` flag.
+
+`build.Normalise` rejects ambiguous changes and empty source keys, selects the last change for each key, then validates the surviving documents. It returns changes in ascending source-key byte order, with independently owned slices and maps. Winning upserts must have non-empty, distinct URLs. Collisions with unchanged live URLs are checked during Prepare, after removals and URL changes have been applied. A superseded document's payload is not validated. Filter values are sets: sort and deduplicate them without altering the caller's data. Nil and empty metadata collections have the same meaning.
+
+`build.Fingerprint` validates the canonical stored configuration and document, then hashes this canonical CBOR array with SHA-256:
+
+```text
+[analyser, [format_minor, metadata_fields], URL, title,
+ [extraction_profile, language, display_text, tokens, anchors],
+ metadata, filters, sorts]
+```
+
+Tokens are `[text, start, end, position, weight, origin]`; anchors are `[id, element, text, start_position, end_position]`. Metadata rows are `[key, value]`, filter rows `[key, sorted_unique_values]`, and sort rows `[key, type, value]`. These rows are ordered by key bytes, and absent collections encode as empty arrays, never null. Extraction text, coordinates, weights, origins, anchors and all metadata participate, including metadata not selected for search. Source keys identify the document and do not participate in its search fingerprint. This operation does not analyse terms or read the store. Both functions return `invalid_plan` for malformed inputs.
+
 ## Failure codes
 
 | Code | Meaning |

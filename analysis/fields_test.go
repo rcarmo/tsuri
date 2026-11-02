@@ -33,6 +33,14 @@ func TestSortNumberGrammar(t *testing.T) {
 	}
 }
 
+func TestSortCanonicalNumbers(t *testing.T) {
+	for input, want := range map[string]string{"-0": "0", "-0.00": "0", "0012.50": "12.5", "1e20": "1e+20", "2E-4": "0.0002", "5e-324": "5e-324"} {
+		if got := sortValue(input); got.Type != SortNumber || got.Value != want {
+			t.Fatalf("sort %q: %+v, want numeric %q", input, got, want)
+		}
+	}
+}
+
 func TestFieldText(t *testing.T) {
 	doc := `<html lang="en"><head><title data-tsuri-meta="title"> A  title </title>
 <script data-tsuri-filter="tag">secret</script></head>
