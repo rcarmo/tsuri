@@ -35,6 +35,15 @@ func TestFieldTermsScenarios(t *testing.T) {
 		s.Step(`^ten thousand assigned documents share one retrieval key and surface$`, func() error { passed = false; return nil })
 		s.Step(`^the first document gains an earlier-sorted surface$`, func() error { return run("surface-locality", TestBuildTermsSurfaceLocality) })
 		s.Step(`^distant posting chunks retain their exact stored bytes$`, verified)
+		s.Step(`^a published field and prior contribution keys for changed IDs$`, func() error { passed = false; return nil })
+		s.Step(`^replacements and removals edit the affected retrieval keys$`, func() error { return run("edit-rebuild", TestEditTermsRebuildAndReleases) })
+		s.Step(`^roots and descriptor releases equal a complete rebuild$`, verified)
+		s.Step(`^a posting body at the inline byte limit$`, func() error { passed = false; return nil })
+		s.Step(`^one field edit grows and shrinks that body$`, func() error { return run("edit-inline", TestEditTermsInlineTransitions) })
+		s.Step(`^both representation transitions equal a complete rebuild$`, verified)
+		s.Step(`^ten thousand published postings for one key$`, func() error { passed = false; return nil })
+		s.Step(`^one routed document replaces its field surface$`, func() error { return run("edit-locality", TestEditTermsBoundedCommonKey) })
+		s.Step(`^reads and writes stay within its affected posting window$`, verified)
 	}}
 	if suite.Run() != 0 {
 		t.Fatal("field terms scenarios failed")

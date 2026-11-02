@@ -103,7 +103,15 @@ Building a tree:
 
 An empty collection has the root `[role, 0, []]`.
 
-### Editing
+### Incremental field terms
+
+`index.EditTerms` accepts the published terms root and changed document IDs. Each `index.FieldChange` supplies the document's previous field retrieval keys and its replacement analysis, or nil for removal. Previous keys are unique and ascending. A claimed previous posting must exist; a posting not claimed by the previous keys must not already exist for that ID. Analyses follow the same validation and canonical assembly as `BuildTerms`.
+
+The editor routes the union of previous and replacement keys, edits only their affected posting-ID windows, and updates `df` from those edits. It returns the terms root, newly reachable objects and replaced descriptors; unchanged descendants are not copied into the result. No effective edit returns byte-identical roots and no objects. Applying the result over its parent store must equal a full build with the same assigned IDs, including inline/chunk transitions.
+
+For an inline/chunk transition, a bounded ordered probe may inspect a candidate posting body until its canonical encoding exceeds 4096 bytes. The probe retains no prior leaves, stops without fetching another leaf after exceeding the limit, and does not run when the document count alone proves the body cannot fit. It can read the root routes and leaves supplying that bounded prefix, including the leaf containing the first over-limit row. This fixed encoding-transition work is separate from affected-ID routing and is included in Prepare's read counters.
+
+## Editing
 
 An edit is a sorted set of row upserts and deletions. For each affected level, the updater includes the preceding chunk when the next-item size can change a maximum-size cut. It re-chunks forward until a cut ends at an old cut and all edits through that cut have been applied. The next merged item supplies the look-ahead for a maximum-size cut. Later edits start separate windows, rather than scanning the unchanged chunks between them. Unchanged chunks keep their entries and digests, so the result equals a full build (TSURI-006.2).
 

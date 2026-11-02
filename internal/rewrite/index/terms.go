@@ -71,44 +71,9 @@ func BuildTerms(ctx context.Context, profile, field string, documents []FieldDoc
 	if uint64(len(documents)) > math.MaxUint32 {
 		return tree.Result{}, invalid(format.CodeOverflow, "too many documents")
 	}
-	groups := make(map[string]*termGroup)
-	ids := make(map[uint32]struct{}, len(documents))
-	for _, doc := range documents {
-		if err := ctx.Err(); err != nil {
-			return tree.Result{}, err
-		}
-		if _, exists := ids[doc.ID]; exists {
-			return tree.Result{}, invalid(format.CodeDuplicate, "duplicate document ID")
-		}
-		ids[doc.ID] = struct{}{}
-		if doc.Analysis.Version != format.Analyser || doc.Analysis.Profile != profile {
-			return tree.Result{}, invalid(format.CodeAnalyser, "analysis differs from field context")
-		}
-		for _, term := range doc.Analysis.Terms {
-			if err := ctx.Err(); err != nil {
-				return tree.Result{}, err
-			}
-			if !validName(term.Key) || !validName(term.Surface) {
-				return tree.Result{}, invalid(format.CodeInvalid, "invalid retrieval key or surface")
-			}
-			if term.Position >= doc.Analysis.WordCount {
-				return tree.Result{}, invalid(format.CodeInvalidSpan, "term position outside field")
-			}
-			if _, err := termFlags(term); err != nil {
-				return tree.Result{}, err
-			}
-			group := groups[term.Key]
-			if group == nil {
-				group = &termGroup{documents: make(map[uint32]*termDocument)}
-				groups[term.Key] = group
-			}
-			entry := group.documents[doc.ID]
-			if entry == nil {
-				entry = &termDocument{words: doc.Analysis.WordCount}
-				group.documents[doc.ID] = entry
-			}
-			entry.terms = append(entry.terms, term)
-		}
+	groups, err := collectFieldTerms(ctx, profile, documents)
+	if err != nil {
+		return tree.Result{}, err
 	}
 	keys := make([]string, 0, len(groups))
 	for key := range groups {
@@ -138,6 +103,49 @@ func BuildTerms(ctx context.Context, profile, field string, documents []FieldDoc
 	return finishCollection(ctx, collection, items, objects)
 }
 
+func collectFieldTerms(ctx context.Context, profile string, documents []FieldDocument) (map[string]*termGroup, error) {
+	groups := make(map[string]*termGroup)
+	ids := make(map[uint32]struct{}, len(documents))
+	for _, doc := range documents {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if _, exists := ids[doc.ID]; exists {
+			return nil, invalid(format.CodeDuplicate, "duplicate document ID")
+		}
+		ids[doc.ID] = struct{}{}
+		if doc.Analysis.Version != format.Analyser || doc.Analysis.Profile != profile {
+			return nil, invalid(format.CodeAnalyser, "analysis differs from field context")
+		}
+		for _, term := range doc.Analysis.Terms {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			if !validName(term.Key) || !validName(term.Surface) {
+				return nil, invalid(format.CodeInvalid, "invalid retrieval key or surface")
+			}
+			if term.Position >= doc.Analysis.WordCount {
+				return nil, invalid(format.CodeInvalidSpan, "term position outside field")
+			}
+			if _, err := termFlags(term); err != nil {
+				return nil, err
+			}
+			group := groups[term.Key]
+			if group == nil {
+				group = &termGroup{documents: make(map[uint32]*termDocument)}
+				groups[term.Key] = group
+			}
+			entry := group.documents[doc.ID]
+			if entry == nil {
+				entry = &termDocument{words: doc.Analysis.WordCount}
+				group.documents[doc.ID] = entry
+			}
+			entry.terms = append(entry.terms, term)
+		}
+	}
+	return groups, nil
+}
+
 type runKey struct {
 	weight, flags uint8
 	surface       uint32
@@ -154,52 +162,16 @@ func assembleTerm(ctx context.Context, profile, field, key string, group *termGr
 		if err := ctx.Err(); err != nil {
 			return format.Term{}, nil, err
 		}
-		doc := group.documents[id]
-		surfaces := make([]string, 0, len(doc.terms))
-		for _, term := range doc.terms {
-			surfaces = append(surfaces, term.Surface)
-		}
-		sort.Strings(surfaces)
-		surfaces = slices.Compact(surfaces)
-		if uint64(len(surfaces)) > math.MaxUint32 {
-			return format.Term{}, nil, invalid(format.CodeOverflow, "too many surfaces")
-		}
-		dictionary := make(map[string]uint32, len(surfaces))
-		for i, surface := range surfaces {
-			dictionary[surface] = uint32(i)
-		}
-		positions := make(map[runKey][]uint32)
-		for _, term := range doc.terms {
-			flags, err := termFlags(term)
-			if err != nil {
-				return format.Term{}, nil, err
-			}
-			run := runKey{term.Weight, flags, dictionary[term.Surface]}
-			positions[run] = append(positions[run], term.Position)
-		}
-		runs := make([]runKey, 0, len(positions))
-		for run := range positions {
-			runs = append(runs, run)
-		}
-		sort.Slice(runs, func(i, j int) bool {
-			a, b := runs[i], runs[j]
-			return a.weight < b.weight || a.weight == b.weight && (a.flags < b.flags || a.flags == b.flags && a.surface < b.surface)
-		})
-		posting := format.Posting{DocDelta: id, WordCount: doc.words, Surfaces: surfaces, Runs: make([]format.Run, 0, len(runs))}
-		for _, run := range runs {
-			values := positions[run]
-			slices.Sort(values)
-			values = slices.Compact(values)
-			deltas := make([]uint32, len(values))
-			var previous uint32
-			for i, value := range values {
-				deltas[i] = value - previous
-				previous = value
-			}
-			posting.Runs = append(posting.Runs, format.Run{Weight: run.weight, Flags: run.flags, Surface: run.surface, Positions: deltas})
+		posting, err := assemblePosting(id, group.documents[id])
+		if err != nil {
+			return format.Term{}, nil, err
 		}
 		postings = append(postings, posting)
 	}
+	return termFromPostings(ctx, profile, field, key, postings)
+}
+
+func termFromPostings(ctx context.Context, profile, field, key string, postings []format.Posting) (format.Term, []tree.Object, error) {
 	inline := append([]format.Posting{}, postings...)
 	var previous uint32
 	for i := range inline {
@@ -207,7 +179,7 @@ func assembleTerm(ctx context.Context, profile, field, key string, group *termGr
 		inline[i].DocDelta = absolute - previous
 		previous = absolute
 	}
-	term := format.Term{Key: key, DF: uint32(len(ids)), Body: format.PostingBody{Postings: inline}}
+	term := format.Term{Key: key, DF: uint32(len(postings)), Body: format.PostingBody{Postings: inline}}
 	raw, err := term.Body.MarshalCBOR()
 	if err != nil {
 		return format.Term{}, nil, err
@@ -230,4 +202,51 @@ func assembleTerm(ctx context.Context, profile, field, key string, group *termGr
 	}
 	term.Body = format.PostingBody{Chunked: true, Root: result.Root}
 	return term, result.Objects, nil
+}
+
+func assemblePosting(id uint32, doc *termDocument) (format.Posting, error) {
+	surfaces := make([]string, 0, len(doc.terms))
+	for _, term := range doc.terms {
+		surfaces = append(surfaces, term.Surface)
+	}
+	sort.Strings(surfaces)
+	surfaces = slices.Compact(surfaces)
+	if uint64(len(surfaces)) > math.MaxUint32 {
+		return format.Posting{}, invalid(format.CodeOverflow, "too many surfaces")
+	}
+	dictionary := make(map[string]uint32, len(surfaces))
+	for i, surface := range surfaces {
+		dictionary[surface] = uint32(i)
+	}
+	positions := make(map[runKey][]uint32)
+	for _, term := range doc.terms {
+		flags, err := termFlags(term)
+		if err != nil {
+			return format.Posting{}, err
+		}
+		run := runKey{term.Weight, flags, dictionary[term.Surface]}
+		positions[run] = append(positions[run], term.Position)
+	}
+	runs := make([]runKey, 0, len(positions))
+	for run := range positions {
+		runs = append(runs, run)
+	}
+	sort.Slice(runs, func(i, j int) bool {
+		a, b := runs[i], runs[j]
+		return a.weight < b.weight || a.weight == b.weight && (a.flags < b.flags || a.flags == b.flags && a.surface < b.surface)
+	})
+	posting := format.Posting{DocDelta: id, WordCount: doc.words, Surfaces: surfaces, Runs: make([]format.Run, 0, len(runs))}
+	for _, run := range runs {
+		values := positions[run]
+		slices.Sort(values)
+		values = slices.Compact(values)
+		deltas := make([]uint32, len(values))
+		var previous uint32
+		for i, value := range values {
+			deltas[i] = value - previous
+			previous = value
+		}
+		posting.Runs = append(posting.Runs, format.Run{Weight: run.weight, Flags: run.flags, Surface: run.surface, Positions: deltas})
+	}
+	return posting, nil
 }

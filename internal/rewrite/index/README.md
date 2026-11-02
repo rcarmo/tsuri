@@ -5,10 +5,16 @@ analyser output. It uses the shared tree builder for both roles.
 
 Each posting owns its byte-sorted surface dictionary; no run index depends on
 another document's surfaces. Dictionaries, runs, positions and document IDs are
-canonical and input-order independent. The complete inline body stays inline at 4 KiB and
-uses a contextual postings tree above it. Returned objects form the complete
+canonical and input-order independent. The complete inline body stays inline
+at 4 KiB and uses a contextual postings tree above it. Returned objects form the complete
 terms/postings closure, unique and digest ordered. Caller analyses are never
 mutated; cancelled or invalid inputs return no partial result.
+
+`EditTerms` returns only newly reachable objects and replaced descriptors for
+changed IDs, using their prior retrieval keys and replacement analyses. It
+validates prior memberships and crosses the exact inline boundary without
+scanning a complete posting body. Transition probes stop at the first
+over-limit row; large document counts skip probing entirely.
 
 `BuildFilters` assembles filters and member sets from assigned IDs. Repeated
 values count once per document; empty sets contribute no row. Member bodies use
@@ -51,5 +57,5 @@ and subsequent writes, cancellation, retries and independent destinations.
 
 Staged drivers establish assembly and local export only, not Prepare, query or
 publication acceptance. Local export checks completeness, not an independent
-source/row audit. Prepare, private roots, bounded incremental edits/counters and
-dry runs belong to build.
+source/row audit. Prepare orchestrates collection edits, private roots,
+counters and dry runs in build.
