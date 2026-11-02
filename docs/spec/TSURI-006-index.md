@@ -70,6 +70,14 @@ The complete canonical `[0, member_deltas]` body stays inline at 4 KiB and uses 
 
 The builder calls the shared terms and filters assemblers, and builds statistics, values and each typed sort collection with `tree.Build`. Every document has body and title statistics, including zero lengths; a selected metadata field covers only documents with that value. Manifest-facing document and word totals come from the statistics root aggregates, not independent counters. The result holds the profile, its complete digest-ordered object closure and ID-ordered contribution summaries. Empty generations omit profiles rather than calling this builder with no documents. This operation does not assign IDs, write private state or publish.
 
+### Generation assembly
+
+`index.BuildGeneration(ctx, options, documents)` assembles all live profiles from assigned document IDs. Options supply a non-empty UTF-8 lineage, a non-zero revision, ordered metadata selection and ordered client asset descriptors. Asset paths, digests and sizes follow the manifest contract; the builder does not read asset files. The metadata selection is validated even for an empty generation.
+
+Document IDs and live URLs are unique across the entire generation. A sort field has one live type across every profile; conflicting types return `index.ErrSortTypeConflict`. Documents are grouped by `analysis.ProfileFor(extraction.Language)` and assembled with `BuildProfile`. Profiles are ordered by name bytes, contribution summaries by document ID, and the complete object closure by digest. The manifest uses the current analyser and ranking versions and the supplied lineage and revision. Its stored size must not exceed 256 KiB.
+
+The result contains the manifest, its encoded kind-1 object, every reachable public object (including that manifest), and text-free contribution summaries. An empty generation contains only the manifest, with no profiles, leaves or fragments. Input order does not affect bytes; inputs and outputs have independent mutable storage. Invalid inputs or cancellation return no partial generation. This pure assembly operation neither assigns IDs nor writes a head, private state or public output.
+
 ## Content-defined chunking
 
 Each tree level is a sequence of *rows* (at level 0) or node entries (above), in ascending key order. The chunker cuts it into chunks:

@@ -24,7 +24,20 @@ make test-focused TEST_PKGS=./internal/rewrite/index TEST_RUN=.
 make test-focused CGO_ENABLED=1 GOFLAGS=-race TEST_PKGS=./internal/rewrite/index TEST_RUN=.
 ```
 
-The staged SC-026/027 slices cover collection assembly, not generation/query
-acceptance. Statistics, values, sorts, fragments, manifest/head, generation
-assembly and `Output.Write` remain M4 work. Prepare,
-private roots, bounded incremental edits/counters and dry runs belong to build.
+`AnalyseDocument` derives body, title and selected metadata analyses, a public
+fragment and a text-free contribution summary. `BuildProfile` assembles
+statistics, values, filters and typed sorts, with totals from statistics
+aggregates. Body/title statistics include zero-length fields; absent metadata
+has no statistics row.
+
+`BuildGeneration` groups assigned documents by analysis profile and returns the
+manifest, its encoded object, the complete public object closure and globally
+ID-ordered contributions. IDs and URLs are unique across profiles; a live sort
+field has one type. Empty generations contain only a manifest. The stored
+manifest limit is 256 KiB, regardless of its decoded size. Ordered asset
+descriptors are caller-supplied; assembly does not read asset files.
+
+Staged drivers establish collection/profile/generation assembly only, not
+Prepare, query or publication acceptance. Head and `Output.Write` remain M4
+work. Prepare, private roots, bounded incremental edits/counters and dry runs
+belong to build.
