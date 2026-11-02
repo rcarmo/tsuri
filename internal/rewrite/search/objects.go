@@ -27,6 +27,7 @@ type objectRequest struct {
 	seen       map[format.Digest]format.Descriptor
 	cursor     *recordCursor
 	routes     map[*routeCursor]struct{}
+	matchers   map[*fieldMatcher]struct{}
 	live       bool
 }
 type recordCursor struct {
@@ -149,6 +150,10 @@ func (q *objectRequest) abort() {
 		route.release()
 	}
 	q.routes = nil
+	for matcher := range q.matchers {
+		matcher.release()
+	}
+	q.matchers = nil
 	if q.cursor != nil {
 		q.cursor.close()
 		q.cursor = nil
@@ -186,7 +191,7 @@ func (q *objectRequest) finish(ctx context.Context) error {
 		q.abort()
 		return wrap(path, err)
 	}
-	if len(q.routes) != 0 || q.cursor != nil && !q.cursor.done {
+	if len(q.routes) != 0 || len(q.matchers) != 0 || q.cursor != nil && !q.cursor.done {
 		q.abort()
 		return failure("head.json", CodeInconsistent, "object request has unfinished work")
 	}

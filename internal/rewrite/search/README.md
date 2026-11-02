@@ -1,4 +1,4 @@
-# Generation and object loading
+# Generation, routes and field matching
 
 `Open`, `OpenWith` and `OpenManifest` load bounded generation metadata. Native loading drives the same `SnapshotCursor` that host callers advance with `Next` and `Supply`. A cursor accepts one outstanding need, owns its staged metadata and commits only after all metadata and client-declaration checks pass. Engines are single-owner.
 
@@ -10,4 +10,8 @@ Object loading belongs to an outer request. Staged record cursors use the same t
 
 Staged routes select exact keys, inclusive ordered ranges and term-prefix ranges. They check bounds, collection roles, root size and depth before fetching. Every child, including a cached child, passes shared `tree.CheckChild` validation. Route stacks retain copied reference metadata and lend one leaf at a time; the next advance releases that leaf borrow. Nested routes can consume chunked dependencies while their parent's leaf remains borrowed. Completing a route does not admit records. An outer request rejects any unfinished route. Closing a completed route is idempotent; closing an unfinished route aborts its request.
 
-Staged scenarios: `specs/snapshot.feature` (SC-005/010/022 metadata slice), `specs/objects.feature` (SC-005 object-admission slice) and `specs/routes.feature` (native routed-read slice). Matching/ranking, lazy result data, whole-generation verification and browser acceptance need separate tests.
+Private field matchers consume an analysed clause through exact, forward-prefix and inverse-prefix routes. They borrow one terms leaf and one nested posting chunk, decode absolute first IDs and position deltas per object/run, and share field-local word counts across clauses. Conflicting lengths and a term DF above the field's document count fail with `inconsistent`. Query compound parts cannot select exact keys. Exact matches keep their factor during prefix expansion; primary occurrences precede variants, then the greatest effective weight wins at each position.
+
+Each word has an ordered occurrence buffer with disjoint capacity-limited document views. Phrase output contains only complete consecutive matches, including overlapping starts. Sparse storage depends on matched documents and occurrences, without a maximum-ID array. Matchers use the outer request's need tokens and remain pending until outer success. Closing unfinished matching aborts that request; closing completed matching is idempotent. The request rejects unfinished matchers even before their first advance.
+
+Staged scenarios: `specs/snapshot.feature` (SC-005/010/022 metadata slice), `specs/objects.feature` (SC-005 object-admission slice), `specs/routes.feature` (native routed-read slice) and `specs/matching.feature` (SC-005/021/026 field-clause slice). Query syntax/coordinated field ranking, filters/pages, lazy result data, whole-generation verification and browser acceptance need separate tests.
