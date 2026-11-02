@@ -60,6 +60,7 @@ type Engine struct {
 	active         *SnapshotCursor
 	nextToken      uint64
 	request        *objectRequest
+	query          *QueryCursor
 	cache          map[format.Digest]*cached
 	cacheBytes     int64
 	oldest, newest *cached
@@ -106,8 +107,13 @@ func (e *Engine) start(refresh bool) *SnapshotCursor {
 	e.active = c
 	return c
 }
-func (e *Engine) BeginRefresh() *SnapshotCursor { return e.start(true) }
-func (e *Engine) Generation() format.Digest     { return e.head.Manifest.Digest }
+func (e *Engine) BeginRefresh() *SnapshotCursor {
+	if e.query != nil {
+		e.query.Close()
+	}
+	return e.start(true)
+}
+func (e *Engine) Generation() format.Digest { return e.head.Manifest.Digest }
 
 func Open(ctx context.Context, f Fetcher) (*Engine, error) { return OpenWith(ctx, f, Options{}) }
 func OpenWith(ctx context.Context, f Fetcher, o Options) (*Engine, error) {

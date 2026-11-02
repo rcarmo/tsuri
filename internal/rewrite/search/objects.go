@@ -133,6 +133,12 @@ func (e *Engine) resetObjects() {
 	e.cacheBytes = 0
 }
 func (e *Engine) beginRequest() *objectRequest {
+	if e.query != nil {
+		e.query.Close()
+	}
+	return e.startRequest()
+}
+func (e *Engine) startRequest() *objectRequest {
 	if e.active != nil {
 		e.active.Close()
 	}

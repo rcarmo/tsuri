@@ -13,6 +13,10 @@ These rules bound query scratch independently of the largest document ID. Phase 
 - Word-count recording validates the same length across every term and chunk for a document, field by field.
 - Only selected results (after paging) receive owned public position and weight slices. Mutating one result never affects another result, the cache or a later query.
 
+`Engine.BeginQuery(Request)` returns a staged `QueryCursor`; `Next` returns one stable need or one completed response, and `Supply` accepts only that need. Native `Query` and `Search` drive the same continuation. Query opening refreshes an expired snapshot before matching. A new query or explicit metadata operation replaces unfinished query work. Failed refresh, fetch, validation, cancellation or replacement returns no partial response and admits no new objects. Successful matching, scoring and materialisation precede outer-request admission.
+
+`Request.Profile` selects an exact manifest profile name; an absent name returns no results. Query text and the selected profile name must be valid UTF-8. Page bounds are checked before refresh or matching. Inputs are copied before suspension. Each response reports the pinned generation through its result references; references own their location slices and do not authenticate query membership.
+
 ## Query syntax
 
 | ID | Requirement | Owner |

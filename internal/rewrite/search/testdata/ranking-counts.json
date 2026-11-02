@@ -1,0 +1,42 @@
+{
+  "profiles": {
+    "body": {"documents": 4, "total_words": 7},
+    "title": {"documents": 4, "total_words": 5},
+    "meta:description": {"documents": 3, "total_words": 4}
+  },
+  "queries": [
+    {"query": "red", "profile": "body", "matching": [2], "results": [
+      {"url": "0", "length": 3, "tf": [2], "positions": [0,1]},
+      {"url": "7", "length": 2, "tf": [1], "positions": [0]}
+    ]},
+    {"query": "blue", "profile": "body", "matching": [2], "results": [
+      {"url": "99", "length": 1, "tf": [1], "positions": [0]},
+      {"url": "0", "length": 3, "tf": [1], "positions": [2]}
+    ]},
+    {"query": "red", "profile": "title", "matching": [2], "results": [
+      {"url": "2147483647", "length": 1, "tf": [2], "positions": [0]},
+      {"url": "7", "length": 2, "tf": [2], "positions": [0]}
+    ]},
+    {"query": "blue", "profile": "title", "matching": [3], "results": [
+      {"url": "0", "length": 1, "tf": [2], "positions": [0]},
+      {"url": "99", "length": 1, "tf": [2], "positions": [0]},
+      {"url": "7", "length": 2, "tf": [2], "positions": [1]}
+    ]},
+    {"query": "red", "profile": "meta:description", "matching": [1], "results": [
+      {"url": "0", "length": 2, "tf": [1], "positions": [0]}
+    ]},
+    {"query": "blue", "profile": "meta:description", "matching": [2], "results": [
+      {"url": "2147483647", "length": 1, "tf": [1], "positions": [0]},
+      {"url": "0", "length": 2, "tf": [1], "positions": [1]}
+    ]},
+    {"query": "red blue", "profile": "body", "matching": [1,1], "results": [
+      {"url": "0", "length": 3, "tf": [1,1], "positions": [1,2]}
+    ]},
+    {"query": "red blue", "profile": "title", "matching": [1,1], "results": [
+      {"url": "7", "length": 2, "tf": [2,2], "positions": [0,1]}
+    ]},
+    {"query": "red blue", "profile": "meta:description", "matching": [1,1], "results": [
+      {"url": "0", "length": 2, "tf": [1,1], "positions": [0,1]}
+    ]}
+  ]
+}

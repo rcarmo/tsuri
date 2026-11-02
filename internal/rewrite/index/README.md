@@ -44,7 +44,10 @@ make test-focused CGO_ENABLED=1 GOFLAGS=-race TEST_PKGS=./internal/rewrite/index
 ```
 
 `AnalyseDocument` derives body, title and selected metadata analyses, a public
-fragment and a text-free contribution summary. `BuildProfile` assembles
+fragment and a text-free contribution summary. A non-empty metadata title overrides
+the supplied title; its terms weigh 48 and its text becomes the fragment title.
+An empty override falls back and is omitted from fragment metadata. Selected
+metadata terms weigh 24. The metadata selection reserves `title`. `BuildProfile` assembles
 statistics, values, filters and typed sorts, with totals from statistics
 aggregates. Body/title statistics include zero-length fields; absent metadata
 has no statistics row.

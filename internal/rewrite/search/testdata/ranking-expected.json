@@ -1,0 +1,168 @@
+{
+  "ranking": "tsuri-ranking-v1",
+  "queries": [
+    {
+      "query": "red",
+      "profile": "body",
+      "results": [
+        {
+          "url": "0",
+          "score": 0.793640637964547,
+          "positions": [
+            0,
+            1
+          ]
+        },
+        {
+          "url": "7",
+          "score": 0.6548752503449791,
+          "positions": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "query": "blue",
+      "profile": "body",
+      "results": [
+        {
+          "url": "99",
+          "score": 0.8405091795766266,
+          "positions": [
+            0
+          ]
+        },
+        {
+          "url": "0",
+          "score": 0.5364053558102089,
+          "positions": [
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "query": "red",
+      "profile": "title",
+      "results": [
+        {
+          "url": "2147483647",
+          "score": 1.0098833094250859,
+          "positions": [
+            0
+          ]
+        },
+        {
+          "url": "7",
+          "score": 0.8154672712469945,
+          "positions": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "query": "blue",
+      "profile": "title",
+      "results": [
+        {
+          "url": "0",
+          "score": 0.519658858718683,
+          "positions": [
+            0
+          ]
+        },
+        {
+          "url": "99",
+          "score": 0.519658858718683,
+          "positions": [
+            0
+          ]
+        },
+        {
+          "url": "7",
+          "score": 0.41961758110439107,
+          "positions": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "query": "red",
+      "profile": "meta:description",
+      "results": [
+        {
+          "url": "0",
+          "score": 0.8142733421229427,
+          "positions": [
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "query": "blue",
+      "profile": "meta:description",
+      "results": [
+        {
+          "url": "2147483647",
+          "score": 0.523548346501579,
+          "positions": [
+            0
+          ]
+        },
+        {
+          "url": "0",
+          "score": 0.39019169220400696,
+          "positions": [
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "query": "red blue",
+      "profile": "body",
+      "results": [
+        {
+          "url": "0",
+          "score": 1.8634352951376298,
+          "positions": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "query": "red blue",
+      "profile": "title",
+      "results": [
+        {
+          "url": "7",
+          "score": 2.8328771866492612,
+          "positions": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "query": "red blue",
+      "profile": "meta:description",
+      "results": [
+        {
+          "url": "0",
+          "score": 1.6285466842458853,
+          "positions": [
+            0,
+            1
+          ]
+        }
+      ]
+    }
+  ]
+}
