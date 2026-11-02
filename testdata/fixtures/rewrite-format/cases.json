@@ -824,6 +824,39 @@
       "code": "malformed"
     },
     {
+      "name": "major-before-deep-payload",
+      "file": "major-before-deep-payload.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "e4617711321426a40e474fa26f27e8238ad64b226ec70550a2f4ba3860adcae8",
+        "stored_size": 33,
+        "decoded_size": 23
+      },
+      "code": "unsupported_major"
+    },
+    {
+      "name": "kind-before-deep-payload",
+      "file": "kind-before-deep-payload.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "912c1e4a0f6dfb7101a8f5c8c13ca3de6ba5b6d95fffc2e3d3f1654bafd9c3b6",
+        "stored_size": 33,
+        "decoded_size": 23
+      },
+      "code": "kind_mismatch"
+    },
+    {
+      "name": "magic-before-deep-payload",
+      "file": "magic-before-deep-payload.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "8d070371b5ab6fbd797cd09d164289ac89d95f831180c0e688489ccd44d7f326",
+        "stored_size": 33,
+        "decoded_size": 23
+      },
+      "code": "malformed"
+    },
+    {
       "name": "kind-before-payload",
       "file": "kind-before-payload.cbor.gz",
       "descriptor": {

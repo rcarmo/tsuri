@@ -176,6 +176,11 @@ func DecodeRecord(stored []byte, d Descriptor, ctx Context) (Record, error) {
 	if e != nil {
 		return nil, e
 	}
+	// Read identity fields before any decoder traverses the payload. RawMessage
+	// decoding itself checks nested limits and must not mask header failures.
+	if e = envelopeIdentity(raw, d.Kind); e != nil {
+		return nil, e
+	}
 	var envelope []cbor.RawMessage
 	if e = decMode.Unmarshal(raw, &envelope); e != nil {
 		return nil, typedError(e)

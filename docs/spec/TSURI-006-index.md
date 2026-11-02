@@ -36,7 +36,7 @@ Fragments are separate objects referenced from value rows. Profile totals (*N*, 
 | TSURI-006.1 | Every collection is a CDC tree (§ [Chunking](#content-defined-chunking)). Its shape, and therefore every object digest, depends only on its rows and the chunking parameters, never on edit history. |
 | TSURI-006.2 | The full builder and the incremental updater use the same tree code. A full build is an update from empty trees. For the same live documents and the same document-ID assignment, both produce byte-identical objects, manifest and head. |
 | TSURI-006.3 | Each live profile has `body` and `title` field trees and statistics and values trees, even when a tree is empty. Selected metadata fields, filters and sorts appear only when configured (TSURI-007.2). A metadata field covers only documents that have a value for it. |
-| TSURI-006.4 | Chunking parameters are fixed for format minor 0, in encoded payload bytes: leaf target 8 KiB, min 2 KiB, max 32 KiB; internal node target 16 KiB, min 4 KiB, max 64 KiB; root limit 4 KiB; inline limit 4 KiB; posting and member chunk target 16 KiB, min 4 KiB, max 64 KiB. Changing a parameter changes the format minor. Phase M0 may revise these values before the first release. |
+| TSURI-006.4 | Chunking parameters are fixed for format minor 0, counting the canonical item bytes defined below (not enclosing record/array headers or collection context): leaf target 8 KiB, min 2 KiB, max 32 KiB; internal node target 16 KiB, min 4 KiB, max 64 KiB; root limit 4 KiB; inline limit 4 KiB; posting and member chunk target 16 KiB, min 4 KiB, max 64 KiB. Changing a parameter changes the format minor. Phase M0 may revise these values before the first release. |
 | TSURI-006.5 | A term's postings, or a filter's members, are stored inline when their inline encoding (absolute first ID) is at most the inline limit; otherwise they form a postings or members tree whose root is embedded in the row. The choice depends only on the current row content. |
 | TSURI-006.6 | The manifest is a kind-1 object (TSURI-005). It embeds the root of every tree. Its stored size must not exceed 256 KiB; the R65k budget is 64 KiB. |
 | TSURI-006.7 | `head.json` is `{"schema":"tsuri-head-v1","format_major":2,"manifest":{"path","digest","size"},"client":…}`. The manifest path is `manifests/<digest>.cbor.gz`. `client` is the browser entry (TSURI-012.3). Readers reject any other `format_major`. |
@@ -70,14 +70,14 @@ The hash depends only on the key, and the cut probability is proportional to byt
 Building a tree:
 
 1. Chunk level 0 into leaves (or posting/member chunks) and emit one entry per chunk.
-2. While the encoded entry sequence of the current level exceeds the root limit, chunk it into nodes with the node parameters and emit their entries one level up.
+2. While the complete canonical `[role, level, entries]` root tuple exceeds the root limit, chunk its entries into nodes with the node parameters and emit their entries one level up.
 3. The remaining sequence is the root, embedded in its parent (the manifest, a term row or a membership).
 
 An empty collection has the root `[role, 0, []]`.
 
 ### Editing
 
-An edit is a sorted set of row upserts and deletions. For each affected level, the updater re-chunks from the start of the first affected chunk until both of these hold: a cut point falls at the same item as in the old tree, and no edits remain. Unchanged chunks keep their entries and digests, so the result equals a full build (TSURI-006.2).
+An edit is a sorted set of row upserts and deletions. For each affected level, the updater includes the preceding chunk when the next-item size can change a maximum-size cut. It re-chunks forward until a cut ends at an old cut and all edits through that cut have been applied. The next merged item supplies the look-ahead for a maximum-size cut. Later edits start separate windows, rather than scanning the unchanged chunks between them. Unchanged chunks keep their entries and digests, so the result equals a full build (TSURI-006.2).
 
 The edit returns:
 

@@ -90,6 +90,10 @@ const replace = (v: Value[], i: number, value: Value): Value[] => { const out = 
 for (const major of [0, 1, 3, 255, 4294967296]) envelope(`major-${major}`, 10, ["tsuri", major, 0, 10, new Raw([0xf6])], undefined, "unsupported_major");
 envelope("minor", 10, ["tsuri", 2, 1, 10, fragment], undefined, "invalid");
 envelope("magic", 10, ["wrong", 2, 0, 10, fragment], undefined, "malformed");
+const deepPayload = new Raw([...Array(12).fill(0x81), 0]);
+envelope("major-before-deep-payload", 10, ["tsuri", 9, 0, 10, deepPayload], undefined, "unsupported_major");
+envelope("kind-before-deep-payload", 10, ["tsuri", 2, 0, 3, deepPayload], undefined, "kind_mismatch");
+envelope("magic-before-deep-payload", 10, ["wrong", 2, 0, 10, deepPayload], undefined, "malformed");
 envelope("kind-before-payload", 10, ["tsuri", 2, 0, 3, new Raw([0xf6])], undefined, "kind_mismatch");
 altered("unknown-descriptor-before-length", goodFragment, "descriptor", { override: { kind: 99, stored_size: 1 } });
 altered("size-before-digest", goodFragment, "size_limit", { override: { stored_size: 1, digest: "0".repeat(64) } });
