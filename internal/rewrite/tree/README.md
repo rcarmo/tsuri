@@ -20,6 +20,10 @@ It imports only the replacement object codec and the CBOR library.
 - `Verify` checks every parent/child range, count, aggregate and context, then
   compares the root with a canonical full build. Cross-collection checks
   belong to the index/search verifier.
+- `CheckRoot` and `CheckKey` validate reader metadata before a fetch.
+  `CheckChild` validates an immutable decoded child against its parent range,
+  count, aggregate, level and collection context. It shares leaf and node
+  checks with the native loader; it does not fetch or admit cached objects.
 - `Totals` reads checked root counts and aggregates without fetching.
 - `Describe` derives one object's checked range, count, aggregate and level
   with one fetch and no child traversal. It supplies metadata for presence probes.

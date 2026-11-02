@@ -287,10 +287,13 @@ func (l *loader) rows(entry format.Entry) ([]Item, error) {
 	if e != nil {
 		return nil, e
 	}
-	if r.Kind() != l.collection.Role.LeafKind() {
+	return checkedRows(l.collection, entry, r)
+}
+func checkedRows(c Collection, entry format.Entry, r format.Record) ([]Item, error) {
+	if r.Kind() != c.Role.LeafKind() {
 		return nil, fail(format.CodeInvalid, "leaf role differs")
 	}
-	rows, e := l.collection.split(r)
+	rows, e := c.split(r)
 	if e != nil {
 		return nil, e
 	}
@@ -308,8 +311,11 @@ func (l *loader) node(entry format.Entry, level uint8) ([]format.Entry, error) {
 	if e != nil {
 		return nil, e
 	}
+	return checkedEntries(l.collection, entry, level, r)
+}
+func checkedEntries(c Collection, entry format.Entry, level uint8, r format.Record) ([]format.Entry, error) {
 	node, ok := r.(*format.Node)
-	if !ok || node.Role != l.collection.Role || node.Level != level {
+	if !ok || node.Role != c.Role || node.Level != level {
 		return nil, fail(format.CodeInvalid, "node role or level differs from parent")
 	}
 	summary, e := nodeSummary(node.Entries, entry.Child)

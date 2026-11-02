@@ -33,7 +33,7 @@ func (f *metadataFixture) Fetch(ctx context.Context, p string, limit int64) ([]b
 	}
 	return raw, nil // Deliberately exercises reader-side length checks too.
 }
-func fixture(t *testing.T) (*metadataFixture, format.Head, format.Head) {
+func fixture(t testing.TB) (*metadataFixture, format.Head, format.Head) {
 	t.Helper()
 	f := &metadataFixture{files: map[string][]byte{}}
 	var heads []format.Head
@@ -48,7 +48,7 @@ func fixture(t *testing.T) (*metadataFixture, format.Head, format.Head) {
 	setHead(t, f, heads[0])
 	return f, heads[0], heads[1]
 }
-func setHead(t *testing.T, f *metadataFixture, h format.Head) {
+func setHead(t testing.TB, f *metadataFixture, h format.Head) {
 	t.Helper()
 	raw, err := format.EncodeHead(h)
 	if err != nil {
