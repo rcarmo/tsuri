@@ -62,6 +62,14 @@ The inline-size test includes the complete canonical `[0, postings]` body, with 
 
 The complete canonical `[0, member_deltas]` body stays inline at 4 KiB and uses a contextual members tree above that limit. Both collections use `tree.Build`. The returned closure is unique and digest ordered. Caller maps and slices are not mutated; invalid inputs and cancellation return no partial result. This primitive performs no query filtering, facet computation or sort assembly.
 
+### Profile assembly
+
+`index.Document` holds an assigned ID, URL, title and extraction. `index.AnalyseDocument` validates that the extraction uses a current HTML or text profile, its language maps to the requested analysis profile, and its display-token positions and UTF-8 byte spans agree with the display text. It analyses body, plain-text title and each selected metadata value that is present. Literal markup in title or metadata remains plain text. It produces a kind-9 fragment and a contribution summary containing field retrieval keys, filters, typed sorts and the fragment descriptor. Only the public fragment contains extraction text; the summary contains none.
+
+`index.BuildProfile(ctx, name, metadata, documents)` builds one non-empty profile. Metadata selection is sorted and unique, with at most 254 names: body and title occupy field indices 0 and 1, and metadata occupies the remaining `uint8` indices in selection order. IDs and live URLs are unique. A mismatching extraction profile, malformed source or invalid row returns no partial output. A field whose live sort values have different types returns `index.ErrSortTypeConflict` (`sort_type_conflict`) before assembly. Generation assembly must also enforce this rule across profiles.
+
+The builder calls the shared terms and filters assemblers, and builds statistics, values and each typed sort collection with `tree.Build`. Every document has body and title statistics, including zero lengths; a selected metadata field covers only documents with that value. Manifest-facing document and word totals come from the statistics root aggregates, not independent counters. The result holds the profile, its complete digest-ordered object closure and ID-ordered contribution summaries. Empty generations omit profiles rather than calling this builder with no documents. This operation does not assign IDs, write private state or publish.
+
 ## Content-defined chunking
 
 Each tree level is a sequence of *rows* (at level 0) or node entries (above), in ascending key order. The chunker cuts it into chunks:

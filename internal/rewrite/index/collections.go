@@ -26,17 +26,22 @@ func finishCollection(ctx context.Context, collection tree.Collection, items []t
 	for _, object := range result.Objects {
 		objects[object.Descriptor.Digest] = object
 	}
+	result.Objects = objectList(objects)
+	if err := ctx.Err(); err != nil {
+		return tree.Result{}, err
+	}
+	return result, nil
+}
+
+func objectList(objects map[format.Digest]tree.Object) []tree.Object {
 	digests := make([]format.Digest, 0, len(objects))
 	for digest := range objects {
 		digests = append(digests, digest)
 	}
 	slices.Sort(digests)
-	result.Objects = make([]tree.Object, 0, len(digests))
+	result := make([]tree.Object, 0, len(digests))
 	for _, digest := range digests {
-		result.Objects = append(result.Objects, objects[digest])
+		result = append(result, objects[digest])
 	}
-	if err := ctx.Err(); err != nil {
-		return tree.Result{}, err
-	}
-	return result, nil
+	return result
 }
