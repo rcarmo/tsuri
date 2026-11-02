@@ -105,20 +105,20 @@ func utc(s string) bool {
 type Generation struct {
 	Revision                  uint64
 	Manifest                  format.Descriptor
-	Docs, Keys                Root
+	Docs, Keys, URLs          Root
 	PublishedAt, SupersededAt string
 }
 
 func (g Generation) MarshalJSON() ([]byte, error) {
-	return json.Marshal([6]any{g.Revision, g.Manifest, g.Docs, g.Keys, g.PublishedAt, g.SupersededAt})
+	return json.Marshal([7]any{g.Revision, g.Manifest, g.Docs, g.Keys, g.URLs, g.PublishedAt, g.SupersededAt})
 }
 func (g *Generation) UnmarshalJSON(data []byte) error {
-	parts, e := tuple(data, 6)
+	parts, e := tuple(data, 7)
 	if e != nil {
 		return e
 	}
 	var v Generation
-	for i, target := range []any{&v.Revision, &v.Manifest, &v.Docs, &v.Keys, &v.PublishedAt, &v.SupersededAt} {
+	for i, target := range []any{&v.Revision, &v.Manifest, &v.Docs, &v.Keys, &v.URLs, &v.PublishedAt, &v.SupersededAt} {
 		if i == 1 {
 			v.Manifest, e = descriptor(parts[i])
 		} else {
@@ -140,6 +140,7 @@ type Pointer struct {
 	Config    Config            `json:"config"`
 	Docs      Root              `json:"docs"`
 	Keys      Root              `json:"keys"`
+	URLs      Root              `json:"urls"`
 	Intervals Root              `json:"intervals"`
 	IDs       Registry          `json:"ids"`
 	Retained  []Generation      `json:"retained"`
@@ -163,7 +164,7 @@ func (p Pointer) Validate(published bool) error {
 	for _, r := range []struct {
 		root Root
 		role format.Role
-	}{{p.Docs, format.RoleDocs}, {p.Keys, format.RoleKeys}, {p.Intervals, format.RoleIntervals}} {
+	}{{p.Docs, format.RoleDocs}, {p.Keys, format.RoleKeys}, {p.URLs, format.RoleKeys}, {p.Intervals, format.RoleIntervals}} {
 		if e := r.root.validate(r.role); e != nil {
 			return e
 		}
@@ -176,8 +177,12 @@ func (p Pointer) Validate(published bool) error {
 	if e != nil {
 		return corrupt(e)
 	}
-	if docs != keys || uint64(docs)+uint64(len(p.IDs.Quarantine)) != p.IDs.Next {
-		return fail(CodeCorruptState, "docs/keys/registry count mismatch")
+	urls, _, e := tree.Totals(p.URLs.Native())
+	if e != nil {
+		return corrupt(e)
+	}
+	if docs != keys || docs != urls || uint64(docs)+uint64(len(p.IDs.Quarantine)) != p.IDs.Next {
+		return fail(CodeCorruptState, "docs/keys/urls/registry count mismatch")
 	}
 	if len(p.Docs.Entries) != 0 && uint64(p.Docs.Entries[len(p.Docs.Entries)-1].High.ID) >= p.IDs.Next {
 		return fail(CodeCorruptState, "docs root range exceeds issued IDs")
@@ -210,6 +215,9 @@ func (p Pointer) Validate(published bool) error {
 		if e := g.Keys.validate(format.RoleKeys); e != nil {
 			return e
 		}
+		if e := g.URLs.validate(format.RoleKeys); e != nil {
+			return e
+		}
 		dc, _, e := tree.Totals(g.Docs.Native())
 		if e != nil {
 			return corrupt(e)
@@ -218,12 +226,16 @@ func (p Pointer) Validate(published bool) error {
 		if e != nil {
 			return corrupt(e)
 		}
-		if dc != kc {
-			return fail(CodeCorruptState, "retained docs/keys count mismatch")
+		uc, _, e := tree.Totals(g.URLs.Native())
+		if e != nil {
+			return corrupt(e)
+		}
+		if dc != kc || dc != uc {
+			return fail(CodeCorruptState, "retained docs/keys/urls count mismatch")
 		}
 		if g.Revision == p.Revision {
 			active = true
-			if g.Manifest != p.Manifest || !sameRoot(g.Docs, p.Docs) || !sameRoot(g.Keys, p.Keys) || g.SupersededAt != "" {
+			if g.Manifest != p.Manifest || !sameRoot(g.Docs, p.Docs) || !sameRoot(g.Keys, p.Keys) || !sameRoot(g.URLs, p.URLs) || g.SupersededAt != "" {
 				return fail(CodeCorruptState, "current retention identity differs")
 			}
 		}
@@ -272,7 +284,7 @@ func DecodePointer(data []byte, published bool) (Pointer, error) {
 	if len(data) > PointerLimit {
 		return p, fail(CodeCorruptState, "pointer size limit")
 	}
-	f, e := fields(data, "schema", "lineage", "revision", "analyser", "config", "docs", "keys", "intervals", "ids", "retained", "manifest", "head_tag")
+	f, e := fields(data, "schema", "lineage", "revision", "analyser", "config", "docs", "keys", "urls", "intervals", "ids", "retained", "manifest", "head_tag")
 	if e != nil {
 		return p, corrupt(e)
 	}

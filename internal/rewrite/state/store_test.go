@@ -31,7 +31,7 @@ func pointerFixture(t testing.TB, revision uint64) Pointer {
 	if e != nil {
 		t.Fatal(e)
 	}
-	return Pointer{Schema: PointerSchema, Lineage: "lineage", Revision: revision, Analyser: format.Analyser, Config: Config{FormatMinor: format.Minor}, Docs: Root{Role: format.RoleDocs}, Keys: Root{Role: format.RoleKeys}, Intervals: Root{Role: format.RoleIntervals}, Manifest: manifest, HeadTag: hashText(fmt.Sprintf("head-%d", revision))}
+	return Pointer{Schema: PointerSchema, Lineage: "lineage", Revision: revision, Analyser: format.Analyser, Config: Config{FormatMinor: format.Minor}, Docs: Root{Role: format.RoleDocs}, Keys: Root{Role: format.RoleKeys}, URLs: Root{Role: format.RoleKeys}, Intervals: Root{Role: format.RoleIntervals}, Manifest: manifest, HeadTag: hashText(fmt.Sprintf("head-%d", revision))}
 }
 func freshStore(t *testing.T, options ...Option) *Store {
 	t.Helper()

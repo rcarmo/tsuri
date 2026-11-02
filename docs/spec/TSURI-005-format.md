@@ -122,7 +122,7 @@ Rows are in ascending document-ID order, unique.
 - `doc_record` is `[doc_id u32, source_key, fingerprint bytes32, profile, url, [field_keys…], [filter…], [doc_sort…], fragment descriptor]`.
 - `field_keys` is `[field, [key…]]`, the sorted retrieval keys the document contributes to that field. It is what an update needs to remove the document's old postings.
 - `doc_sort` is `[field, type u8, value]`, ordered by unique field name; its type and value follow `sort_row`.
-- `key_row` is `[source_key, doc_id u32]`.
+- `key_row` is `[lookup_key, doc_id u32]`. Separate private keys-role roots map source keys and live URLs to document IDs (TSURI-007). The pointer identifies the root's purpose; both use this encoding and the same tree code.
 - `interval_row` is `[digest bytes32, [[added u64, released u64]…]]`, where `released` is 0 while the object is current (TSURI-008.4).
 
 ## Failure codes

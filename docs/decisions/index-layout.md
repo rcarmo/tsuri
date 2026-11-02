@@ -8,7 +8,7 @@ Requirements: TSURI-005, TSURI-006, TSURI-007, TSURI-008.
 
 Tsuri has one public layout, one private store and one update pipeline.
 
-Every ordered collection is stored as a **content-defined chunked tree** (CDC tree). That covers term postings, large posting lists, filter memberships, document statistics and values, sort values and private document records. All trees use the same chunking rule, node record and edit algorithm.
+Every ordered collection is stored as a **content-defined chunked tree** (CDC tree). That covers term postings, large posting lists, filter memberships, document statistics and values, sort values and private document records. Separate private keys-role roots index source keys and live URL owners, so both identities can be checked within changed routes. All trees use the same chunking rule, node record and edit algorithm.
 
 A generation is one immutable manifest that embeds the top level of each tree. Switching the head is the only public commit point. The layout is sized for a reference corpus of 65,536 pages.
 

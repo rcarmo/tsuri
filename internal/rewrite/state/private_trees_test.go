@@ -24,7 +24,7 @@ func TestStoreAllPrivateTrees(t *testing.T) {
 	docs := tree.Collection{Role: format.RoleDocs, Context: format.Context{Private: true}}
 	keys := tree.Collection{Role: format.RoleKeys, Context: format.Context{Private: true}}
 	intervals := tree.Collection{Role: format.RoleIntervals, Context: format.Context{Private: true}}
-	var docItem, keyItem tree.Item
+	var docItem, keyItem, urlItem tree.Item
 	if e = s.WithLock(ctx, func(tx *Locked) error {
 		if e := tx.PutObject(fragment, fd); e != nil {
 			return e
@@ -44,8 +44,15 @@ func TestStoreAllPrivateTrees(t *testing.T) {
 		if e != nil {
 			return e
 		}
+		if urlItem, e = keys.Item(format.KeyRow{SourceKey: doc.URL, DocID: doc.DocID}); e != nil {
+			return e
+		}
+		ur, e := tree.Build(ctx, keys, []tree.Item{urlItem})
+		if e != nil {
+			return e
+		}
 		digests := []format.Digest{fd.Digest}
-		for _, objects := range [][]tree.Object{dr.Objects, kr.Objects} {
+		for _, objects := range [][]tree.Object{dr.Objects, kr.Objects, ur.Objects} {
 			for _, o := range objects {
 				if e = tx.PutObject(o.Stored, o.Descriptor); e != nil {
 					return e
@@ -71,7 +78,7 @@ func TestStoreAllPrivateTrees(t *testing.T) {
 				return e
 			}
 		}
-		p.Docs, p.Keys, p.Intervals = Root(dr.Root), Root(kr.Root), Root(ir.Root)
+		p.Docs, p.Keys, p.URLs, p.Intervals = Root(dr.Root), Root(kr.Root), Root(ur.Root), Root(ir.Root)
 		p.IDs.Next = 1
 		return nil
 	}); e != nil {
@@ -87,7 +94,7 @@ func TestStoreAllPrivateTrees(t *testing.T) {
 		root       Root
 		key        format.Key
 		want       tree.Item
-	}{{docs, snapshot.Pointer.Docs, docItem.Key(), docItem}, {keys, snapshot.Pointer.Keys, keyItem.Key(), keyItem}} {
+	}{{docs, snapshot.Pointer.Docs, docItem.Key(), docItem}, {keys, snapshot.Pointer.Keys, keyItem.Key(), keyItem}, {keys, snapshot.Pointer.URLs, urlItem.Key(), urlItem}} {
 		got, found, e := tree.Lookup(ctx, s.Fetch, check.collection, check.root.Native(), check.key)
 		if e != nil || !found || !bytes.Equal(got.CBOR(), check.want.CBOR()) {
 			t.Fatal("private lookup differs", e)
@@ -106,6 +113,9 @@ func TestStoreAllPrivateTrees(t *testing.T) {
 			}
 		}
 	}
+	if !sameRoot(snapshot.Pointer.Retained[0].URLs, snapshot.Pointer.URLs) {
+		t.Fatal("promoted retention lost URL ownership root")
+	}
 	if _, found, e := tree.Lookup(ctx, s.Fetch, intervals, snapshot.Pointer.Intervals.Native(), format.DigestKey(fd.Digest)); e != nil || !found {
 		t.Fatal("digest-key interval root round trip", e)
 	}
@@ -120,6 +130,7 @@ func TestStateRootSizeLimit(t *testing.T) {
 	d.Kind, d.Digest = format.KindKeyLeaf, hashText("keys")
 	key := format.TextKey(strings.Repeat("a", tree.RootLimit))
 	p.Keys = Root{Role: format.RoleKeys, Level: 1, Entries: []format.Entry{{Low: key, High: key, Child: d, Count: 1}}}
+	p.URLs = Root{Role: format.RoleKeys, Level: 1, Entries: []format.Entry{{Low: format.TextKey("/a"), High: format.TextKey("/a"), Child: d, Count: 1}}}
 	p.IDs.Next = 1
 	if _, e := EncodePointer(p); CodeOf(e) != CodeCorruptState {
 		t.Fatal("oversized embedded root accepted", e)

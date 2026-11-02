@@ -67,7 +67,7 @@ func finalisePointer(parent *Snapshot, p Pointer, receipt Receipt) (Pointer, err
 		p.Retained = append([]Generation(nil), parent.Pointer.Retained...)
 		p.Retained[len(p.Retained)-1].SupersededAt = receipt.VerifiedAt
 	}
-	p.Retained = append(p.Retained, Generation{Revision: p.Revision, Manifest: p.Manifest, Docs: p.Docs, Keys: p.Keys, PublishedAt: receipt.VerifiedAt})
+	p.Retained = append(p.Retained, Generation{Revision: p.Revision, Manifest: p.Manifest, Docs: p.Docs, Keys: p.Keys, URLs: p.URLs, PublishedAt: receipt.VerifiedAt})
 	return p, nil
 }
 func matchFinalPointer(parent, candidate *Snapshot, receipt Receipt) error {

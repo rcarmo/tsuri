@@ -24,7 +24,7 @@ func TestVerifiedJournalBindsRetention(t *testing.T) {
 				p := candidate.Pointer
 				p.Retained = append([]Generation(nil), parent.Pointer.Retained...)
 				p.Retained[0].SupersededAt = r.VerifiedAt
-				p.Retained = append(p.Retained, Generation{Revision: p.Revision, Manifest: p.Manifest, Docs: p.Docs, Keys: p.Keys, PublishedAt: r.VerifiedAt})
+				p.Retained = append(p.Retained, Generation{Revision: p.Revision, Manifest: p.Manifest, Docs: p.Docs, Keys: p.Keys, URLs: p.URLs, PublishedAt: r.VerifiedAt})
 				if tamper == "parent-end" {
 					p.Retained[0].SupersededAt = "2026-11-02T01:00:01Z"
 				} else {

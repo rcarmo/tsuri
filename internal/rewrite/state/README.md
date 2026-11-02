@@ -34,8 +34,14 @@ are separate phases.
   reconciliation. GC must invalidate a pre-switch journal before changing
   its parent pointer, and cannot collect during an unresolved switch.
 
-Private docs, keys and intervals use the shared tree engine. Contribution
-keys survive storage; private document records do not persist extraction text.
+Private docs, source keys, URL owners and intervals use the shared tree engine.
+Source-key and URL-owner roots both use the keys role and key-row encoding;
+they have separate roots, not a shared string namespace. Pointer live counts
+match across docs/keys/urls, and candidate content identity binds all three.
+Retained seven-field generation tuples bind each URL root alongside docs and
+source keys. These lookup routes permit bounded URL collision checks without
+reading unchanged documents. Contribution keys survive storage; private
+document records do not persist extraction text.
 
 ## ID registry
 

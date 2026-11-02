@@ -31,6 +31,7 @@ func TestStateRejectsUnissuedDocRange(t *testing.T) {
 	p.Docs = Root{Role: format.RoleDocs, Level: 1, Entries: []format.Entry{{Low: format.IDKey(1), High: format.IDKey(1), Child: d, Count: 1}}}
 	d.Kind, d.Digest = format.KindKeyLeaf, hashText("keys")
 	p.Keys = Root{Role: format.RoleKeys, Level: 1, Entries: []format.Entry{{Low: format.TextKey("a"), High: format.TextKey("a"), Child: d, Count: 1}}}
+	p.URLs = Root{Role: format.RoleKeys, Level: 1, Entries: []format.Entry{{Low: format.TextKey("/a"), High: format.TextKey("/a"), Child: d, Count: 1}}}
 	p.IDs.Next = 1
 	if _, e := EncodePointer(p); CodeOf(e) != CodeCorruptState {
 		t.Fatal("root range beyond issued IDs was accepted", e)
@@ -39,7 +40,7 @@ func TestStateRejectsUnissuedDocRange(t *testing.T) {
 func TestStateRetentionChronology(t *testing.T) {
 	p := pointerFixture(t, 2)
 	prior := pointerFixture(t, 1)
-	p.Retained = []Generation{{Revision: 1, Manifest: prior.Manifest, Docs: prior.Docs, Keys: prior.Keys, PublishedAt: "2026-11-02T01:00:00Z", SupersededAt: "2026-11-02T00:59:59Z"}, {Revision: 2, Manifest: p.Manifest, Docs: p.Docs, Keys: p.Keys, PublishedAt: "2026-11-02T01:00:01Z"}}
+	p.Retained = []Generation{{Revision: 1, Manifest: prior.Manifest, Docs: prior.Docs, Keys: prior.Keys, URLs: prior.URLs, PublishedAt: "2026-11-02T01:00:00Z", SupersededAt: "2026-11-02T00:59:59Z"}, {Revision: 2, Manifest: p.Manifest, Docs: p.Docs, Keys: p.Keys, URLs: p.URLs, PublishedAt: "2026-11-02T01:00:01Z"}}
 	if e := p.Validate(true); CodeOf(e) != CodeCorruptState {
 		t.Fatal("negative generation lifetime accepted", e)
 	}

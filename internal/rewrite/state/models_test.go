@@ -148,11 +148,13 @@ func FuzzStateJSON(f *testing.F) {
 	p.Docs = Root{Role: format.RoleDocs, Level: 1, Entries: []format.Entry{{Low: format.IDKey(0), High: format.IDKey(0), Child: d, Count: 1}}}
 	d.Kind, d.Digest = format.KindKeyLeaf, hashText("key leaf")
 	p.Keys = Root{Role: format.RoleKeys, Level: 1, Entries: []format.Entry{{Low: format.TextKey("a"), High: format.TextKey("a"), Child: d, Count: 1}}}
+	d.Digest = hashText("url leaf")
+	p.URLs = Root{Role: format.RoleKeys, Level: 1, Entries: []format.Entry{{Low: format.TextKey("/a"), High: format.TextKey("/a"), Child: d, Count: 1}}}
 	d.Kind, d.Digest = format.KindIntervalLeaf, hashText("interval leaf")
 	key := format.DigestKey(hashText("member"))
 	p.Intervals = Root{Role: format.RoleIntervals, Level: 1, Entries: []format.Entry{{Low: key, High: key, Child: d, Count: 1}}}
 	p.IDs.Next = 1
-	p.Retained = []Generation{{Revision: p.Revision, Manifest: p.Manifest, Docs: p.Docs, Keys: p.Keys, PublishedAt: "2026-11-02T01:00:01Z"}}
+	p.Retained = []Generation{{Revision: p.Revision, Manifest: p.Manifest, Docs: p.Docs, Keys: p.Keys, URLs: p.URLs, PublishedAt: "2026-11-02T01:00:01Z"}}
 	nonempty, e := EncodePointer(p)
 	if e != nil {
 		f.Fatal(e)
