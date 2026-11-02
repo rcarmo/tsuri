@@ -80,6 +80,14 @@ Pointer JSON uses compact root tuples `[role, level, entries]` and entry tuples 
 
 Tokens are `[text, start, end, position, weight, origin]`; anchors are `[id, element, text, start_position, end_position]`. Metadata rows are `[key, value]`, filter rows `[key, sorted_unique_values]`, and sort rows `[key, type, value]`. These rows are ordered by key bytes, and absent collections encode as empty arrays, never null. Extraction text, coordinates, weights, origins, anchors and all metadata participate, including metadata not selected for search. Source keys identify the document and do not participate in its search fingerprint. This operation does not analyse terms or read the store. Both functions return `invalid_plan` for malformed inputs.
 
+## Profile composition
+
+Prepare analyses each effective upsert once and groups previous and replacement contributions by profile. A profile move removes the old contribution and inserts the replacement under its new analyser profile, preserving the assigned ID. Statistics and values use ID-row tree edits; terms, filters and typed sorts use their nested collection editors. The prior statistics/value memberships must agree with the changed document records, including their field presence, URL and fragment descriptor. Profile and field document/word totals come from checked statistics aggregates, never from the number of submitted changes.
+
+Body and title always have statistics entries, including zero-length fields. Missing selected metadata has no statistics entry. Selected field names and indices agree with the stored configuration. Empty profiles are omitted only when all their collections are empty. Candidate profiles must agree on the type of each live sort field. Live URL ownership is checked separately through the private `urls` root before profile composition.
+
+The composed public delta contains only newly reachable objects and exact released descriptors. If a digest is both released and reintroduced, including a fragment reused across a profile move, it remains live and appears in neither delta list. Changed private document records receive the supplied canonical fingerprint and the newly derived contribution keys; they contain no extraction text. Composition performs no filesystem writes. These rules are checked against a complete build with the same final IDs, independently of candidate persistence.
+
 ## URL ownership
 
 The `urls` root is a separate private keys-role collection with `[URL, doc_id]` rows. It is required even when empty. Source keys and URLs have separate roots, so valid source keys cannot collide with a URL lookup namespace. The store binds and retains this root alongside docs and source keys; its nodes and leaves follow the same revision-interval protection as those collections (TSURI-008.4).
