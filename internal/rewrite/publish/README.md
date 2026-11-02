@@ -12,9 +12,17 @@ unique and disjoint from additions. Newly declared client bytes match their
 manifest declarations, while published paths keep their digest and size.
 Validation reads source snapshots and immutable bytes without writing.
 
-Envelope validity does not prove tree provenance, changed-row semantics or
-interval membership. Those checks must independently derive the expected delta
-from the change set and published parent before publication can start.
+`checkPrivate` derives effective changes by routing published holders and
+resolving complete-set omissions. It allocates IDs against published retention,
+independently analyses changed upserts and derives canonical private document,
+source-key and final URL-owner roots through the shared tree editor. Root and
+registry equality reject validly encoded but forged contributions or holders.
+Sparse checks read no stored fragments; verification leaves source state and
+preparation counters unchanged. The returned proof includes analyses and tree
+deltas for public-tree and interval verification.
+
+Public-tree provenance, manifest totals, exact global object deltas and interval
+membership require further verification before publication can start.
 
 ```sh
 make test-focused TEST_PKGS=./internal/rewrite/publish TEST_RUN=.
