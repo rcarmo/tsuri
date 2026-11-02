@@ -20,6 +20,10 @@ over-limit row; large document counts skip probing entirely.
 values count once per document; empty sets contribute no row. Member bodies use
 the same exact inline limit and shared tree builder. Context names and values
 are non-empty UTF-8 without NUL, including empty-collection context names.
+`EditFilters` applies changed documents' previous and replacement sets through
+field-value and member-ID routes. Reordered or repeated set values preserve
+identity; additions, releases and both inline transitions equal complete builds.
+Terms and members share the same bounded inline probe.
 
 Tests cover literal run/flag/delta expectations, duplicate occurrences, exact
 4 KiB and one-byte-over boundaries for both bodies, complete chunked closures,

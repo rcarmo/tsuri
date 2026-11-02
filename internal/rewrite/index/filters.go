@@ -29,43 +29,11 @@ func BuildFilters(ctx context.Context, profile string, documents []FilterDocumen
 	if uint64(len(documents)) > math.MaxUint32 {
 		return tree.Result{}, invalid(format.CodeOverflow, "too many documents")
 	}
-	ids := make(map[uint32]struct{}, len(documents))
-	members := make(map[membershipKey]map[uint32]struct{})
-	for _, doc := range documents {
-		if err := ctx.Err(); err != nil {
-			return tree.Result{}, err
-		}
-		if _, exists := ids[doc.ID]; exists {
-			return tree.Result{}, invalid(format.CodeDuplicate, "duplicate document ID")
-		}
-		ids[doc.ID] = struct{}{}
-		for field, values := range doc.Filters {
-			if !validName(field) {
-				return tree.Result{}, invalid(format.CodeInvalid, "invalid filter field")
-			}
-			for _, value := range values {
-				if err := ctx.Err(); err != nil {
-					return tree.Result{}, err
-				}
-				if !validName(value) {
-					return tree.Result{}, invalid(format.CodeInvalid, "invalid filter value")
-				}
-				key := membershipKey{field, value}
-				if members[key] == nil {
-					members[key] = make(map[uint32]struct{})
-				}
-				members[key][doc.ID] = struct{}{}
-			}
-		}
+	members, err := collectFilters(ctx, documents)
+	if err != nil {
+		return tree.Result{}, err
 	}
-	keys := make([]membershipKey, 0, len(members))
-	for key := range members {
-		keys = append(keys, key)
-	}
-	sort.Slice(keys, func(i, j int) bool {
-		a, b := keys[i], keys[j]
-		return a.field < b.field || a.field == b.field && a.value < b.value
-	})
+	keys := sortedMemberships(members)
 	collection := tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: profile}}
 	items := make([]tree.Item, 0, len(keys))
 	objects := make(map[format.Digest]tree.Object)
@@ -78,35 +46,12 @@ func BuildFilters(ctx context.Context, profile string, documents []FilterDocumen
 			absolute = append(absolute, id)
 		}
 		slices.Sort(absolute)
-		deltas := make([]uint32, len(absolute))
-		var previous uint32
-		for i, id := range absolute {
-			deltas[i] = id - previous
-			previous = id
-		}
-		row := format.Membership{Field: key.field, Value: key.value, Count: uint32(len(absolute)), Body: format.MemberBody{Docs: deltas}}
-		raw, err := row.Body.MarshalCBOR()
+		row, emitted, err := membershipFromIDs(ctx, profile, key, absolute)
 		if err != nil {
 			return tree.Result{}, err
 		}
-		if len(raw) > tree.InlineLimit {
-			memberCollection := tree.Collection{Role: format.RoleMembers, Context: format.Context{Profile: profile, Field: key.field, Value: key.value}}
-			memberItems := make([]tree.Item, 0, len(absolute))
-			for _, id := range absolute {
-				item, err := memberCollection.Item(id)
-				if err != nil {
-					return tree.Result{}, err
-				}
-				memberItems = append(memberItems, item)
-			}
-			result, err := tree.Build(ctx, memberCollection, memberItems)
-			if err != nil {
-				return tree.Result{}, err
-			}
-			row.Body = format.MemberBody{Chunked: true, Root: result.Root}
-			for _, object := range result.Objects {
-				objects[object.Descriptor.Digest] = object
-			}
+		for _, object := range emitted {
+			objects[object.Descriptor.Digest] = object
 		}
 		item, err := collection.Item(row)
 		if err != nil {
@@ -115,4 +60,81 @@ func BuildFilters(ctx context.Context, profile string, documents []FilterDocumen
 		items = append(items, item)
 	}
 	return finishCollection(ctx, collection, items, objects)
+}
+
+func collectFilters(ctx context.Context, documents []FilterDocument) (map[membershipKey]map[uint32]struct{}, error) {
+	ids := make(map[uint32]struct{}, len(documents))
+	members := make(map[membershipKey]map[uint32]struct{})
+	for _, doc := range documents {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if _, exists := ids[doc.ID]; exists {
+			return nil, invalid(format.CodeDuplicate, "duplicate document ID")
+		}
+		ids[doc.ID] = struct{}{}
+		for field, values := range doc.Filters {
+			if !validName(field) {
+				return nil, invalid(format.CodeInvalid, "invalid filter field")
+			}
+			for _, value := range values {
+				if err := ctx.Err(); err != nil {
+					return nil, err
+				}
+				if !validName(value) {
+					return nil, invalid(format.CodeInvalid, "invalid filter value")
+				}
+				key := membershipKey{field, value}
+				if members[key] == nil {
+					members[key] = make(map[uint32]struct{})
+				}
+				members[key][doc.ID] = struct{}{}
+			}
+		}
+	}
+	return members, nil
+}
+
+func sortedMemberships[V any](members map[membershipKey]V) []membershipKey {
+	keys := make([]membershipKey, 0, len(members))
+	for key := range members {
+		keys = append(keys, key)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		a, b := keys[i], keys[j]
+		return a.field < b.field || a.field == b.field && a.value < b.value
+	})
+	return keys
+}
+
+func membershipFromIDs(ctx context.Context, profile string, key membershipKey, absolute []uint32) (format.Membership, []tree.Object, error) {
+	deltas := make([]uint32, len(absolute))
+	var previous uint32
+	for i, id := range absolute {
+		deltas[i] = id - previous
+		previous = id
+	}
+	row := format.Membership{Field: key.field, Value: key.value, Count: uint32(len(absolute)), Body: format.MemberBody{Docs: deltas}}
+	raw, err := row.Body.MarshalCBOR()
+	if err != nil {
+		return format.Membership{}, nil, err
+	}
+	if len(raw) > tree.InlineLimit {
+		memberCollection := tree.Collection{Role: format.RoleMembers, Context: format.Context{Profile: profile, Field: key.field, Value: key.value}}
+		memberItems := make([]tree.Item, 0, len(absolute))
+		for _, id := range absolute {
+			item, err := memberCollection.Item(id)
+			if err != nil {
+				return format.Membership{}, nil, err
+			}
+			memberItems = append(memberItems, item)
+		}
+		result, err := tree.Build(ctx, memberCollection, memberItems)
+		if err != nil {
+			return format.Membership{}, nil, err
+		}
+		row.Body = format.MemberBody{Chunked: true, Root: result.Root}
+		return row, result.Objects, nil
+	}
+	return row, nil, nil
 }

@@ -32,6 +32,15 @@ func TestFilterAssemblyScenarios(t *testing.T) {
 		s.Step(`^one member is added$`, verified)
 		s.Step(`^only the larger body references a contextual members tree$`, verified)
 		s.Step(`^invalid names and document IDs cannot produce a partial closure$`, func() error { return run("validation", TestBuildFiltersValidation) })
+		s.Step(`^a published filter collection and previous sets for changed IDs$`, func() error { passed = false; return nil })
+		s.Step(`^replacements and removals edit the affected field-value pairs$`, func() error { return run("edit-rebuild", TestEditFiltersRebuildAndReleases) })
+		s.Step(`^filter roots and descriptor releases equal a complete rebuild$`, verified)
+		s.Step(`^published members at the inline byte limit$`, func() error { passed = false; return nil })
+		s.Step(`^one member is added and removed incrementally$`, func() error { return run("edit-inline", TestEditFiltersInlineTransitions) })
+		s.Step(`^both member representation transitions equal a complete rebuild$`, verified)
+		s.Step(`^a large published common member set$`, func() error { passed = false; return nil })
+		s.Step(`^a distant assigned member is removed$`, func() error { return run("edit-locality", TestEditFiltersBoundedCommonSet) })
+		s.Step(`^unrelated member chunks are neither fetched nor rewritten$`, verified)
 	}}
 	if suite.Run() != 0 {
 		t.Fatal("filter assembly scenarios failed")

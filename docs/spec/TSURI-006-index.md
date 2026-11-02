@@ -111,6 +111,12 @@ The editor routes the union of previous and replacement keys, edits only their a
 
 For an inline/chunk transition, a bounded ordered probe may inspect a candidate posting body until its canonical encoding exceeds 4096 bytes. The probe retains no prior leaves, stops without fetching another leaf after exceeding the limit, and does not run when the document count alone proves the body cannot fit. It can read the root routes and leaves supplying that bounded prefix, including the leaf containing the first over-limit row. This fixed encoding-transition work is separate from affected-ID routing and is included in Prepare's read counters.
 
+## Incremental filters and members
+
+`index.EditFilters` accepts a filters root and `index.FilterChange` rows containing assigned IDs and previous/replacement field-value sets. Values have set semantics, including repeated or reordered input values; empty sets contribute no membership. Invalid context names, values or duplicate changed IDs fail before a delta is returned. Each claimed previous membership must exist, and an unclaimed membership for a changed ID must not already exist in an affected field-value pair.
+
+The editor routes the union of affected field-value pairs and member IDs, updates counts, and applies the shared tree editor. Results contain only newly reachable objects and exact replaced descriptors, never transient member chunks discarded by an inline transition. Empty memberships have no row. The bounded inline probe described above applies to member bodies too. Roots, emitted bytes and releases equal a complete build with the same IDs; repeated equivalent set input emits nothing and never changes caller maps or slices.
+
 ## Editing
 
 An edit is a sorted set of row upserts and deletions. For each affected level, the updater includes the preceding chunk when the next-item size can change a maximum-size cut. It re-chunks forward until a cut ends at an old cut and all edits through that cut have been applied. The next merged item supplies the look-ahead for a maximum-size cut. Later edits start separate windows, rather than scanning the unchanged chunks between them. Unchanged chunks keep their entries and digests, so the result equals a full build (TSURI-006.2).
