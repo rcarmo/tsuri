@@ -50,6 +50,24 @@ source keys. These lookup routes permit bounded URL collision checks without
 reading unchanged documents. Contribution keys survive storage; private
 document records do not persist extraction text.
 
+## GC intent
+
+`GC` reads the bounded `gc.json` intent without mutation. `BeginGC` records a
+validated plan's digest, source/target pointer digests and candidate binding.
+While active, the intent blocks candidate and journal replacement, verified
+receipt finalisation, commit and normal preparation/publication entry points.
+`Inventory` lists canonical regular object files without reading their payloads;
+`DeleteObject` permits confined, idempotent deletion only under an active intent.
+
+`FinishGC` permits only an exact retained-generation subset and interval-root
+change. It preserves the published identity, live roots and issued-ID ledger.
+After deletion it replaces the root, then marks the intent complete. `Settle`
+seals an interrupted target rename before completing the intent. Equal source
+and target digests require explicit collector completion. The completed identity
+permits retries while its target and candidate are still current, and does not
+block later publication. The controller validates deletion lists; the intent is
+private controller evidence, not an authentication mechanism.
+
 ## ID registry
 
 The registry implements TSURI-007.5 without scanning live document trees.

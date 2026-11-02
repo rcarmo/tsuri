@@ -91,6 +91,9 @@ func (tx *Locked) Settle() error {
 	if e := tx.check(); e != nil {
 		return e
 	}
+	if e := tx.settleGC(); e != nil {
+		return e
+	}
 	parent, e := tx.Root()
 	if e != nil {
 		return e
@@ -139,6 +142,9 @@ func (tx *Locked) RecordVerified(receipt Receipt) error {
 	if e := tx.check(); e != nil {
 		return e
 	}
+	if e := tx.gcReady(); e != nil {
+		return e
+	}
 	j, e := tx.Journal()
 	if e != nil {
 		return e
@@ -182,6 +188,9 @@ func (tx *Locked) RecordVerified(receipt Receipt) error {
 }
 func (tx *Locked) Commit(receipt Receipt) error {
 	if e := tx.check(); e != nil {
+		return e
+	}
+	if e := tx.gcReady(); e != nil {
 		return e
 	}
 	j, e := tx.Journal()

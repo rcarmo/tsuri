@@ -59,6 +59,23 @@ protocol fixtures supply a checked-object verifier. The protocol suite covers
 receipt identity, upload retry, smoke failure, recovery after reopen, guarded
 rollback and returned/abrupt durability failures.
 
+`PlanGC` scans interval membership, retained manifest assets and canonical private
+filenames. It protects retained and candidate generations and their bookkeeping,
+validates retention against snapshot lifetime/cache grace, and returns exact
+sorted worklists without source or host writes. `CollectGarbage` reproduces a
+fresh plan under lock, owns its worklists, installs target bookkeeping and records
+a durable private intent before deletion. Retries require the exact validated
+plan and unchanged source/candidate identities, including after partial orphan
+deletion. Host deletion precedes private deletion and the private pointer commit.
+A pending publication blocks collection; a pre-switch journal is cleared before
+GC binds its parent. Completed intents permit idempotent retries. Source interval
+bookkeeping remains protected for a subsequent pass.
+
+GC tests compare worklists with complete public/private closure oracles, reject
+forged lists, exercise asset expiry and ID reuse, protect pins and candidates,
+and interrupt actual returned/abrupt durability boundaries. Reader expiry and
+native-engine acceptance require search integration.
+
 ```sh
 make test-focused TEST_PKGS=./internal/rewrite/publish TEST_RUN=.
 make test-focused CGO_ENABLED=1 GOFLAGS=-race TEST_PKGS=./internal/rewrite/publish TEST_RUN=.

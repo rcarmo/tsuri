@@ -151,6 +151,13 @@ func sameSource(ctx context.Context, s *state.Store, parent *state.Snapshot) err
 	return checkDryJournal(ctx, s, now)
 }
 func checkDryJournal(ctx context.Context, s *state.Store, parent *state.Snapshot) error {
+	gc, err := s.GC(ctx)
+	if err != nil {
+		return err
+	}
+	if gc != nil && gc.Phase == "active" {
+		return &state.Error{Code: state.CodeBlocked, Message: "GC intent requires collection completion"}
+	}
 	j, err := s.Journal(ctx)
 	if err != nil || j == nil {
 		return err

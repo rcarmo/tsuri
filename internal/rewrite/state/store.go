@@ -303,6 +303,9 @@ func (tx *Locked) WriteCandidate(p Pointer) error {
 	if e := tx.check(); e != nil {
 		return e
 	}
+	if e := tx.gcReady(); e != nil {
+		return e
+	}
 	if _, e := tx.Candidate(); e != nil {
 		return e
 	}
@@ -327,6 +330,9 @@ func (tx *Locked) WriteCandidate(p Pointer) error {
 }
 func (tx *Locked) WriteJournal(j Journal) error {
 	if e := tx.check(); e != nil {
+		return e
+	}
+	if e := tx.gcReady(); e != nil {
 		return e
 	}
 	if e := j.Validate(); e != nil {
@@ -359,6 +365,9 @@ func (tx *Locked) WriteJournal(j Journal) error {
 }
 func (tx *Locked) CheckReady() error {
 	if e := tx.check(); e != nil {
+		return e
+	}
+	if e := tx.gcReady(); e != nil {
 		return e
 	}
 	j, e := tx.Journal()

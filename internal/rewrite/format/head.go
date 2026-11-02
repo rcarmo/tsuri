@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
 const HeadSchema = "tsuri-head-v1"
 const MaxHeadSize = 4 << 10
 const MaxManifestStoredSize = 256 << 10
+const ClientSnapshotLifetime = 10 * time.Minute
 
 type FileRef struct {
 	Path   string `json:"path"`
