@@ -58,14 +58,11 @@ func validUTF8(v reflect.Value) bool {
 	}
 	return true
 }
+
+// CheckRecord checks an in-memory typed record without encoding or retaining it.
+func CheckRecord(r Record) error { return validate(r) }
 func PayloadCBOR(r Record) ([]byte, error) {
-	if nilRecord(r) {
-		return nil, fail(CodeInvalid, "nil record")
-	}
-	if !validUTF8(reflect.ValueOf(r)) {
-		return nil, fail(CodeMalformed, "invalid UTF-8")
-	}
-	if e := validate(r); e != nil {
+	if e := CheckRecord(r); e != nil {
 		return nil, e
 	}
 	b, e := encMode.Marshal(r)

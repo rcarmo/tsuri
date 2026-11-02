@@ -13,6 +13,7 @@ type FieldLocation struct {
 // Result is a compact match. URLs and display data are resolved separately.
 type Result struct {
 	DocID      uint32
+	URL        string
 	Score      float64
 	Positions  []uint32
 	Weights    []float64

@@ -101,6 +101,9 @@ func (e *Engine) BeginQuery(r Request) *QueryCursor {
 		c.done = true
 		return c
 	}
+	if e.data != nil {
+		e.data.Close()
+	}
 	if e.query != nil {
 		e.query.Close()
 	}
