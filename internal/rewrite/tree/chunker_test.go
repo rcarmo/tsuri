@@ -60,6 +60,42 @@ func TestSC070IndependentCuts(t *testing.T) {
 			if e != nil || !reflect.DeepEqual(cuts, g.Cuts) {
 				t.Fatalf("cuts got %v %v want %v", cuts, e, g.Cuts)
 			}
+			// Check the streaming verifier directly against the independent cuts,
+			// not just against trees produced by the Go builder.
+			bounds, e := Parameters(g.Role, g.Level)
+			if e != nil {
+				t.Fatal(e)
+			}
+			boundaries := make(map[int]bool, len(g.Cuts))
+			for _, end := range g.Cuts {
+				boundaries[end] = true
+			}
+			audit := cutAudit{bounds: bounds, role: g.Role, level: g.Level}
+			for i, point := range points {
+				if e = audit.push(point, boundaries[i+1]); e != nil {
+					t.Fatalf("independent audit point %d: %v", i, e)
+				}
+			}
+			if !audit.pending || !audit.boundary {
+				t.Fatal("independent audit lacks final boundary")
+			}
+			// Flipping a non-final cut must fail as soon as its successor arrives.
+			for _, altered := range []int{1, len(points) / 2, len(points) - 1} {
+				audit = cutAudit{bounds: bounds, role: g.Role, level: g.Level}
+				for i, point := range points[:altered+1] {
+					boundary := boundaries[i+1]
+					if i+1 == altered {
+						boundary = !boundary
+					}
+					e = audit.push(point, boundary)
+					if e != nil {
+						break
+					}
+				}
+				if e == nil {
+					t.Fatal("altered independent boundary accepted", altered)
+				}
+			}
 		})
 	}
 }

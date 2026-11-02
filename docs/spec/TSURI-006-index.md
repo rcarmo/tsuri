@@ -50,6 +50,8 @@ Fragments are separate objects referenced from value rows. Profile totals (*N*, 
 | TSURI-006.15 | A tree has at most 8 levels including the embedded root. A route deeper than that fails with `invalid` before fetching the next object. |
 | TSURI-006.16 | Prefix expansion and chunked postings are consumed object by object; a reader retains accumulated hits, not decoded leaves outside the byte-bounded cache. Disabling or evicting the cache must not change results, scores, positions or failures. |
 
+`tree.VerifyCanonical` checks a complete collection through the shared contextual reader. It checks chunk cuts at each stored level using canonical absolute-row bytes (and canonical child-entry bytes for nodes), including maximum-size lookahead and the final cut. It also rejects a root that could have stopped at a lower level. Verification streams rows and retains route metadata and one leaf, not a second encoded copy of the collection. `search.Verify(ctx, fetcher)` returns the sorted unique reachable paths including `head.json`; `VerifyManifest` opens an explicit manifest and omits the head path. Full verification checks all declared assets and their exact size/digest as well as object dependencies. It is an audit, not a sparse publication callback.
+
 ## Collection assembly
 
 `index.BuildTerms(ctx, profile, field, documents)` assembles one field's terms from assigned document IDs and their `analysis.Analysis` values. Input order does not affect its result, and input data remains caller-owned. IDs are unique; each analysis has the current analyser version and the requested profile. Word counts fit `uint32`; term positions refer to that field's display-token coordinates.
