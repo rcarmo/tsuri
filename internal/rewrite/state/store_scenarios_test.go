@@ -40,7 +40,7 @@ func TestSC074StoreScenarios(t *testing.T) {
 			return run("trees-and-locks", TestStoreAllPrivateTrees, TestStoreSharedLockCancellationAndToken, TestStoreReadOnlyAndDiscard)
 		})
 		s.Step(`^malformed or oversized state is rejected without promotion$`, func() error {
-			return run("bounded-json", TestStateRequiredJSONFields, TestStateAdversarialModels, TestStateRootSizeLimit, TestStoreJournalLimits, TestStateRejectsUnaccountedIDs, TestStateRejectsUnissuedDocRange)
+			return run("bounded-json", TestStateRequiredJSONFields, TestStateAdversarialModels, TestStateRootSizeLimit, TestStoreJournalLimits, TestStateRejectsUnaccountedIDs, TestStateRejectsUnissuedDocRange, TestStateManifestStoredBudget)
 		})
 		s.Step(`^objects are never silently replaced$`, func() error {
 			return run("immutable", TestStorePathAndObjectSafety, TestStoreRejectsInvalidObjectPayload)
