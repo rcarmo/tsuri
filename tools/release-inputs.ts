@@ -37,8 +37,8 @@ export async function snapshotInputs(source: string, overlayPath: string, assetD
     files[n] = bytes; hashes[n] = {sha256: sha(bytes), size: bytes.length};
   }
   const provenance = JSON.parse(new TextDecoder().decode(files['PROVENANCE.json']));
-  keys(provenance, ['schema','build_id','runtime','go','command','sources','assets']);
-  if (provenance.schema !== 'tsuri-client-provenance-v2' || provenance.runtime !== 'go-wasip1-jspi' || provenance.go !== 'go1.27.1' || !hex.test(provenance.sources) || !Array.isArray(provenance.command) || !provenance.command.length || provenance.command.some((s: any) => typeof s !== 'string' || !s)) throw Error('invalid release provenance');
+  keys(provenance, ['schema','build_id','runtime','go','tinygo','llvm','binaryen','command','optimise_command','sources','assets']);
+  if (provenance.schema !== 'tsuri-client-provenance-v3' || provenance.runtime !== 'tinygo-wasip1-jspi' || provenance.go !== 'go1.27.1' || provenance.tinygo !== '0.44.0' || provenance.llvm !== '22.1.4' || provenance.binaryen !== 'wasm-opt version 131 (version_131)' || !hex.test(provenance.sources) || !['command','optimise_command'].every(key => Array.isArray(provenance[key]) && provenance[key].length && provenance[key].every((s: any) => typeof s === 'string' && s))) throw Error('invalid release provenance');
   keys(provenance.assets, assetNames);
   for (const n of assetNames) {
     keys(provenance.assets[n], ['digest','size']);

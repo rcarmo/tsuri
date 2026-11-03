@@ -72,19 +72,19 @@ window.tsuriTry = p => Promise.resolve().then(() => p()).then(
 // web.Handler behind a request log, with the harness page.
 type clientSite struct {
 	dir   string
-	store state.DirStore
+	store *state.Store
 	out   string
 	srv   *httptest.Server
 	log   requestLog
 }
 
-func publishClientSite(tmp, lineage string, opt state.Options, changes []build.Change) (*clientSite, error) {
+func publishClientSite(tmp, lineage string, opt build.Options, changes []build.Change) (*clientSite, error) {
 	return publishClientSiteWith(tmp, lineage, opt, changes, nil)
 }
 
 // publishClientSiteWith is publishClientSite with wrap around the server's
 // handler, inside the request log.
-func publishClientSiteWith(tmp, lineage string, opt state.Options, changes []build.Change, wrap func(http.Handler) http.Handler) (*clientSite, error) {
+func publishClientSiteWith(tmp, lineage string, opt build.Options, changes []build.Change, wrap func(http.Handler) http.Handler) (*clientSite, error) {
 	files, err := scenarioClientFiles()
 	if err != nil {
 		return nil, err
@@ -92,23 +92,44 @@ func publishClientSiteWith(tmp, lineage string, opt state.Options, changes []bui
 	return publishClientSiteFiles(tmp, lineage, opt, changes, files, wrap)
 }
 
-func publishClientSiteFiles(tmp, lineage string, opt state.Options, changes []build.Change, files []client.File, wrap func(http.Handler) http.Handler, extra ...build.Option) (*clientSite, error) {
+func publishClientSiteFiles(tmp, lineage string, opt build.Options, changes []build.Change, files []client.File, wrap func(http.Handler) http.Handler) (*clientSite, error) {
 	dir, err := os.MkdirTemp(tmp, lineage+"-")
 	if err != nil {
 		return nil, err
 	}
-	s := &clientSite{dir: dir, store: state.DirStore{Dir: filepath.Join(dir, "private")}, out: filepath.Join(dir, "public")}
-	sink := build.MemorySink{}
-	options := append([]build.Option{build.WithClient(files)}, extra...)
-	plan, err := build.PrepareStore(context.Background(), s.store, lineage, opt, changes, sink, options...)
+	s := &clientSite{dir: dir, out: filepath.Join(dir, "public")}
+	s.store, err = state.Open(filepath.Join(dir, "private"), s.out)
 	if err != nil {
 		return nil, err
 	}
-	r, _, err := publish.Publish(context.Background(), s.store, &publish.LocalHost{Dir: s.out}, plan, sink, publish.Options{})
+	digests := map[string]string{}
+	for _, file := range files {
+		digests[file.Name] = client.AssetOf(file.Data).Digest
+	}
+	id := client.BuildID(digests)
+	opt.Lineage = lineage
+	opt.Client = &build.ClientBundle{Entry: "client/" + id + "/tsuri.js"}
+	for _, file := range files {
+		opt.Client.Files = append(opt.Client.Files, index.AssetFile{Path: "client/" + id + "/" + file.Name, Bytes: file.Data})
+	}
+	ctx := context.Background()
+	plan, err := build.Prepare(ctx, s.store, build.ChangeSet{Changes: changes}, opt)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.store.Commit(r); err != nil {
+	host, err := publish.NewLocalHost(ctx, s.out, publish.LocalHostOptions{})
+	if err != nil {
+		return nil, err
+	}
+	defer host.Close()
+	r, err := publish.Publish(ctx, s.store, host, plan, publish.Options{Verify: publish.VerifyCandidate})
+	if err != nil {
+		return nil, err
+	}
+	if r == nil {
+		return nil, fmt.Errorf("browser fixture did not publish a generation")
+	}
+	if err := s.store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*r) }); err != nil {
 		return nil, err
 	}
 	mux := http.NewServeMux()
@@ -155,7 +176,7 @@ func htmlChange(key, url string, html []byte) (build.Change, analysis.Extraction
 	if err != nil {
 		return build.Change{}, e, err
 	}
-	return build.Change{Upsert: &build.Upsert{SourceKey: key, URL: url, Title: key, Extraction: e}}, e, nil
+	return build.Change{Upsert: &build.Document{SourceKey: key, URL: url, Title: key, Extraction: e}}, e, nil
 }
 
 // --- SC-003: analysis parity -------------------------------------------
@@ -808,7 +829,7 @@ type bootstrapWorld struct {
 func testManifestRef() format.FileRef {
 	sum := sha256.Sum256([]byte(testManifest))
 	digest := hex.EncodeToString(sum[:])
-	return format.FileRef{Path: format.ManifestPath(digest), Digest: digest, Size: uint32(len(testManifest))}
+	return format.FileRef{Path: "manifests/" + digest + ".cbor.gz", Digest: format.Digest(digest), Size: uint32(len(testManifest))}
 }
 
 func headJSON(schema string, major int, client any) []byte {

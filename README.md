@@ -11,7 +11,7 @@ Tsuri (釣り, “fishing”) is a Go static-site search library and CLI. It bui
 - One layout: every collection is a content-defined chunked tree, so an incremental update is byte-identical to a full rebuild. A manifest contains only live data: no public tombstones, deletion deltas or empty deletion segments.
 - Lazy browser loading of the tree nodes a query routes to and of requested result fragments.
 - Provider-neutral publication plans, dependency-first uploads, conditional head-last publication and recoverable private checkpoints.
-- English and Portuguese first, with fixture-defined analysis and ranking. One Go query core runs natively and in the browser (standard Go WASI with JSPI).
+- English and Portuguese first, with fixture-defined analysis and ranking. One Go query core runs natively and in the browser (TinyGo WASI with JSPI).
 
 Sashimi, an internal project powering taoofmac.com, is an intended consumer. Tsuri builds, tests and releases independently; consumer adapters supply their own integration evidence.
 
@@ -30,7 +30,7 @@ The module path is `gitea.local/rcarmo/tsuri`. Run development commands from a c
 |---|---|
 | `make install` | Downloads declared Go dependencies |
 | `make browser` | Runs the browser scenarios in headless Chromium |
-| `make client` | Rebuilds `client/dist` with standard Go (WASI/JSPI) |
+| `make client` | Rebuilds `client/dist` with TinyGo 0.44.0 and Binaryen 131 (WASI/JSPI) |
 | `make bench-browser` | Runs the browser measurement harness; reports use the scoped temporary root |
 | `make fmt` | Formats tracked Go source |
 | `make lint` | Checks Go formatting and runs `go vet` |

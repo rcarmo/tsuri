@@ -31,6 +31,7 @@ func compilerFixture(t *testing.T) (string, string, string) {
 		}
 	}
 	put("go.mod", "module "+clientsrc.Module+"\n\ngo 1.27.1\n", 0644)
+	put("go.sum", "", 0644)
 	for _, name := range []string{"client/go-core/main.go", "cmd/client-build/main.go"} {
 		put(name, "package main\nfunc main() {}\n", 0644)
 	}
@@ -165,6 +166,17 @@ func TestBuildToolFailurePreservesAssets(t *testing.T) {
 			}
 			if !reflect.DeepEqual(before, after) {
 				t.Fatal("failed tool changed distribution assets")
+			}
+			log, err := os.ReadFile(filepath.Join(root, "commands.log"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			command := "tinygo build "
+			if stage == "optimiser" {
+				command = "wasm-opt -O3 "
+			}
+			if !strings.Contains(string(log), command) {
+				t.Fatalf("%s failure was never exercised: %s", stage, log)
 			}
 		})
 	}

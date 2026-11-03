@@ -151,6 +151,12 @@ BROWSER_TAGS ?= @SC-001,@SC-003,@SC-004,@SC-006,@SC-022
 browser:
 	TSURI_BDD_TAGS='$(BROWSER_TAGS)' $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd -run TestFeatures
 
+# Focused browser contracts and three-engine checks. Complete BDD remains separate.
+CLIENT_BROWSER_FILES := $(addprefix tests/bdd/,browser_test.go browser_steps_test.go layout_site_test.go multiengine_test.go analysis_steps_test.go extraction_world_test.go candidate_client_test.go temp_test.go worker_queue_test.go worker_lifecycle_test.go reactor_stub_test.go browser_expiry_test.go hot_browser_steps_test.go client_scenarios_test.go)
+.PHONY: client-browser-check
+client-browser-check: | temp-dirs
+	$(HARNESS) bdd tests $(GO) test -tags=bdd,clientcheck -count=1 -timeout '$(TEST_TIMEOUT)' -v $(CLIENT_BROWSER_FILES) -run '^Test(ClientScenarios|MultiEngine(Search|FieldSearch|Reviewed)|BrowserSnapshotExpiryAfterCollection|WorkerLifecycle)$$'
+
 # Diagnostic only: explicit candidate sources/assets, never normal release evidence.
 .PHONY: jspi-lifecycle jspi-parity
 jspi-lifecycle:
@@ -168,9 +174,9 @@ stemmers:
 	for l in english portuguese; do $(SNOWBALL_SRC)/snowball $(SNOWBALL_SRC)/algorithms/$$l.sbl -go -gop $$l -gor gitea.local/rcarmo/tsuri/internal/stem/snowball -o internal/stem/$$l/$$l; done
 	gofmt -w internal/stem
 
-# client rebuilds client/dist with Go 1.27.1 and source provenance.
+# client rebuilds client/dist with pinned TinyGo/Binaryen and source provenance.
 client:
-	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) client build $(GO) run ./cmd/client-build
+	TINYGO='$(TINYGO)' WASM_OPT='$(WASM_OPT)' TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) client build $(GO) run ./cmd/client-build
 
 # bench-browser measures the client in headless Chromium with the profile
 # in docs/decisions/browser-benchmark.json, agreed or not.

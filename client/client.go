@@ -1,6 +1,6 @@
 // Package client embeds the prebuilt browser client, its bootstrap and the
 // preview page (TSURI-012). The assets in dist are built by
-// cmd/client-build with Go 1.27.1; PROVENANCE.json records how.
+// cmd/client-build with TinyGo and Binaryen; PROVENANCE.json records how.
 package client
 
 import (
@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -31,17 +32,21 @@ type Asset struct {
 
 // Provenance is dist/PROVENANCE.json.
 type Provenance struct {
-	Schema  string           `json:"schema"`
-	BuildID string           `json:"build_id"`
-	Runtime string           `json:"runtime"`
-	Go      string           `json:"go"`
-	Command []string         `json:"command"`
-	Sources string           `json:"sources"`
-	Assets  map[string]Asset `json:"assets"`
+	Schema          string           `json:"schema"`
+	BuildID         string           `json:"build_id"`
+	Runtime         string           `json:"runtime"`
+	Go              string           `json:"go"`
+	TinyGo          string           `json:"tinygo"`
+	LLVM            string           `json:"llvm"`
+	Binaryen        string           `json:"binaryen"`
+	Command         []string         `json:"command"`
+	OptimiseCommand []string         `json:"optimise_command"`
+	Sources         string           `json:"sources"`
+	Assets          map[string]Asset `json:"assets"`
 }
 
 // ProvenanceSchema is the schema of PROVENANCE.json.
-const ProvenanceSchema = "tsuri-client-provenance-v2"
+const ProvenanceSchema = "tsuri-client-provenance-v3"
 
 func mustSource(name string) []byte {
 	b, err := src.ReadFile("src/" + name)
@@ -115,16 +120,31 @@ func ReadProvenance() (Provenance, error) {
 	if err != nil {
 		return p, errors.New("client: assets are not built; run make client")
 	}
+	return decodeProvenance(b)
+}
+
+func decodeProvenance(b []byte) (Provenance, error) {
+	var p Provenance
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&p); err != nil {
 		return p, fmt.Errorf("client: PROVENANCE.json: %w", err)
 	}
+	if err := dec.Decode(new(any)); err != io.EOF {
+		return p, errors.New("client: trailing provenance data")
+	}
 	if p.Schema != ProvenanceSchema {
 		return p, fmt.Errorf("client: provenance schema %q", p.Schema)
 	}
-	if p.Runtime != "go-wasip1-jspi" || p.Go != "go1.27.1" || len(p.Command) == 0 {
+	if p.Runtime != "tinygo-wasip1-jspi" || p.Go != "go1.27.1" || p.TinyGo != "0.44.0" || p.LLVM != "22.1.4" || p.Binaryen != "wasm-opt version 131 (version_131)" || len(p.Command) == 0 || len(p.OptimiseCommand) == 0 {
 		return p, errors.New("client: unsupported runtime provenance")
+	}
+	for _, command := range [][]string{p.Command, p.OptimiseCommand} {
+		for _, arg := range command {
+			if arg == "" {
+				return p, errors.New("client: empty provenance command argument")
+			}
+		}
 	}
 	return p, nil
 }

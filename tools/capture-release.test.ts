@@ -32,7 +32,7 @@ async function fixture() {
   }
   const assetBytes = Object.fromEntries(names.map(n => [n, new TextEncoder().encode('synthetic ' + n)]));
   const provenance = {
-    schema:'tsuri-client-provenance-v2', runtime:'go-wasip1-jspi', go:'go1.27.1', command:['go','build'], sources:'a'.repeat(64),
+    schema:'tsuri-client-provenance-v3', runtime:'tinygo-wasip1-jspi', go:'go1.27.1', tinygo:'0.44.0', llvm:'22.1.4', binaryen:'wasm-opt version 131 (version_131)', command:['tinygo','build'], optimise_command:['wasm-opt','-O3','--converge'], sources:'a'.repeat(64),
     build_id:sha(names.map(n => n + ' ' + sha(assetBytes[n]) + '\n').join('')).slice(0,16),
     assets:Object.fromEntries(names.map(n => [n, {digest:sha(assetBytes[n]), size:assetBytes[n].length}]))
   };
@@ -98,6 +98,24 @@ test('captures matching executed inputs and archives the validated bytes', async
   expect(await Bun.file(join(f.meta,'archive/tests/release-support/release-inputs.json')).json()).toEqual(f.identity);
   expect(await Bun.file(join(f.meta,'archive/tests/release-support/release-overlay.json')).text()).toBe(await Bun.file(f.identity.overlay_path).text());
 });
+test('rejects unsupported or incomplete TinyGo provenance', async () => {
+  const f = await fixture();
+  const path = join(f.assets, 'PROVENANCE.json');
+  const original = await Bun.file(path).json();
+  for (const change of [
+    {schema:'tsuri-client-provenance-v2'}, {runtime:'go-wasip1-jspi'},
+    {tinygo:'0.42.0'}, {go:'go1.26.0'}, {llvm:'21.1.0'},
+    {binaryen:'wasm-opt version 130 (version_130)'},
+    {optimise_command:[]}, {optimise_command:['']}, {command:[]}
+  ]) {
+    await Bun.write(path,JSON.stringify({...original,...change}));
+    await expect(snapshotInputs(f.source,f.overlay,f.assets)).rejects.toThrow('invalid release provenance');
+  }
+  const incomplete = {...original}; delete incomplete.binaryen;
+  await Bun.write(path,JSON.stringify(incomplete));
+  await expect(snapshotInputs(f.source,f.overlay,f.assets)).rejects.toThrow('invalid release input inventory');
+});
+
 test('rejects asset mutation after gates', async () => {
   const f=await fixture(); await f.write(join(f.assets,'core.wasm'),'mutated after gates'); f.rejected();
 });

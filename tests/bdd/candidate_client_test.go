@@ -12,7 +12,6 @@ import (
 	"strconv"
 
 	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/format"
 )
 
 // benchmarkIsolation accepts only an explicit diagnostic opt-out.

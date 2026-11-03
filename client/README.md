@@ -7,7 +7,7 @@ The browser client (TSURI-012). Publishing a generation with the CLI adds four a
 | `tsuri.js` | Entry module. Verifies the other three against digests written at build time, starts the worker and returns the client API. |
 | `worker.js` | Worker. Fetches the head, manifest and tree objects below the index base and relays calls to the core. |
 | `wasm_exec.js` | Source-controlled WASI Preview1 adapter with JSPI clock suspension. |
-| `core.wasm` | Packages `search` and `analysis` built with Go 1.27.1: the same query, ranking and analysis code as the CLI. |
+| `core.wasm` | Packages `search` and `analysis` built with TinyGo 0.44.0 and optimised with Binaryen 131: the same query, ranking and analysis code as the CLI. |
 
 A page loads them through the inline bootstrap, `tsuri-bootstrap-v1` (`client.Bootstrap()`):
 
@@ -27,14 +27,15 @@ The bootstrap loads only `client/<16 hex>/tsuri.js` below the trusted prefix on 
 
 The reactor drives the core's snapshot, query and data cursors through scalar `Next`/`Supply` calls. Each supply belongs to its outstanding token; input bytes are borrowed only during that call. Query references and field displays are encoded into independent output before the cursor closes. The worker admits only `head.json`, `manifests/<digest>.cbor.gz` and `objects/<digest>.cbor.gz`, with lower-case SHA-256 digests. Lazy data validates statistics and values before fetching the selected fragment.
 
-`client/dist` holds the built assets, committed so the CLI builds with Go alone. `make client` rebuilds them with Go 1.27.1 (`GOOS=wasip1 GOARCH=wasm -buildmode=c-shared`) and writes runtime, toolchain, flags and source hashes in `PROVENANCE.json`; `go test ./client` fails when they are stale. Missing JSPI rejects startup; cross-origin isolation and forced collection are not required. `make browser` runs the browser scenarios and `make bench-browser` writes a measurement report.
+`client/dist` holds the built assets, committed so the CLI builds with Go alone. `make client` rebuilds them with TinyGo 0.44.0 (Go 1.27.1, LLVM 22.1.4), using `-target=wasip1 -buildmode=c-shared -scheduler=none -opt=2 -no-debug -trimpath`, then Binaryen 131 `wasm-opt -O3 --converge`. `TINYGO` and `WASM_OPT` select the installed executables. Both tools are required only to rebuild the embedded client; native indexing uses ordinary Go. The builder writes runtime, both tool commands and versions, and source hashes in `PROVENANCE.json`; `go test ./client` fails when they are stale. Missing JSPI rejects startup; cross-origin isolation and forced collection are not required. `make client-browser-check` runs the focused browser contracts and three-engine checks. `make browser` is the complete selected root BDD browser gate; `make bench-browser` writes a measurement report.
 
-Library callers bundle the assets with `WithClient`; the CLI always includes the embedded bundle. Keep regenerated assets in a separate commit from source changes, after their provenance has been checked.
+Library callers supply the assets through `build.Options.Client`; the CLI always includes the embedded bundle. Keep regenerated assets in a separate commit from source changes, after their provenance has been checked.
 
 ## Diagnostic compiler comparison
 
-The optional TinyGo experiment builds into the disposable worktree root and
-never replaces `client/dist`. It is not release-budget evidence.
+The optional compiler comparison builds diagnostic Go and TinyGo variants into
+the disposable worktree root without replacing `client/dist`. Release budgets
+require the full reference corpus.
 
 ```sh
 make wasm-toolchain-build TINYGO=/path/to/tinygo WASM_OPT=/path/to/wasm-opt
@@ -66,9 +67,8 @@ imports sockets outside the worker's allowlist. `-opt=2` favours speed;
 TinyGo's `debug.SetMemoryLimit` and `debug.SetGCPercent` do not control its GC.
 Successful small-corpus checks therefore do not establish the ordinary Go
 runtime's memory behaviour, large-corpus safety or a universal latency win.
-Keep ordinary Go as the default until representative release measurements
-justify a change. To run the existing three-engine acceptance suite against an
-explicit candidate without changing distribution files, set
+To run the existing three-engine acceptance suite against an explicit candidate
+without changing distribution files, set
 `TSURI_EXPERIMENT_WASM` to its absolute path. The fixture generator reassembles
 the entry, sibling hashes, build identity and manifest assets normally; it does
 not bypass validation.

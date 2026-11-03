@@ -12,7 +12,6 @@ import (
 
 	"gitea.local/rcarmo/tsuri/client"
 	"gitea.local/rcarmo/tsuri/format"
-	clientformat "gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
 )
 
