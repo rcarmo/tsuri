@@ -210,6 +210,7 @@ type observation struct {
 	reachable, uploads, ops                                []string
 	manifest                                               string
 	analysed                                               uint64
+	writtenBytes, pointerBytes, writtenObjects             uint64
 	submitted, unchangedFingerprints                       int
 	unchanged                                              bool
 	public, private, released, client                      int
@@ -257,7 +258,7 @@ func checkWork(o observation) error {
 	return nil
 }
 func checkNoOpPlan(o observation) error {
-	if !o.unchanged || o.public+o.private+o.released+o.client != 0 || !o.sourceSame || !o.hostSame {
+	if !o.unchanged || o.public+o.private+o.released+o.client != 0 || o.writtenBytes != 0 || o.pointerBytes != 0 || o.writtenObjects != 0 || !o.sourceSame || !o.hostSame {
 		return fmt.Errorf("A-SC008-001 unchanged preparation wrote state or supplied a delta")
 	}
 	return nil
@@ -637,6 +638,11 @@ func (w *world) prepareSame() error {
 	w.state.private = len(w.plan.Private)
 	w.state.released = len(w.plan.Released)
 	w.state.client = len(w.plan.ClientFiles)
+	w.state.writtenBytes = w.plan.Counters.BytesWritten
+	w.state.pointerBytes = w.plan.Counters.PointerBytesWritten
+	for _, n := range w.plan.Counters.ObjectsWritten {
+		w.state.writtenObjects += n
+	}
 	if w.plan.Pointer.Manifest != w.parent.Pointer.Manifest || !bytes.Equal(w.plan.Head, w.beforePublic["head.json"]) {
 		return fmt.Errorf("A-SC008-001 unchanged plan replaced manifest/head")
 	}

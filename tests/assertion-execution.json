@@ -513,11 +513,11 @@
     },
     {
       "id": "A-SC007-001",
-      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty untagged native sensitivity cases use actual shared runtime observations. Curation generates no receipts/outcomes.",
+      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty-three untagged native sensitivity cases use actual shared runtime observations, including zero byte/pointer/object writes for unchanged preparation. Curation generates no receipts/outcomes.",
       "bdd": [
         {
           "path": "tests/publishdriver/steps.go",
-          "source_sha256": "d8ac7ca88fac54e9bb4c4c71194c384ae31ef96de2d69cffd2bbb2c4e279b427",
+          "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
           "bodies": [
             {
               "start": 476,
@@ -566,1096 +566,166 @@
             },
             {
               "start": 4250,
-              "end": 5759,
-              "sha256": "e1b6d9631c7f6a470e6eb100a4f073898e138d068eb29911ce45cc2e75908e46"
+              "end": 5822,
+              "sha256": "742d22ac6eb133115aefd1273628128898fac26466c1c75134ae27f016838838"
             },
             {
-              "start": 5761,
-              "end": 5973,
+              "start": 5824,
+              "end": 6036,
               "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
             },
             {
-              "start": 5974,
-              "end": 6140,
+              "start": 6037,
+              "end": 6203,
               "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
             },
             {
-              "start": 6141,
-              "end": 6313,
+              "start": 6204,
+              "end": 6376,
               "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
             },
             {
-              "start": 6314,
-              "end": 6510,
+              "start": 6377,
+              "end": 6573,
               "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
             },
             {
-              "start": 6511,
-              "end": 6985,
+              "start": 6574,
+              "end": 7048,
               "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
             },
             {
-              "start": 6986,
-              "end": 7209,
+              "start": 7049,
+              "end": 7272,
               "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
             },
             {
-              "start": 7210,
-              "end": 7455,
-              "sha256": "0ed5776a8e82d357014550bbb3deb7356ce8fe050fb8f41d97d355c7d8fc3445"
+              "start": 7273,
+              "end": 7589,
+              "sha256": "40c2525a2adc0d6347073191f63268763c14ed24b4e64bfac2cbe543303eb6f8"
             },
             {
-              "start": 7456,
-              "end": 7719,
+              "start": 7590,
+              "end": 7853,
               "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
             },
             {
-              "start": 7720,
-              "end": 8384,
+              "start": 7854,
+              "end": 8518,
               "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
             },
             {
-              "start": 8386,
-              "end": 8549,
+              "start": 8520,
+              "end": 8683,
               "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
             },
             {
-              "start": 8550,
-              "end": 9427,
+              "start": 8684,
+              "end": 9561,
               "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
             },
             {
-              "start": 9428,
-              "end": 10543,
+              "start": 9562,
+              "end": 10677,
               "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
             },
             {
-              "start": 10544,
-              "end": 11360,
+              "start": 10678,
+              "end": 11494,
               "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
             },
             {
-              "start": 11361,
-              "end": 11428,
+              "start": 11495,
+              "end": 11562,
               "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
             },
             {
-              "start": 11429,
-              "end": 11811,
+              "start": 11563,
+              "end": 11945,
               "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
             },
             {
-              "start": 11812,
-              "end": 13671,
+              "start": 11946,
+              "end": 13805,
               "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
             },
             {
-              "start": 13672,
-              "end": 13940,
+              "start": 13806,
+              "end": 14074,
               "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
             },
             {
-              "start": 13941,
-              "end": 15333,
+              "start": 14075,
+              "end": 15467,
               "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
             },
             {
-              "start": 15334,
-              "end": 15594,
+              "start": 15468,
+              "end": 15728,
               "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
             },
             {
-              "start": 15595,
-              "end": 15863,
+              "start": 15729,
+              "end": 15997,
               "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
             },
             {
-              "start": 15864,
-              "end": 15923,
+              "start": 15998,
+              "end": 16057,
               "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
             },
             {
-              "start": 15924,
-              "end": 15985,
+              "start": 16058,
+              "end": 16119,
               "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
             },
             {
-              "start": 15986,
-              "end": 16046,
+              "start": 16120,
+              "end": 16180,
               "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
             },
             {
-              "start": 16048,
-              "end": 16429,
+              "start": 16182,
+              "end": 16563,
               "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
             },
             {
-              "start": 16430,
-              "end": 16938,
+              "start": 16564,
+              "end": 17072,
               "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
             },
             {
-              "start": 16939,
-              "end": 17236,
+              "start": 17073,
+              "end": 17370,
               "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
             },
             {
-              "start": 17237,
-              "end": 17863,
-              "sha256": "2844395c0a8749afcb20d61370a3d1dae0024d440c0a1b44669c8b18d7b0e66e"
+              "start": 17371,
+              "end": 18195,
+              "sha256": "685fc1b38f76dfd7946ae5b83bbe9053e8564ebc346b6cba1704dfcea6d6107f"
             },
             {
-              "start": 17864,
-              "end": 17929,
+              "start": 18196,
+              "end": 18261,
               "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
             },
             {
-              "start": 17930,
-              "end": 18288,
+              "start": 18262,
+              "end": 18620,
               "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
             },
             {
-              "start": 18289,
-              "end": 19388,
+              "start": 18621,
+              "end": 19720,
               "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
             },
             {
-              "start": 19389,
-              "end": 21253,
+              "start": 19721,
+              "end": 21585,
               "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
             }
           ],
           "expression": "^document \"([^\"]*)\" contains \"([^\"]*)\" but not \"([^\"]*)\"$",
-          "registration_line": 703,
-          "checks": [
-            {
-              "path": "tests/publishdriver/temp_test.go",
-              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
-              "bodies": [
-                {
-                  "start": 144,
-                  "end": 891,
-                  "sha256": "1f80265e32b12f335931418436e723806dc36b19173d31262a87fb29e5b981e8"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/a.html",
-              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 126,
-                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/a-v2.html",
-              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 129,
-                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/b.html",
-              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 122,
-                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/b-presentation.html",
-              "source_sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 154,
-                  "sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/c.html",
-              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 123,
-                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tests/publishdriver/steps_test.go",
-          "source_sha256": "6a1e9cffdc53bb23aa347b599c8d3e2e2eba88b731408b94fe8850242154e0bf",
-          "bodies": [
-            {
-              "start": 94,
-              "end": 703,
-              "sha256": "66aa1970cbc20960d8dbc3665dc74ab387fc34c8775848e149b8f938bb0b1470"
-            },
-            {
-              "start": 704,
-              "end": 4595,
-              "sha256": "946bbcf3561410ae014daafae4c2d98b3dab6e0613fd5d563f9c4f602f8eab31"
-            }
-          ],
-          "package": "./tests/publishdriver",
-          "tests": [
-            "TestIncrementalNoOpReviewedMismatches"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC007-002",
-      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty untagged native sensitivity cases use actual shared runtime observations. Curation generates no receipts/outcomes.",
-      "bdd": [
-        {
-          "path": "tests/publishdriver/steps.go",
-          "source_sha256": "d8ac7ca88fac54e9bb4c4c71194c384ae31ef96de2d69cffd2bbb2c4e279b427",
-          "bodies": [
-            {
-              "start": 476,
-              "end": 618,
-              "sha256": "93387e3375c54e87457daa98f671a7fe77bd20b08b782a2d58f759832f29f6d1"
-            },
-            {
-              "start": 619,
-              "end": 774,
-              "sha256": "d3b8a60f36360a7f70668fe77eb2f5d6b8bcd132a5dad247d72053a2b2eb3b63"
-            },
-            {
-              "start": 775,
-              "end": 912,
-              "sha256": "2c22d92d2a430d46134f09c4170fa4b52f33a68ad6e1e3ecbaf9f395c58920e3"
-            },
-            {
-              "start": 913,
-              "end": 1108,
-              "sha256": "e7f109e68da4ea4770f78039db156ce6e629413a5d1b22c3630330b8e29a016a"
-            },
-            {
-              "start": 1110,
-              "end": 1316,
-              "sha256": "4d452f433e496c8dd5a57616ed0852908224ae368864078621345ab35746b3de"
-            },
-            {
-              "start": 1317,
-              "end": 1768,
-              "sha256": "8e46f616a406a4623f99c102853fea3be0efe6c76318f5c3b30833da948b896b"
-            },
-            {
-              "start": 1769,
-              "end": 2889,
-              "sha256": "9f58c27170724b125e4166ce4b3ccd4039d7ddfe6696c4a5e874ea073be77a7d"
-            },
-            {
-              "start": 2890,
-              "end": 3577,
-              "sha256": "83f125f5b1c11e4c74387ace4fab732b065c1b9050e9f15670a45fd317aa9e99"
-            },
-            {
-              "start": 3578,
-              "end": 4249,
-              "sha256": "899a0c1e07cf6ba2d5e784fb2a65a78ec1137fe85aeaf50ee4e6443303df94db"
-            },
-            {
-              "start": 4250,
-              "end": 5759,
-              "sha256": "e1b6d9631c7f6a470e6eb100a4f073898e138d068eb29911ce45cc2e75908e46"
-            },
-            {
-              "start": 5761,
-              "end": 5973,
-              "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
-            },
-            {
-              "start": 5974,
-              "end": 6140,
-              "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
-            },
-            {
-              "start": 6141,
-              "end": 6313,
-              "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
-            },
-            {
-              "start": 6314,
-              "end": 6510,
-              "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
-            },
-            {
-              "start": 6511,
-              "end": 6985,
-              "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
-            },
-            {
-              "start": 6986,
-              "end": 7209,
-              "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
-            },
-            {
-              "start": 7210,
-              "end": 7455,
-              "sha256": "0ed5776a8e82d357014550bbb3deb7356ce8fe050fb8f41d97d355c7d8fc3445"
-            },
-            {
-              "start": 7456,
-              "end": 7719,
-              "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
-            },
-            {
-              "start": 7720,
-              "end": 8384,
-              "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
-            },
-            {
-              "start": 8386,
-              "end": 8549,
-              "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
-            },
-            {
-              "start": 8550,
-              "end": 9427,
-              "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
-            },
-            {
-              "start": 9428,
-              "end": 10543,
-              "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
-            },
-            {
-              "start": 10544,
-              "end": 11360,
-              "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
-            },
-            {
-              "start": 11361,
-              "end": 11428,
-              "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
-            },
-            {
-              "start": 11429,
-              "end": 11811,
-              "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
-            },
-            {
-              "start": 11812,
-              "end": 13671,
-              "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
-            },
-            {
-              "start": 13672,
-              "end": 13940,
-              "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
-            },
-            {
-              "start": 13941,
-              "end": 15333,
-              "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
-            },
-            {
-              "start": 15334,
-              "end": 15594,
-              "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
-            },
-            {
-              "start": 15595,
-              "end": 15863,
-              "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
-            },
-            {
-              "start": 15864,
-              "end": 15923,
-              "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
-            },
-            {
-              "start": 15924,
-              "end": 15985,
-              "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
-            },
-            {
-              "start": 15986,
-              "end": 16046,
-              "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
-            },
-            {
-              "start": 16048,
-              "end": 16429,
-              "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
-            },
-            {
-              "start": 16430,
-              "end": 16938,
-              "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
-            },
-            {
-              "start": 16939,
-              "end": 17236,
-              "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
-            },
-            {
-              "start": 17237,
-              "end": 17863,
-              "sha256": "2844395c0a8749afcb20d61370a3d1dae0024d440c0a1b44669c8b18d7b0e66e"
-            },
-            {
-              "start": 17864,
-              "end": 17929,
-              "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
-            },
-            {
-              "start": 17930,
-              "end": 18288,
-              "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
-            },
-            {
-              "start": 18289,
-              "end": 19388,
-              "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
-            },
-            {
-              "start": 19389,
-              "end": 21253,
-              "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
-            }
-          ],
-          "expression": "^document \"([^\"]*)\" is absent from a search for \"([^\"]*)\"$",
-          "registration_line": 707,
-          "checks": [
-            {
-              "path": "tests/publishdriver/temp_test.go",
-              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
-              "bodies": [
-                {
-                  "start": 144,
-                  "end": 891,
-                  "sha256": "1f80265e32b12f335931418436e723806dc36b19173d31262a87fb29e5b981e8"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/a.html",
-              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 126,
-                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/a-v2.html",
-              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 129,
-                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/b.html",
-              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 122,
-                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/b-presentation.html",
-              "source_sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 154,
-                  "sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/c.html",
-              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 123,
-                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tests/publishdriver/steps_test.go",
-          "source_sha256": "6a1e9cffdc53bb23aa347b599c8d3e2e2eba88b731408b94fe8850242154e0bf",
-          "bodies": [
-            {
-              "start": 94,
-              "end": 703,
-              "sha256": "66aa1970cbc20960d8dbc3665dc74ab387fc34c8775848e149b8f938bb0b1470"
-            },
-            {
-              "start": 704,
-              "end": 4595,
-              "sha256": "946bbcf3561410ae014daafae4c2d98b3dab6e0613fd5d563f9c4f602f8eab31"
-            }
-          ],
-          "package": "./tests/publishdriver",
-          "tests": [
-            "TestIncrementalNoOpReviewedMismatches"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC007-003",
-      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty untagged native sensitivity cases use actual shared runtime observations. Curation generates no receipts/outcomes.",
-      "bdd": [
-        {
-          "path": "tests/publishdriver/steps.go",
-          "source_sha256": "d8ac7ca88fac54e9bb4c4c71194c384ae31ef96de2d69cffd2bbb2c4e279b427",
-          "bodies": [
-            {
-              "start": 476,
-              "end": 618,
-              "sha256": "93387e3375c54e87457daa98f671a7fe77bd20b08b782a2d58f759832f29f6d1"
-            },
-            {
-              "start": 619,
-              "end": 774,
-              "sha256": "d3b8a60f36360a7f70668fe77eb2f5d6b8bcd132a5dad247d72053a2b2eb3b63"
-            },
-            {
-              "start": 775,
-              "end": 912,
-              "sha256": "2c22d92d2a430d46134f09c4170fa4b52f33a68ad6e1e3ecbaf9f395c58920e3"
-            },
-            {
-              "start": 913,
-              "end": 1108,
-              "sha256": "e7f109e68da4ea4770f78039db156ce6e629413a5d1b22c3630330b8e29a016a"
-            },
-            {
-              "start": 1110,
-              "end": 1316,
-              "sha256": "4d452f433e496c8dd5a57616ed0852908224ae368864078621345ab35746b3de"
-            },
-            {
-              "start": 1317,
-              "end": 1768,
-              "sha256": "8e46f616a406a4623f99c102853fea3be0efe6c76318f5c3b30833da948b896b"
-            },
-            {
-              "start": 1769,
-              "end": 2889,
-              "sha256": "9f58c27170724b125e4166ce4b3ccd4039d7ddfe6696c4a5e874ea073be77a7d"
-            },
-            {
-              "start": 2890,
-              "end": 3577,
-              "sha256": "83f125f5b1c11e4c74387ace4fab732b065c1b9050e9f15670a45fd317aa9e99"
-            },
-            {
-              "start": 3578,
-              "end": 4249,
-              "sha256": "899a0c1e07cf6ba2d5e784fb2a65a78ec1137fe85aeaf50ee4e6443303df94db"
-            },
-            {
-              "start": 4250,
-              "end": 5759,
-              "sha256": "e1b6d9631c7f6a470e6eb100a4f073898e138d068eb29911ce45cc2e75908e46"
-            },
-            {
-              "start": 5761,
-              "end": 5973,
-              "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
-            },
-            {
-              "start": 5974,
-              "end": 6140,
-              "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
-            },
-            {
-              "start": 6141,
-              "end": 6313,
-              "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
-            },
-            {
-              "start": 6314,
-              "end": 6510,
-              "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
-            },
-            {
-              "start": 6511,
-              "end": 6985,
-              "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
-            },
-            {
-              "start": 6986,
-              "end": 7209,
-              "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
-            },
-            {
-              "start": 7210,
-              "end": 7455,
-              "sha256": "0ed5776a8e82d357014550bbb3deb7356ce8fe050fb8f41d97d355c7d8fc3445"
-            },
-            {
-              "start": 7456,
-              "end": 7719,
-              "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
-            },
-            {
-              "start": 7720,
-              "end": 8384,
-              "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
-            },
-            {
-              "start": 8386,
-              "end": 8549,
-              "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
-            },
-            {
-              "start": 8550,
-              "end": 9427,
-              "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
-            },
-            {
-              "start": 9428,
-              "end": 10543,
-              "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
-            },
-            {
-              "start": 10544,
-              "end": 11360,
-              "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
-            },
-            {
-              "start": 11361,
-              "end": 11428,
-              "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
-            },
-            {
-              "start": 11429,
-              "end": 11811,
-              "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
-            },
-            {
-              "start": 11812,
-              "end": 13671,
-              "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
-            },
-            {
-              "start": 13672,
-              "end": 13940,
-              "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
-            },
-            {
-              "start": 13941,
-              "end": 15333,
-              "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
-            },
-            {
-              "start": 15334,
-              "end": 15594,
-              "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
-            },
-            {
-              "start": 15595,
-              "end": 15863,
-              "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
-            },
-            {
-              "start": 15864,
-              "end": 15923,
-              "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
-            },
-            {
-              "start": 15924,
-              "end": 15985,
-              "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
-            },
-            {
-              "start": 15986,
-              "end": 16046,
-              "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
-            },
-            {
-              "start": 16048,
-              "end": 16429,
-              "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
-            },
-            {
-              "start": 16430,
-              "end": 16938,
-              "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
-            },
-            {
-              "start": 16939,
-              "end": 17236,
-              "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
-            },
-            {
-              "start": 17237,
-              "end": 17863,
-              "sha256": "2844395c0a8749afcb20d61370a3d1dae0024d440c0a1b44669c8b18d7b0e66e"
-            },
-            {
-              "start": 17864,
-              "end": 17929,
-              "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
-            },
-            {
-              "start": 17930,
-              "end": 18288,
-              "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
-            },
-            {
-              "start": 18289,
-              "end": 19388,
-              "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
-            },
-            {
-              "start": 19389,
-              "end": 21253,
-              "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
-            }
-          ],
-          "expression": "^document \"([^\"]*)\" is present in a search for \"([^\"]*)\"$",
-          "registration_line": 708,
-          "checks": [
-            {
-              "path": "tests/publishdriver/temp_test.go",
-              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
-              "bodies": [
-                {
-                  "start": 144,
-                  "end": 891,
-                  "sha256": "1f80265e32b12f335931418436e723806dc36b19173d31262a87fb29e5b981e8"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/a.html",
-              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 126,
-                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/a-v2.html",
-              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 129,
-                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/b.html",
-              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 122,
-                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/b-presentation.html",
-              "source_sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 154,
-                  "sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/incremental/c.html",
-              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 123,
-                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tests/publishdriver/steps_test.go",
-          "source_sha256": "6a1e9cffdc53bb23aa347b599c8d3e2e2eba88b731408b94fe8850242154e0bf",
-          "bodies": [
-            {
-              "start": 94,
-              "end": 703,
-              "sha256": "66aa1970cbc20960d8dbc3665dc74ab387fc34c8775848e149b8f938bb0b1470"
-            },
-            {
-              "start": 704,
-              "end": 4595,
-              "sha256": "946bbcf3561410ae014daafae4c2d98b3dab6e0613fd5d563f9c4f602f8eab31"
-            }
-          ],
-          "package": "./tests/publishdriver",
-          "tests": [
-            "TestIncrementalNoOpReviewedMismatches"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC007-004",
-      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty untagged native sensitivity cases use actual shared runtime observations. Curation generates no receipts/outcomes.",
-      "bdd": [
-        {
-          "path": "tests/publishdriver/steps.go",
-          "source_sha256": "d8ac7ca88fac54e9bb4c4c71194c384ae31ef96de2d69cffd2bbb2c4e279b427",
-          "bodies": [
-            {
-              "start": 476,
-              "end": 618,
-              "sha256": "93387e3375c54e87457daa98f671a7fe77bd20b08b782a2d58f759832f29f6d1"
-            },
-            {
-              "start": 619,
-              "end": 774,
-              "sha256": "d3b8a60f36360a7f70668fe77eb2f5d6b8bcd132a5dad247d72053a2b2eb3b63"
-            },
-            {
-              "start": 775,
-              "end": 912,
-              "sha256": "2c22d92d2a430d46134f09c4170fa4b52f33a68ad6e1e3ecbaf9f395c58920e3"
-            },
-            {
-              "start": 913,
-              "end": 1108,
-              "sha256": "e7f109e68da4ea4770f78039db156ce6e629413a5d1b22c3630330b8e29a016a"
-            },
-            {
-              "start": 1110,
-              "end": 1316,
-              "sha256": "4d452f433e496c8dd5a57616ed0852908224ae368864078621345ab35746b3de"
-            },
-            {
-              "start": 1317,
-              "end": 1768,
-              "sha256": "8e46f616a406a4623f99c102853fea3be0efe6c76318f5c3b30833da948b896b"
-            },
-            {
-              "start": 1769,
-              "end": 2889,
-              "sha256": "9f58c27170724b125e4166ce4b3ccd4039d7ddfe6696c4a5e874ea073be77a7d"
-            },
-            {
-              "start": 2890,
-              "end": 3577,
-              "sha256": "83f125f5b1c11e4c74387ace4fab732b065c1b9050e9f15670a45fd317aa9e99"
-            },
-            {
-              "start": 3578,
-              "end": 4249,
-              "sha256": "899a0c1e07cf6ba2d5e784fb2a65a78ec1137fe85aeaf50ee4e6443303df94db"
-            },
-            {
-              "start": 4250,
-              "end": 5759,
-              "sha256": "e1b6d9631c7f6a470e6eb100a4f073898e138d068eb29911ce45cc2e75908e46"
-            },
-            {
-              "start": 5761,
-              "end": 5973,
-              "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
-            },
-            {
-              "start": 5974,
-              "end": 6140,
-              "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
-            },
-            {
-              "start": 6141,
-              "end": 6313,
-              "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
-            },
-            {
-              "start": 6314,
-              "end": 6510,
-              "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
-            },
-            {
-              "start": 6511,
-              "end": 6985,
-              "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
-            },
-            {
-              "start": 6986,
-              "end": 7209,
-              "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
-            },
-            {
-              "start": 7210,
-              "end": 7455,
-              "sha256": "0ed5776a8e82d357014550bbb3deb7356ce8fe050fb8f41d97d355c7d8fc3445"
-            },
-            {
-              "start": 7456,
-              "end": 7719,
-              "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
-            },
-            {
-              "start": 7720,
-              "end": 8384,
-              "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
-            },
-            {
-              "start": 8386,
-              "end": 8549,
-              "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
-            },
-            {
-              "start": 8550,
-              "end": 9427,
-              "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
-            },
-            {
-              "start": 9428,
-              "end": 10543,
-              "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
-            },
-            {
-              "start": 10544,
-              "end": 11360,
-              "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
-            },
-            {
-              "start": 11361,
-              "end": 11428,
-              "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
-            },
-            {
-              "start": 11429,
-              "end": 11811,
-              "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
-            },
-            {
-              "start": 11812,
-              "end": 13671,
-              "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
-            },
-            {
-              "start": 13672,
-              "end": 13940,
-              "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
-            },
-            {
-              "start": 13941,
-              "end": 15333,
-              "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
-            },
-            {
-              "start": 15334,
-              "end": 15594,
-              "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
-            },
-            {
-              "start": 15595,
-              "end": 15863,
-              "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
-            },
-            {
-              "start": 15864,
-              "end": 15923,
-              "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
-            },
-            {
-              "start": 15924,
-              "end": 15985,
-              "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
-            },
-            {
-              "start": 15986,
-              "end": 16046,
-              "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
-            },
-            {
-              "start": 16048,
-              "end": 16429,
-              "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
-            },
-            {
-              "start": 16430,
-              "end": 16938,
-              "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
-            },
-            {
-              "start": 16939,
-              "end": 17236,
-              "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
-            },
-            {
-              "start": 17237,
-              "end": 17863,
-              "sha256": "2844395c0a8749afcb20d61370a3d1dae0024d440c0a1b44669c8b18d7b0e66e"
-            },
-            {
-              "start": 17864,
-              "end": 17929,
-              "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
-            },
-            {
-              "start": 17930,
-              "end": 18288,
-              "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
-            },
-            {
-              "start": 18289,
-              "end": 19388,
-              "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
-            },
-            {
-              "start": 19389,
-              "end": 21253,
-              "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
-            }
-          ],
-          "expression": "^existing document IDs are unchanged$",
           "registration_line": 709,
           "checks": [
             {
@@ -1730,7 +800,7 @@
       "native": [
         {
           "path": "tests/publishdriver/steps_test.go",
-          "source_sha256": "6a1e9cffdc53bb23aa347b599c8d3e2e2eba88b731408b94fe8850242154e0bf",
+          "source_sha256": "dc74f2336fda737daea84830ad2f65f88edaf5f00cc1a430f184127f7aa33637",
           "bodies": [
             {
               "start": 94,
@@ -1739,8 +809,8 @@
             },
             {
               "start": 704,
-              "end": 4595,
-              "sha256": "946bbcf3561410ae014daafae4c2d98b3dab6e0613fd5d563f9c4f602f8eab31"
+              "end": 4920,
+              "sha256": "3c2a937f594615b842b9c21345200ef7a4f478b98afdd5268f34b67b47571a1b"
             }
           ],
           "package": "./tests/publishdriver",
@@ -1752,12 +822,12 @@
       "suites": []
     },
     {
-      "id": "A-SC007-005",
-      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty untagged native sensitivity cases use actual shared runtime observations. Curation generates no receipts/outcomes.",
+      "id": "A-SC007-002",
+      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty-three untagged native sensitivity cases use actual shared runtime observations, including zero byte/pointer/object writes for unchanged preparation. Curation generates no receipts/outcomes.",
       "bdd": [
         {
           "path": "tests/publishdriver/steps.go",
-          "source_sha256": "d8ac7ca88fac54e9bb4c4c71194c384ae31ef96de2d69cffd2bbb2c4e279b427",
+          "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
           "bodies": [
             {
               "start": 476,
@@ -1806,167 +876,167 @@
             },
             {
               "start": 4250,
-              "end": 5759,
-              "sha256": "e1b6d9631c7f6a470e6eb100a4f073898e138d068eb29911ce45cc2e75908e46"
+              "end": 5822,
+              "sha256": "742d22ac6eb133115aefd1273628128898fac26466c1c75134ae27f016838838"
             },
             {
-              "start": 5761,
-              "end": 5973,
+              "start": 5824,
+              "end": 6036,
               "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
             },
             {
-              "start": 5974,
-              "end": 6140,
+              "start": 6037,
+              "end": 6203,
               "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
             },
             {
-              "start": 6141,
-              "end": 6313,
+              "start": 6204,
+              "end": 6376,
               "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
             },
             {
-              "start": 6314,
-              "end": 6510,
+              "start": 6377,
+              "end": 6573,
               "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
             },
             {
-              "start": 6511,
-              "end": 6985,
+              "start": 6574,
+              "end": 7048,
               "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
             },
             {
-              "start": 6986,
-              "end": 7209,
+              "start": 7049,
+              "end": 7272,
               "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
             },
             {
-              "start": 7210,
-              "end": 7455,
-              "sha256": "0ed5776a8e82d357014550bbb3deb7356ce8fe050fb8f41d97d355c7d8fc3445"
+              "start": 7273,
+              "end": 7589,
+              "sha256": "40c2525a2adc0d6347073191f63268763c14ed24b4e64bfac2cbe543303eb6f8"
             },
             {
-              "start": 7456,
-              "end": 7719,
+              "start": 7590,
+              "end": 7853,
               "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
             },
             {
-              "start": 7720,
-              "end": 8384,
+              "start": 7854,
+              "end": 8518,
               "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
             },
             {
-              "start": 8386,
-              "end": 8549,
+              "start": 8520,
+              "end": 8683,
               "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
             },
             {
-              "start": 8550,
-              "end": 9427,
+              "start": 8684,
+              "end": 9561,
               "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
             },
             {
-              "start": 9428,
-              "end": 10543,
+              "start": 9562,
+              "end": 10677,
               "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
             },
             {
-              "start": 10544,
-              "end": 11360,
+              "start": 10678,
+              "end": 11494,
               "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
             },
             {
-              "start": 11361,
-              "end": 11428,
+              "start": 11495,
+              "end": 11562,
               "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
             },
             {
-              "start": 11429,
-              "end": 11811,
+              "start": 11563,
+              "end": 11945,
               "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
             },
             {
-              "start": 11812,
-              "end": 13671,
+              "start": 11946,
+              "end": 13805,
               "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
             },
             {
-              "start": 13672,
-              "end": 13940,
+              "start": 13806,
+              "end": 14074,
               "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
             },
             {
-              "start": 13941,
-              "end": 15333,
+              "start": 14075,
+              "end": 15467,
               "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
             },
             {
-              "start": 15334,
-              "end": 15594,
+              "start": 15468,
+              "end": 15728,
               "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
             },
             {
-              "start": 15595,
-              "end": 15863,
+              "start": 15729,
+              "end": 15997,
               "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
             },
             {
-              "start": 15864,
-              "end": 15923,
+              "start": 15998,
+              "end": 16057,
               "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
             },
             {
-              "start": 15924,
-              "end": 15985,
+              "start": 16058,
+              "end": 16119,
               "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
             },
             {
-              "start": 15986,
-              "end": 16046,
+              "start": 16120,
+              "end": 16180,
               "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
             },
             {
-              "start": 16048,
-              "end": 16429,
+              "start": 16182,
+              "end": 16563,
               "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
             },
             {
-              "start": 16430,
-              "end": 16938,
+              "start": 16564,
+              "end": 17072,
               "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
             },
             {
-              "start": 16939,
-              "end": 17236,
+              "start": 17073,
+              "end": 17370,
               "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
             },
             {
-              "start": 17237,
-              "end": 17863,
-              "sha256": "2844395c0a8749afcb20d61370a3d1dae0024d440c0a1b44669c8b18d7b0e66e"
+              "start": 17371,
+              "end": 18195,
+              "sha256": "685fc1b38f76dfd7946ae5b83bbe9053e8564ebc346b6cba1704dfcea6d6107f"
             },
             {
-              "start": 17864,
-              "end": 17929,
+              "start": 18196,
+              "end": 18261,
               "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
             },
             {
-              "start": 17930,
-              "end": 18288,
+              "start": 18262,
+              "end": 18620,
               "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
             },
             {
-              "start": 18289,
-              "end": 19388,
+              "start": 18621,
+              "end": 19720,
               "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
             },
             {
-              "start": 19389,
-              "end": 21253,
+              "start": 19721,
+              "end": 21585,
               "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
             }
           ],
-          "expression": "^the unrelated segment retains its object key and is not uploaded$",
-          "registration_line": 710,
+          "expression": "^document \"([^\"]*)\" is absent from a search for \"([^\"]*)\"$",
+          "registration_line": 713,
           "checks": [
             {
               "path": "tests/publishdriver/temp_test.go",
@@ -2040,7 +1110,7 @@
       "native": [
         {
           "path": "tests/publishdriver/steps_test.go",
-          "source_sha256": "6a1e9cffdc53bb23aa347b599c8d3e2e2eba88b731408b94fe8850242154e0bf",
+          "source_sha256": "dc74f2336fda737daea84830ad2f65f88edaf5f00cc1a430f184127f7aa33637",
           "bodies": [
             {
               "start": 94,
@@ -2049,8 +1119,8 @@
             },
             {
               "start": 704,
-              "end": 4595,
-              "sha256": "946bbcf3561410ae014daafae4c2d98b3dab6e0613fd5d563f9c4f602f8eab31"
+              "end": 4920,
+              "sha256": "3c2a937f594615b842b9c21345200ef7a4f478b98afdd5268f34b67b47571a1b"
             }
           ],
           "package": "./tests/publishdriver",
@@ -2062,12 +1132,12 @@
       "suites": []
     },
     {
-      "id": "A-SC007-006",
-      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty untagged native sensitivity cases use actual shared runtime observations. Curation generates no receipts/outcomes.",
+      "id": "A-SC007-003",
+      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty-three untagged native sensitivity cases use actual shared runtime observations, including zero byte/pointer/object writes for unchanged preparation. Curation generates no receipts/outcomes.",
       "bdd": [
         {
           "path": "tests/publishdriver/steps.go",
-          "source_sha256": "d8ac7ca88fac54e9bb4c4c71194c384ae31ef96de2d69cffd2bbb2c4e279b427",
+          "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
           "bodies": [
             {
               "start": 476,
@@ -2116,167 +1186,167 @@
             },
             {
               "start": 4250,
-              "end": 5759,
-              "sha256": "e1b6d9631c7f6a470e6eb100a4f073898e138d068eb29911ce45cc2e75908e46"
+              "end": 5822,
+              "sha256": "742d22ac6eb133115aefd1273628128898fac26466c1c75134ae27f016838838"
             },
             {
-              "start": 5761,
-              "end": 5973,
+              "start": 5824,
+              "end": 6036,
               "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
             },
             {
-              "start": 5974,
-              "end": 6140,
+              "start": 6037,
+              "end": 6203,
               "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
             },
             {
-              "start": 6141,
-              "end": 6313,
+              "start": 6204,
+              "end": 6376,
               "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
             },
             {
-              "start": 6314,
-              "end": 6510,
+              "start": 6377,
+              "end": 6573,
               "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
             },
             {
-              "start": 6511,
-              "end": 6985,
+              "start": 6574,
+              "end": 7048,
               "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
             },
             {
-              "start": 6986,
-              "end": 7209,
+              "start": 7049,
+              "end": 7272,
               "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
             },
             {
-              "start": 7210,
-              "end": 7455,
-              "sha256": "0ed5776a8e82d357014550bbb3deb7356ce8fe050fb8f41d97d355c7d8fc3445"
+              "start": 7273,
+              "end": 7589,
+              "sha256": "40c2525a2adc0d6347073191f63268763c14ed24b4e64bfac2cbe543303eb6f8"
             },
             {
-              "start": 7456,
-              "end": 7719,
+              "start": 7590,
+              "end": 7853,
               "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
             },
             {
-              "start": 7720,
-              "end": 8384,
+              "start": 7854,
+              "end": 8518,
               "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
             },
             {
-              "start": 8386,
-              "end": 8549,
+              "start": 8520,
+              "end": 8683,
               "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
             },
             {
-              "start": 8550,
-              "end": 9427,
+              "start": 8684,
+              "end": 9561,
               "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
             },
             {
-              "start": 9428,
-              "end": 10543,
+              "start": 9562,
+              "end": 10677,
               "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
             },
             {
-              "start": 10544,
-              "end": 11360,
+              "start": 10678,
+              "end": 11494,
               "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
             },
             {
-              "start": 11361,
-              "end": 11428,
+              "start": 11495,
+              "end": 11562,
               "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
             },
             {
-              "start": 11429,
-              "end": 11811,
+              "start": 11563,
+              "end": 11945,
               "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
             },
             {
-              "start": 11812,
-              "end": 13671,
+              "start": 11946,
+              "end": 13805,
               "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
             },
             {
-              "start": 13672,
-              "end": 13940,
+              "start": 13806,
+              "end": 14074,
               "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
             },
             {
-              "start": 13941,
-              "end": 15333,
+              "start": 14075,
+              "end": 15467,
               "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
             },
             {
-              "start": 15334,
-              "end": 15594,
+              "start": 15468,
+              "end": 15728,
               "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
             },
             {
-              "start": 15595,
-              "end": 15863,
+              "start": 15729,
+              "end": 15997,
               "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
             },
             {
-              "start": 15864,
-              "end": 15923,
+              "start": 15998,
+              "end": 16057,
               "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
             },
             {
-              "start": 15924,
-              "end": 15985,
+              "start": 16058,
+              "end": 16119,
               "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
             },
             {
-              "start": 15986,
-              "end": 16046,
+              "start": 16120,
+              "end": 16180,
               "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
             },
             {
-              "start": 16048,
-              "end": 16429,
+              "start": 16182,
+              "end": 16563,
               "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
             },
             {
-              "start": 16430,
-              "end": 16938,
+              "start": 16564,
+              "end": 17072,
               "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
             },
             {
-              "start": 16939,
-              "end": 17236,
+              "start": 17073,
+              "end": 17370,
               "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
             },
             {
-              "start": 17237,
-              "end": 17863,
-              "sha256": "2844395c0a8749afcb20d61370a3d1dae0024d440c0a1b44669c8b18d7b0e66e"
+              "start": 17371,
+              "end": 18195,
+              "sha256": "685fc1b38f76dfd7946ae5b83bbe9053e8564ebc346b6cba1704dfcea6d6107f"
             },
             {
-              "start": 17864,
-              "end": 17929,
+              "start": 18196,
+              "end": 18261,
               "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
             },
             {
-              "start": 17930,
-              "end": 18288,
+              "start": 18262,
+              "end": 18620,
               "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
             },
             {
-              "start": 18289,
-              "end": 19388,
+              "start": 18621,
+              "end": 19720,
               "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
             },
             {
-              "start": 19389,
-              "end": 21253,
+              "start": 19721,
+              "end": 21585,
               "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
             }
           ],
-          "expression": "^the work report shows that only changed search records were analysed$",
-          "registration_line": 711,
+          "expression": "^document \"([^\"]*)\" is present in a search for \"([^\"]*)\"$",
+          "registration_line": 714,
           "checks": [
             {
               "path": "tests/publishdriver/temp_test.go",
@@ -2350,7 +1420,7 @@
       "native": [
         {
           "path": "tests/publishdriver/steps_test.go",
-          "source_sha256": "6a1e9cffdc53bb23aa347b599c8d3e2e2eba88b731408b94fe8850242154e0bf",
+          "source_sha256": "dc74f2336fda737daea84830ad2f65f88edaf5f00cc1a430f184127f7aa33637",
           "bodies": [
             {
               "start": 94,
@@ -2359,8 +1429,8 @@
             },
             {
               "start": 704,
-              "end": 4595,
-              "sha256": "946bbcf3561410ae014daafae4c2d98b3dab6e0613fd5d563f9c4f602f8eab31"
+              "end": 4920,
+              "sha256": "3c2a937f594615b842b9c21345200ef7a4f478b98afdd5268f34b67b47571a1b"
             }
           ],
           "package": "./tests/publishdriver",
@@ -2372,41 +1442,12 @@
       "suites": []
     },
     {
-      "id": "A-SC007-007",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
-      "bdd": [],
-      "native": [
-        {
-          "path": "publish/reused_postings_test.go",
-          "package": "./publish",
-          "tests": [
-            "TestPlanRejectsStaleReusedPostings",
-            "TestPlanRejectsMissingReusedPostingInventory"
-          ],
-          "source_sha256": "338f8ab6a88b6992feb174cc86e17ca0f750f1f829294802de0091de2a51f117",
-          "bodies": [
-            {
-              "start": 287,
-              "end": 1337,
-              "sha256": "f487fca466e145fe1a9bc8d594a0af1398f3e73d783f677f013416334690fd28"
-            },
-            {
-              "start": 1403,
-              "end": 2617,
-              "sha256": "4b0ca9d2c77b5c7a424f34602dac31e391af4b067c26bc623ffc87a62ee1d405"
-            }
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC008-001",
-      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty untagged native sensitivity cases use actual shared runtime observations. Curation generates no receipts/outcomes.",
+      "id": "A-SC007-004",
+      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty-three untagged native sensitivity cases use actual shared runtime observations, including zero byte/pointer/object writes for unchanged preparation. Curation generates no receipts/outcomes.",
       "bdd": [
         {
           "path": "tests/publishdriver/steps.go",
-          "source_sha256": "d8ac7ca88fac54e9bb4c4c71194c384ae31ef96de2d69cffd2bbb2c4e279b427",
+          "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
           "bodies": [
             {
               "start": 476,
@@ -2455,166 +1496,166 @@
             },
             {
               "start": 4250,
-              "end": 5759,
-              "sha256": "e1b6d9631c7f6a470e6eb100a4f073898e138d068eb29911ce45cc2e75908e46"
+              "end": 5822,
+              "sha256": "742d22ac6eb133115aefd1273628128898fac26466c1c75134ae27f016838838"
             },
             {
-              "start": 5761,
-              "end": 5973,
+              "start": 5824,
+              "end": 6036,
               "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
             },
             {
-              "start": 5974,
-              "end": 6140,
+              "start": 6037,
+              "end": 6203,
               "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
             },
             {
-              "start": 6141,
-              "end": 6313,
+              "start": 6204,
+              "end": 6376,
               "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
             },
             {
-              "start": 6314,
-              "end": 6510,
+              "start": 6377,
+              "end": 6573,
               "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
             },
             {
-              "start": 6511,
-              "end": 6985,
+              "start": 6574,
+              "end": 7048,
               "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
             },
             {
-              "start": 6986,
-              "end": 7209,
+              "start": 7049,
+              "end": 7272,
               "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
             },
             {
-              "start": 7210,
-              "end": 7455,
-              "sha256": "0ed5776a8e82d357014550bbb3deb7356ce8fe050fb8f41d97d355c7d8fc3445"
+              "start": 7273,
+              "end": 7589,
+              "sha256": "40c2525a2adc0d6347073191f63268763c14ed24b4e64bfac2cbe543303eb6f8"
             },
             {
-              "start": 7456,
-              "end": 7719,
+              "start": 7590,
+              "end": 7853,
               "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
             },
             {
-              "start": 7720,
-              "end": 8384,
+              "start": 7854,
+              "end": 8518,
               "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
             },
             {
-              "start": 8386,
-              "end": 8549,
+              "start": 8520,
+              "end": 8683,
               "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
             },
             {
-              "start": 8550,
-              "end": 9427,
+              "start": 8684,
+              "end": 9561,
               "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
             },
             {
-              "start": 9428,
-              "end": 10543,
+              "start": 9562,
+              "end": 10677,
               "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
             },
             {
-              "start": 10544,
-              "end": 11360,
+              "start": 10678,
+              "end": 11494,
               "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
             },
             {
-              "start": 11361,
-              "end": 11428,
+              "start": 11495,
+              "end": 11562,
               "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
             },
             {
-              "start": 11429,
-              "end": 11811,
+              "start": 11563,
+              "end": 11945,
               "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
             },
             {
-              "start": 11812,
-              "end": 13671,
+              "start": 11946,
+              "end": 13805,
               "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
             },
             {
-              "start": 13672,
-              "end": 13940,
+              "start": 13806,
+              "end": 14074,
               "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
             },
             {
-              "start": 13941,
-              "end": 15333,
+              "start": 14075,
+              "end": 15467,
               "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
             },
             {
-              "start": 15334,
-              "end": 15594,
+              "start": 15468,
+              "end": 15728,
               "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
             },
             {
-              "start": 15595,
-              "end": 15863,
+              "start": 15729,
+              "end": 15997,
               "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
             },
             {
-              "start": 15864,
-              "end": 15923,
+              "start": 15998,
+              "end": 16057,
               "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
             },
             {
-              "start": 15924,
-              "end": 15985,
+              "start": 16058,
+              "end": 16119,
               "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
             },
             {
-              "start": 15986,
-              "end": 16046,
+              "start": 16120,
+              "end": 16180,
               "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
             },
             {
-              "start": 16048,
-              "end": 16429,
+              "start": 16182,
+              "end": 16563,
               "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
             },
             {
-              "start": 16430,
-              "end": 16938,
+              "start": 16564,
+              "end": 17072,
               "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
             },
             {
-              "start": 16939,
-              "end": 17236,
+              "start": 17073,
+              "end": 17370,
               "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
             },
             {
-              "start": 17237,
-              "end": 17863,
-              "sha256": "2844395c0a8749afcb20d61370a3d1dae0024d440c0a1b44669c8b18d7b0e66e"
+              "start": 17371,
+              "end": 18195,
+              "sha256": "685fc1b38f76dfd7946ae5b83bbe9053e8564ebc346b6cba1704dfcea6d6107f"
             },
             {
-              "start": 17864,
-              "end": 17929,
+              "start": 18196,
+              "end": 18261,
               "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
             },
             {
-              "start": 17930,
-              "end": 18288,
+              "start": 18262,
+              "end": 18620,
               "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
             },
             {
-              "start": 18289,
-              "end": 19388,
+              "start": 18621,
+              "end": 19720,
               "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
             },
             {
-              "start": 19389,
-              "end": 21253,
+              "start": 19721,
+              "end": 21585,
               "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
             }
           ],
-          "expression": "^no search object or head write is planned$",
+          "expression": "^existing document IDs are unchanged$",
           "registration_line": 715,
           "checks": [
             {
@@ -2689,7 +1730,7 @@
       "native": [
         {
           "path": "tests/publishdriver/steps_test.go",
-          "source_sha256": "6a1e9cffdc53bb23aa347b599c8d3e2e2eba88b731408b94fe8850242154e0bf",
+          "source_sha256": "dc74f2336fda737daea84830ad2f65f88edaf5f00cc1a430f184127f7aa33637",
           "bodies": [
             {
               "start": 94,
@@ -2698,8 +1739,8 @@
             },
             {
               "start": 704,
-              "end": 4595,
-              "sha256": "946bbcf3561410ae014daafae4c2d98b3dab6e0613fd5d563f9c4f602f8eab31"
+              "end": 4920,
+              "sha256": "3c2a937f594615b842b9c21345200ef7a4f478b98afdd5268f34b67b47571a1b"
             }
           ],
           "package": "./tests/publishdriver",
@@ -2711,12 +1752,12 @@
       "suites": []
     },
     {
-      "id": "A-SC008-002",
-      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty untagged native sensitivity cases use actual shared runtime observations. Curation generates no receipts/outcomes.",
+      "id": "A-SC007-005",
+      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty-three untagged native sensitivity cases use actual shared runtime observations, including zero byte/pointer/object writes for unchanged preparation. Curation generates no receipts/outcomes.",
       "bdd": [
         {
           "path": "tests/publishdriver/steps.go",
-          "source_sha256": "d8ac7ca88fac54e9bb4c4c71194c384ae31ef96de2d69cffd2bbb2c4e279b427",
+          "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
           "bodies": [
             {
               "start": 476,
@@ -2765,166 +1806,166 @@
             },
             {
               "start": 4250,
-              "end": 5759,
-              "sha256": "e1b6d9631c7f6a470e6eb100a4f073898e138d068eb29911ce45cc2e75908e46"
+              "end": 5822,
+              "sha256": "742d22ac6eb133115aefd1273628128898fac26466c1c75134ae27f016838838"
             },
             {
-              "start": 5761,
-              "end": 5973,
+              "start": 5824,
+              "end": 6036,
               "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
             },
             {
-              "start": 5974,
-              "end": 6140,
+              "start": 6037,
+              "end": 6203,
               "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
             },
             {
-              "start": 6141,
-              "end": 6313,
+              "start": 6204,
+              "end": 6376,
               "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
             },
             {
-              "start": 6314,
-              "end": 6510,
+              "start": 6377,
+              "end": 6573,
               "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
             },
             {
-              "start": 6511,
-              "end": 6985,
+              "start": 6574,
+              "end": 7048,
               "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
             },
             {
-              "start": 6986,
-              "end": 7209,
+              "start": 7049,
+              "end": 7272,
               "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
             },
             {
-              "start": 7210,
-              "end": 7455,
-              "sha256": "0ed5776a8e82d357014550bbb3deb7356ce8fe050fb8f41d97d355c7d8fc3445"
+              "start": 7273,
+              "end": 7589,
+              "sha256": "40c2525a2adc0d6347073191f63268763c14ed24b4e64bfac2cbe543303eb6f8"
             },
             {
-              "start": 7456,
-              "end": 7719,
+              "start": 7590,
+              "end": 7853,
               "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
             },
             {
-              "start": 7720,
-              "end": 8384,
+              "start": 7854,
+              "end": 8518,
               "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
             },
             {
-              "start": 8386,
-              "end": 8549,
+              "start": 8520,
+              "end": 8683,
               "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
             },
             {
-              "start": 8550,
-              "end": 9427,
+              "start": 8684,
+              "end": 9561,
               "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
             },
             {
-              "start": 9428,
-              "end": 10543,
+              "start": 9562,
+              "end": 10677,
               "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
             },
             {
-              "start": 10544,
-              "end": 11360,
+              "start": 10678,
+              "end": 11494,
               "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
             },
             {
-              "start": 11361,
-              "end": 11428,
+              "start": 11495,
+              "end": 11562,
               "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
             },
             {
-              "start": 11429,
-              "end": 11811,
+              "start": 11563,
+              "end": 11945,
               "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
             },
             {
-              "start": 11812,
-              "end": 13671,
+              "start": 11946,
+              "end": 13805,
               "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
             },
             {
-              "start": 13672,
-              "end": 13940,
+              "start": 13806,
+              "end": 14074,
               "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
             },
             {
-              "start": 13941,
-              "end": 15333,
+              "start": 14075,
+              "end": 15467,
               "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
             },
             {
-              "start": 15334,
-              "end": 15594,
+              "start": 15468,
+              "end": 15728,
               "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
             },
             {
-              "start": 15595,
-              "end": 15863,
+              "start": 15729,
+              "end": 15997,
               "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
             },
             {
-              "start": 15864,
-              "end": 15923,
+              "start": 15998,
+              "end": 16057,
               "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
             },
             {
-              "start": 15924,
-              "end": 15985,
+              "start": 16058,
+              "end": 16119,
               "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
             },
             {
-              "start": 15986,
-              "end": 16046,
+              "start": 16120,
+              "end": 16180,
               "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
             },
             {
-              "start": 16048,
-              "end": 16429,
+              "start": 16182,
+              "end": 16563,
               "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
             },
             {
-              "start": 16430,
-              "end": 16938,
+              "start": 16564,
+              "end": 17072,
               "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
             },
             {
-              "start": 16939,
-              "end": 17236,
+              "start": 17073,
+              "end": 17370,
               "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
             },
             {
-              "start": 17237,
-              "end": 17863,
-              "sha256": "2844395c0a8749afcb20d61370a3d1dae0024d440c0a1b44669c8b18d7b0e66e"
+              "start": 17371,
+              "end": 18195,
+              "sha256": "685fc1b38f76dfd7946ae5b83bbe9053e8564ebc346b6cba1704dfcea6d6107f"
             },
             {
-              "start": 17864,
-              "end": 17929,
+              "start": 18196,
+              "end": 18261,
               "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
             },
             {
-              "start": 17930,
-              "end": 18288,
+              "start": 18262,
+              "end": 18620,
               "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
             },
             {
-              "start": 18289,
-              "end": 19388,
+              "start": 18621,
+              "end": 19720,
               "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
             },
             {
-              "start": 19389,
-              "end": 21253,
+              "start": 19721,
+              "end": 21585,
               "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
             }
           ],
-          "expression": "^publishing the unchanged plan returns no receipt, performs no host operation and preserves the manifest$",
+          "expression": "^the unrelated segment retains its object key and is not uploaded$",
           "registration_line": 716,
           "checks": [
             {
@@ -2999,7 +2040,7 @@
       "native": [
         {
           "path": "tests/publishdriver/steps_test.go",
-          "source_sha256": "6a1e9cffdc53bb23aa347b599c8d3e2e2eba88b731408b94fe8850242154e0bf",
+          "source_sha256": "dc74f2336fda737daea84830ad2f65f88edaf5f00cc1a430f184127f7aa33637",
           "bodies": [
             {
               "start": 94,
@@ -3008,8 +2049,8 @@
             },
             {
               "start": 704,
-              "end": 4595,
-              "sha256": "946bbcf3561410ae014daafae4c2d98b3dab6e0613fd5d563f9c4f602f8eab31"
+              "end": 4920,
+              "sha256": "3c2a937f594615b842b9c21345200ef7a4f478b98afdd5268f34b67b47571a1b"
             }
           ],
           "package": "./tests/publishdriver",
@@ -3021,12 +2062,12 @@
       "suites": []
     },
     {
-      "id": "A-SC008-003",
-      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty untagged native sensitivity cases use actual shared runtime observations. Curation generates no receipts/outcomes.",
+      "id": "A-SC007-006",
+      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty-three untagged native sensitivity cases use actual shared runtime observations, including zero byte/pointer/object writes for unchanged preparation. Curation generates no receipts/outcomes.",
       "bdd": [
         {
           "path": "tests/publishdriver/steps.go",
-          "source_sha256": "d8ac7ca88fac54e9bb4c4c71194c384ae31ef96de2d69cffd2bbb2c4e279b427",
+          "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
           "bodies": [
             {
               "start": 476,
@@ -3075,166 +2116,166 @@
             },
             {
               "start": 4250,
-              "end": 5759,
-              "sha256": "e1b6d9631c7f6a470e6eb100a4f073898e138d068eb29911ce45cc2e75908e46"
+              "end": 5822,
+              "sha256": "742d22ac6eb133115aefd1273628128898fac26466c1c75134ae27f016838838"
             },
             {
-              "start": 5761,
-              "end": 5973,
+              "start": 5824,
+              "end": 6036,
               "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
             },
             {
-              "start": 5974,
-              "end": 6140,
+              "start": 6037,
+              "end": 6203,
               "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
             },
             {
-              "start": 6141,
-              "end": 6313,
+              "start": 6204,
+              "end": 6376,
               "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
             },
             {
-              "start": 6314,
-              "end": 6510,
+              "start": 6377,
+              "end": 6573,
               "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
             },
             {
-              "start": 6511,
-              "end": 6985,
+              "start": 6574,
+              "end": 7048,
               "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
             },
             {
-              "start": 6986,
-              "end": 7209,
+              "start": 7049,
+              "end": 7272,
               "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
             },
             {
-              "start": 7210,
-              "end": 7455,
-              "sha256": "0ed5776a8e82d357014550bbb3deb7356ce8fe050fb8f41d97d355c7d8fc3445"
+              "start": 7273,
+              "end": 7589,
+              "sha256": "40c2525a2adc0d6347073191f63268763c14ed24b4e64bfac2cbe543303eb6f8"
             },
             {
-              "start": 7456,
-              "end": 7719,
+              "start": 7590,
+              "end": 7853,
               "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
             },
             {
-              "start": 7720,
-              "end": 8384,
+              "start": 7854,
+              "end": 8518,
               "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
             },
             {
-              "start": 8386,
-              "end": 8549,
+              "start": 8520,
+              "end": 8683,
               "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
             },
             {
-              "start": 8550,
-              "end": 9427,
+              "start": 8684,
+              "end": 9561,
               "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
             },
             {
-              "start": 9428,
-              "end": 10543,
+              "start": 9562,
+              "end": 10677,
               "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
             },
             {
-              "start": 10544,
-              "end": 11360,
+              "start": 10678,
+              "end": 11494,
               "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
             },
             {
-              "start": 11361,
-              "end": 11428,
+              "start": 11495,
+              "end": 11562,
               "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
             },
             {
-              "start": 11429,
-              "end": 11811,
+              "start": 11563,
+              "end": 11945,
               "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
             },
             {
-              "start": 11812,
-              "end": 13671,
+              "start": 11946,
+              "end": 13805,
               "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
             },
             {
-              "start": 13672,
-              "end": 13940,
+              "start": 13806,
+              "end": 14074,
               "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
             },
             {
-              "start": 13941,
-              "end": 15333,
+              "start": 14075,
+              "end": 15467,
               "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
             },
             {
-              "start": 15334,
-              "end": 15594,
+              "start": 15468,
+              "end": 15728,
               "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
             },
             {
-              "start": 15595,
-              "end": 15863,
+              "start": 15729,
+              "end": 15997,
               "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
             },
             {
-              "start": 15864,
-              "end": 15923,
+              "start": 15998,
+              "end": 16057,
               "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
             },
             {
-              "start": 15924,
-              "end": 15985,
+              "start": 16058,
+              "end": 16119,
               "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
             },
             {
-              "start": 15986,
-              "end": 16046,
+              "start": 16120,
+              "end": 16180,
               "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
             },
             {
-              "start": 16048,
-              "end": 16429,
+              "start": 16182,
+              "end": 16563,
               "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
             },
             {
-              "start": 16430,
-              "end": 16938,
+              "start": 16564,
+              "end": 17072,
               "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
             },
             {
-              "start": 16939,
-              "end": 17236,
+              "start": 17073,
+              "end": 17370,
               "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
             },
             {
-              "start": 17237,
-              "end": 17863,
-              "sha256": "2844395c0a8749afcb20d61370a3d1dae0024d440c0a1b44669c8b18d7b0e66e"
+              "start": 17371,
+              "end": 18195,
+              "sha256": "685fc1b38f76dfd7946ae5b83bbe9053e8564ebc346b6cba1704dfcea6d6107f"
             },
             {
-              "start": 17864,
-              "end": 17929,
+              "start": 18196,
+              "end": 18261,
               "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
             },
             {
-              "start": 17930,
-              "end": 18288,
+              "start": 18262,
+              "end": 18620,
               "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
             },
             {
-              "start": 18289,
-              "end": 19388,
+              "start": 18621,
+              "end": 19720,
               "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
             },
             {
-              "start": 19389,
-              "end": 21253,
+              "start": 19721,
+              "end": 21585,
               "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
             }
           ],
-          "expression": "^a hosting application's verified source revision can advance separately$",
+          "expression": "^the work report shows that only changed search records were analysed$",
           "registration_line": 717,
           "checks": [
             {
@@ -3309,7 +2350,7 @@
       "native": [
         {
           "path": "tests/publishdriver/steps_test.go",
-          "source_sha256": "6a1e9cffdc53bb23aa347b599c8d3e2e2eba88b731408b94fe8850242154e0bf",
+          "source_sha256": "dc74f2336fda737daea84830ad2f65f88edaf5f00cc1a430f184127f7aa33637",
           "bodies": [
             {
               "start": 94,
@@ -3318,8 +2359,967 @@
             },
             {
               "start": 704,
-              "end": 4595,
-              "sha256": "946bbcf3561410ae014daafae4c2d98b3dab6e0613fd5d563f9c4f602f8eab31"
+              "end": 4920,
+              "sha256": "3c2a937f594615b842b9c21345200ef7a4f478b98afdd5268f34b67b47571a1b"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC007-007",
+      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "bdd": [],
+      "native": [
+        {
+          "path": "publish/reused_postings_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPlanRejectsStaleReusedPostings",
+            "TestPlanRejectsMissingReusedPostingInventory"
+          ],
+          "source_sha256": "338f8ab6a88b6992feb174cc86e17ca0f750f1f829294802de0091de2a51f117",
+          "bodies": [
+            {
+              "start": 287,
+              "end": 1337,
+              "sha256": "f487fca466e145fe1a9bc8d594a0af1398f3e73d783f677f013416334690fd28"
+            },
+            {
+              "start": 1403,
+              "end": 2617,
+              "sha256": "4b0ca9d2c77b5c7a424f34602dac31e391af4b067c26bc623ffc87a62ee1d405"
+            }
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC008-001",
+      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty-three untagged native sensitivity cases use actual shared runtime observations, including zero byte/pointer/object writes for unchanged preparation. Curation generates no receipts/outcomes.",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+          "bodies": [
+            {
+              "start": 476,
+              "end": 618,
+              "sha256": "93387e3375c54e87457daa98f671a7fe77bd20b08b782a2d58f759832f29f6d1"
+            },
+            {
+              "start": 619,
+              "end": 774,
+              "sha256": "d3b8a60f36360a7f70668fe77eb2f5d6b8bcd132a5dad247d72053a2b2eb3b63"
+            },
+            {
+              "start": 775,
+              "end": 912,
+              "sha256": "2c22d92d2a430d46134f09c4170fa4b52f33a68ad6e1e3ecbaf9f395c58920e3"
+            },
+            {
+              "start": 913,
+              "end": 1108,
+              "sha256": "e7f109e68da4ea4770f78039db156ce6e629413a5d1b22c3630330b8e29a016a"
+            },
+            {
+              "start": 1110,
+              "end": 1316,
+              "sha256": "4d452f433e496c8dd5a57616ed0852908224ae368864078621345ab35746b3de"
+            },
+            {
+              "start": 1317,
+              "end": 1768,
+              "sha256": "8e46f616a406a4623f99c102853fea3be0efe6c76318f5c3b30833da948b896b"
+            },
+            {
+              "start": 1769,
+              "end": 2889,
+              "sha256": "9f58c27170724b125e4166ce4b3ccd4039d7ddfe6696c4a5e874ea073be77a7d"
+            },
+            {
+              "start": 2890,
+              "end": 3577,
+              "sha256": "83f125f5b1c11e4c74387ace4fab732b065c1b9050e9f15670a45fd317aa9e99"
+            },
+            {
+              "start": 3578,
+              "end": 4249,
+              "sha256": "899a0c1e07cf6ba2d5e784fb2a65a78ec1137fe85aeaf50ee4e6443303df94db"
+            },
+            {
+              "start": 4250,
+              "end": 5822,
+              "sha256": "742d22ac6eb133115aefd1273628128898fac26466c1c75134ae27f016838838"
+            },
+            {
+              "start": 5824,
+              "end": 6036,
+              "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
+            },
+            {
+              "start": 6037,
+              "end": 6203,
+              "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
+            },
+            {
+              "start": 6204,
+              "end": 6376,
+              "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
+            },
+            {
+              "start": 6377,
+              "end": 6573,
+              "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
+            },
+            {
+              "start": 6574,
+              "end": 7048,
+              "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
+            },
+            {
+              "start": 7049,
+              "end": 7272,
+              "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
+            },
+            {
+              "start": 7273,
+              "end": 7589,
+              "sha256": "40c2525a2adc0d6347073191f63268763c14ed24b4e64bfac2cbe543303eb6f8"
+            },
+            {
+              "start": 7590,
+              "end": 7853,
+              "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
+            },
+            {
+              "start": 7854,
+              "end": 8518,
+              "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
+            },
+            {
+              "start": 8520,
+              "end": 8683,
+              "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
+            },
+            {
+              "start": 8684,
+              "end": 9561,
+              "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
+            },
+            {
+              "start": 9562,
+              "end": 10677,
+              "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
+            },
+            {
+              "start": 10678,
+              "end": 11494,
+              "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
+            },
+            {
+              "start": 11495,
+              "end": 11562,
+              "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
+            },
+            {
+              "start": 11563,
+              "end": 11945,
+              "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
+            },
+            {
+              "start": 11946,
+              "end": 13805,
+              "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
+            },
+            {
+              "start": 13806,
+              "end": 14074,
+              "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
+            },
+            {
+              "start": 14075,
+              "end": 15467,
+              "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
+            },
+            {
+              "start": 15468,
+              "end": 15728,
+              "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
+            },
+            {
+              "start": 15729,
+              "end": 15997,
+              "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
+            },
+            {
+              "start": 15998,
+              "end": 16057,
+              "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
+            },
+            {
+              "start": 16058,
+              "end": 16119,
+              "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
+            },
+            {
+              "start": 16120,
+              "end": 16180,
+              "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
+            },
+            {
+              "start": 16182,
+              "end": 16563,
+              "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
+            },
+            {
+              "start": 16564,
+              "end": 17072,
+              "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
+            },
+            {
+              "start": 17073,
+              "end": 17370,
+              "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
+            },
+            {
+              "start": 17371,
+              "end": 18195,
+              "sha256": "685fc1b38f76dfd7946ae5b83bbe9053e8564ebc346b6cba1704dfcea6d6107f"
+            },
+            {
+              "start": 18196,
+              "end": 18261,
+              "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
+            },
+            {
+              "start": 18262,
+              "end": 18620,
+              "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
+            },
+            {
+              "start": 18621,
+              "end": 19720,
+              "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
+            },
+            {
+              "start": 19721,
+              "end": 21585,
+              "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
+            }
+          ],
+          "expression": "^no search object or head write is planned$",
+          "registration_line": 721,
+          "checks": [
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 144,
+                  "end": 891,
+                  "sha256": "1f80265e32b12f335931418436e723806dc36b19173d31262a87fb29e5b981e8"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b-presentation.html",
+              "source_sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 154,
+                  "sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "source_sha256": "dc74f2336fda737daea84830ad2f65f88edaf5f00cc1a430f184127f7aa33637",
+          "bodies": [
+            {
+              "start": 94,
+              "end": 703,
+              "sha256": "66aa1970cbc20960d8dbc3665dc74ab387fc34c8775848e149b8f938bb0b1470"
+            },
+            {
+              "start": 704,
+              "end": 4920,
+              "sha256": "3c2a937f594615b842b9c21345200ef7a4f478b98afdd5268f34b67b47571a1b"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC008-002",
+      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty-three untagged native sensitivity cases use actual shared runtime observations, including zero byte/pointer/object writes for unchanged preparation. Curation generates no receipts/outcomes.",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+          "bodies": [
+            {
+              "start": 476,
+              "end": 618,
+              "sha256": "93387e3375c54e87457daa98f671a7fe77bd20b08b782a2d58f759832f29f6d1"
+            },
+            {
+              "start": 619,
+              "end": 774,
+              "sha256": "d3b8a60f36360a7f70668fe77eb2f5d6b8bcd132a5dad247d72053a2b2eb3b63"
+            },
+            {
+              "start": 775,
+              "end": 912,
+              "sha256": "2c22d92d2a430d46134f09c4170fa4b52f33a68ad6e1e3ecbaf9f395c58920e3"
+            },
+            {
+              "start": 913,
+              "end": 1108,
+              "sha256": "e7f109e68da4ea4770f78039db156ce6e629413a5d1b22c3630330b8e29a016a"
+            },
+            {
+              "start": 1110,
+              "end": 1316,
+              "sha256": "4d452f433e496c8dd5a57616ed0852908224ae368864078621345ab35746b3de"
+            },
+            {
+              "start": 1317,
+              "end": 1768,
+              "sha256": "8e46f616a406a4623f99c102853fea3be0efe6c76318f5c3b30833da948b896b"
+            },
+            {
+              "start": 1769,
+              "end": 2889,
+              "sha256": "9f58c27170724b125e4166ce4b3ccd4039d7ddfe6696c4a5e874ea073be77a7d"
+            },
+            {
+              "start": 2890,
+              "end": 3577,
+              "sha256": "83f125f5b1c11e4c74387ace4fab732b065c1b9050e9f15670a45fd317aa9e99"
+            },
+            {
+              "start": 3578,
+              "end": 4249,
+              "sha256": "899a0c1e07cf6ba2d5e784fb2a65a78ec1137fe85aeaf50ee4e6443303df94db"
+            },
+            {
+              "start": 4250,
+              "end": 5822,
+              "sha256": "742d22ac6eb133115aefd1273628128898fac26466c1c75134ae27f016838838"
+            },
+            {
+              "start": 5824,
+              "end": 6036,
+              "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
+            },
+            {
+              "start": 6037,
+              "end": 6203,
+              "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
+            },
+            {
+              "start": 6204,
+              "end": 6376,
+              "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
+            },
+            {
+              "start": 6377,
+              "end": 6573,
+              "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
+            },
+            {
+              "start": 6574,
+              "end": 7048,
+              "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
+            },
+            {
+              "start": 7049,
+              "end": 7272,
+              "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
+            },
+            {
+              "start": 7273,
+              "end": 7589,
+              "sha256": "40c2525a2adc0d6347073191f63268763c14ed24b4e64bfac2cbe543303eb6f8"
+            },
+            {
+              "start": 7590,
+              "end": 7853,
+              "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
+            },
+            {
+              "start": 7854,
+              "end": 8518,
+              "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
+            },
+            {
+              "start": 8520,
+              "end": 8683,
+              "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
+            },
+            {
+              "start": 8684,
+              "end": 9561,
+              "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
+            },
+            {
+              "start": 9562,
+              "end": 10677,
+              "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
+            },
+            {
+              "start": 10678,
+              "end": 11494,
+              "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
+            },
+            {
+              "start": 11495,
+              "end": 11562,
+              "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
+            },
+            {
+              "start": 11563,
+              "end": 11945,
+              "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
+            },
+            {
+              "start": 11946,
+              "end": 13805,
+              "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
+            },
+            {
+              "start": 13806,
+              "end": 14074,
+              "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
+            },
+            {
+              "start": 14075,
+              "end": 15467,
+              "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
+            },
+            {
+              "start": 15468,
+              "end": 15728,
+              "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
+            },
+            {
+              "start": 15729,
+              "end": 15997,
+              "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
+            },
+            {
+              "start": 15998,
+              "end": 16057,
+              "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
+            },
+            {
+              "start": 16058,
+              "end": 16119,
+              "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
+            },
+            {
+              "start": 16120,
+              "end": 16180,
+              "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
+            },
+            {
+              "start": 16182,
+              "end": 16563,
+              "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
+            },
+            {
+              "start": 16564,
+              "end": 17072,
+              "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
+            },
+            {
+              "start": 17073,
+              "end": 17370,
+              "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
+            },
+            {
+              "start": 17371,
+              "end": 18195,
+              "sha256": "685fc1b38f76dfd7946ae5b83bbe9053e8564ebc346b6cba1704dfcea6d6107f"
+            },
+            {
+              "start": 18196,
+              "end": 18261,
+              "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
+            },
+            {
+              "start": 18262,
+              "end": 18620,
+              "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
+            },
+            {
+              "start": 18621,
+              "end": 19720,
+              "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
+            },
+            {
+              "start": 19721,
+              "end": 21585,
+              "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
+            }
+          ],
+          "expression": "^publishing the unchanged plan returns no receipt, performs no host operation and preserves the manifest$",
+          "registration_line": 722,
+          "checks": [
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 144,
+                  "end": 891,
+                  "sha256": "1f80265e32b12f335931418436e723806dc36b19173d31262a87fb29e5b981e8"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b-presentation.html",
+              "source_sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 154,
+                  "sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "source_sha256": "dc74f2336fda737daea84830ad2f65f88edaf5f00cc1a430f184127f7aa33637",
+          "bodies": [
+            {
+              "start": 94,
+              "end": 703,
+              "sha256": "66aa1970cbc20960d8dbc3665dc74ab387fc34c8775848e149b8f938bb0b1470"
+            },
+            {
+              "start": 704,
+              "end": 4920,
+              "sha256": "3c2a937f594615b842b9c21345200ef7a4f478b98afdd5268f34b67b47571a1b"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC008-003",
+      "review": "Reviewed SC-007/008 with actual durable verified publication/commit, owned live URLs and private key IDs.4096 deterministic words on unchanged b provide >=3 body-term leaves and a routed multi-row b-only leaf absent from either a extraction. Candidate closure, bytes, plan additions and observed host writes prove reuse; one analysis and two independent unchanged fingerprints cover3 submitted records. Presentation-only input has identical semantic fingerprints and no public/private/client/release delta; all private/hosted bytes stay equal. Publish succeeds with no receipt or host call; a separate application checkpoint advances only after retained-generation verification and not after injected failure. Twenty-three untagged native sensitivity cases use actual shared runtime observations, including zero byte/pointer/object writes for unchanged preparation. Curation generates no receipts/outcomes.",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+          "bodies": [
+            {
+              "start": 476,
+              "end": 618,
+              "sha256": "93387e3375c54e87457daa98f671a7fe77bd20b08b782a2d58f759832f29f6d1"
+            },
+            {
+              "start": 619,
+              "end": 774,
+              "sha256": "d3b8a60f36360a7f70668fe77eb2f5d6b8bcd132a5dad247d72053a2b2eb3b63"
+            },
+            {
+              "start": 775,
+              "end": 912,
+              "sha256": "2c22d92d2a430d46134f09c4170fa4b52f33a68ad6e1e3ecbaf9f395c58920e3"
+            },
+            {
+              "start": 913,
+              "end": 1108,
+              "sha256": "e7f109e68da4ea4770f78039db156ce6e629413a5d1b22c3630330b8e29a016a"
+            },
+            {
+              "start": 1110,
+              "end": 1316,
+              "sha256": "4d452f433e496c8dd5a57616ed0852908224ae368864078621345ab35746b3de"
+            },
+            {
+              "start": 1317,
+              "end": 1768,
+              "sha256": "8e46f616a406a4623f99c102853fea3be0efe6c76318f5c3b30833da948b896b"
+            },
+            {
+              "start": 1769,
+              "end": 2889,
+              "sha256": "9f58c27170724b125e4166ce4b3ccd4039d7ddfe6696c4a5e874ea073be77a7d"
+            },
+            {
+              "start": 2890,
+              "end": 3577,
+              "sha256": "83f125f5b1c11e4c74387ace4fab732b065c1b9050e9f15670a45fd317aa9e99"
+            },
+            {
+              "start": 3578,
+              "end": 4249,
+              "sha256": "899a0c1e07cf6ba2d5e784fb2a65a78ec1137fe85aeaf50ee4e6443303df94db"
+            },
+            {
+              "start": 4250,
+              "end": 5822,
+              "sha256": "742d22ac6eb133115aefd1273628128898fac26466c1c75134ae27f016838838"
+            },
+            {
+              "start": 5824,
+              "end": 6036,
+              "sha256": "e8d296ecb0f846f3682b003188ebce814ea66088f5176c12ec4f3817122fbc72"
+            },
+            {
+              "start": 6037,
+              "end": 6203,
+              "sha256": "bebdf9365ecea388348387f1f9b47e3c0df41eb657b0cbf5510ae57a7797b082"
+            },
+            {
+              "start": 6204,
+              "end": 6376,
+              "sha256": "925831f32a5209ab5b9316217ab1e56967d63faf6415d76b98a674405c63ba16"
+            },
+            {
+              "start": 6377,
+              "end": 6573,
+              "sha256": "110c2efa9a9c2c700ff86c5b645554a61705d4753c3499469a804b6ca8646bb7"
+            },
+            {
+              "start": 6574,
+              "end": 7048,
+              "sha256": "37eb7bd152dd04afb61ca9dcfb62ff53a5bbdffe70730292ae37d4da35d971b5"
+            },
+            {
+              "start": 7049,
+              "end": 7272,
+              "sha256": "91394862a8ec720a74cc3a90843d7dd198bee7ac9a8ffe00de92dfc71e7dd7f1"
+            },
+            {
+              "start": 7273,
+              "end": 7589,
+              "sha256": "40c2525a2adc0d6347073191f63268763c14ed24b4e64bfac2cbe543303eb6f8"
+            },
+            {
+              "start": 7590,
+              "end": 7853,
+              "sha256": "79db43cf0df82c723b8cc979d600527997eb6de024a1a9e83318db3275576bed"
+            },
+            {
+              "start": 7854,
+              "end": 8518,
+              "sha256": "da2b4857909b9059faa6d4051563b45064129b0fde592bf95cc3d57e7db59072"
+            },
+            {
+              "start": 8520,
+              "end": 8683,
+              "sha256": "638d95c1f10f1405f22702557b6262f1bdc3aea31526adc37e06ef3b4a13ebe0"
+            },
+            {
+              "start": 8684,
+              "end": 9561,
+              "sha256": "52c7673106422f4b7a80afe9e2efc907f02e0b249385d5c5506317a9cf082277"
+            },
+            {
+              "start": 9562,
+              "end": 10677,
+              "sha256": "b0aab1d2023782ea41857629a08b4e72cf6a88dcfaf146949c192ab7621c6388"
+            },
+            {
+              "start": 10678,
+              "end": 11494,
+              "sha256": "cd8512f82572c4812c2301f2bf32459dd7560e29499031d049d5af188906115d"
+            },
+            {
+              "start": 11495,
+              "end": 11562,
+              "sha256": "2d7b56fa0732be8e7f265f9572fba241642ce6315f67117180911e84c00a544a"
+            },
+            {
+              "start": 11563,
+              "end": 11945,
+              "sha256": "e833d4b7af25ed4ab52397daaae6ff1cf0602bda0607fc91937f5e18e568dfd3"
+            },
+            {
+              "start": 11946,
+              "end": 13805,
+              "sha256": "5c00b7124917828eded0d0fbee31f9f77f09cfa981d695c8087a6b9335ae0312"
+            },
+            {
+              "start": 13806,
+              "end": 14074,
+              "sha256": "44b6003e556c1331bd1d064df7da6922276747beeeb6dd07d5214e1a31662d1d"
+            },
+            {
+              "start": 14075,
+              "end": 15467,
+              "sha256": "6ba3915a60d30bf895804a4ec409bd2d1fcdb16a1384e35782dafec72a06248e"
+            },
+            {
+              "start": 15468,
+              "end": 15728,
+              "sha256": "6b3f0554f9de8d5a187da684064a87cbe0de7f1d998ce0b121cf9ebd54b3c38f"
+            },
+            {
+              "start": 15729,
+              "end": 15997,
+              "sha256": "c70d482276e2fe8c05b2ed792f48323813895eec479fdcdd61a555405d3cca4c"
+            },
+            {
+              "start": 15998,
+              "end": 16057,
+              "sha256": "1e88ab15401a782bf3d0b6e0dc038958cb1c8a2d6ec996d302581f770442de59"
+            },
+            {
+              "start": 16058,
+              "end": 16119,
+              "sha256": "f8ec7fe9d1a59f5519fa8de19be0133ebb91631c2c2d9c9ed6d59432d42833d0"
+            },
+            {
+              "start": 16120,
+              "end": 16180,
+              "sha256": "623fb1b553e75327b8f1aca137b0d471e802ab8d7f05196bb9d72336949ac1c8"
+            },
+            {
+              "start": 16182,
+              "end": 16563,
+              "sha256": "85139680d90d1a297d2ba9ddaa9f340d6272c273fe7a041116957dc739ddc5e2"
+            },
+            {
+              "start": 16564,
+              "end": 17072,
+              "sha256": "84ed9f75cabac8e965553de076241d16d2630be2a338e5def6cb528d0d6d1790"
+            },
+            {
+              "start": 17073,
+              "end": 17370,
+              "sha256": "98df70aea0134af838f7e4b661da9c240ad7e4abd634eba4f14fd3e538f4b28a"
+            },
+            {
+              "start": 17371,
+              "end": 18195,
+              "sha256": "685fc1b38f76dfd7946ae5b83bbe9053e8564ebc346b6cba1704dfcea6d6107f"
+            },
+            {
+              "start": 18196,
+              "end": 18261,
+              "sha256": "f7c39cf93dfe0410e0038e4e9cd9145362f239aaf09e10ecd96ddbe7d1152f80"
+            },
+            {
+              "start": 18262,
+              "end": 18620,
+              "sha256": "818ee50fa31c758eaa7883578aae8efff92f71c8a8b25afad59bf94bd1159365"
+            },
+            {
+              "start": 18621,
+              "end": 19720,
+              "sha256": "cfadd9770adb84c608c1bb1930d5224355ea2c79885973cde3d906d8e20e6c26"
+            },
+            {
+              "start": 19721,
+              "end": 21585,
+              "sha256": "64d242a512a72d07267772d0849c68362ccfd7534eaa9a90a451dd3b1203a278"
+            }
+          ],
+          "expression": "^a hosting application's verified source revision can advance separately$",
+          "registration_line": 723,
+          "checks": [
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 144,
+                  "end": 891,
+                  "sha256": "1f80265e32b12f335931418436e723806dc36b19173d31262a87fb29e5b981e8"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b-presentation.html",
+              "source_sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 154,
+                  "sha256": "461375f35a71204750378db09061647d1dbc8592ff007a98f728c1b8e8869ca7"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "source_sha256": "dc74f2336fda737daea84830ad2f65f88edaf5f00cc1a430f184127f7aa33637",
+          "bodies": [
+            {
+              "start": 94,
+              "end": 703,
+              "sha256": "66aa1970cbc20960d8dbc3665dc74ab387fc34c8775848e149b8f938bb0b1470"
+            },
+            {
+              "start": 704,
+              "end": 4920,
+              "sha256": "3c2a937f594615b842b9c21345200ef7a4f478b98afdd5268f34b67b47571a1b"
             }
           ],
           "package": "./tests/publishdriver",

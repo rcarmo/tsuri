@@ -16,7 +16,7 @@ make bdd BDD_TAGS=@SC-005,@SC-026
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/clidriver TEST_RUN=.
 ```
 
-`tests/publishdriver` shares the root SC-007/008 callbacks. The incremental fixture has a descriptor-routed unchanged leaf owned by `b`; the edit preserves its bytes and IDs with no upload or host write. Presentation-only input yields an unchanged plan and a successful, receipt-free publication with zero host calls and no private/hosted byte changes. The separate application checkpoint requires verification. Twenty untagged sensitivity cases use actual durable observations.
+`tests/publishdriver` shares the root SC-007/008 callbacks. The incremental fixture has a descriptor-routed unchanged leaf owned by `b`; the edit preserves its bytes and IDs with no upload or host write. Presentation-only input yields an unchanged plan and a successful, receipt-free publication with zero host calls and no private/hosted byte changes. The separate application checkpoint requires verification. Twenty-three untagged sensitivity cases use actual durable observations, including zero byte, pointer and object write counters.
 
 ```sh
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/publishdriver TEST_RUN=.
