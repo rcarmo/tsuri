@@ -1681,6 +1681,101 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC026-001",
+      "bdd": [
+        {
+          "path": "tests/querydriver/index.go",
+          "function": "identical"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/index_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestIndexFixtureContracts",
+            "TestIndexReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC026-002",
+      "bdd": [
+        {
+          "path": "tests/querydriver/index.go",
+          "function": "reachable"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/index_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestIndexFixtureContracts",
+            "TestIndexReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC026-003",
+      "bdd": [
+        {
+          "path": "tests/querydriver/index.go",
+          "function": "reviewedQueries"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/index_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestIndexFixtureContracts",
+            "TestIndexReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC026-004",
+      "bdd": [
+        {
+          "path": "tests/querydriver/index.go",
+          "function": "locality"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/index_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestIndexFixtureContracts",
+            "TestIndexReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC026-005",
+      "bdd": [
+        {
+          "path": "tests/querydriver/index.go",
+          "function": "dataFetchesFragment"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/index_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestIndexFixtureContracts",
+            "TestIndexReviewedMismatches"
+          ]
+        }
+      ]
     }
   ]
 }
