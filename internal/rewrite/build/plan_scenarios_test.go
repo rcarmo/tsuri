@@ -24,10 +24,12 @@ func TestSavedPlanScenarios(t *testing.T) {
 			{`^its parent or candidate snapshot is replaced$`, "snapshots", TestSavedPlanSnapshots},
 			{`^a snapshot is replaced and an old immutable read fails$`, "stale-read", TestSavedPlanStaleReadFailure},
 			{`^malformed plan JSON or damaged additions are supplied$`, "validation", TestSavedPlanValidation},
+			{`^its handoff is saved replaced and conditionally consumed$`, "save", TestSavedPlanSaveAndConsume},
+			{`^saving fails at each filesystem durability boundary$`, "durability", TestSavedPlanSaveFaultBoundaries},
 		} {
 			s.Step(step.expression, func() error { verified = t.Run(step.name, step.test); return done() })
 		}
-		for _, expression := range []string{`^the restored plan has the same output and owns its mutable data$`, `^reopening writes no private or public file$`, `^reopening rejects the saved plan with conflict$`, `^reopening reports conflict rather than corrupt_state$`, `^malformed input is invalid_plan and damaged additions are corrupt_state$`} {
+		for _, expression := range []string{`^the restored plan has the same output and owns its mutable data$`, `^reopening writes no private or public file$`, `^reopening rejects the saved plan with conflict$`, `^reopening reports conflict rather than corrupt_state$`, `^malformed input is invalid_plan and damaged additions are corrupt_state$`, `^only a matching snapshot can save or consume the handoff$`, `^reopening sees either the complete previous or complete next handoff$`} {
 			s.Step(expression, done)
 		}
 	}}

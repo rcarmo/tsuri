@@ -20,3 +20,13 @@ Feature: Persisted preparation plans
     Given a prepared candidate and its immutable additions
     When malformed plan JSON or damaged additions are supplied
     Then malformed input is invalid_plan and damaged additions are corrupt_state
+
+  Scenario: A saved handoff cannot consume a newer preparation
+    Given a prepared candidate and its immutable additions
+    When its handoff is saved replaced and conditionally consumed
+    Then only a matching snapshot can save or consume the handoff
+
+  Scenario: Filesystem failures leave a complete handoff
+    Given a prepared candidate and its immutable additions
+    When saving fails at each filesystem durability boundary
+    Then reopening sees either the complete previous or complete next handoff

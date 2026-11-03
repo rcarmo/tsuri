@@ -18,9 +18,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/publish"
+	layoutsearch "gitea.local/rcarmo/tsuri/internal/rewrite/search"
+	layoutstate "gitea.local/rcarmo/tsuri/internal/rewrite/state"
 )
 
 // CLI error codes (TSURI-001.1).
@@ -53,10 +52,11 @@ func codeOf(err error) string {
 	if errors.As(err, &ce) {
 		return ce.code
 	}
-	for _, f := range []func(error) format.Code{publish.CodeOf, build.CodeOf, format.CodeOf} {
-		if c := f(err); c != "" {
-			return string(c)
-		}
+	if code := layoutsearch.CodeOf(err); code != "" {
+		return string(code)
+	}
+	if code := layoutstate.CodeOf(err); code != "" {
+		return string(code)
 	}
 	return codeFailed
 }
@@ -70,23 +70,17 @@ var commands map[string]command
 
 func init() {
 	commands = map[string]command{
-		"prepare":  {"prepare --state DIR (--site DIR [--complete] | --records FILE) [--lineage NAME] [--fields] [--metadata NAME,NAME]", runPrepare},
+		"prepare":  {"prepare --state DIR --out DIR (--site DIR|--records FILE) [--complete] [--lineage NAME] [--metadata NAME,NAME]", runPrepare},
+		"update":   {"update --state DIR --out DIR (--site DIR|--records FILE) [--complete] [--lineage NAME] [--metadata NAME,NAME] [--dry-run]", runUpdate},
 		"publish":  {"publish --state DIR --out DIR [--dry-run]", runPublish},
 		"recover":  {"recover --state DIR --out DIR", runRecover},
 		"rollback": {"rollback --state DIR --out DIR", runRollback},
-		"check":    {"check --out DIR", runCheck},
-		"search":   {"search --out DIR [--profile P] [--filter F:V]... [--exclude F:V]... [--sort F[:desc]] [--facets] [--limit N] QUERY", runSearch},
+		"check":    {"check --out DIR [--deep --state DIR (--site DIR|--records FILE)]", runCheck},
+		"search":   {"search --out DIR [--profile P] [--filter F:V]... [--exclude F:V]... [--sort F[:desc]] [--facets] [--trace] [--limit N] QUERY", runSearch},
 		"export":   {"export --out DIR --dest DIR", runExport},
 		"gc":       {"gc --state DIR --out DIR --retention D --lifetime D --grace D [--retain MANIFEST]... [--apply]", runGC},
 		"serve":    {"serve --out DIR [--addr HOST:PORT]", runServe},
-		"record-update": {"record-update --state DIR --out DIR (--site DIR | --records FILE | --recover) [--metadata NAME,NAME]", func(ctx context.Context, args []string, out io.Writer) error {
-			receipt, err := runRecordUpdate(ctx, args)
-			if err != nil {
-				return err
-			}
-			return emit(out, receipt)
-		}},
-		"version": {"version", runVersion},
+		"version":  {"version", runVersion},
 	}
 }
 
@@ -117,7 +111,7 @@ func dispatch(ctx context.Context, args []string, stdout io.Writer) error {
 }
 
 func names() string {
-	return "prepare, publish, recover, rollback, check, search, export, gc, serve, record-update, version"
+	return "prepare, publish, update, recover, rollback, check, search, export, gc, serve, version"
 }
 
 // emit prints v as the command's JSON result.
@@ -212,7 +206,7 @@ func (f *flags) parse(args []string, min, max int) ([]string, error) {
 	given := map[string]bool{}
 	f.fs.Visit(func(fl *flag.Flag) { given[fl.Name] = true })
 	for _, r := range f.required {
-		if !given[r] {
+		if !given[r] || f.fs.Lookup(r).Value.String() == "" {
 			return nil, fail(codeUsage, "%s: --%s is required; usage: tsuri %s", f.fs.Name(), r, commands[f.fs.Name()].usage)
 		}
 	}

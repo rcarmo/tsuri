@@ -9,9 +9,8 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/state"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 )
 
 func TestFieldFullExportClosure(t *testing.T) {
@@ -20,30 +19,25 @@ func TestFieldFullExportClosure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sink := build.MemorySink{}
-	p, err := build.Prepare(ctx, state.New("field-export", state.Options{LeafBytes: 1, DocsPerLeaf: 1, Fanout: 2}), []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "heron title", Extraction: extraction}}}, sink, build.WithSearchableFields([]string{"description"}))
+	generation, err := index.BuildGeneration(ctx, index.GenerationOptions{Lineage: "field-export", Revision: 1, Metadata: []string{"description"}}, []index.Document{{ID: 1, URL: "/a", Title: "heron title", Extraction: extraction}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	source := filepath.Join(t.TempDir(), "source")
-	destination := filepath.Join(t.TempDir(), "export")
-	sink["head.json"] = p.Head
-	for path, data := range sink {
-		filename := filepath.Join(source, filepath.FromSlash(path))
-		if err := os.MkdirAll(filepath.Dir(filename), 0755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filename, data, 0644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	cli(t, "export", "--out", source, "--dest", destination)
-	original, err := search.Verify(ctx, search.DirFetcher(source))
+	source, destination := filepath.Join(t.TempDir(), "source"), filepath.Join(t.TempDir(), "export")
+	output, err := index.NewOutput(ctx, generation, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	copied, err := search.Verify(ctx, search.DirFetcher(destination))
-	if err != nil || !reflect.DeepEqual(original, copied) || len(copied) != len(p.Candidate.Inventory)+1 {
+	if err := output.Write(ctx, source); err != nil {
+		t.Fatal(err)
+	}
+	layoutSuccess(t, "export", "--out", source, "--dest", destination)
+	original, err := search.Verify(ctx, fileFetcher(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	copied, err := search.Verify(ctx, fileFetcher(destination))
+	if err != nil || !reflect.DeepEqual(original, copied) || len(copied) != len(generation.Objects)+1 {
 		t.Fatalf("A-SC029-038 field export closure: %d %v", len(copied), err)
 	}
 	for _, path := range copied {
@@ -56,18 +50,20 @@ func TestFieldFullExportClosure(t *testing.T) {
 			t.Fatal(err)
 		}
 		if !bytes.Equal(a, b) {
-			t.Fatalf("field export differs %s", path)
+			t.Fatalf("field export differs: %s", path)
 		}
 	}
-	e, err := search.Open(ctx, search.DirFetcher(destination))
+	engine, err := search.Open(ctx, fileFetcher(destination))
 	if err != nil {
 		t.Fatal(err)
 	}
-	hits, err := e.Search(ctx, `"heron title"`, "en")
-	if err != nil || len(hits) != 1 {
-		t.Fatalf("exported title query: %+v %v", hits, err)
-	}
-	if _, _, err := e.Data(ctx, hits[0].Reference()); err != nil {
-		t.Fatal(err)
+	for _, query := range []string{`"heron title"`, "marsh", "body"} {
+		hits, err := engine.Search(ctx, query, "en")
+		if err != nil || len(hits) != 1 {
+			t.Fatalf("exported field query %q: %v %v", query, hits, err)
+		}
+		if _, _, err := engine.Data(ctx, hits[0].Reference()); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

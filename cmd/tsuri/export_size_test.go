@@ -3,50 +3,44 @@ package main
 import (
 	"bytes"
 	"context"
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/state"
+	"crypto/sha256"
+	"fmt"
 	"path/filepath"
 	"testing"
+
+	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 )
 
 func TestExportLargeClient(t *testing.T) {
 	ctx := context.Background()
-	dir := t.TempDir()
-	store := state.DirStore{Dir: filepath.Join(dir, "private")}
-	host := &publish.LocalHost{Dir: filepath.Join(dir, "public")}
-	extraction, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron</body></html>`))
+	root := t.TempDir()
+	source, dest := filepath.Join(root, "public"), filepath.Join(root, "export")
+	extraction, err := analysis.ExtractHTML("a", []byte(layoutHTML("Heron", "heron")))
 	if err != nil {
 		t.Fatal(err)
 	}
-	assets := []format.ClientFile{}
-	for _, name := range format.ClientNames {
-		data := []byte("asset")
-		if name == "core.wasm" {
-			data = bytes.Repeat([]byte{1}, format.MaxStoredSize+1)
-		}
-		assets = append(assets, format.ClientFile{Name: name, Data: data})
-	}
-	sink := build.MemorySink{}
-	p, err := build.Prepare(ctx, state.New("audit", build.Defaults(state.Options{})), []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Extraction: extraction}}}, sink, build.WithClient(assets))
+	data := bytes.Repeat([]byte{1}, format.MaxStoredSize+1)
+	sum := sha256.Sum256(data)
+	asset := format.Asset{Path: "client/0123456789abcdef/core.wasm", Digest: format.Digest(fmt.Sprintf("%x", sum)), Size: uint32(len(data))}
+	generation, err := index.BuildGeneration(ctx, index.GenerationOptions{Lineage: "audit", Revision: 1, Assets: []format.Asset{asset}}, []index.Document{{ID: 1, URL: "/a", Extraction: extraction}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := publish.Publish(ctx, store, host, p, sink, publish.Options{}); err != nil {
+	output, err := index.NewOutput(ctx, generation, nil, []index.AssetFile{{Path: asset.Path, Bytes: data}})
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := search.Verify(ctx, search.DirFetcher(host.Dir)); err != nil {
+	if err := output.Write(ctx, source); err != nil {
 		t.Fatal(err)
 	}
-	var out bytes.Buffer
-	dest := filepath.Join(dir, "export")
-	if err := runExport(ctx, []string{"--out", host.Dir, "--dest", dest}, &out); err != nil {
-		t.Fatalf("valid large client could not export: %v", err)
+	if _, err := search.Verify(ctx, fileFetcher(source)); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := search.Verify(ctx, search.DirFetcher(dest)); err != nil {
-		t.Fatalf("exported client closure: %v", err)
+	layoutSuccess(t, "export", "--out", source, "--dest", dest)
+	if _, err := search.Verify(ctx, fileFetcher(dest)); err != nil {
+		t.Fatalf("exported large-client closure: %v", err)
 	}
 }

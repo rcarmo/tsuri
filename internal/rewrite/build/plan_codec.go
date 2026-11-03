@@ -12,7 +12,7 @@ import (
 	"gitea.local/rcarmo/tsuri/internal/rewrite/tree"
 )
 
-const MaxPlanJSONSize = 256 << 20
+const MaxPlanJSONSize = state.PlanLimit
 
 // savedPlan contains no runtime handles, decoded manifest roots or object bodies.
 // Pointer JSON owns its role-selected root decoding in the state package.
@@ -58,6 +58,49 @@ func EncodePlan(p *Plan) ([]byte, error) {
 	raw, err := json.Marshal(wire)
 	if err != nil || len(raw) > MaxPlanJSONSize {
 		return nil, invalid("plan cannot be encoded within its JSON limit")
+	}
+	return raw, nil
+}
+
+// SavePlan atomically saves the handoff only while the source and candidate
+// still match the prepared plan. It returns the exact bytes for safe cleanup.
+func SavePlan(ctx context.Context, s *state.Store, p *Plan) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if s == nil {
+		return nil, invalid("missing private store")
+	}
+	raw, err := EncodePlan(p)
+	if err != nil {
+		return nil, err
+	}
+	err = s.WithLock(ctx, func(tx *state.Locked) error {
+		parent, err := tx.Root()
+		if err != nil {
+			return err
+		}
+		if (parent == nil) != (p.Parent == nil) || parent != nil && parent.Digest != p.Parent.Digest {
+			return &state.Error{Code: state.CodeConflict, Message: "plan parent changed before saving"}
+		}
+		bound := parent
+		if !p.Unchanged {
+			bound, err = tx.Candidate()
+			if err != nil {
+				return err
+			}
+		}
+		pointer, err := state.EncodePointer(p.Pointer)
+		if err != nil {
+			return invalid("invalid preparation pointer")
+		}
+		if bound == nil || bound.Digest != hashBytes(pointer) {
+			return &state.Error{Code: state.CodeConflict, Message: "plan candidate changed before saving"}
+		}
+		return tx.WritePlan(raw)
+	})
+	if err != nil {
+		return nil, err
 	}
 	return raw, nil
 }

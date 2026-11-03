@@ -13,13 +13,13 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/state"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/build"
 )
 
 // maxPage is the largest page a site scan reads (TSURI-001.3).
@@ -188,7 +188,7 @@ func pageURL(key string) string {
 // pageUpsert extracts a page. An empty title falls back to the title
 // metadata field, the document's title element, the first h1 anchor and
 // then the URL (TSURI-001.4).
-func pageUpsert(key, url, title string, doc []byte) (*build.Upsert, error) {
+func pageUpsert(key, url, title string, doc []byte) (*build.Document, error) {
 	ex, err := analysis.ExtractHTML(key, doc)
 	if err != nil {
 		return nil, fail(codeIncompleteInput, "extracting %s: %v", key, err)
@@ -210,22 +210,7 @@ func pageUpsert(key, url, title string, doc []byte) (*build.Upsert, error) {
 	if title == "" {
 		title = url
 	}
-	return &build.Upsert{SourceKey: key, URL: url, Title: title, Extraction: ex}, nil
-}
-
-// removals returns removals for every live source key not in seen, in a
-// complete snapshot (TSURI-001.5).
-func removals(st *state.State, seen map[string]bool) []build.Change {
-	var out []build.Change
-	if st == nil {
-		return nil
-	}
-	for _, d := range st.Docs {
-		if !seen[d.SourceKey] {
-			out = append(out, build.Change{Remove: d.SourceKey})
-		}
-	}
-	return out
+	return &build.Document{SourceKey: key, URL: url, Title: title, Extraction: ex}, nil
 }
 
 type record struct {
@@ -252,6 +237,9 @@ func readRecords(p string) ([]build.Change, error) {
 		b := bytes.TrimSpace(sc.Bytes())
 		if len(b) == 0 {
 			continue
+		}
+		if err := validateRecordJSON(b); err != nil {
+			return nil, fail(codeInvalidRecords, "line %d: %v", line, err)
 		}
 		var r record
 		dec := json.NewDecoder(bytes.NewReader(b))
@@ -286,6 +274,76 @@ func readRecords(p string) ([]build.Change, error) {
 		return nil, fail(codeInvalidRecords, "records: %v", err)
 	}
 	return changes, nil
+}
+
+// uniqueRecordObject checks property identity before typed decoding. Go's
+// struct decoder otherwise accepts repeated and case-insensitive properties.
+func uniqueRecordObject(data []byte) (map[string]json.RawMessage, error) {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	opening, err := decoder.Token()
+	if err != nil {
+		return nil, err
+	}
+	if opening != json.Delim('{') {
+		return nil, fmt.Errorf("expected a record object")
+	}
+	fields := map[string]json.RawMessage{}
+	for decoder.More() {
+		key, err := decoder.Token()
+		if err != nil {
+			return nil, err
+		}
+		name := key.(string)
+		if _, exists := fields[name]; exists {
+			return nil, fmt.Errorf("duplicate property %q", name)
+		}
+		var value json.RawMessage
+		if err := decoder.Decode(&value); err != nil {
+			return nil, err
+		}
+		fields[name] = value
+	}
+	if _, err := decoder.Token(); err != nil {
+		return nil, err
+	}
+	if _, err := decoder.Token(); err != io.EOF {
+		return nil, fmt.Errorf("trailing record data")
+	}
+	return fields, nil
+}
+
+func validateRecordJSON(data []byte) error {
+	if !utf8.Valid(data) {
+		return fmt.Errorf("record is not UTF-8")
+	}
+	fields, err := uniqueRecordObject(data)
+	if err != nil {
+		return err
+	}
+	if len(fields) != 1 {
+		return fmt.Errorf("need exactly one action property")
+	}
+	if value, exists := fields["upsert"]; exists {
+		input, err := uniqueRecordObject(value)
+		if err != nil {
+			return err
+		}
+		for name, value := range input {
+			switch name {
+			case "key", "url", "title", "html":
+			default:
+				return fmt.Errorf("unknown upsert property %q", name)
+			}
+			if len(value) == 0 || value[0] != '"' {
+				return fmt.Errorf("upsert property %q must be a string", name)
+			}
+		}
+		return nil
+	}
+	if value, exists := fields["remove"]; !exists || len(value) == 0 || value[0] != '"' {
+		return fmt.Errorf("remove must be the sole string action")
+	}
+	return nil
 }
 
 // titleElement returns the collapsed text of the first title element.

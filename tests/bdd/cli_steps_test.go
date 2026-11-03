@@ -29,7 +29,8 @@ import (
 )
 
 // binaries holds the CLI and embedding example, built once per run with
-// Cgo disabled.
+// Cgo disabled. Explicit -race=false overrides a parent's GOFLAGS=-race;
+// the enclosing test process still runs with its requested instrumentation.
 var binaries struct {
 	once sync.Once
 	dir  string
@@ -43,7 +44,7 @@ func buildBinaries(root string) (cli, embed string, err error) {
 			return
 		}
 		for name, pkg := range map[string]string{"tsuri": "./cmd/tsuri", "embed": "./examples/embed"} {
-			cmd := exec.Command("go", "build", "-o", filepath.Join(binaries.dir, name), pkg)
+			cmd := exec.Command("go", "build", "-race=false", "-o", filepath.Join(binaries.dir, name), pkg)
 			cmd.Dir = root
 			cmd.Env = append(os.Environ(), "CGO_ENABLED=0")
 			if out, err := cmd.CombinedOutput(); err != nil {

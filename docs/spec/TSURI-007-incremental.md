@@ -12,6 +12,7 @@ A store is one directory, outside the public output after symbolic links are res
 |---|---|
 | `root.json` | Published state pointer, schema `tsuri-state-2` |
 | `candidate.json` | Prepared, unpublished state pointer, same schema |
+| `plan.json` | Optional short-lived `tsuri-plan-2` preparation handoff |
 | `journal.json` | Publication journal |
 | `gc.json` | Private GC intent and completion identity (TSURI-008) |
 | `objects/<hex>.cbor.gz` | Content-addressed public and private objects of every retained generation and candidate |
@@ -29,7 +30,7 @@ A state pointer is compact JSON with these fields:
 
 An identical existing object is not rewritten, but its containing directory is synced before the object is trusted, including after an interrupted installation.
 
-Private records hold no extraction text and no whole-corpus snapshot. `head_tag` is the lowercase SHA-256 of the canonical head JSON bytes, not a host's opaque ETag. It is known when preparing a candidate and does not change during publication.
+Immutable private document, key and interval records hold no extraction text. A preparation handoff can contain changed inputs; it is consumed after verified publication. `head_tag` is the lowercase SHA-256 of the canonical head JSON bytes, not a host's opaque ETag. It is known when preparing a candidate and does not change during publication.
 
 ### Durable identities and verification
 
