@@ -36,6 +36,12 @@ SC-026's root callbacks cover deterministic forward/reversed builds and exports,
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver TEST_RUN=TestIndex
 ```
 
+The SC-029 input/emission prefix shares thirteen root callbacks through `InitialiseFields`. It preserves handwritten Unicode/token vectors and field-local occurrences, validates canonical manifests and sparse statistics, and checks typed failures without partial output. Nine synthetic sensitivity cases and one actual native fixture run untagged. `TestFieldInputScenario` executes exactly this prefix and labels it as a partial slice; the rest of SC-029 has separate incremental, storage and allocation acceptance.
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver TEST_RUN=TestField
+```
+
 The surface driver's seven expectation-mismatch checks require named failures for incorrect URLs, missing empty responses, totals, ordering, highlights and missing highlighted/ranked responses. These and the filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
 
 `tests/formatdriver` shares all ten SC-025 assertions with the root suite. Its focused runner uses all 95 independent codec fixtures across 13 kinds, exact CBOR digests, handwritten provenance, context errors, encoder rejection and sequential/concurrent ownership checks:
