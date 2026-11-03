@@ -113,6 +113,14 @@ test('compact assertions pin descriptor routing and ownership', async () => {
   }
 });
 
+test('native bindings use checker-relative package names', () => {
+  for (const row of manifest.assertions) {
+    for (const driver of row.native) {
+      expect(driver.package).toBe('./' + driver.path.slice(0, driver.path.lastIndexOf('/')));
+    }
+  }
+});
+
 test('release assertions pin the shared validator and named failure inventory', async () => {
   for (const id of ['A-SC017-001', 'A-SC017-002', 'A-SC017-003']) {
     const row = manifest.assertions.find(a => a.id === id)!;
@@ -124,7 +132,7 @@ test('release assertions pin the shared validator and named failure inventory', 
       expect(registration).toContain(`.Step(\`${driver.expression}\`,`);
     }
     if (id === 'A-SC017-001') {
-      const inventory = row.native.find(n => n.package === 'gitea.local/rcarmo/tsuri/internal/specseed');
+      const inventory = row.native.find(n => n.package === './internal/specseed');
       expect(inventory?.path).toBe('internal/specseed/driver_assertions_test.go');
       expect(inventory!.tests).toEqual(['TestInventoryDriverFailures', 'TestInventoryDriverAliases', 'TestInventoryDriverSymlink']);
       for (const driver of row.bdd) {

@@ -1654,7 +1654,7 @@
               "sha256": "f4511005a55715ee7cd564e8cc797944ee121659b3ff2b8c0dbb2cf290ce8049"
             }
           ],
-          "package": "gitea.local/rcarmo/tsuri/internal/specseed",
+          "package": "./internal/specseed",
           "tests": [
             "TestInventoryDriverFailures",
             "TestInventoryDriverAliases",
