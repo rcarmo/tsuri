@@ -1,220 +1,18 @@
 {
-  "format": "tsuri-format-v1",
+  "format": "tsuri-format-2",
   "cases": [
-    {
-      "name": "postings-pt",
-      "file": "postings-pt.cbor.gz",
-      "descriptor": {
-        "kind": 1,
-        "digest": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
-        "stored_size": 140,
-        "decoded_size": 152
-      },
-      "record": {
-        "Analyser": "tsuri-analysis-v1",
-        "Profile": "pt",
-        "Terms": [
-          {
-            "Key": "ma",
-            "Surfaces": [
-              "mão",
-              "mãos",
-              "má"
-            ],
-            "Docs": [
-              {
-                "DocDelta": 3,
-                "WordCount": 22,
-                "Runs": [
-                  {
-                    "Weight": 24,
-                    "Flags": 0,
-                    "Surface": 0,
-                    "Positions": [
-                      15
-                    ]
-                  },
-                  {
-                    "Weight": 24,
-                    "Flags": 0,
-                    "Surface": 1,
-                    "Positions": [
-                      17
-                    ]
-                  },
-                  {
-                    "Weight": 24,
-                    "Flags": 0,
-                    "Surface": 2,
-                    "Positions": [
-                      21
-                    ]
-                  }
-                ]
-              },
-              {
-                "DocDelta": 4,
-                "WordCount": 5,
-                "Runs": [
-                  {
-                    "Weight": 168,
-                    "Flags": 1,
-                    "Surface": 1,
-                    "Positions": [
-                      0,
-                      2
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "Key": "maos",
-            "Surfaces": [
-              "maos",
-              "mãos"
-            ],
-            "Docs": [
-              {
-                "DocDelta": 3,
-                "WordCount": 22,
-                "Runs": [
-                  {
-                    "Weight": 24,
-                    "Flags": 0,
-                    "Surface": 0,
-                    "Positions": [
-                      13
-                    ]
-                  },
-                  {
-                    "Weight": 24,
-                    "Flags": 16,
-                    "Surface": 1,
-                    "Positions": [
-                      17
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "Key": "🐟",
-            "Surfaces": [
-              "🐟"
-            ],
-            "Docs": [
-              {
-                "DocDelta": 7,
-                "WordCount": 5,
-                "Runs": [
-                  {
-                    "Weight": 24,
-                    "Flags": 10,
-                    "Surface": 0,
-                    "Positions": [
-                      4
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
-      "cbor_sha256": "f62c8237d211c2c49563139133806b16ddcfee1683a5a7bea1d20d59a37e20d8"
-    },
-    {
-      "name": "directory",
-      "file": "directory.cbor.gz",
-      "descriptor": {
-        "kind": 2,
-        "digest": "c2cd75c33baf9571bf2c4a32adcb2a8ae253dda01f0c85f17a8be2f1c17862a4",
-        "stored_size": 61,
-        "decoded_size": 164
-      },
-      "record": {
-        "Entries": [
-          {
-            "Low": "a",
-            "High": "m",
-            "Kind": 1,
-            "Digest": "1111111111111111111111111111111111111111111111111111111111111111",
-            "StoredSize": 100,
-            "DecodedSize": 200
-          },
-          {
-            "Low": "n",
-            "High": "z",
-            "Kind": 1,
-            "Digest": "2222222222222222222222222222222222222222222222222222222222222222",
-            "StoredSize": 50,
-            "DecodedSize": 90
-          }
-        ]
-      },
-      "cbor_sha256": "06d4768f44ef76ade757cf64ec3bcae23ecf6afaf5c53b22427f7122f5254caf"
-    },
-    {
-      "name": "doc-values",
-      "file": "doc-values.cbor.gz",
-      "descriptor": {
-        "kind": 3,
-        "digest": "39088b55958e284d19701b73f3e9e87501f7f59fe54af855f714b8af47321485",
-        "stored_size": 120,
-        "decoded_size": 225
-      },
-      "record": {
-        "Docs": [
-          {
-            "DocID": 3,
-            "Language": "pt",
-            "URL": "/pt/maos.html",
-            "WordCount": 22,
-            "Fragment": "3333333333333333333333333333333333333333333333333333333333333333",
-            "FragStored": 120,
-            "FragSize": 300,
-            "Sorts": [
-              {
-                "Field": "date",
-                "Type": 1,
-                "Value": "2024-03-01"
-              },
-              {
-                "Field": "rank",
-                "Type": 0,
-                "Value": "-2.5"
-              }
-            ]
-          },
-          {
-            "DocID": 7,
-            "Language": "en",
-            "URL": "/en/fish.html",
-            "WordCount": 5,
-            "Fragment": "7777777777777777777777777777777777777777777777777777777777777777",
-            "FragStored": 80,
-            "FragSize": 150,
-            "Sorts": []
-          }
-        ]
-      },
-      "cbor_sha256": "a61021ece5fe8a80fdc32654a451ad84241e1a06033e77b6b0d37238649226c4"
-    },
     {
       "name": "fragment",
       "file": "fragment.cbor.gz",
       "descriptor": {
-        "kind": 4,
-        "digest": "12c8f43f95fca5539a134aa252c8ea5df7ade1034e85b56a8d5e8f1f2780f8cf",
-        "stored_size": 157,
-        "decoded_size": 158
+        "kind": 10,
+        "digest": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+        "stored_size": 127,
+        "decoded_size": 123
       },
       "record": {
         "DocID": 7,
-        "URL": "/en/fish.html",
+        "URL": "/fish/",
         "Title": "Fish 🐟",
         "Text": "Gone fishing 🐟 today",
         "Spans": [
@@ -239,7 +37,7 @@
           {
             "ID": "catch",
             "Element": "h2",
-            "Text": "fishing",
+            "Text": "Fishing",
             "Start": 1,
             "End": 3
           }
@@ -248,19 +46,9 @@
           {
             "Key": "image",
             "Value": "/fish.png"
-          },
-          {
-            "Key": "title",
-            "Value": "Fish"
           }
         ],
         "Filters": [
-          {
-            "Field": "season",
-            "Values": [
-              "spring"
-            ]
-          },
           {
             "Field": "tag",
             "Values": [
@@ -270,271 +58,636 @@
           }
         ]
       },
-      "cbor_sha256": "fe0b635d183b4b9dcb9d81dbe78a6f44d5a0c2dd19f58a3291c90b3d5d670ee9"
+      "cbor_sha256": "c88684e5e457e1e26229c7d9562a471d44994fcb57c9e01cb0c97c3fe0393f6f"
     },
     {
-      "name": "postings-analyser-v0",
-      "file": "postings-analyser-v0.cbor.gz",
+      "name": "manifest",
+      "file": "manifest.cbor.gz",
       "descriptor": {
         "kind": 1,
-        "digest": "306d832ccf03e9e717f4fef272090c7f460b6bfb4ffd0bf8ee44b56a848eed0a",
-        "stored_size": 140,
-        "decoded_size": 152
+        "digest": "75602204afc43c2ebf4a46fa829379960d7587d102420f64a631bcc74fd814d3",
+        "stored_size": 139,
+        "decoded_size": 197
       },
-      "code": "incompatible_analyser",
-      "require_analyser": [
-        "tsuri-analysis-v1",
-        "pt"
-      ],
       "record": {
-        "Analyser": "tsuri-analysis-v0",
+        "Lineage": "fixture",
+        "Revision": 1,
+        "Analyser": "tsuri-analysis-v1",
+        "Ranking": "tsuri-ranking-v1",
+        "Assets": [],
+        "Profiles": [
+          {
+            "Name": "pt",
+            "Documents": 2,
+            "Fields": [
+              {
+                "Name": "body",
+                "Documents": 2,
+                "TotalWords": 27,
+                "Terms": {
+                  "Role": 1,
+                  "Level": 0,
+                  "Entries": []
+                }
+              },
+              {
+                "Name": "title",
+                "Documents": 2,
+                "TotalWords": 2,
+                "Terms": {
+                  "Role": 1,
+                  "Level": 0,
+                  "Entries": []
+                }
+              }
+            ],
+            "Stats": {
+              "Role": 5,
+              "Level": 1,
+              "Entries": [
+                {
+                  "Low": 3,
+                  "High": 7,
+                  "Child": {
+                    "kind": 7,
+                    "digest": "0707070707070707070707070707070707070707070707070707070707070707",
+                    "stored_size": 100,
+                    "decoded_size": 200
+                  },
+                  "Count": 2,
+                  "Aggregate": [
+                    2,
+                    27,
+                    2,
+                    2
+                  ]
+                }
+              ]
+            },
+            "Values": {
+              "Role": 6,
+              "Level": 1,
+              "Entries": [
+                {
+                  "Low": 3,
+                  "High": 7,
+                  "Child": {
+                    "kind": 8,
+                    "digest": "0808080808080808080808080808080808080808080808080808080808080808",
+                    "stored_size": 100,
+                    "decoded_size": 200
+                  },
+                  "Count": 2,
+                  "Aggregate": []
+                }
+              ]
+            },
+            "Filters": {
+              "Role": 3,
+              "Level": 0,
+              "Entries": []
+            },
+            "Sorts": []
+          }
+        ]
+      },
+      "cbor_sha256": "6559dbfed4635823348b139f9d5ade1fa8025cba0d94bcc5fa686e37631e4e7a"
+    },
+    {
+      "name": "node",
+      "file": "node.cbor.gz",
+      "descriptor": {
+        "kind": 2,
+        "digest": "a7e7262d514102a06067cdb350d5cbe04ddeab6417dbd9c428c958f219b7bc28",
+        "stored_size": 52,
+        "decoded_size": 63
+      },
+      "record": {
+        "Role": 1,
+        "Level": 1,
+        "Entries": [
+          {
+            "Low": "ma",
+            "High": "ma",
+            "Child": {
+              "kind": 3,
+              "digest": "0303030303030303030303030303030303030303030303030303030303030303",
+              "stored_size": 100,
+              "decoded_size": 200
+            },
+            "Count": 1,
+            "Aggregate": []
+          }
+        ]
+      },
+      "cbor_sha256": "67a505dac6c3f2c7a479527398624ce865519d03e36b41186d2faca62816da70"
+    },
+    {
+      "name": "term-leaf",
+      "file": "term-leaf.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "8b697c061013c41f622fd5e681f135fef27d3851a25bc4154c06c1f44744da4d",
+        "stored_size": 112,
+        "decoded_size": 106
+      },
+      "record": {
+        "Analyser": "tsuri-analysis-v1",
         "Profile": "pt",
+        "Field": "body",
         "Terms": [
           {
             "Key": "ma",
+            "DF": 2,
+            "Body": {
+              "Chunked": false,
+              "Postings": [
+                {
+                  "DocDelta": 3,
+                  "WordCount": 22,
+                  "Surfaces": [
+                    "má",
+                    "mão",
+                    "mãos"
+                  ],
+                  "Runs": [
+                    {
+                      "Weight": 24,
+                      "Flags": 0,
+                      "Surface": 0,
+                      "Positions": [
+                        21
+                      ]
+                    },
+                    {
+                      "Weight": 24,
+                      "Flags": 0,
+                      "Surface": 1,
+                      "Positions": [
+                        15
+                      ]
+                    },
+                    {
+                      "Weight": 24,
+                      "Flags": 0,
+                      "Surface": 2,
+                      "Positions": [
+                        17
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "DocDelta": 4,
+                  "WordCount": 5,
+                  "Surfaces": [
+                    "mãos"
+                  ],
+                  "Runs": [
+                    {
+                      "Weight": 168,
+                      "Flags": 1,
+                      "Surface": 0,
+                      "Positions": [
+                        0,
+                        2
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "cbor_sha256": "883372dfebf05f7bd7bed53f4ba42d092f182649bafc83d7da884ab103bed202"
+    },
+    {
+      "name": "posting-chunk",
+      "file": "posting-chunk.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "86e919a00db0cb0240de4df905375e6338b950d425cefee92048f18f7f61de97",
+        "stored_size": 107,
+        "decoded_size": 101
+      },
+      "record": {
+        "Analyser": "tsuri-analysis-v1",
+        "Profile": "pt",
+        "Field": "body",
+        "Key": "ma",
+        "Postings": [
+          {
+            "DocDelta": 3,
+            "WordCount": 22,
             "Surfaces": [
+              "má",
               "mão",
-              "mãos",
-              "má"
+              "mãos"
             ],
-            "Docs": [
+            "Runs": [
               {
-                "DocDelta": 3,
-                "WordCount": 22,
-                "Runs": [
-                  {
-                    "Weight": 24,
-                    "Flags": 0,
-                    "Surface": 0,
-                    "Positions": [
-                      15
-                    ]
-                  },
-                  {
-                    "Weight": 24,
-                    "Flags": 0,
-                    "Surface": 1,
-                    "Positions": [
-                      17
-                    ]
-                  },
-                  {
-                    "Weight": 24,
-                    "Flags": 0,
-                    "Surface": 2,
-                    "Positions": [
-                      21
-                    ]
-                  }
+                "Weight": 24,
+                "Flags": 0,
+                "Surface": 0,
+                "Positions": [
+                  21
                 ]
               },
               {
-                "DocDelta": 4,
-                "WordCount": 5,
-                "Runs": [
-                  {
-                    "Weight": 168,
-                    "Flags": 1,
-                    "Surface": 1,
-                    "Positions": [
-                      0,
-                      2
-                    ]
-                  }
+                "Weight": 24,
+                "Flags": 0,
+                "Surface": 1,
+                "Positions": [
+                  15
+                ]
+              },
+              {
+                "Weight": 24,
+                "Flags": 0,
+                "Surface": 2,
+                "Positions": [
+                  17
                 ]
               }
             ]
           },
           {
-            "Key": "maos",
+            "DocDelta": 4,
+            "WordCount": 5,
             "Surfaces": [
-              "maos",
               "mãos"
             ],
-            "Docs": [
+            "Runs": [
               {
-                "DocDelta": 3,
-                "WordCount": 22,
-                "Runs": [
-                  {
-                    "Weight": 24,
-                    "Flags": 0,
-                    "Surface": 0,
-                    "Positions": [
-                      13
-                    ]
-                  },
-                  {
-                    "Weight": 24,
-                    "Flags": 16,
-                    "Surface": 1,
-                    "Positions": [
-                      17
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "Key": "🐟",
-            "Surfaces": [
-              "🐟"
-            ],
-            "Docs": [
-              {
-                "DocDelta": 7,
-                "WordCount": 5,
-                "Runs": [
-                  {
-                    "Weight": 24,
-                    "Flags": 10,
-                    "Surface": 0,
-                    "Positions": [
-                      4
-                    ]
-                  }
+                "Weight": 168,
+                "Flags": 1,
+                "Surface": 0,
+                "Positions": [
+                  0,
+                  2
                 ]
               }
             ]
           }
         ]
       },
-      "cbor_sha256": "bfbdab3794e97d1b785abd829b34405595ece5226b20ee8278055ad4fada32c6"
+      "cbor_sha256": "faf9c28ae9c906b96d9d98e8a67d3357597a1040a6fb34feb545531195d58c9f"
     },
     {
-      "name": "unsupported-major",
-      "file": "unsupported-major.cbor.gz",
+      "name": "filter-leaf",
+      "file": "filter-leaf.cbor.gz",
       "descriptor": {
-        "kind": 1,
-        "digest": "478fce884c366d14cc31f2acc12544c3ccada0c811f6d4e28d9a68fcaec83684",
-        "stored_size": 140,
-        "decoded_size": 152
+        "kind": 5,
+        "digest": "415007ed0ed1fe81d5729e48716624f245616f36d97dc23610840547107270fc",
+        "stored_size": 51,
+        "decoded_size": 31
       },
-      "code": "unsupported_major"
+      "record": {
+        "Profile": "pt",
+        "Memberships": [
+          {
+            "Field": "tag",
+            "Value": "fish",
+            "Count": 2,
+            "Body": {
+              "Chunked": false,
+              "Docs": [
+                3,
+                4
+              ]
+            }
+          }
+        ]
+      },
+      "cbor_sha256": "e7d4f6ab38122226be35aff34df0fb02ef9a6dacaa477e2a5af6f32d9aa2be68"
     },
     {
-      "name": "incorrect-digest",
-      "file": "incorrect-digest.cbor.gz",
+      "name": "member-chunk",
+      "file": "member-chunk.cbor.gz",
       "descriptor": {
-        "kind": 1,
-        "digest": "0000000000000000000000000000000000000000000000000000000000000000",
-        "stored_size": 140,
-        "decoded_size": 152
+        "kind": 6,
+        "digest": "7a7ef9420d6a9ddf5ecf0be63c814bb00ed94e918c42948dbbe2063672dcdf90",
+        "stored_size": 46,
+        "decoded_size": 26
       },
-      "code": "digest_mismatch"
+      "record": {
+        "Profile": "pt",
+        "Field": "tag",
+        "Value": "fish",
+        "Docs": [
+          3,
+          4
+        ]
+      },
+      "cbor_sha256": "504288f9090c80e81fef038f3496f74f67a736faced11dc0ed3325361187f58e"
     },
     {
-      "name": "truncated",
-      "file": "truncated.cbor.gz",
+      "name": "stats-leaf",
+      "file": "stats-leaf.cbor.gz",
       "descriptor": {
-        "kind": 1,
-        "digest": "f224337e47b089b72d6312fc8d77a689e95dbbf196995e0ecf14d80a8c8ed452",
-        "stored_size": 70,
-        "decoded_size": 152
+        "kind": 7,
+        "digest": "425de10488830bc8acdfcaf12df3b6b62e2a29c6df195304897fbd2f6085b932",
+        "stored_size": 51,
+        "decoded_size": 33
       },
-      "code": "truncated"
+      "record": {
+        "Profile": "pt",
+        "Rows": [
+          {
+            "DocDelta": 3,
+            "Fields": [
+              {
+                "Field": 0,
+                "Words": 22
+              },
+              {
+                "Field": 1,
+                "Words": 2
+              }
+            ]
+          },
+          {
+            "DocDelta": 4,
+            "Fields": [
+              {
+                "Field": 0,
+                "Words": 5
+              },
+              {
+                "Field": 1,
+                "Words": 0
+              }
+            ]
+          }
+        ]
+      },
+      "cbor_sha256": "52e251ea6575b2217208b70b8bd6e8203b1c468563c92098aa04be828ad910c5"
     },
     {
-      "name": "integer-overflow",
-      "file": "integer-overflow.cbor.gz",
+      "name": "values-leaf",
+      "file": "values-leaf.cbor.gz",
       "descriptor": {
-        "kind": 1,
-        "digest": "3017ca9d9c0a6b75ce081eca5e710376dcfb457d65f5fe385135a21c743d7215",
-        "stored_size": 147,
-        "decoded_size": 160
+        "kind": 8,
+        "digest": "a772db732e1c8f41572086fcde5cb19cea6ebf5938ef5afcc3a74f9c97665231",
+        "stored_size": 72,
+        "decoded_size": 116
       },
-      "code": "overflow"
+      "record": {
+        "Profile": "pt",
+        "Rows": [
+          {
+            "DocDelta": 3,
+            "URL": "/pt/maos/",
+            "Fragment": {
+              "kind": 10,
+              "digest": "0303030303030303030303030303030303030303030303030303030303030303",
+              "stored_size": 100,
+              "decoded_size": 200
+            }
+          },
+          {
+            "DocDelta": 4,
+            "URL": "/fish/",
+            "Fragment": {
+              "kind": 10,
+              "digest": "0707070707070707070707070707070707070707070707070707070707070707",
+              "stored_size": 100,
+              "decoded_size": 200
+            }
+          }
+        ]
+      },
+      "cbor_sha256": "b785128115f2a3732911883976d911f478d02353ecd23e8c119b22dec7a20eb2"
     },
     {
-      "name": "invalid-text-span",
-      "file": "invalid-text-span.cbor.gz",
+      "name": "sort-leaf",
+      "file": "sort-leaf.cbor.gz",
       "descriptor": {
-        "kind": 4,
-        "digest": "c327b9989a50ffe8b5de0d21104f36f445852a23fc65706039d20702c3113f7a",
-        "stored_size": 158,
-        "decoded_size": 159
+        "kind": 9,
+        "digest": "72401adb974bdeb4083ef4375a1a1c07c2efd28bb9ce255263be2b1c46dddc9f",
+        "stored_size": 52,
+        "decoded_size": 32
       },
-      "code": "invalid_span"
+      "record": {
+        "Profile": "pt",
+        "Field": "date",
+        "Type": 0,
+        "Rows": [
+          {
+            "DocDelta": 3,
+            "Value": "-2.5"
+          },
+          {
+            "DocDelta": 4,
+            "Value": "3"
+          }
+        ]
+      },
+      "cbor_sha256": "47db4bf10c06fc0005882901719660cc92722666c6c498cc88ab77c52140148f"
     },
     {
-      "name": "duplicate-document-id",
-      "file": "duplicate-document-id.cbor.gz",
+      "name": "doc-leaf",
+      "file": "doc-leaf.cbor.gz",
+      "descriptor": {
+        "kind": 64,
+        "digest": "1474030692e55a42e52ac5f3db6e6bad31815e85a7d016377514a7ce1349510f",
+        "stored_size": 114,
+        "decoded_size": 153
+      },
+      "context": {
+        "Private": true
+      },
+      "record": {
+        "Docs": [
+          {
+            "DocID": 3,
+            "SourceKey": "post/3",
+            "Fingerprint": "0909090909090909090909090909090909090909090909090909090909090909",
+            "Profile": "pt",
+            "URL": "/pt/maos/",
+            "FieldKeys": [
+              {
+                "Field": "body",
+                "Keys": [
+                  "ma"
+                ]
+              },
+              {
+                "Field": "title",
+                "Keys": []
+              }
+            ],
+            "Filters": [
+              {
+                "Field": "tag",
+                "Values": [
+                  "fish"
+                ]
+              }
+            ],
+            "Sorts": [
+              {
+                "Field": "date",
+                "Type": 0,
+                "Value": "-2.5"
+              }
+            ],
+            "Fragment": {
+              "kind": 10,
+              "digest": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+              "stored_size": 100,
+              "decoded_size": 200
+            }
+          }
+        ]
+      },
+      "cbor_sha256": "a654ac6aec65b5f6e4e348b70f26952c14e9b23cadd598549790521d7ba2c445"
+    },
+    {
+      "name": "key-leaf",
+      "file": "key-leaf.cbor.gz",
+      "descriptor": {
+        "kind": 65,
+        "digest": "b66b8e37d3ed72b09108b77be7592909b57df138a625008f13910ca2fe0a58a1",
+        "stored_size": 45,
+        "decoded_size": 31
+      },
+      "context": {
+        "Private": true
+      },
+      "record": {
+        "Rows": [
+          {
+            "SourceKey": "post/3",
+            "DocID": 3
+          },
+          {
+            "SourceKey": "post/7",
+            "DocID": 7
+          }
+        ]
+      },
+      "cbor_sha256": "68cc6b2c3f88d41d0897b06892afd50df14293ebed1551ca8395cb0a38c2da05"
+    },
+    {
+      "name": "interval-leaf",
+      "file": "interval-leaf.cbor.gz",
+      "descriptor": {
+        "kind": 66,
+        "digest": "c96328e4f65a7f9919fca07976eaf1dcf7da0461a52b70d3ac9aac782505de5f",
+        "stored_size": 45,
+        "decoded_size": 55
+      },
+      "context": {
+        "Private": true
+      },
+      "record": {
+        "Rows": [
+          {
+            "Digest": "0101010101010101010101010101010101010101010101010101010101010101",
+            "Intervals": [
+              {
+                "Added": 1,
+                "Released": 3
+              },
+              {
+                "Added": 5,
+                "Released": 0
+              }
+            ]
+          }
+        ]
+      },
+      "cbor_sha256": "5c7a42cc62594b9c1654ea41572315682c4198b1ece3102395b747a234dd9b0d"
+    },
+    {
+      "name": "term-chunked",
+      "file": "term-chunked.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "e4e50d4b69c9f16c2e61f7dd0b33ec9ea0b4e24a6c12ffb31765566dc8facfc0",
-        "stored_size": 119,
-        "decoded_size": 225
+        "digest": "5a851a351d4177efe8ad97be08e4b3acf34919a996385b80849b7c08d14bc0c1",
+        "stored_size": 81,
+        "decoded_size": 94
       },
-      "code": "duplicate"
+      "record": {
+        "Terms": [
+          {
+            "Body": {
+              "Chunked": true,
+              "Root": {
+                "Role": 2,
+                "Level": 1,
+                "Entries": [
+                  {
+                    "Low": 3,
+                    "High": 7,
+                    "Child": {
+                      "kind": 4,
+                      "digest": "0404040404040404040404040404040404040404040404040404040404040404",
+                      "stored_size": 100,
+                      "decoded_size": 200
+                    },
+                    "Count": 2,
+                    "Aggregate": []
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "cbor_sha256": "f8910c91e4d26990f75adfee5775d0646ec8c0fdc21bc77e0f2e586531c62a5d"
     },
     {
-      "name": "non-canonical-integer",
-      "file": "non-canonical-integer.cbor.gz",
+      "name": "filter-chunked",
+      "file": "filter-chunked.cbor.gz",
       "descriptor": {
-        "kind": 1,
-        "digest": "348645bd42c54aaaca4e006c9be258df8302ac6b3b5d03dbe602229212cb8450",
-        "stored_size": 140,
-        "decoded_size": 152
+        "kind": 5,
+        "digest": "20d8ae5862deff377003061ee3d6d0b03f3b17b4c73cd504a97ab1d4ee7e4889",
+        "stored_size": 68,
+        "decoded_size": 77
       },
-      "code": "non_canonical"
-    },
-    {
-      "name": "unordered-keys",
-      "file": "unordered-keys.cbor.gz",
-      "descriptor": {
-        "kind": 1,
-        "digest": "f3d7cbdb5dc2d6025ee662333f4eb76142c4c62e7248c900f8422b1dc229bf82",
-        "stored_size": 123,
-        "decoded_size": 128
+      "record": {
+        "Memberships": [
+          {
+            "Body": {
+              "Chunked": true,
+              "Root": {
+                "Role": 4,
+                "Level": 1,
+                "Entries": [
+                  {
+                    "Low": 3,
+                    "High": 7,
+                    "Child": {
+                      "kind": 6,
+                      "digest": "0606060606060606060606060606060606060606060606060606060606060606",
+                      "stored_size": 100,
+                      "decoded_size": 200
+                    },
+                    "Count": 2,
+                    "Aggregate": []
+                  }
+                ]
+              }
+            }
+          }
+        ]
       },
-      "code": "order"
-    },
-    {
-      "name": "trailing-gzip-data",
-      "file": "trailing-gzip-data.cbor.gz",
-      "descriptor": {
-        "kind": 1,
-        "digest": "6a66f7f37d6940443664f951574d8fc78efe070d33585c1c4bd4d9007136dec5",
-        "stored_size": 141,
-        "decoded_size": 152
-      },
-      "code": "malformed"
-    },
-    {
-      "name": "decoded-size-understated",
-      "file": "decoded-size-understated.cbor.gz",
-      "descriptor": {
-        "kind": 1,
-        "digest": "c5babb2ca1293cb0634bdab02ceaae51583eff030514aed3f387ca693045ef04",
-        "stored_size": 140,
-        "decoded_size": 151
-      },
-      "code": "size_limit"
-    },
-    {
-      "name": "kind-mismatch",
-      "file": "kind-mismatch.cbor.gz",
-      "descriptor": {
-        "kind": 1,
-        "digest": "c2cd75c33baf9571bf2c4a32adcb2a8ae253dda01f0c85f17a8be2f1c17862a4",
-        "stored_size": 61,
-        "decoded_size": 164
-      },
-      "code": "kind_mismatch"
+      "cbor_sha256": "4646283b3bfda8d943817aefec2ecc7e6cdc61fce9ee82afa54a877eea80b089"
     },
     {
       "name": "fragment-empty",
       "file": "fragment-empty.cbor.gz",
       "descriptor": {
-        "kind": 4,
-        "digest": "d45f708cb148900875e002f6d21af97808fc240a8428eb25e834a1828da7e10e",
-        "stored_size": 52,
-        "decoded_size": 32
+        "kind": 10,
+        "digest": "c549199a20f6a8aaaa038c614f6d39dc22e89431b5f9365e809a6fa5011f535a",
+        "stored_size": 46,
+        "decoded_size": 26
       },
       "record": {
-        "DocID": 7,
-        "URL": "/en/fish.html",
+        "DocID": 0,
         "Title": "",
         "Text": "",
         "Spans": [],
@@ -542,187 +695,929 @@
         "Meta": [],
         "Filters": []
       },
-      "cbor_sha256": "7802261cd82433d4d066a3f69f369cdcb6d82c495d6f1fae0e4fa7e852d6d4d7"
+      "cbor_sha256": "9354f10588e2c309c8634042be3544d94657e08cde7419eeb8c1d57e12b745d2"
     },
     {
-      "name": "null-doc-values",
-      "file": "null-doc-values.cbor.gz",
+      "name": "manifest-empty",
+      "file": "manifest-empty.cbor.gz",
+      "descriptor": {
+        "kind": 1,
+        "digest": "1eb5a5c8b8439a8df0cd9c08bea5af173a5f02333078278a95a61c4941b6c23d",
+        "stored_size": 66,
+        "decoded_size": 55
+      },
+      "record": {
+        "Lineage": "empty",
+        "Revision": 0,
+        "Profiles": []
+      },
+      "cbor_sha256": "c8c279dee4b7c61b3a1d6fa4fa0b169647b163af012d47f4af6ff678a2d9ab7d"
+    },
+    {
+      "name": "flags",
+      "file": "flags.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "5586df5d9df2b6ceb89f7e00648c33c6a5e8adec993db3ec8e188ae72cfa27e5",
+        "digest": "a613107b977993c58acd7fefcdc5331b12506b9aef4a014b20cb0b973f93be05",
+        "stored_size": 86,
+        "decoded_size": 73
+      },
+      "record": {
+        "Terms": [
+          {
+            "Body": {
+              "Postings": [
+                {
+                  "Runs": [
+                    {
+                      "Weight": 0,
+                      "Flags": 4,
+                      "Surface": 0,
+                      "Positions": [
+                        0
+                      ]
+                    },
+                    {
+                      "Weight": 24,
+                      "Flags": 26,
+                      "Surface": 0,
+                      "Positions": [
+                        1
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "cbor_sha256": "41d30a331ea76ae8d9e44f7f2afdfe423f7c2976b2c813f55a2ff821d9beb610"
+    },
+    {
+      "name": "major-0",
+      "file": "major-0.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "7ad1e1fcc3abd6e4170307d2e365d1f7e16bf45495d07364e3652b20bb667044",
+        "stored_size": 31,
+        "decoded_size": 11
+      },
+      "code": "unsupported_major"
+    },
+    {
+      "name": "major-1",
+      "file": "major-1.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "0450f149bf204889e44538c3fefe15cbd37082a8829a45d13404fa9957077a87",
+        "stored_size": 31,
+        "decoded_size": 11
+      },
+      "code": "unsupported_major"
+    },
+    {
+      "name": "major-3",
+      "file": "major-3.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "4c03b81410f7e1428b327a93411d03a1a17ba70fb9ce1c842da37db7764aec27",
+        "stored_size": 31,
+        "decoded_size": 11
+      },
+      "code": "unsupported_major"
+    },
+    {
+      "name": "major-255",
+      "file": "major-255.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "45e620f43c91eecc7fc6263912751d1db3750efb80a1d670e1136ad8a32fe205",
+        "stored_size": 32,
+        "decoded_size": 12
+      },
+      "code": "unsupported_major"
+    },
+    {
+      "name": "major-4294967296",
+      "file": "major-4294967296.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "61f00a8de6a456e95a78fbcbd65896975564654b141a57ee33d554f313f9fef6",
+        "stored_size": 36,
+        "decoded_size": 19
+      },
+      "code": "unsupported_major"
+    },
+    {
+      "name": "minor",
+      "file": "minor.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "7feeae9fb3f0fa6cd3417ded32a561654ed7b5732a016581d474b424c234f2b1",
+        "stored_size": 127,
+        "decoded_size": 123
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "magic",
+      "file": "magic.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "4a4709938a5b820372dfb4e5e125828d39d9ea64d13b6f1d4e296b8dc3ff1026",
+        "stored_size": 127,
+        "decoded_size": 123
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "major-before-deep-payload",
+      "file": "major-before-deep-payload.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "e4617711321426a40e474fa26f27e8238ad64b226ec70550a2f4ba3860adcae8",
+        "stored_size": 33,
+        "decoded_size": 23
+      },
+      "code": "unsupported_major"
+    },
+    {
+      "name": "kind-before-deep-payload",
+      "file": "kind-before-deep-payload.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "912c1e4a0f6dfb7101a8f5c8c13ca3de6ba5b6d95fffc2e3d3f1654bafd9c3b6",
+        "stored_size": 33,
+        "decoded_size": 23
+      },
+      "code": "kind_mismatch"
+    },
+    {
+      "name": "magic-before-deep-payload",
+      "file": "magic-before-deep-payload.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "8d070371b5ab6fbd797cd09d164289ac89d95f831180c0e688489ccd44d7f326",
+        "stored_size": 33,
+        "decoded_size": 23
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "kind-before-payload",
+      "file": "kind-before-payload.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "cc136d1ec69d12642c795da0f2d5bc47d1cd590ba64bfdea232dd9f15151b7fc",
+        "stored_size": 31,
+        "decoded_size": 11
+      },
+      "code": "kind_mismatch"
+    },
+    {
+      "name": "unknown-descriptor-before-length",
+      "file": "unknown-descriptor-before-length.cbor.gz",
+      "descriptor": {
+        "kind": 99,
+        "digest": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+        "stored_size": 1,
+        "decoded_size": 123
+      },
+      "code": "descriptor"
+    },
+    {
+      "name": "size-before-digest",
+      "file": "size-before-digest.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+        "stored_size": 1,
+        "decoded_size": 123
+      },
+      "code": "size_limit"
+    },
+    {
+      "name": "digest-before-gzip",
+      "file": "digest-before-gzip.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+        "stored_size": 127,
+        "decoded_size": 123
+      },
+      "code": "digest_mismatch"
+    },
+    {
+      "name": "bad-digest-text",
+      "file": "bad-digest-text.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "stored_size": 127,
+        "decoded_size": 123
+      },
+      "code": "descriptor"
+    },
+    {
+      "name": "private-public",
+      "file": "private-public.cbor.gz",
+      "descriptor": {
+        "kind": 64,
+        "digest": "1474030692e55a42e52ac5f3db6e6bad31815e85a7d016377514a7ce1349510f",
+        "stored_size": 114,
+        "decoded_size": 153
+      },
+      "context": {
+        "Private": false
+      },
+      "code": "descriptor"
+    },
+    {
+      "name": "decoded-limit",
+      "file": "decoded-limit.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+        "stored_size": 127,
+        "decoded_size": 16777217
+      },
+      "code": "size_limit"
+    },
+    {
+      "name": "stored-limit",
+      "file": "stored-limit.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+        "stored_size": 8388609,
+        "decoded_size": 123
+      },
+      "code": "size_limit"
+    },
+    {
+      "name": "gzip-truncated",
+      "file": "gzip-truncated.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "957efa9c4102c36eb1f276e2c1b8a5003cfc3f260c5651e8ed3ee3e5a766e0be",
+        "stored_size": 123,
+        "decoded_size": 123
+      },
+      "code": "truncated"
+    },
+    {
+      "name": "decoded-short",
+      "file": "decoded-short.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+        "stored_size": 127,
+        "decoded_size": 124
+      },
+      "code": "truncated"
+    },
+    {
+      "name": "decoded-long",
+      "file": "decoded-long.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+        "stored_size": 127,
+        "decoded_size": 122
+      },
+      "code": "size_limit"
+    },
+    {
+      "name": "gzip-trailing",
+      "file": "gzip-trailing.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "140a8b976b44c356f47ab51179f3469d25405428ca462e76e2d5b9fd35a4d558",
+        "stored_size": 128,
+        "decoded_size": 123
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "gzip-two-members",
+      "file": "gzip-two-members.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "ef3dfbcfe19559341ef5c94d32fcf970614f5a36fa1d60555dd31ac3608c3132",
+        "stored_size": 254,
+        "decoded_size": 123
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "gzip-crc",
+      "file": "gzip-crc.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "a026e61264a72cd02cc380cb9d07ba7c65ec7f6d34be67c34ce8e11bc46e2bcf",
+        "stored_size": 127,
+        "decoded_size": 123
+      },
+      "code": "truncated"
+    },
+    {
+      "name": "forbidden-null",
+      "file": "forbidden-null.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "0e73955431096f0cb4b73dc94068d54605713aecaed880b1ebfbfcadde39915f",
+        "stored_size": 31,
+        "decoded_size": 11
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "forbidden-map",
+      "file": "forbidden-map.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "04fe9c0b0e2ff3d93cde0f6f909fd38d821a5ee56852eb6b1a1ea6c60731f32b",
+        "stored_size": 31,
+        "decoded_size": 11
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "forbidden-negative",
+      "file": "forbidden-negative.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "253d85d00169fb206eb6d4bc8b6ed3086b15d543f051cd4c3cd4390c3d78c45a",
+        "stored_size": 31,
+        "decoded_size": 11
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "forbidden-float",
+      "file": "forbidden-float.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "787fc7b793fc377eda6a7a68e5a0a33c950561566dea4aa9774ef13f87533486",
+        "stored_size": 33,
+        "decoded_size": 13
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "forbidden-indefinite",
+      "file": "forbidden-indefinite.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "7e0cacb176b5e7973872379e02c4f760e6857abb7dd625915d47652322b09471",
         "stored_size": 32,
         "decoded_size": 12
       },
       "code": "malformed"
     },
     {
-      "name": "null-fragment-anchors",
-      "file": "null-fragment-anchors.cbor.gz",
+      "name": "forbidden-tag",
+      "file": "forbidden-tag.cbor.gz",
       "descriptor": {
-        "kind": 4,
-        "digest": "298b63d7abdb8c4738ec5d757d34afb0e9453838bd08ca3b8b28edc689858667",
-        "stored_size": 52,
-        "decoded_size": 32
+        "kind": 10,
+        "digest": "81415dc0624c9fecc7b4a5674feba5c22d50f5d4e570eceade630b7d9433587e",
+        "stored_size": 32,
+        "decoded_size": 12
       },
       "code": "malformed"
     },
     {
-      "name": "filter-leaf",
-      "file": "filter-leaf.cbor.gz",
+      "name": "forbidden-bool",
+      "file": "forbidden-bool.cbor.gz",
       "descriptor": {
-        "kind": 5,
-        "digest": "ef6278d95fe16acb273a43e5c25b5d496729b3c0568ac7b38bab9d6e708779ef",
-        "stored_size": 70,
-        "decoded_size": 57
+        "kind": 10,
+        "digest": "9c9bc1ce73071ce3b8a982442057823d7decaf93133da1765bb5f1da3576ccf0",
+        "stored_size": 31,
+        "decoded_size": 11
       },
-      "record": {
-        "Memberships": [
-          {
-            "Field": "season",
-            "Value": "spring",
-            "Docs": [
-              3,
-              4
-            ]
-          },
-          {
-            "Field": "tag",
-            "Value": "fish",
-            "Docs": [
-              7
-            ]
-          },
-          {
-            "Field": "tag",
-            "Value": "fishing",
-            "Docs": [
-              3
-            ]
-          }
-        ]
-      },
-      "cbor_sha256": "006e7e61e6485a48d9254f181e8a9c03b046cfe55192d87bfbc77b616b71252c"
+      "code": "malformed"
     },
     {
-      "name": "filter-unordered",
-      "file": "filter-unordered.cbor.gz",
+      "name": "invalid-utf8",
+      "file": "invalid-utf8.cbor.gz",
       "descriptor": {
-        "kind": 5,
-        "digest": "32dfce1667ad4340c1f9464d3f797f7ed0afec82b0a5aea29a068f345ba5a7dc",
-        "stored_size": 70,
-        "decoded_size": 57
+        "kind": 10,
+        "digest": "b62cf1c39fe5aecd6d556ac65c4fb3bf1eab0208a63bce1bb7bd1c32b7cfae1f",
+        "stored_size": 124,
+        "decoded_size": 115
       },
-      "code": "order"
+      "code": "malformed"
     },
     {
-      "name": "filter-nul-field",
-      "file": "filter-nul-field.cbor.gz",
+      "name": "array-limit",
+      "file": "array-limit.cbor.gz",
       "descriptor": {
-        "kind": 5,
-        "digest": "f872a4527e96ecf83424ab56d72757a67338896158e67baf465f29a1b2476aa4",
-        "stored_size": 45,
-        "decoded_size": 25
+        "kind": 10,
+        "digest": "87b90ab6469d98f0de778524c7ceee521dfe95efadcba0f86d9e7212b6b04185",
+        "stored_size": 35,
+        "decoded_size": 15
+      },
+      "code": "size_limit"
+    },
+    {
+      "name": "nesting-limit",
+      "file": "nesting-limit.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "616028aedd91a43a9154ac81d1b7c30eb986d3a29a918adaf2f65fe0ed2c8291",
+        "stored_size": 33,
+        "decoded_size": 22
+      },
+      "code": "size_limit"
+    },
+    {
+      "name": "payload-shape",
+      "file": "payload-shape.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "7acfec8ec8bc7ca3f61c0d1cf19278ef6336c4eb82c79e4732c2efaf12864ea7",
+        "stored_size": 32,
+        "decoded_size": 12
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "cbor-trailing",
+      "file": "cbor-trailing.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "9353099496bdb620ee0a0dc5a92d32577519f361e8f653688f3fd2c3188d12f0",
+        "stored_size": 132,
+        "decoded_size": 124
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "non-minimal",
+      "file": "non-minimal.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "af002ec914c0030e6117fe676e6bce30ebf66e0983a4d03ee63b4c8fa1cc0510",
+        "stored_size": 128,
+        "decoded_size": 124
+      },
+      "code": "non_canonical"
+    },
+    {
+      "name": "non-minimal-before-validation",
+      "file": "non-minimal-before-validation.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "7bf2f004a3822c74c7a42008443580969f6aca8fe179c812469f87231719f9bb",
+        "stored_size": 135,
+        "decoded_size": 127
+      },
+      "code": "non_canonical"
+    },
+    {
+      "name": "integer-overflow",
+      "file": "integer-overflow.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "6e82cf0704985f34bbf8f895c3f7ce7b36a7bb7e46f905d5bc578aab7d6ebdf6",
+        "stored_size": 134,
+        "decoded_size": 131
+      },
+      "code": "overflow"
+    },
+    {
+      "name": "digest-length-0",
+      "file": "digest-length-0.cbor.gz",
+      "descriptor": {
+        "kind": 8,
+        "digest": "4e447e18d5e8e6c1ccac3ae95f616f17ce4f247f99934e165840a6fe9b3598f2",
+        "stored_size": 51,
+        "decoded_size": 31
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "digest-length-31",
+      "file": "digest-length-31.cbor.gz",
+      "descriptor": {
+        "kind": 8,
+        "digest": "0ea6e64f19c7d2249376b02fae1ea6a730987dfd1fa4d3d9cf6d2904d77e24d6",
+        "stored_size": 55,
+        "decoded_size": 63
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "digest-length-33",
+      "file": "digest-length-33.cbor.gz",
+      "descriptor": {
+        "kind": 8,
+        "digest": "6d70ca5b9f54db4a8aa48dd6445188cf5847c0d0062489b5e1642edf14bf566d",
+        "stored_size": 55,
+        "decoded_size": 65
+      },
+      "code": "malformed"
+    },
+    {
+      "name": "analyser",
+      "file": "analyser.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "916b5b71e98dd20abe386477f3b32fe665cbafdbe8f2a99865892fec0ed1bf9c",
+        "stored_size": 103,
+        "decoded_size": 94
+      },
+      "code": "incompatible_analyser"
+    },
+    {
+      "name": "context-profile",
+      "file": "context-profile.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "8b697c061013c41f622fd5e681f135fef27d3851a25bc4154c06c1f44744da4d",
+        "stored_size": 112,
+        "decoded_size": 106
+      },
+      "context": {
+        "Profile": "en"
+      },
+      "code": "incompatible_analyser"
+    },
+    {
+      "name": "context-field",
+      "file": "context-field.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "8b697c061013c41f622fd5e681f135fef27d3851a25bc4154c06c1f44744da4d",
+        "stored_size": 112,
+        "decoded_size": 106
+      },
+      "context": {
+        "Field": "title"
+      },
+      "code": "incompatible_analyser"
+    },
+    {
+      "name": "context-surface",
+      "file": "context-surface.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "38844eec40773959a02f89eeef7017c92f8b1999e8931bf0e24937d6cf2c2399",
+        "stored_size": 75,
+        "decoded_size": 58
       },
       "code": "invalid"
     },
     {
-      "name": "filter-no-documents",
-      "file": "filter-no-documents.cbor.gz",
+      "name": "context-key",
+      "file": "context-key.cbor.gz",
       "descriptor": {
-        "kind": 5,
-        "digest": "2a9517760089e2f3b353bd26425407a28ac4eaecb4aed8e96ad5824eb5e0812e",
-        "stored_size": 43,
-        "decoded_size": 23
+        "kind": 4,
+        "digest": "86e919a00db0cb0240de4df905375e6338b950d425cefee92048f18f7f61de97",
+        "stored_size": 107,
+        "decoded_size": 101
+      },
+      "context": {
+        "Key": "other"
       },
       "code": "invalid"
     },
     {
-      "name": "filter-zero-delta",
-      "file": "filter-zero-delta.cbor.gz",
+      "name": "context-value",
+      "file": "context-value.cbor.gz",
       "descriptor": {
-        "kind": 5,
-        "digest": "ba46e4a696e3782b4675573a4c155eda9ee59903b3a4f5daf93220995a279c85",
-        "stored_size": 45,
-        "decoded_size": 25
+        "kind": 6,
+        "digest": "7a7ef9420d6a9ddf5ecf0be63c814bb00ed94e918c42948dbbe2063672dcdf90",
+        "stored_size": 46,
+        "decoded_size": 26
       },
-      "code": "order"
-    },
-    {
-      "name": "sort-non-canonical-number",
-      "file": "sort-non-canonical-number.cbor.gz",
-      "descriptor": {
-        "kind": 3,
-        "digest": "ed265e50c2e019fee8133aebbf22c6fafb04e0b0feff1e7d50ab00762f27178b",
-        "stored_size": 73,
-        "decoded_size": 114
+      "context": {
+        "Value": "water"
       },
       "code": "invalid"
     },
     {
-      "name": "sort-unordered-fields",
-      "file": "sort-unordered-fields.cbor.gz",
+      "name": "empty-leaf",
+      "file": "empty-leaf.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "58ddebc86975ce5558e08381bc3f0f2e25c2aacba5eb465c85e6fc58df58710e",
-        "stored_size": 93,
-        "decoded_size": 134
+        "digest": "9f8678c1b2168a1a90eef96815fc27e6456a0acd1763803463c94dae90381af1",
+        "stored_size": 54,
+        "decoded_size": 38
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "unordered-terms",
+      "file": "unordered-terms.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "c8ed14b37484355f560331e95a0f7e418cff7120f06dcc0729dfda27e12452b9",
+        "stored_size": 117,
+        "decoded_size": 173
       },
       "code": "order"
     },
     {
-      "name": "sort-unknown-type",
-      "file": "sort-unknown-type.cbor.gz",
+      "name": "duplicate-terms",
+      "file": "duplicate-terms.cbor.gz",
       "descriptor": {
         "kind": 3,
-        "digest": "3007fcb57f2c3bb94b9964158d89179fc23ffb20e31402305eeb71b5d3cedf35",
-        "stored_size": 71,
+        "digest": "aac9a9bb771c8a3d7d8ae6c9732181b4e3bb275941b1b55fa9f42e258bc37011",
+        "stored_size": 114,
+        "decoded_size": 174
+      },
+      "code": "duplicate"
+    },
+    {
+      "name": "duplicate-surfaces",
+      "file": "duplicate-surfaces.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "05d3fd914105c0e9a83670a44ec6b99e02c416603e6d207fc7621b3305708a74",
+        "stored_size": 76,
+        "decoded_size": 63
+      },
+      "code": "duplicate"
+    },
+    {
+      "name": "unordered-surfaces",
+      "file": "unordered-surfaces.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "ac2ee06a5021ca8d58bd62cba39ec9a3bf992d7fbe9cc199eb67c1417100c6d3",
+        "stored_size": 79,
+        "decoded_size": 62
+      },
+      "code": "order"
+    },
+    {
+      "name": "unused-surface",
+      "file": "unused-surface.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "199680e40c504587e0a3d6a5d0bc5ac1394916a0c5d596dafe665845c229fd08",
+        "stored_size": 79,
+        "decoded_size": 62
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "empty-surfaces",
+      "file": "empty-surfaces.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "342f2a1455565fd78979193a55cbb8d5bde495148cdde69a9c08760d5e14885d",
+        "stored_size": 69,
+        "decoded_size": 53
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "invalid-flags",
+      "file": "invalid-flags.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "41cd9ad367084f873470b611d69fcf0db13939899c652a7733787585de853332",
+        "stored_size": 76,
+        "decoded_size": 59
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "position-range",
+      "file": "position-range.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "12a4203019a421149a79b782490138460a7ea7f08675d1ff684b34ca2d228773",
+        "stored_size": 75,
+        "decoded_size": 58
+      },
+      "code": "invalid_span"
+    },
+    {
+      "name": "duplicate-position",
+      "file": "duplicate-position.cbor.gz",
+      "descriptor": {
+        "kind": 4,
+        "digest": "154e0b80a20c205b9c3aba11bb1dd701a9281430e4e03b14b914fb0cd2f992c8",
+        "stored_size": 76,
+        "decoded_size": 59
+      },
+      "code": "duplicate"
+    },
+    {
+      "name": "doc-id-overflow",
+      "file": "doc-id-overflow.cbor.gz",
+      "descriptor": {
+        "kind": 6,
+        "digest": "92a62e04b1375bc441af3b51137e419cd87dbb75489c98d54cae1d3195a0cf6f",
+        "stored_size": 48,
+        "decoded_size": 30
+      },
+      "code": "overflow"
+    },
+    {
+      "name": "duplicate-doc-id",
+      "file": "duplicate-doc-id.cbor.gz",
+      "descriptor": {
+        "kind": 6,
+        "digest": "a0b8a8ec2acbf5fee9d7519761ef5075de77f48aeb4d7a396f8d072e78edee85",
+        "stored_size": 46,
+        "decoded_size": 26
+      },
+      "code": "duplicate"
+    },
+    {
+      "name": "df-mismatch",
+      "file": "df-mismatch.cbor.gz",
+      "descriptor": {
+        "kind": 3,
+        "digest": "d5fb7a873a1e791a6444a8b5c3f952925f22814e8c81de4f261a2bb6fff31a69",
+        "stored_size": 112,
+        "decoded_size": 106
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "count-mismatch",
+      "file": "count-mismatch.cbor.gz",
+      "descriptor": {
+        "kind": 5,
+        "digest": "cc4c1fe68b8af5919f0f86f5a1e1cef446ecdd5f34cd48df59f8d757caf35409",
+        "stored_size": 51,
+        "decoded_size": 31
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "invalid-url-0",
+      "file": "invalid-url-0.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "a49de495d878987cd4239bd175fbc583407d7c679d7c659ab1c846bce8dea569",
+        "stored_size": 136,
+        "decoded_size": 128
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "invalid-url-1",
+      "file": "invalid-url-1.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "1ef5440d9a7d66f8b072355f54654b40578aad565ac46cb1d2ba18eb74f9e3f0",
+        "stored_size": 157,
+        "decoded_size": 150
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "invalid-url-2",
+      "file": "invalid-url-2.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "4303a9b10defbf698a097b492f6bf867a48df7c0f017e371ed19467854d75c22",
+        "stored_size": 143,
+        "decoded_size": 135
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "invalid-url-3",
+      "file": "invalid-url-3.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "26dea44319090be87be97751bde066c46c773790930a328f7e4a50f09970076e",
+        "stored_size": 134,
+        "decoded_size": 126
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "invalid-url-4",
+      "file": "invalid-url-4.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "320af86d782576db2d5db4d212458dd6f4595c8b38829d8410613b61124efc9c",
+        "stored_size": 134,
+        "decoded_size": 126
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "invalid-span",
+      "file": "invalid-span.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "5399fb58c17f03560932af255f866ea3403ca59c36cf4ddb3951e6e4834fc406",
+        "stored_size": 124,
+        "decoded_size": 120
+      },
+      "code": "invalid_span"
+    },
+    {
+      "name": "duplicate-meta",
+      "file": "duplicate-meta.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "2e7d37777d2d6114234fc35ae052a8da6e3381021aafdd06666d7205f1953dc0",
+        "stored_size": 121,
+        "decoded_size": 116
+      },
+      "code": "duplicate"
+    },
+    {
+      "name": "empty-filter",
+      "file": "empty-filter.cbor.gz",
+      "descriptor": {
+        "kind": 10,
+        "digest": "10427cf44800ef04f1d9608792db9948307a118ea8369ad5573716ad6b6c0987",
+        "stored_size": 119,
         "decoded_size": 112
       },
       "code": "invalid"
     },
     {
-      "name": "fragment-duplicate-meta",
-      "file": "fragment-duplicate-meta.cbor.gz",
+      "name": "sort-number",
+      "file": "sort-number.cbor.gz",
       "descriptor": {
-        "kind": 4,
-        "digest": "f9f73bc20aa7bd925860079ffa23c2a2b0e11a697c071861e8249cac370e02d3",
-        "stored_size": 149,
-        "decoded_size": 163
-      },
-      "code": "duplicate"
-    },
-    {
-      "name": "fragment-empty-filter",
-      "file": "fragment-empty-filter.cbor.gz",
-      "descriptor": {
-        "kind": 4,
-        "digest": "b701799677412499402acf663fb274ad1f33a27946b80dd69963fdfefcfe1009",
-        "stored_size": 134,
-        "decoded_size": 131
+        "kind": 9,
+        "digest": "b2044550d35a46820be9c8030bec98879814569d36ebd9a0dfdb79583c444eff",
+        "stored_size": 47,
+        "decoded_size": 27
       },
       "code": "invalid"
     },
     {
-      "name": "null-term-surfaces",
-      "file": "null-term-surfaces.cbor.gz",
+      "name": "node-overlap",
+      "file": "node-overlap.cbor.gz",
       "descriptor": {
-        "kind": 1,
-        "digest": "1a025537d8a073d5425c5c94bf647f556f10f5dbd349f22609cda168bf213ca3",
-        "stored_size": 67,
-        "decoded_size": 50
+        "kind": 2,
+        "digest": "3997c1fb4c661fc5bdd71026052fa97fe44f69c5c553aec70f732c058bf3d96c",
+        "stored_size": 63,
+        "decoded_size": 108
       },
-      "code": "malformed"
+      "code": "order"
     },
     {
-      "name": "empty-doc-values",
-      "file": "empty-doc-values.cbor.gz",
+      "name": "node-level",
+      "file": "node-level.cbor.gz",
       "descriptor": {
-        "kind": 3,
-        "digest": "fb51495e64ae4b8ca9f17d2a55436bbecff84ccb362175d9d350bff9549e5a3c",
-        "stored_size": 32,
-        "decoded_size": 12
+        "kind": 2,
+        "digest": "284e6cf14f870d8682000a12f410d116f7260c125464b24a55fb555ce21d393c",
+        "stored_size": 52,
+        "decoded_size": 61
       },
       "code": "invalid"
+    },
+    {
+      "name": "node-child-kind",
+      "file": "node-child-kind.cbor.gz",
+      "descriptor": {
+        "kind": 2,
+        "digest": "3a3b4186ca837703f62d7fad15d87b2387a0ac49670b7ab269ef4255d65dc34b",
+        "stored_size": 52,
+        "decoded_size": 61
+      },
+      "code": "invalid"
+    },
+    {
+      "name": "node-private-child",
+      "file": "node-private-child.cbor.gz",
+      "descriptor": {
+        "kind": 2,
+        "digest": "015c130f5be475c6491ae83228816ef7c8c11f89a05432ecd6718bc5ae9fc87c",
+        "stored_size": 53,
+        "decoded_size": 62
+      },
+      "code": "descriptor"
+    },
+    {
+      "name": "node-private",
+      "file": "node-private.cbor.gz",
+      "descriptor": {
+        "kind": 2,
+        "digest": "87e0fc851ae3e9dcd99a34f3b6aa699c44250e78ef265938bfa605d289b50438",
+        "stored_size": 52,
+        "decoded_size": 61
+      },
+      "code": "descriptor"
+    },
+    {
+      "name": "interval-overlap",
+      "file": "interval-overlap.cbor.gz",
+      "descriptor": {
+        "kind": 66,
+        "digest": "73ac4fcfd7b563c013fb96e81a8aba38850e1fe3d2b9abd740103f2845c912d7",
+        "stored_size": 45,
+        "decoded_size": 55
+      },
+      "context": {
+        "Private": true
+      },
+      "code": "order"
     }
   ]
 }

@@ -1,6 +1,6 @@
 // Command embed is a generic Go consumer of the Tsuri library (SC-020,
 // TSURI-001.12). It reads application records, prepares an incremental
-// generation in memory, publishes it to a local directory and promotes
+// generation in a private store, publishes it to a local directory and promotes
 // the private checkpoint only for a verified, non-dry-run receipt.
 //
 // Applications replace the record source and the host: any type
@@ -13,10 +13,13 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"html"
 	"os"
+
+	"gitea.local/rcarmo/tsuri/format"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
@@ -24,7 +27,7 @@ import (
 	"gitea.local/rcarmo/tsuri/state"
 )
 
-// Record is the application's own document model. Here it carries a
+// Record is the application's own document model. It contains a
 // rendered HTML fragment and an optional language; the bytes never touch
 // the filesystem.
 type Record struct {
@@ -52,7 +55,7 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, stateDir, out, records, language string, dryRun bool) error {
+func run(ctx context.Context, stateDir, out, records, language string, dryRun bool) (err error) {
 	b, err := os.ReadFile(records)
 	if err != nil {
 		return err
@@ -75,31 +78,45 @@ func run(ctx context.Context, stateDir, out, records, language string, dryRun bo
 		if err != nil {
 			return fmt.Errorf("%s: %w", r.Key, err)
 		}
-		changes = append(changes, build.Change{Upsert: &build.Upsert{SourceKey: r.Key, URL: r.URL, Title: r.Title, Extraction: ex}})
+		changes = append(changes, build.Change{Upsert: &build.Document{SourceKey: r.Key, URL: r.URL, Title: r.Title, Extraction: ex}})
 	}
-	if err := os.MkdirAll(stateDir, 0o700); err != nil {
+	store, err := state.Open(stateDir, out)
+	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(out, 0o755); err != nil {
-		return err
+	options := build.Options{Lineage: "embed-example", Config: state.Config{FormatMinor: format.Minor}, DryRun: dryRun}
+	if dryRun {
+		scratch, err := exampleScratch(stateDir, out)
+		if err != nil {
+			return err
+		}
+		defer func() { err = errors.Join(err, os.RemoveAll(scratch)) }()
+		options.ScratchDir = scratch
 	}
-	store := state.DirStore{Dir: stateDir}
-	staged := build.MemorySink{}
-	plan, err := build.PrepareStore(ctx, store, "embed-example", state.Options{}, changes, staged)
+	plan, err := build.Prepare(ctx, store, build.ChangeSet{Changes: changes}, options)
 	if err != nil {
 		return err
 	}
 	result := map[string]any{"counters": plan.Counters, "unchanged": plan.Unchanged, "promoted": false}
-	if !plan.Unchanged {
-		receipt, _, err := publish.Publish(ctx, store, &publish.LocalHost{Dir: out}, plan, staged, publish.Options{DryRun: dryRun})
+	if dryRun {
+		if err := publish.CheckPlan(ctx, store, plan); err != nil {
+			return err
+		}
+	} else if !plan.Unchanged {
+		host, err := publish.NewLocalHost(ctx, out, publish.LocalHostOptions{})
+		if err != nil {
+			return err
+		}
+		defer host.Close()
+		receipt, err := publish.Publish(ctx, store, host, plan, publish.Options{Verify: publish.VerifyCandidate})
 		if err != nil {
 			return err
 		}
 		result["receipt"] = receipt
 		// The receipt decides promotion: only a verified publication that
 		// really happened advances the private checkpoint.
-		if receipt.Verified && !receipt.DryRun {
-			if err := store.Commit(receipt); err != nil {
+		if receipt != nil && receipt.Verified && !receipt.DryRun {
+			if err := store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*receipt) }); err != nil {
 				return err
 			}
 			result["promoted"] = true

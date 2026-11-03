@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
+	"gitea.local/rcarmo/tsuri/format"
 	"io"
 	"io/fs"
 	"os"

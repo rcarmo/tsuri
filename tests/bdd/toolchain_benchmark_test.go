@@ -11,11 +11,11 @@ import (
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/client"
+	"gitea.local/rcarmo/tsuri/format"
 	clientformat "gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
 	"gitea.local/rcarmo/tsuri/internal/refcorpus"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
+	"gitea.local/rcarmo/tsuri/search"
 )
 
 // TestWASMToolchainFixture only generates a diagnostic fixture when explicitly
@@ -117,9 +117,9 @@ func TestWASMToolchainFixture(t *testing.T) {
 		for n, b := range files {
 			digests[n] = client.AssetOf(b).Digest
 		}
-		id := clientformat.ClientBuildID(digests)
+		id := client.BuildID(digests)
 		refs := []format.Asset{}
-		for _, n := range clientformat.ClientNames {
+		for _, n := range client.Names {
 			p := "client/" + id + "/" + n
 			fixture.Files[p] = files[n]
 			a := client.AssetOf(files[n])

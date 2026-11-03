@@ -26,7 +26,7 @@ func TestBenchmarkEmbeddedIdentity(t *testing.T) {
 		t.Fatal(err)
 	}
 	digests := map[string]string{}
-	if len(files) != len(format.ClientNames) || len(p.Assets) != len(files) {
+	if len(files) != len(client.Names) || len(p.Assets) != len(files) {
 		t.Fatal("incomplete benchmark asset identity")
 	}
 	for _, f := range files {
@@ -36,7 +36,7 @@ func TestBenchmarkEmbeddedIdentity(t *testing.T) {
 		}
 		digests[f.Name] = actual.Digest
 	}
-	if p.BuildID != format.ClientBuildID(digests) {
+	if p.BuildID != client.BuildID(digests) {
 		t.Fatal("benchmark build ID differs from measured bytes")
 	}
 }

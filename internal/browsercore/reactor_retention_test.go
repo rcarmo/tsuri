@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
+	"gitea.local/rcarmo/tsuri/search"
 )
 
 func reactorRetentionIdle(tb testing.TB, r *Reactor) {

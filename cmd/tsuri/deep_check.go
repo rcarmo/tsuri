@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"os"
 
-	"gitea.local/rcarmo/tsuri/internal/rewrite/build"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/state"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/tree"
+	"gitea.local/rcarmo/tsuri/build"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/state"
+	"gitea.local/rcarmo/tsuri/tree"
 )
 
 func deepAudit(ctx context.Context, store *state.Store, site, records string) (err error) {

@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/build"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/publish"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/state"
+	"gitea.local/rcarmo/tsuri/build"
+	"gitea.local/rcarmo/tsuri/publish"
+	"gitea.local/rcarmo/tsuri/state"
 )
 
 func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {

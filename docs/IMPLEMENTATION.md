@@ -1,8 +1,6 @@
 # Implementation plan
 
-This is a complete rewrite of the index, state, publication, query and client code to the [index layout](decisions/index-layout.md). There is no migration, no compatibility reader and no adapter: a phase replaces old code outright and deletes what it replaces. Existing published outputs and private stores are rebuilt from source.
-
-Replacement packages are developed under `internal/rewrite/` with their final package names and contracts. They do not import the pipeline they replace. M8 moves them to their public package paths and switches all callers in one integration change; it leaves no duplicate implementation. This keeps each replacement testable without adding adapters or publishing a partially connected pipeline.
+Tsuri uses one [index layout](decisions/index-layout.md) for indexing, private state, publication, native queries and browser queries. The public packages below own the implementation. CLI and library consumers use the same preparation, verification and receipt contracts.
 
 Every phase follows spec → Gherkin → failing tests → implementation → verification, as in [AGENTS.md](../AGENTS.md). A phase is complete only when:
 
@@ -14,20 +12,19 @@ Nothing is deployed without explicit approval.
 
 ## Package map
 
-| Package | Action | Requirements |
+| Package | Responsibility | Requirements |
 |---|---|---|
-| `analysis`, `internal/stem` | Kept. Layout-independent; no change unless a phase needs a new entry point. | TSURI-002, 003, 004 |
-| `format` | Rewritten: envelope, kinds 1–10 and 64–66, descriptors, limits, failure codes | TSURI-005 |
+| `analysis`, `internal/stem` | Extraction, tokenisation, language profiles and stemming | TSURI-002, 003, 004 |
+| `format` | Envelope, kinds 1–10 and 64–66, descriptors, limits, failure codes | TSURI-005 |
 | `tree` | Chunker, node codec, build, edit, diff, iterate, aggregates | TSURI-006 |
-| `index` | Rewritten: collection assembly, manifest, local `Output` | TSURI-006 |
-| `state` | Rewritten: pointer files, object store, private trees, IDs, journal, lock | TSURI-007, 008 |
-| `build` | Rewritten: change sets, Prepare, counters, deep audit | TSURI-007 |
-| `publish` | Rewritten on the new store: CheckPlan, protocol, recover, rollback, commit, GC | TSURI-007, 008 |
-| `search` | Rewritten: routing, matching, ranking, filters, sorts, facets, staged loading, lazy data, Verify | TSURI-006, 009 |
-| `internal/browsercore`, `client` | Rewritten against the new engine; same runtime | TSURI-012 |
-| `cmd/tsuri`, `examples/embed`, `web` | Rewritten CLI surface; `web` kept with path changes | TSURI-001 |
-| `query` | Deleted (stub) | — |
-| `specs/features`, `tests`, `tests/evidence` | Rewritten from the new spec; stale scenarios, drivers and evidence deleted | TSURI-014 |
+| `index` | Collection assembly, manifest, local `Output` | TSURI-006 |
+| `state` | Pointer files, object store, private trees, IDs, journal, lock | TSURI-007, 008 |
+| `build` | Change sets, Prepare, counters, deep audit | TSURI-007 |
+| `publish` | CheckPlan, protocol, recover, rollback, commit, GC | TSURI-007, 008 |
+| `search` | Routing, matching, ranking, filters, sorts, facets, staged loading, lazy data, Verify | TSURI-006, 009 |
+| `internal/browsercore`, `client` | Shared query core, worker transport, bootstrap and browser assets | TSURI-012 |
+| `cmd/tsuri`, `examples/embed`, `web` | Standalone commands, public Go example and static HTTP transport | TSURI-001 |
+| `specs/features`, `tests`, `tests/evidence` | Executable scenarios, assertions, traceability and release receipts | TSURI-014 |
 
 ## Phases
 

@@ -21,10 +21,10 @@ import (
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/client"
 	"gitea.local/rcarmo/tsuri/format"
-	layoutformat "gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
+	layoutformat "gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
 	"gitea.local/rcarmo/tsuri/publish"
+	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
 	"gitea.local/rcarmo/tsuri/web"
 	"github.com/cucumber/godog"
@@ -92,7 +92,7 @@ func publishClientSiteWith(tmp, lineage string, opt state.Options, changes []bui
 	return publishClientSiteFiles(tmp, lineage, opt, changes, files, wrap)
 }
 
-func publishClientSiteFiles(tmp, lineage string, opt state.Options, changes []build.Change, files []format.ClientFile, wrap func(http.Handler) http.Handler, extra ...build.Option) (*clientSite, error) {
+func publishClientSiteFiles(tmp, lineage string, opt state.Options, changes []build.Change, files []client.File, wrap func(http.Handler) http.Handler, extra ...build.Option) (*clientSite, error) {
 	dir, err := os.MkdirTemp(tmp, lineage+"-")
 	if err != nil {
 		return nil, err

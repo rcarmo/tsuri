@@ -73,7 +73,7 @@ func MakeExcerpt(f *format.Fragment, positions []uint32, window int) Excerpt {
 // exactly, without rounding or a cumulative cap. Invalid weights or fragments
 // give an empty excerpt.
 func MakeWeightedExcerpt(f *format.Fragment, positions []uint32, weights []float64, window int) Excerpt {
-	if f == nil || f.Validate() != nil || !validWeights(positions, weights) {
+	if f == nil || format.CheckRecord(f) != nil || !validWeights(positions, weights) {
 		return Excerpt{}
 	}
 	return excerptIn(f, positions, weights, window, 0, uint32(len(f.Spans)))
@@ -225,10 +225,10 @@ func SubResults(f *format.Fragment, positions []uint32, window int) []SubResult 
 // WeightedSubResults selects weighted excerpts within matched heading sections.
 // Invalid weights or fragments give no sub-results.
 func WeightedSubResults(f *format.Fragment, positions []uint32, weights []float64, window int) []SubResult {
-	if f == nil || f.Validate() != nil || !validWeights(positions, weights) {
+	if f == nil || format.CheckRecord(f) != nil || !validWeights(positions, weights) {
 		return nil
 	}
-	var heads []format.FragmentAnchor
+	var heads []format.Anchor
 	for _, a := range f.Anchors {
 		if isHeading(a.Element) {
 			heads = append(heads, a)

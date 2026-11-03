@@ -16,9 +16,9 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	layoutbuild "gitea.local/rcarmo/tsuri/internal/rewrite/build"
-	layoutsearch "gitea.local/rcarmo/tsuri/internal/rewrite/search"
-	layoutstate "gitea.local/rcarmo/tsuri/internal/rewrite/state"
+	layoutbuild "gitea.local/rcarmo/tsuri/build"
+	layoutsearch "gitea.local/rcarmo/tsuri/search"
+	layoutstate "gitea.local/rcarmo/tsuri/state"
 )
 
 func layoutInventory(t testing.TB, root string) map[string]string {

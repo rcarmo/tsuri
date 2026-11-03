@@ -20,5 +20,6 @@ Feature: Deterministic reference corpus
   Scenario: Measurement counts output changes and reports unavailable request traces
     Given a synthetic CLI with recorded output and a work directory
     When I measure an initial build an edit and a no-op
-    Then the report contains command timings and changed object bytes
+    Then every preparation names the same public output as its publication
+    And the report contains command timings and changed object bytes
     And untraced queries have null request counts

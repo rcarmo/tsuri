@@ -15,11 +15,10 @@ import (
 	"strings"
 
 	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/internal/clientsrc"
 )
 
-var goArgs = []string{"build", "-trimpath", "-buildmode=c-shared", "-ldflags=-s -w"}
+var goArgs = []string{"build", "-race=false", "-trimpath", "-buildmode=c-shared", "-ldflags=-s -w"}
 
 func run(dir, name string, args ...string) ([]byte, error) {
 	cmd := exec.Command(name, args...)
@@ -87,11 +86,11 @@ func build(root, goTool string, diagnostic bool) error {
 		}
 	}
 	digests := map[string]string{}
-	for _, n := range format.ClientNames {
+	for _, n := range client.Names {
 		p.Assets[n] = client.AssetOf(files[n])
 		digests[n] = p.Assets[n].Digest
 	}
-	p.BuildID = format.ClientBuildID(digests)
+	p.BuildID = client.BuildID(digests)
 	pj, err := json.MarshalIndent(p, "", "  ")
 	if err != nil {
 		return err

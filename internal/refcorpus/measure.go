@@ -193,7 +193,7 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 		return
 	}
 	state, out := filepath.Join(o.Work, "state"), filepath.Join(o.Work, "public")
-	initial := []string{"prepare", "--state", state, "--site", site, "--complete", "--lineage", "refcorpus"}
+	initial := []string{"prepare", "--state", state, "--out", out, "--site", site, "--complete", "--lineage", "refcorpus"}
 	if o.Metadata != "" {
 		initial = append(initial, "--metadata", o.Metadata)
 	}
@@ -277,7 +277,7 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 			err = closeErr
 			return
 		}
-		op, e = runner.operation(ctx, fmt.Sprintf("%s:%d", batch.Kind, batch.Count), []string{"prepare", "--state", state, "--records", input, "--lineage", "refcorpus"}, state, out)
+		op, e = runner.operation(ctx, fmt.Sprintf("%s:%d", batch.Kind, batch.Count), []string{"prepare", "--state", state, "--out", out, "--records", input, "--lineage", "refcorpus"}, state, out)
 		report.Operations = append(report.Operations, op)
 		if e != nil {
 			err = e

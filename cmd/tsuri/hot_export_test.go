@@ -9,10 +9,10 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/tree"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/tree"
 )
 
 // A-SC026-025: export includes every sparse statistics and posting dependency.

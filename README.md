@@ -2,7 +2,7 @@
 
 Tsuri (釣り, “fishing”) is a Go static-site search library and CLI. It builds live, content-addressed indexes for a browser client served from ordinary static or blob hosting, with no query server.
 
-**Status:** being rewritten to a single [index layout](docs/decisions/index-layout.md) of content-defined chunked trees, sized for 65,536 pages. The phased plan is in [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md). Until phase M8 lands, the code in this repository does not match the specification. Nothing is released.
+**Status:** pre-release. The CLI, public Go packages and browser core use a single [index layout](docs/decisions/index-layout.md) of content-defined chunked trees. Release traceability and the 65,536-page acceptance measurements are incomplete. See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
 
 ## Contract
 
@@ -31,14 +31,18 @@ The module path is `gitea.local/rcarmo/tsuri`. Run development commands from a c
 | `make install` | Downloads declared Go dependencies |
 | `make browser` | Runs the browser scenarios in headless Chromium |
 | `make client` | Rebuilds `client/dist` with standard Go (WASI/JSPI) |
-| `make bench-browser` | Writes a browser measurement report to `.artifacts/browser-report.json` |
+| `make bench-browser` | Runs the browser measurement harness; reports use the scoped temporary root |
 | `make fmt` | Formats tracked Go source |
 | `make lint` | Checks Go formatting and runs `go vet` |
 | `make spec-check` | Validates seed IDs, headers, profiles and reciprocal mappings |
 | `make test` | Runs unit tests |
-| `make check` | Runs scaffold checks; does not establish product acceptance |
+| `make check` | Runs lint, seed integrity, assertion tooling and unit tests |
 | `make bdd` | Runs standalone scenarios with Godog in strict mode; fails while any scenario is undefined. `make bdd BDD_TAGS=@SC-023` runs one scenario |
-| `make build`, `make differential`, `make fuzz`, `make cross-build`, `make assets`, `make release-check` | Fail explicitly until their implementations and evidence exist |
+| `make build` | Builds the CLI at `build/tsuri` under the scoped temporary root |
+| `make differential`, `make fuzz` | Runs native/browser expected-result checks and bounded codec/analysis fuzzing |
+| `make cross-build` | Cross-compiles the CLI for Linux, macOS and Windows; does not execute it on those platforms |
+| `make assets` | Checks embedded asset provenance and build-source coverage |
+| `make release-check` | Validates revision-linked acceptance receipts |
 | `make verify` | Release gate; deliberately fails while required suites are missing |
 
 The seed scanner checks bounded headers and tags for inventory integrity; it does not execute scenarios. `make verify` requires behavioural suites and evidence.
@@ -78,7 +82,7 @@ examples/               site and Go consumer examples
 
 Keep private content and generated index or state out of the repository.
 
-## Usage (after phase M8)
+## Usage
 
 ```sh
 tsuri update --state ./tsuri-state --out ./public-search --site ./site --complete \

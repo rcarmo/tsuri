@@ -6,7 +6,6 @@ package web
 import (
 	"errors"
 	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/format"
 	"io/fs"
 	"net/http"
 	"os"
@@ -55,16 +54,13 @@ func Handler(dir string) http.Handler {
 			modTime = time.Time{}
 			h.Set("Cache-Control", "no-cache, must-revalidate")
 			h.Set("Content-Type", "application/json")
-		case strings.HasPrefix(p, "manifests/"):
-			h.Set("Cache-Control", "public, max-age=31536000, immutable")
-			h.Set("Content-Type", "application/json")
-		case strings.HasPrefix(p, "objects/"), strings.HasPrefix(p, "fragments/"):
+		case strings.HasPrefix(p, "manifests/"), strings.HasPrefix(p, "objects/"):
 			h.Set("Cache-Control", "public, max-age=31536000, immutable")
 			h.Set("Content-Type", "application/octet-stream")
-		case format.IsClientPath(p) && strings.HasSuffix(p, ".js"):
+		case client.IsPath(p) && strings.HasSuffix(p, ".js"):
 			h.Set("Cache-Control", "public, max-age=31536000, immutable")
 			h.Set("Content-Type", "text/javascript; charset=utf-8")
-		case format.IsClientPath(p) && strings.HasSuffix(p, ".wasm"):
+		case client.IsPath(p) && strings.HasSuffix(p, ".wasm"):
 			h.Set("Cache-Control", "public, max-age=31536000, immutable")
 			h.Set("Content-Type", "application/wasm")
 		}

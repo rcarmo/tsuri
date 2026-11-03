@@ -1,7 +1,7 @@
 package browsercore
 
 import (
-	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
+	"gitea.local/rcarmo/tsuri/search"
 	"testing"
 	"time"
 )

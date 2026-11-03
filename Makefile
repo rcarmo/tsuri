@@ -50,7 +50,7 @@ install lint spec-check test test-focused profile-frequent profile-validation pr
 
 BDD_TAGS ?= ~@consumer-external
 
-.PHONY: client bench-browser stemmers all install fmt lint spec-check test test-focused profile-validation profile-reactor worker-test check build bdd browser differential fuzz cross-build assets release-check verify clean
+.PHONY: client bench-browser stemmers all install fmt lint spec-check test test-focused profile-reactor worker-test check build bdd browser differential fuzz cross-build assets release-check verify clean
 
 all: check
 
@@ -86,17 +86,9 @@ TEST_RUN ?= .
 test-focused:
 	$(HARNESS) native build $(GO) test $(TEST_PKGS) -count=1 -timeout '$(TEST_TIMEOUT)' -run '$(TEST_RUN)'
 
-# Profiles include fixture setup; benchmark timing excludes it. Disposable test
-# executables are removed; profiles are deliberate retained outputs.
-PROFILE_DIR ?= $(TSURI_TMP_ROOT)/build/profiles/validation
-PROFILE_BENCH ?= BenchmarkCheckPostingsCost
-PROFILE_TIME ?= 3x
-profile-validation:
-	@mkdir -p '$(PROFILE_DIR)'
-	$(PROFILE_HARNESS) bash -c 'exec "$$@" -o "$$TSURI_SCRATCH_DIR/profile.test"' sh $(GO) test ./build -run '^$$' -bench '$(PROFILE_BENCH)' -benchtime '$(PROFILE_TIME)' -benchmem -count=1 -cpuprofile '$(PROFILE_DIR)/cpu.pprof' -memprofile '$(PROFILE_DIR)/allocs.pprof'
-
 # Source component tests use Chromium without a WASM rebuild or corpus publish.
 # Profiles cover setup too; benchmark timers exclude fixture construction.
+# Remove raw captures after analysis; retain commands and measured findings.
 profile-reactor:
 	@mkdir -p $(TSURI_TMP_ROOT)/build/profiles/reactor
 	$(PROFILE_HARNESS) bash -c 'exec "$$@" -o "$$TSURI_SCRATCH_DIR/profile.test"' sh $(GO) test ./internal/browsercore -run '^$$' -bench '^BenchmarkReactor' -benchtime=200ms -count=3 -benchmem -cpuprofile=$(TSURI_TMP_ROOT)/build/profiles/reactor/cpu.pprof -memprofile=$(TSURI_TMP_ROOT)/build/profiles/reactor/alloc.pprof
@@ -117,7 +109,7 @@ fuzz:
 	$(HARNESS) fuzz-analysis tests $(GO) test ./analysis -run '^$$' -fuzz '^FuzzAnalyseText$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
 
 differential:
-	$(HARNESS) differential-native build $(GO) test ./search -count=1 -run '^Test(FixtureExpectations|FieldRank.*|FieldClauseMatcherLocalPhrase|CompactOrderUsesDocumentID)$$' -v
+	$(HARNESS) differential-native build $(GO) test ./search -count=1 -run '^Test(QueryRankingOracle|FieldMatchingFieldsAndPhrases|SelectionSorts|ObjectIndependentCodecGoldens)$$' -v
 	$(HARNESS) differential-browser tests $(GO) test -tags bdd ./tests/bdd -count=1 -run '^TestMultiEngine(Search|FieldSearch)$$' -v
 
 cross-build:
@@ -126,9 +118,8 @@ cross-build:
 assets:
 	$(HARNESS) assets tests $(GO) test ./client ./internal/clientsrc -count=1
 
-build:
-	@echo 'BLOCKED: $@ is not implemented. Scaffold checks are not search acceptance evidence.' >&2
-	@exit 1
+build: | temp-dirs
+	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) cli-build build $(GO) build -trimpath -o '$(TSURI_BUILD_DIR)/tsuri' ./cmd/tsuri
 
 # Runs every selected standalone scenario in strict mode. Undefined, pending and
 # skipped steps fail. Narrow BDD_TAGS only for focused development runs.

@@ -89,6 +89,9 @@ func TestMeasureOutputChangesAndMissingTraces(t *testing.T) {
 	if r.Schema != "tsuri-metrics-v1" || r.Status != "passed" || len(r.Operations) != 3 || len(r.Queries) < 6 {
 		t.Fatalf("incomplete report: %+v", r)
 	}
+	if err := measureOutputBindings(r); err != nil {
+		t.Fatal(err)
+	}
 	initial, edit, noop := r.Operations[0], r.Operations[1], r.Operations[2]
 	if initial.AddedObjects != 1 || initial.AddedBytes != 8 || !initial.HeadChanged || edit.AddedObjects != 1 || edit.AddedBytes != 8 || !edit.HeadChanged || noop.HeadChanged || noop.AddedObjects != 0 || noop.AddedBytes != 0 {
 		t.Fatalf("wrong deltas: %+v", r.Operations)
@@ -117,6 +120,35 @@ func TestMeasureOutputChangesAndMissingTraces(t *testing.T) {
 		t.Fatalf("missing JSON null: %s %v", b, err)
 	}
 }
+func measureOutputBindings(report MetricsReport) error {
+	flag := func(args []string) string {
+		for i, arg := range args {
+			if arg == "--out" && i+1 < len(args) {
+				return args[i+1]
+			}
+		}
+		return ""
+	}
+	if len(report.Operations) == 0 || len(report.Operations[0].Commands) < 2 {
+		return fmt.Errorf("missing initial prepare/publication pair")
+	}
+	output := flag(report.Operations[0].Commands[1].Args)
+	if output == "" {
+		return fmt.Errorf("publication names no output")
+	}
+	for _, op := range report.Operations {
+		if len(op.Commands) == 0 {
+			return fmt.Errorf("operation has no preparation")
+		}
+		for _, command := range op.Commands {
+			if flag(command.Args) != output {
+				return fmt.Errorf("operation %s is not bound to its public output", op.Name)
+			}
+		}
+	}
+	return nil
+}
+
 func TestMeasureExplicitTraces(t *testing.T) {
 	r, err := helperMeasure(t, true)
 	if err != nil {

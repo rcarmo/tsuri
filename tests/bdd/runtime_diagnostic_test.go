@@ -121,7 +121,7 @@ func TestRuntimeDiagnostic(t *testing.T) {
 	for name, asset := range assets {
 		digests[name] = asset.Digest
 	}
-	report["build_id"] = format.ClientBuildID(digests)
+	report["build_id"] = client.BuildID(digests)
 	report["injection_recipe"] = client.AssetOf([]byte(diagnosticOps + diagnosticConsole))
 	original, err := client.Source("worker.js")
 	must(err)
@@ -312,7 +312,7 @@ func TestRuntimeDiagnostic(t *testing.T) {
 }
 
 // Keep release publication untouched; publish and verify a new client closure.
-func publishDiagnosticSite(tmp string, changes []build.Change, files []format.ClientFile) (*clientSite, error) {
+func publishDiagnosticSite(tmp string, changes []build.Change, files []client.File) (*clientSite, error) {
 	s := &clientSite{store: state.DirStore{Dir: filepath.Join(tmp, "private")}, out: filepath.Join(tmp, "public")}
 	sink := build.MemorySink{}
 	plan, err := build.PrepareStore(context.Background(), s.store, "runtime-diagnostic", state.Options{}, changes, sink, build.WithClient(files))
@@ -336,7 +336,7 @@ func publishDiagnosticSite(tmp string, changes []build.Change, files []format.Cl
 	return s, nil
 }
 
-func diagnosticAssets(core, shim string, coreExpected, shimExpected client.Asset) ([]format.ClientFile, map[string]client.Asset, error) {
+func diagnosticAssets(core, shim string, coreExpected, shimExpected client.Asset) ([]client.File, map[string]client.Asset, error) {
 	bodies := map[string][]byte{}
 	for name, path := range map[string]string{"core.wasm": core, "wasm_exec.js": shim} {
 		b, err := os.ReadFile(path)
@@ -372,9 +372,9 @@ func diagnosticAssets(core, shim string, coreExpected, shimExpected client.Asset
 		return nil, nil, err
 	}
 	assets["tsuri.js"] = client.AssetOf(bodies["tsuri.js"])
-	var files []format.ClientFile
-	for _, name := range format.ClientNames {
-		files = append(files, format.ClientFile{Name: name, Data: bodies[name]})
+	var files []client.File
+	for _, name := range client.Names {
+		files = append(files, client.File{Name: name, Data: bodies[name]})
 	}
 	return files, assets, nil
 }

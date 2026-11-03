@@ -7,9 +7,9 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/state"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/state"
 )
 
 func runCheck(ctx context.Context, args []string, stdout io.Writer) error {

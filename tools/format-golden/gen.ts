@@ -1,5 +1,5 @@
 // Independent TSURI-005 encoder and SC-025 fixtures. No Go codec is used.
-// bun tools/format-golden/gen.ts [testdata/fixtures/rewrite-format]
+// bun tools/format-golden/gen.ts [testdata/fixtures/format]
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -148,7 +148,7 @@ add("node-private-child", 2, [1, 1, [entry("a", "z", 64, 1, 1)]], undefined, "de
 add("node-private", 2, [64, 1, [entry(3, 3, 64, 1, 1)]], undefined, "descriptor");
 add("interval-overlap", 66, [[[digest(1), [[1, 5], [3, 0]]]]], undefined, "order", { Private: true });
 
-const directory = process.argv[2] ?? "testdata/fixtures/rewrite-format";
+const directory = process.argv[2] ?? "testdata/fixtures/format";
 const indexPath = join(directory, "cases.json");
 if (existsSync(indexPath) && JSON.parse(readFileSync(indexPath, "utf8")).format !== "tsuri-format-2") throw new Error("Destination contains another fixture suite");
 mkdirSync(directory, { recursive: true });

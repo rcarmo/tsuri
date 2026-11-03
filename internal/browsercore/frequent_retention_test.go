@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
+	"gitea.local/rcarmo/tsuri/search"
 )
 
 // BenchmarkFrequentRetention is an opt-in standard-Go retained-heap diagnostic.

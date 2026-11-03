@@ -100,6 +100,7 @@ func TestReferenceCorpusFeature(t *testing.T) {
 		})
 		s.Step(`^a synthetic CLI with recorded output and a work directory$`, func() error { return nil })
 		s.Step(`^I measure an initial build an edit and a no-op$`, func() error { var err error; measured, err = helperMeasure(t, false); return err })
+		s.Step(`^every preparation names the same public output as its publication$`, func() error { return measureOutputBindings(measured) })
 		s.Step(`^the report contains command timings and changed object bytes$`, func() error {
 			if len(measured.Operations) != 3 {
 				return fmt.Errorf("missing operation metrics")

@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/internal/clientsrc"
 )
 
@@ -16,16 +15,17 @@ func TestFilesMatchProvenance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	refs, err := format.ClientRefs(files)
-	if err != nil {
-		t.Fatal(err)
-	}
 	p, err := ReadProvenance()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(refs[0].Path, "client/"+p.BuildID+"/") {
-		t.Fatalf("refs %v, build %s", refs, p.BuildID)
+	if len(files) != len(Names) {
+		t.Fatalf("asset count %d", len(files))
+	}
+	for i, file := range files {
+		if file.Name != Names[i] || AssetOf(file.Data) != p.Assets[file.Name] {
+			t.Fatalf("asset %d differs from its provenance", i)
+		}
 	}
 	if p.Runtime != "go-wasip1-jspi" || p.Go != "go1.27.1" || len(p.Command) == 0 {
 		t.Fatalf("provenance lacks the toolchain: %+v", p)
@@ -55,7 +55,7 @@ func TestDistIsCurrent(t *testing.T) {
 	siblings := map[string]Asset{}
 	for _, f := range files {
 		byName[f.Name] = f.Data
-		if f.Name != format.ClientEntry {
+		if f.Name != Entry {
 			siblings[f.Name] = AssetOf(f.Data)
 		}
 	}
@@ -88,7 +88,7 @@ func TestBootstrapAndPreview(t *testing.T) {
 // query path the browser core links (TSURI-012.5).
 func TestCoreHasNoHTTP(t *testing.T) {
 	for _, pkg := range []string{"../search", "../client/go-core"} {
-		cmd := exec.Command("go", "list", "-deps", pkg)
+		cmd := exec.Command("go", "list", "-race=false", "-deps", pkg)
 		cmd.Env = append(cmd.Environ(), "GOOS=wasip1", "GOARCH=wasm")
 		out, err := cmd.Output()
 		if err != nil {

@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
+	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/search"
 )
 
 const frequentRepeats = 8

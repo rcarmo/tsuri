@@ -4,15 +4,19 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"math"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/format"
 )
 
 func TestFetcher(t *testing.T) {
+	var requests atomic.Int64
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
 		switch r.URL.Path {
 		case "/base/ok":
 			w.Write([]byte("12345"))
@@ -37,7 +41,21 @@ func TestFetcher(t *testing.T) {
 	if _, err := f.Fetch(ctx, "fail", 5); err == nil || errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("server error: %v", err)
 	}
-	if _, err := f.Fetch(ctx, "../x", 5); err == nil {
-		t.Fatal("an invalid path was fetched")
+	before := requests.Load()
+	for _, path := range []string{"../x", "ok?query", "ok#fragment", "ok\\\\path"} {
+		if _, err := f.Fetch(ctx, path, 5); err == nil {
+			t.Fatalf("invalid path fetched: %q", path)
+		}
+	}
+	for _, limit := range []int64{-1, math.MaxInt64} {
+		if _, err := f.Fetch(ctx, "ok", limit); format.CodeOf(err) != format.CodeSize {
+			t.Fatalf("invalid bound %d: %v", limit, err)
+		}
+	}
+	if requests.Load() != before {
+		t.Fatal("invalid input reached the network")
+	}
+	if _, err := f.Fetch(ctx, "ok", 0); format.CodeOf(err) != format.CodeSize {
+		t.Fatalf("zero bound: %v", err)
 	}
 }

@@ -2,410 +2,370 @@ package search
 
 import (
 	"context"
-	"math"
-	"sort"
 	"strings"
-	"unicode"
+	"unicode/utf8"
 
-	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 )
 
-// clause is a plain word, a prefix word or a phrase (TSURI-009.1).
-type clause struct {
-	words  []analysis.QueryWord
-	prefix string // folded prefix of a prefix word
+// Page selects a zero-based window; a zero limit means 20 results.
+type Page struct{ Offset, Limit int }
+
+type Filter struct {
+	Field          string
+	Any, All, None []string
+}
+type Sort struct {
+	Field      string
+	Descending bool
 }
 
-// parseQuery splits a query into clauses.
-func parseQuery(query, profile string) []clause {
-	var out []clause
-	var phrase []analysis.QueryWord
-	inPhrase := false
-	var word strings.Builder
-	flush := func() {
-		raw := word.String()
-		word.Reset()
-		if raw == "" {
-			return
-		}
-		if inPhrase {
-			raw = strings.ReplaceAll(raw, "*", "")
-			if ws := analysis.AnalyseQuery(raw, profile); len(ws) > 0 {
-				phrase = append(phrase, ws...)
-			}
-			return
-		}
-		prefix := strings.HasSuffix(raw, "*")
-		raw = strings.TrimRight(raw, "*")
-		for _, w := range analysis.AnalyseQuery(raw, profile) {
-			c := clause{words: []analysis.QueryWord{w}}
-			if prefix {
-				c.prefix = analysis.Fold(w.Terms[0].Surface)
-			}
-			out = append(out, c)
-		}
-	}
-	endPhrase := func() {
-		switch len(phrase) {
-		case 0:
-		case 1:
-			out = append(out, clause{words: phrase})
-		default:
-			out = append(out, clause{words: phrase})
-		}
-		phrase = nil
-	}
-	for _, r := range query {
-		switch {
-		case r == '"':
-			flush()
-			if inPhrase {
-				endPhrase()
-			}
-			inPhrase = !inPhrase
-		case unicode.Is(unicode.White_Space, r):
-			flush()
-		default:
-			word.WriteRune(r)
-		}
-	}
-	flush()
-	if inPhrase {
-		endPhrase()
-	}
-	return out
+// Request selects matches in one exact manifest profile.
+type Request struct {
+	Text, Profile string
+	Filters       []Filter
+	Sort          *Sort
+	Facets        bool
+	Page          *Page
+}
+type Response struct {
+	Total   int
+	Results []Result
+	Facets  map[string]map[string]int
+}
+type QueryStep struct {
+	Need     *Need
+	Done     bool
+	Response Response
 }
 
-// hit is the counted occurrence at one document position.
-type hit struct {
-	variant bool
-	value   float64 // weight × factor
-}
-
-func better(a, b hit) bool {
-	if a.variant != b.variant {
-		return !a.variant
-	}
-	return a.value > b.value
-}
-
-type positionHit struct {
-	value    float64
-	position uint32
-	variant  bool
-}
-
-func (h positionHit) counted() hit { return hit{variant: h.variant, value: h.value} }
-
-// positionHits owns sorted, unique occurrences for one document.
-type positionHits []positionHit
-
-func (h positionHits) lookup(pos uint32) (hit, bool) {
-	i := sort.Search(len(h), func(i int) bool { return h[i].position >= pos })
-	if i < len(h) && h[i].position == pos {
-		return h[i].counted(), true
-	}
-	return hit{}, false
-}
-
-func (h positionHits) insert(pos uint32, x hit, maximum bool) positionHits {
-	i := len(h)
-	if i > 0 && h[i-1].position >= pos {
-		i = sort.Search(len(h), func(i int) bool { return h[i].position >= pos })
-	}
-	if i < len(h) && h[i].position == pos {
-		if maximum {
-			h[i].value = max(h[i].value, x.value)
-		} else if better(x, h[i].counted()) {
-			h[i].variant, h[i].value = x.variant, x.value
-		}
-		return h
-	}
-	h = append(h, positionHit{})
-	copy(h[i+1:], h[i:len(h)-1])
-	h[i] = positionHit{position: pos, variant: x.variant, value: x.value}
-	return h
-}
-
-// hits maps sparse document IDs to compact occurrence storage.
-type hits map[uint32]positionHits
-
-func (h hits) add(doc, pos uint32, x hit) {
-	h[doc] = h[doc].insert(pos, x, false)
-}
-
-func (h hits) addSized(doc, pos uint32, x hit, count int) {
-	positions := h[doc]
-	if positions == nil {
-		positions = make(positionHits, 0, count)
-	}
-	h[doc] = positions.insert(pos, x, false)
-}
-
-// matcher accumulates hits and the word counts seen in postings.
-type matcher struct {
-	e     *Engine
-	lang  format.LanguageRoot
+type queryField struct {
+	field format.Field
 	words map[uint32]uint32
-	terms map[string]*format.TermPostings
-	hot   map[string]format.PostingsRoot // exact-key identities, never decoded blocks
+}
+type queryClause [][]matchUnit
+
+// QueryCursor owns refresh, matching, ranking and final cache admission.
+// Engines and their cursors are single-owner.
+type QueryCursor struct {
+	e                                     *Engine
+	q                                     *objectRequest
+	request                               Request
+	refresh                               *SnapshotCursor
+	matcher                               *fieldMatcher
+	profile                               format.Profile
+	fields                                []queryField
+	clauses                               []matchClause
+	matches                               []queryClause
+	selection                             *selectionCursor
+	valuesOnly                            bool
+	clause, field                         int
+	need                                  *Need
+	done                                  bool
+	terminal                              error
+	peakCandidates, materialisedPositions int
 }
 
-func (m *matcher) term(ctx context.Context, key string) (*format.TermPostings, error) {
-	if tp, ok := m.terms[key]; ok {
-		return tp, nil
+func validateQuery(r Request) error {
+	if !utf8.ValidString(r.Text) || !utf8.ValidString(r.Profile) {
+		return failure("head.json", format.CodeInvalid, "query text and profile require UTF-8")
 	}
-	tp, err := m.e.term(ctx, m.lang, key)
-	if err != nil {
-		return nil, err
+	if r.Page != nil && (r.Page.Offset < 0 || r.Page.Limit < 0 || r.Page.Limit > 1000) {
+		return failure("head.json", format.CodeInvalid, "invalid result page")
 	}
-	if err := m.record(key, tp); err != nil {
-		return nil, err
-	}
-	m.terms[key] = tp
-	return tp, nil
-}
-
-// record checks document word counts without retaining decoded postings.
-// Every postings entry for a document must agree (TSURI-006.13).
-func (m *matcher) record(key string, tp *format.TermPostings) error {
-	if tp == nil {
-		return nil
-	}
-	if len(m.words) == 0 && len(tp.Docs) != 0 {
-		m.words = make(map[uint32]uint32, len(tp.Docs))
-	}
-	var id uint32
-	for _, d := range tp.Docs {
-		id += d.DocDelta
-		if w, ok := m.words[id]; ok && w != d.WordCount {
-			return inconsistent("postings", "term %q gives document %d %d words, another term %d", key, id, d.WordCount, w)
+	valid := func(s string) bool { return s != "" && utf8.ValidString(s) && !strings.ContainsRune(s, 0) }
+	for _, f := range r.Filters {
+		if !valid(f.Field) {
+			return failure("head.json", format.CodeInvalid, "invalid filter field")
 		}
-		m.words[id] = d.WordCount
+		for _, values := range [][]string{f.Any, f.All, f.None} {
+			for _, v := range values {
+				if !valid(v) {
+					return failure("head.json", format.CodeInvalid, "invalid filter value")
+				}
+			}
+		}
+	}
+	if r.Sort != nil && !valid(r.Sort.Field) {
+		return failure("head.json", format.CodeInvalid, "invalid sort field")
 	}
 	return nil
 }
 
-func factorFor(variant bool) float64 {
-	if variant {
-		return 0.5
+// BeginQuery copies inputs and replaces unfinished query work. Invalid inputs
+// fail before replacing work, refreshing metadata or reading objects.
+func (e *Engine) BeginQuery(r Request) *QueryCursor {
+	c := &QueryCursor{e: e}
+	if err := validateQuery(r); err != nil {
+		c.terminal = err
+		c.done = true
+		return c
 	}
-	return 1
-}
-
-// exact returns the hits of a word as an exact word (TSURI-003.10).
-func (m *matcher) exact(ctx context.Context, w analysis.QueryWord, into hits) error {
-	c := newMatcherCursor(m, clause{words: []analysis.QueryWord{w}})
-	c.all[0] = into
-	_, err := c.run(ctx)
-	return err
-}
-
-// prefixed adds forward and inverse prefix hits without exact-word loading.
-func (m *matcher) prefixed(ctx context.Context, prefix string, into hits) error {
-	c := newMatcherCursor(m, clause{words: []analysis.QueryWord{{}}, prefix: prefix})
-	c.all[0] = into
-	_, err := c.run(ctx)
-	return err
-}
-
-// units drives the same clause continuation as staged hosts.
-func (m *matcher) units(ctx context.Context, c clause) ([]hits, error) {
-	return newMatcherCursor(m, c).run(ctx)
-}
-
-// visitPrefixTerms consumes matching terms before moving to the next leaf.
-// Only intersecting leaves load; callbacks must not retain their terms.
-func (e *Engine) visitPrefixTerms(ctx context.Context, lang format.LanguageRoot, prefix string, visit func(*format.TermPostings) error) error {
-	cursor := newPrefixCursor(e, lang, prefix)
-	defer cursor.close()
-	request, transition, owner := e.request, e.transition, e.dataOwner
-	live := func() bool {
-		return e.request == request && e.transition == transition && e.dataOwner == owner
+	if e.data != nil {
+		e.data.Close()
 	}
-	for {
-		step, err := cursor.next(ctx)
+	if e.query != nil {
+		e.query.Close()
+	}
+	if e.active != nil {
+		e.active.Close()
+	}
+	if e.request != nil {
+		e.request.abort()
+	}
+	c.request = Request{Text: strings.Clone(r.Text), Profile: strings.Clone(r.Profile), Facets: r.Facets}
+	for _, f := range r.Filters {
+		copyValues := func(v []string) []string {
+			out := make([]string, len(v))
+			for i, s := range v {
+				out[i] = strings.Clone(s)
+			}
+			return out
+		}
+		c.request.Filters = append(c.request.Filters, Filter{Field: strings.Clone(f.Field), Any: copyValues(f.Any), All: copyValues(f.All), None: copyValues(f.None)})
+	}
+	if r.Sort != nil {
+		value := *r.Sort
+		value.Field = strings.Clone(value.Field)
+		c.request.Sort = &value
+	}
+	if r.Page != nil {
+		page := *r.Page
+		if page.Limit == 0 {
+			page.Limit = 20
+		}
+		c.request.Page = &page
+	}
+	e.query = c
+	c.refresh = e.start(true)
+	return c
+}
+func (c *QueryCursor) release() {
+	if c.e.query == c {
+		c.e.query = nil
+	}
+	c.q = nil
+	c.refresh = nil
+	c.matcher = nil
+	c.need = nil
+	c.fields = nil
+	c.clauses = nil
+	c.matches = nil
+	c.selection = nil
+	c.profile = format.Profile{}
+	c.request = Request{}
+	c.done = true
+}
+func (c *QueryCursor) fail(err error) (QueryStep, error) {
+	if c.refresh != nil {
+		c.refresh.Close()
+	}
+	if c.q != nil {
+		c.q.abort()
+	}
+	c.release()
+	c.terminal = err
+	return QueryStep{}, err
+}
+func (c *QueryCursor) Close() {
+	if !c.done {
+		_, _ = c.fail(failure("head.json", CodeInconsistent, "query closed or replaced"))
+	}
+}
+func (c *QueryCursor) guard(ctx context.Context) error {
+	valid := func() bool { return !c.done && c.e.query == c }
+	if !valid() {
+		return failure("head.json", CodeInconsistent, "query replaced or closed")
+	}
+	if c.q != nil {
+		if err := c.q.guard(ctx); err != nil {
+			return wrap("head.json", err)
+		}
+	} else if err := ctx.Err(); err != nil {
+		return wrap("head.json", err)
+	}
+	if !valid() {
+		return failure("head.json", CodeInconsistent, "query replaced or closed")
+	}
+	return nil
+}
+func (c *QueryCursor) waiting(n *Need) QueryStep {
+	value := *n
+	c.need = &value
+	out := value
+	return QueryStep{Need: &out}
+}
+func (c *QueryCursor) beginMatching() {
+	c.q = c.e.startRequest()
+	for _, profile := range c.e.manifest.Profiles {
+		if profile.Name == c.request.Profile {
+			c.profile = profile
+			break
+		}
+	}
+	c.clauses = parseQuery(c.request.Text, c.request.Profile)
+	c.fields = make([]queryField, len(c.profile.Fields))
+	for i, field := range c.profile.Fields {
+		c.fields[i] = queryField{field: field, words: map[uint32]uint32{}}
+	}
+	c.matches = make([]queryClause, len(c.clauses))
+	for i := range c.matches {
+		c.matches[i] = make(queryClause, len(c.fields))
+	}
+}
+func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
+	if c.terminal != nil {
+		return QueryStep{}, c.terminal
+	}
+	if c.done {
+		return QueryStep{Done: true}, nil
+	}
+	if err := c.guard(ctx); err != nil {
+		return c.fail(err)
+	}
+	if c.need != nil {
+		return c.waiting(c.need), nil
+	}
+	if c.refresh != nil {
+		step, err := c.refresh.Next(ctx)
 		if err != nil {
-			return err
+			return c.fail(err)
 		}
-		if !live() {
-			return inconsistent(lang.Postings.Path(), "prefix visitor request replaced")
-		}
-		if step.Done {
-			return nil
+		if err = c.guard(ctx); err != nil {
+			return c.fail(err)
 		}
 		if step.Need != nil {
-			n := *step.Need
-			b, fetchErr := e.fetcher.Fetch(ctx, n.Desc.Path(), int64(n.Desc.StoredSize))
-			if err := cursor.supply(ctx, n, b, fetchErr); err != nil {
-				return err
-			}
+			return c.waiting(step.Need), nil
+		}
+		c.refresh = nil
+		c.beginMatching()
+	}
+	for c.clause < len(c.clauses) && len(c.fields) > 0 {
+		if err := c.guard(ctx); err != nil {
+			return c.fail(err)
+		}
+		if c.field == len(c.fields) {
+			c.field = 0
+			c.clause++
 			continue
 		}
-		if step.Root != nil {
-			blocks := newBlockCursor(e, step.Root)
-			err := func() error {
-				defer blocks.close()
-				for {
-					s, err := blocks.next(ctx)
-					if err != nil {
-						return err
-					}
-					if !live() {
-						return inconsistent(lang.Postings.Path(), "prefix visitor request replaced")
-					}
-					if s.Need != nil {
-						n := *s.Need
-						b, fetchErr := e.fetcher.Fetch(ctx, n.Desc.Path(), int64(n.Desc.StoredSize))
-						if err := blocks.supply(ctx, n, b, fetchErr); err != nil {
-							return err
-						}
-						continue
-					}
-					if s.Done {
-						return nil
-					}
-					if err := ctx.Err(); err != nil {
-						return wrap(lang.Postings.Path(), err)
-					}
-					if !live() {
-						return inconsistent(lang.Postings.Path(), "prefix visitor request replaced")
-					}
-					if err := visit(&s.Leaf.Terms[0]); err != nil {
-						return err
-					}
-					if !live() {
-						return inconsistent(lang.Postings.Path(), "prefix visitor request replaced")
-					}
-				}
-			}()
+		if c.matcher == nil {
+			state := &c.fields[c.field]
+			matcher, err := newFieldMatcher(ctx, c.q, c.profile.Name, state.field, c.clauses[c.clause], state.words)
 			if err != nil {
-				return err
+				return c.fail(err)
 			}
-			continue
+			c.matcher = matcher
 		}
-		terms := step.Leaf.Terms
-		for i := sort.Search(len(terms), func(i int) bool { return terms[i].Key >= prefix }); i < len(terms) && strings.HasPrefix(terms[i].Key, prefix); i++ {
-			if err := ctx.Err(); err != nil {
-				return wrap(lang.Postings.Path(), err)
-			}
-			if !live() {
-				return inconsistent(lang.Postings.Path(), "prefix visitor request replaced")
-			}
-			if err := visit(&terms[i]); err != nil {
-				return err
-			}
-			if !live() {
-				return inconsistent(lang.Postings.Path(), "prefix visitor request replaced")
-			}
+		step, err := c.matcher.Next(ctx)
+		if err != nil {
+			return c.fail(err)
+		}
+		if err = c.guard(ctx); err != nil {
+			return c.fail(err)
+		}
+		if step.Need != nil {
+			return c.waiting(step.Need), nil
+		}
+		c.matches[c.clause][c.field] = step.Units
+		c.matcher = nil
+		c.field++
+	}
+	if c.selection == nil {
+		ids, err := c.matchingIDs(ctx)
+		if err != nil {
+			return c.fail(err)
+		}
+		c.selection = newSelection(c, ids)
+	}
+	step, err := c.selection.Next(ctx)
+	if err != nil {
+		return c.fail(err)
+	}
+	if step.Need != nil {
+		return c.waiting(step.Need), nil
+	}
+	response, err := c.materialise(ctx, c.selection.ids, c.selection.selected, c.selection.facets)
+	if err != nil {
+		return c.fail(err)
+	}
+	if err = c.guard(ctx); err != nil {
+		return c.fail(err)
+	}
+	if err = c.q.finish(ctx); err != nil {
+		return c.fail(err)
+	}
+	c.release()
+	return QueryStep{Done: true, Response: response}, nil
+}
+func (c *QueryCursor) Supply(ctx context.Context, n Need, raw []byte, fetchErr error) error {
+	fail := func(err error) error { _, out := c.fail(err); return out }
+	if c.terminal != nil {
+		return c.terminal
+	}
+	if err := c.guard(ctx); err != nil {
+		return fail(err)
+	}
+	if c.need == nil || *c.need != n {
+		return fail(failure(n.Path, CodeInconsistent, "unexpected query supply"))
+	}
+	var err error
+	if c.refresh != nil {
+		err = c.refresh.Supply(ctx, n, raw, fetchErr)
+	} else if c.matcher != nil {
+		err = c.matcher.Supply(ctx, n, raw, fetchErr)
+	} else if c.selection != nil {
+		err = c.selection.Supply(ctx, n, raw, fetchErr)
+	} else {
+		return fail(failure(n.Path, CodeInconsistent, "query has no outstanding dependency"))
+	}
+	c.need = nil
+	if err != nil {
+		return fail(err)
+	}
+	if err = c.guard(ctx); err != nil {
+		return fail(err)
+	}
+	return nil
+}
+func (c *QueryCursor) run(ctx context.Context) (Response, error) {
+	defer c.Close()
+	for {
+		step, err := c.Next(ctx)
+		if err != nil {
+			return Response{}, err
+		}
+		if step.Done {
+			return step.Response, nil
+		}
+		n := *step.Need
+		raw, fetchErr := c.e.fetcher.Fetch(ctx, n.Path, n.Limit)
+		if err = c.Supply(ctx, n, raw, fetchErr); err != nil {
+			return Response{}, err
 		}
 	}
 }
 
-type scored struct {
-	fieldWork *fieldRankWork
-	locations []FieldLocation
-	bodyWords uint32
-	score     float64
-	positions positionHits
-	units     int
+// BeginFilterValues lists stored profile counts through the query lifecycle.
+// It reads filter routes without materialising document membership sets.
+func (e *Engine) BeginFilterValues(profile string) *QueryCursor {
+	c := e.BeginQuery(Request{Profile: profile})
+	c.valuesOnly = true
+	return c
 }
 
-// rank scores units with BM25 (TSURI-009.10) and keeps documents that
-// match every unit.
-func rank(units []hits, lang format.LanguageRoot, words map[uint32]uint32) map[uint32]*scored {
-	return rankSelected(units, lang, words, nil)
+// FilterValues lists profile membership counts.
+func (e *Engine) FilterValues(ctx context.Context, profile string) (map[string]map[string]int, error) {
+	c := e.BeginFilterValues(profile)
+	r, err := c.run(ctx)
+	return r.Facets, err
 }
 
-func rankSelected(units []hits, lang format.LanguageRoot, words map[uint32]uint32, selected map[uint32]*fieldRankWork) map[uint32]*scored {
-	if len(units) == 0 {
-		return map[uint32]*scored{}
-	}
-	candidates := units[0]
-	for _, unit := range units[1:] {
-		if len(unit) < len(candidates) {
-			candidates = unit
-		}
-	}
-	matches := func(id uint32) bool {
-		if selected != nil {
-			if _, ok := selected[id]; !ok {
-				return false
-			}
-		}
-		for _, unit := range units {
-			if _, ok := unit[id]; !ok {
-				return false
-			}
-		}
-		return true
-	}
-	count := 0
-	for id := range candidates {
-		if matches(id) {
-			count++
-		}
-	}
-	docs := make(map[uint32]*scored, count)
-	storage := make([]scored, count)
-	next := 0
-	for id := range candidates {
-		if matches(id) {
-			docs[id] = &storage[next]
-			next++
-		}
-	}
-	if len(units) > 1 {
-		total := 0
-		for id := range docs {
-			for _, unit := range units {
-				total += len(unit[id])
-			}
-		}
-		positions := make(positionHits, total)
-		offset := 0
-		for id, ds := range docs {
-			capacity := 0
-			for _, unit := range units {
-				capacity += len(unit[id])
-			}
-			ds.positions = positions[offset : offset : offset+capacity]
-			offset += capacity
-		}
-	}
-	avg := float64(lang.TotalWords) / float64(lang.Documents)
-	for unit, u := range units {
-		n := float64(len(u))
-		idf := math.Log(1 + (float64(lang.Documents)-n+0.5)/(n+0.5))
-		for id, positions := range u {
-			var tf float64
-			ds := docs[id]
-			if ds == nil {
-				continue
-			}
-			if unit == 0 && len(units) == 1 {
-				// Matching scratch stays private until results copy it.
-				ds.positions = positions
-			}
-			for _, occurrence := range positions {
-				h := occurrence.counted()
-				tf += h.value / BodyWeight
-				if len(units) > 1 {
-					// Excerpts use maximum weight, irrespective of variant status.
-					ds.positions = ds.positions.insert(occurrence.position, h, true)
-				}
-			}
-			norm := K1 * (1 - B + B*float64(words[id])/avg)
-			ds.score += idf * tf * (K1 + 1) / (tf + norm)
-			ds.units++
-		}
-	}
-	for id, ds := range docs {
-		if ds.units != len(units) {
-			*ds = scored{}
-			delete(docs, id)
-		}
-	}
-	return docs
+// Query executes the same continuation used by staged hosts.
+func (e *Engine) Query(ctx context.Context, r Request) (Response, error) {
+	return e.BeginQuery(r).run(ctx)
+}
+func (e *Engine) Search(ctx context.Context, text, profile string) ([]Result, error) {
+	r, err := e.Query(ctx, Request{Text: text, Profile: profile})
+	return r.Results, err
 }

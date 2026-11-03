@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/search"
 )
 
 func assertJSON(t *testing.T, got any, want string) {

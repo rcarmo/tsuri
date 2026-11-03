@@ -14,12 +14,12 @@ import (
 	"time"
 
 	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/build"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/publish"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/state"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/publish"
+	"gitea.local/rcarmo/tsuri/state"
 	"gitea.local/rcarmo/tsuri/web"
 )
 

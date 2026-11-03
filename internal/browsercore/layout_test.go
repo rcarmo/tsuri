@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	layout "gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
+	layout "gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
 	"github.com/cucumber/godog"
 )
 

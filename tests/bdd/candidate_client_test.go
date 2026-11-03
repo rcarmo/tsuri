@@ -47,7 +47,7 @@ var scenarioClientFiles = client.Files
 
 // Explicit diagnostics only. Normal scenarios use the embedded, validated assets.
 // An override carries its own asset digests/build ID and never modifies dist.
-func benchmarkClientFiles() ([]format.ClientFile, []byte, error) {
+func benchmarkClientFiles() ([]client.File, []byte, error) {
 	dir := os.Getenv("TSURI_BENCH_CLIENT_DIR")
 	if dir == "" {
 		files, err := client.Files()
@@ -64,7 +64,7 @@ func benchmarkClientFiles() ([]format.ClientFile, []byte, error) {
 	return diagnosticClientFiles(dir)
 }
 
-func diagnosticClientFiles(dir string) ([]format.ClientFile, []byte, error) {
+func diagnosticClientFiles(dir string) ([]client.File, []byte, error) {
 	if !filepath.IsAbs(dir) {
 		return nil, nil, fmt.Errorf("diagnostic client directory must be absolute")
 	}
@@ -80,12 +80,12 @@ func diagnosticClientFiles(dir string) ([]format.ClientFile, []byte, error) {
 	if err = json.Unmarshal(raw, &p); err != nil {
 		return nil, nil, err
 	}
-	if p.Schema != "tsuri-diagnostic-client-v1" || len(p.Assets) != len(format.ClientNames) {
+	if p.Schema != "tsuri-diagnostic-client-v1" || len(p.Assets) != len(client.Names) {
 		return nil, nil, fmt.Errorf("invalid diagnostic client metadata")
 	}
-	files := make([]format.ClientFile, 0, len(format.ClientNames))
+	files := make([]client.File, 0, len(client.Names))
 	digests := map[string]string{}
-	for _, name := range format.ClientNames {
+	for _, name := range client.Names {
 		b, e := os.ReadFile(filepath.Join(dir, name))
 		if e != nil {
 			return nil, nil, e
@@ -96,10 +96,10 @@ func diagnosticClientFiles(dir string) ([]format.ClientFile, []byte, error) {
 		if !ok || a.Size != len(b) || a.Digest != d {
 			return nil, nil, fmt.Errorf("candidate digest mismatch: %s", name)
 		}
-		files = append(files, format.ClientFile{Name: name, Data: b})
+		files = append(files, client.File{Name: name, Data: b})
 		digests[name] = d
 	}
-	if format.ClientBuildID(digests) != p.BuildID {
+	if client.BuildID(digests) != p.BuildID {
 		return nil, nil, fmt.Errorf("candidate build ID mismatch")
 	}
 	return files, raw, nil

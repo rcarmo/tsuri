@@ -3,10 +3,13 @@ package web
 import (
 	"context"
 	"fmt"
+	"io"
 	"io/fs"
+	"math"
 	"net/http"
 	"strings"
 
+	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/search"
 )
 
@@ -18,10 +21,15 @@ type Fetcher struct {
 	Client *http.Client
 }
 
+var _ search.Fetcher = Fetcher{}
+
 // Fetch implements search.Fetcher. A 404 maps to fs.ErrNotExist; any other
 // status other than 200 fails.
 func (h Fetcher) Fetch(ctx context.Context, p string, limit int64) ([]byte, error) {
-	if !fs.ValidPath(p) {
+	if limit < 0 || limit == math.MaxInt64 {
+		return nil, &format.Error{Code: format.CodeSize, Message: "invalid fetch bound"}
+	}
+	if !fs.ValidPath(p) || strings.ContainsAny(p, "?#\\") {
 		return nil, fmt.Errorf("invalid path %q", p)
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(h.Base, "/")+"/"+p, nil)
@@ -39,7 +47,14 @@ func (h Fetcher) Fetch(ctx context.Context, p string, limit int64) ([]byte, erro
 	defer resp.Body.Close()
 	switch resp.StatusCode {
 	case http.StatusOK:
-		return search.ReadLimited(resp.Body, limit)
+		data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+		if err != nil {
+			return nil, err
+		}
+		if int64(len(data)) > limit {
+			return nil, &format.Error{Code: format.CodeSize, Message: "response exceeds fetch bound"}
+		}
+		return data, nil
 	case http.StatusNotFound:
 		return nil, fmt.Errorf("%s: %w", p, fs.ErrNotExist)
 	default:

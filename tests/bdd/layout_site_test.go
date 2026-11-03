@@ -11,9 +11,9 @@ import (
 	"strings"
 
 	"gitea.local/rcarmo/tsuri/client"
+	"gitea.local/rcarmo/tsuri/format"
 	clientformat "gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
+	"gitea.local/rcarmo/tsuri/index"
 )
 
 type browserGeneration struct {
@@ -61,7 +61,7 @@ func buildBrowserGeneration(ctx context.Context, lineage string, metadata []stri
 			provenance.Assets[assets[i].Name] = client.AssetOf(assets[i].Data)
 			digests[assets[i].Name] = provenance.Assets[assets[i].Name].Digest
 		}
-		provenance.BuildID = clientformat.ClientBuildID(digests)
+		provenance.BuildID = client.BuildID(digests)
 	}
 	out.BuildID = provenance.BuildID
 	out.Files = map[string][]byte{}

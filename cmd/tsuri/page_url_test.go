@@ -21,7 +21,7 @@ func TestPageURLPathRoundTrip(t *testing.T) {
 			if err != nil || u.Path != tc.path || u.RawQuery != "" || u.Fragment != "" {
 				t.Fatalf("filename changed meaning: %q -> %q (%v)", tc.key, got, err)
 			}
-			if err := format.ValidateResultURL(got); err != nil {
+			if err := format.CheckRecord(&format.Fragment{DocID: 1, URL: got}); err != nil {
 				t.Fatalf("generated URL rejected: %v", err)
 			}
 		})

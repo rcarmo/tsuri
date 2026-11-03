@@ -2,13 +2,11 @@
 
 `tsuri` indexes a static site or JSON Lines records into private state, publishes the generation to a public directory with head-last ordering, and checks, searches, exports, garbage-collects and serves the result. Commands, flags, inputs, output and errors are specified in [TSURI-001](../../docs/spec/TSURI-001-cli.md). It needs Go only; Cgo is not required.
 
-This page describes the CLI after phase M8 of the [implementation plan](../../docs/IMPLEMENTATION.md).
-
 ```sh
-go build -o tsuri ./cmd/tsuri
-./tsuri update --state .tsuri-state --out public --site examples/site --complete
-./tsuri search --out public fishing
-./tsuri serve --out public            # http://127.0.0.1:8080/
+go install ./cmd/tsuri
+tsuri update --state .tsuri-state --out public --site examples/site --complete
+tsuri search --out public fishing
+tsuri serve --out public            # http://127.0.0.1:8080/
 ```
 
 Every command prints one JSON object. Failures print `{"error":{"code":…,"message":…}}` on standard error and exit 1, or 2 for usage errors.
@@ -22,7 +20,7 @@ Every command prints one JSON object. Failures print `{"error":{"code":…,"mess
 | `update` | `prepare` then `publish`. An unchanged site publishes nothing. |
 | `recover` | Finish verifying an interrupted publication and commit it. |
 | `rollback` | Restore the previous head after an unverified publication. |
-| `check` | Verify the published generation. `--deep` also rebuilds from source in memory and compares. |
+| `check` | Verify the published generation. `--deep --state DIR --site DIR` (or `--records FILE`) rebuilds a complete input in disposable scratch and compares canonical roots. |
 | `search` | Explain a query: URL, score, positions, field excerpts and UTF-16 highlights, filters, sorts and facets. |
 | `export` | Write a complete, verified copy of the live generation for an empty static host. |
 | `gc` | Print the garbage-collection plan; `--apply` deletes unreachable objects after the retention, lifetime and grace windows. |

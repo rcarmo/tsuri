@@ -9,10 +9,10 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/rewrite/build"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/publish"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/state"
+	"gitea.local/rcarmo/tsuri/build"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/publish"
+	"gitea.local/rcarmo/tsuri/state"
 )
 
 func TestLayoutRecoverAndRollback(t *testing.T) {

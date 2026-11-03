@@ -13,9 +13,9 @@ func TestHandler(t *testing.T) {
 	dir := t.TempDir()
 	for p, body := range map[string]string{
 		"head.json":                  `{}`,
-		"manifests/abc.json":         `{}`,
+		"manifests/abc.cbor.gz":      `{}`,
 		"objects/abc.cbor.gz":        "obj",
-		"fragments/def.cbor.gz":      "frag",
+		"objects/def.cbor.gz":        "frag",
 		"index.html":                 "<p>home</p>",
 		".private/published.json.gz": "secret",
 		"objects/.hidden":            "secret",
@@ -50,9 +50,9 @@ func TestHandler(t *testing.T) {
 	}
 	for p, want := range map[string][3]string{
 		"/head.json":             {"no-cache, must-revalidate", "application/json", `{}`},
-		"/manifests/abc.json":    {"public, max-age=31536000, immutable", "application/json", `{}`},
+		"/manifests/abc.cbor.gz": {"public, max-age=31536000, immutable", "application/octet-stream", `{}`},
 		"/objects/abc.cbor.gz":   {"public, max-age=31536000, immutable", "application/octet-stream", "obj"},
-		"/fragments/def.cbor.gz": {"public, max-age=31536000, immutable", "application/octet-stream", "frag"},
+		"/objects/def.cbor.gz":   {"public, max-age=31536000, immutable", "application/octet-stream", "frag"},
 		"/":                      {"", "text/html; charset=utf-8", "<p>home</p>"},
 	} {
 		resp, body := get(http.MethodGet, p)

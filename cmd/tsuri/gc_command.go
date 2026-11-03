@@ -5,9 +5,9 @@ import (
 	"io"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/publish"
-	"gitea.local/rcarmo/tsuri/internal/rewrite/state"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/publish"
+	"gitea.local/rcarmo/tsuri/state"
 )
 
 func runGC(ctx context.Context, args []string, stdout io.Writer) error {

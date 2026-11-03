@@ -15,7 +15,7 @@ import (
 // An explicit build tag keeps diagnostic scenario results out of normal gates.
 // Lifecycle-only tests need no assets because they do not publish a client site.
 func init() {
-	scenarioClientFiles = func() ([]format.ClientFile, error) {
+	scenarioClientFiles = func() ([]client.File, error) {
 		files, provenance, err := diagnosticClientFiles(os.Getenv("TSURI_TEST_CLIENT_DIR"))
 		if err != nil {
 			return nil, err

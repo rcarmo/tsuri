@@ -12,8 +12,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-
-	"gitea.local/rcarmo/tsuri/format"
 )
 
 //go:embed src/bootstrap.js src/sha256.js src/tsuri.js src/worker.js src/wasm_exec.js src/preview.html
@@ -85,12 +83,12 @@ func compact(b []byte) []byte {
 // AssembleEntry returns tsuri.js for the given sibling assets
 // (core.wasm, wasm_exec.js and worker.js).
 func AssembleEntry(siblings map[string]Asset) ([]byte, error) {
-	for _, n := range format.ClientNames {
-		if _, ok := siblings[n]; !ok && n != format.ClientEntry {
+	for _, n := range Names {
+		if _, ok := siblings[n]; !ok && n != Entry {
 			return nil, fmt.Errorf("client: no %s", n)
 		}
 	}
-	if len(siblings) != len(format.ClientNames)-1 {
+	if len(siblings) != len(Names)-1 {
 		return nil, errors.New("client: the entry names exactly three siblings")
 	}
 	a, err := json.Marshal(siblings) // sorted keys
@@ -133,14 +131,14 @@ func ReadProvenance() (Provenance, error) {
 
 // Files returns the client assets to publish with a generation. It fails
 // when an embedded asset does not match the provenance record.
-func Files() ([]format.ClientFile, error) {
+func Files() ([]File, error) {
 	p, err := ReadProvenance()
 	if err != nil {
 		return nil, err
 	}
-	var out []format.ClientFile
+	var out []File
 	digests := map[string]string{}
-	for _, n := range format.ClientNames {
+	for _, n := range Names {
 		b, err := dist.ReadFile("dist/" + n)
 		if err != nil {
 			return nil, fmt.Errorf("client: %s is not built; run make client", n)
@@ -149,9 +147,9 @@ func Files() ([]format.ClientFile, error) {
 			return nil, fmt.Errorf("client: %s does not match PROVENANCE.json", n)
 		}
 		digests[n] = p.Assets[n].Digest
-		out = append(out, format.ClientFile{Name: n, Data: b})
+		out = append(out, File{Name: n, Data: b})
 	}
-	if len(p.Assets) != len(format.ClientNames) || format.ClientBuildID(digests) != p.BuildID {
+	if len(p.Assets) != len(Names) || BuildID(digests) != p.BuildID {
 		return nil, errors.New("client: PROVENANCE.json build ID does not match the assets")
 	}
 	return out, nil
