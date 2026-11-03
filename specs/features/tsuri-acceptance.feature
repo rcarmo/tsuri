@@ -124,7 +124,7 @@ Feature: Tsuri generates and serves a live content-addressed static search index
     And a new tab never selects that object through the new manifest
     When the old snapshot expires
     Then the client refreshes its manifest before further lazy requests
-    And garbage collection never removes objects reachable from a retained snapshot
+    And interval GC matches independent public and private closures, preserves retained snapshots and permits a completed retry
 
   @TSURI-007 @TSURI-009 @SC-011 @differential
   Scenario: Incremental output agrees with a full logical rebuild
