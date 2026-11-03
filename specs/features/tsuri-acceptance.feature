@@ -101,8 +101,8 @@ Feature: Tsuri generates and serves a live content-addressed static search index
 
   @TSURI-008 @TSURI-009 @SC-009 @deletion
   Scenario: Removing a document omits deleted segments rather than publishing tombstones
-    Given a published corpus with document "a" alone in one postings leaf
-    And document "a" also belongs to a filter and a shared postings leaf
+    Given a published corpus with document "a" owning a routed term leaf among at least three canonical leaves
+    And document "a" also belongs to a filter and a shared body-term leaf
     When I explicitly remove document "a" and prepare the next generation
     Then the private plan omits the now-empty leaf from the new manifest
     And no empty leaf, tombstone or deletion-delta file is staged for publication
