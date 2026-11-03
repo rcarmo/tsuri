@@ -95,18 +95,30 @@ func (w *defectWorld) golden(c defectCase) ([]byte, error) {
 // descriptors. The rest of the public generation comes from the canonical builder.
 func (w *defectWorld) generation(cases map[string]defectCase, defect *defectCase) (map[string][]byte, error) {
 	c := context.Background()
+	memberCase := w.defect.Descriptor.Kind == format.KindMemberChunk
+	var ids = []uint32{3, 7}
+	if memberCase {
+		ids = make([]uint32, 4096)
+		for i := range ids {
+			ids[i] = uint32(i)
+		}
+	}
 	var docs []index.Document
-	for _, id := range []uint32{3, 7} {
-		ex, e := analysis.ExtractHTML(fmt.Sprint(id), []byte(`<html lang="pt"><body><p>Gone fishing 🐟 today</p></body></html>`))
+	for _, id := range ids {
+		body, title, url := "Gone fishing 🐟 today", "Fish 🐟", "/fish/"
+		if id == 3 {
+			url = "/other/"
+		} else if id != 7 {
+			body = "Padding"
+			title = "Padding"
+			url = fmt.Sprintf("/padding/%d/", id)
+		}
+		ex, e := analysis.ExtractHTML(fmt.Sprint(id), []byte(`<html lang="pt"><body><p>`+body+`</p></body></html>`))
 		if e != nil {
 			return nil, e
 		}
 		ex.Fields = &analysis.Fields{Filters: map[string][]string{"tag": {"fish", "water"}}}
-		url := "/fish/"
-		if id == 3 {
-			url = "/other/"
-		}
-		docs = append(docs, index.Document{ID: id, URL: url, Title: "Fish 🐟", Extraction: ex})
+		docs = append(docs, index.Document{ID: id, URL: url, Title: title, Extraction: ex})
 	}
 	gen, e := index.BuildGeneration(c, index.GenerationOptions{Lineage: "defect-fixture", Revision: 1}, docs)
 	if e != nil {
@@ -123,84 +135,90 @@ func (w *defectWorld) generation(cases map[string]defectCase, defect *defectCase
 		}
 		return d, e
 	}
-	// The fragment golden has hand-authored spans and a stable holder identity.
-	good := cases["fragment"]
-	raw, e := w.golden(good)
-	if e != nil {
-		return nil, e
-	}
-	rec, e := format.DecodeRecord(raw, good.Descriptor, format.Context{})
-	if e != nil {
-		return nil, e
-	}
-	frag3 := *rec.(*format.Fragment)
-	frag3.DocID = 3
-	frag3.URL = "/other/"
-	d3, e := encode(frag3)
-	if e != nil {
-		return nil, e
-	}
-	d7 := good.Descriptor
-	files[d7.Path()] = raw
-	if defect != nil && defect.Descriptor.Kind == format.KindFragment {
-		d7 = defect.Descriptor
-		files[d7.Path()], e = w.golden(*defect)
-		if e != nil {
-			return nil, e
-		}
-	}
 	profile := &gen.Manifest.Profiles[0]
-	if profile.Name != "pt" || len(profile.Values.Entries) != 1 || len(profile.Filters.Entries) != 1 {
-		return nil, fmt.Errorf("defect fixture shape differs")
+	if profile.Name != "pt" || len(profile.Filters.Entries) != 1 {
+		return nil, fmt.Errorf("defect fixture profile/filter shape differs")
 	}
-	valuesEntry := &profile.Values.Entries[0]
-	values, e := format.DecodeRecord(files[valuesEntry.Child.Path()], valuesEntry.Child, format.Context{})
-	if e != nil {
-		return nil, e
-	}
-	v := values.(*format.ValuesLeaf)
-	if len(v.Rows) != 2 {
-		return nil, fmt.Errorf("defect values fixture differs")
-	}
-	v.Rows[0].Fragment = d3
-	v.Rows[1].Fragment = d7
-	valuesEntry.Child, e = encode(*v)
-	if e != nil {
-		return nil, e
-	}
-	// Explicit member chunks allow the duplicate-ID golden to fail in Query,
-	// before either holder can escape as a partial response.
-	member, e := encode(format.MemberChunk{Profile: "pt", Field: "tag", Value: "fish", Docs: []uint32{3, 4}})
-	if e != nil {
-		return nil, e
-	}
-	if defect != nil && defect.Descriptor.Kind == format.KindMemberChunk {
-		member = defect.Descriptor
-		files[member.Path()], e = w.golden(*defect)
+	if !memberCase {
+		// The fragment golden has hand-authored spans and a stable holder identity.
+		good := cases["fragment"]
+		raw, e := w.golden(good)
 		if e != nil {
 			return nil, e
 		}
-	}
-	filterEntry := &profile.Filters.Entries[0]
-	record, e := format.DecodeRecord(files[filterEntry.Child.Path()], filterEntry.Child, format.Context{})
-	if e != nil {
-		return nil, e
-	}
-	filters := record.(*format.FilterLeaf)
-	found := false
-	for i := range filters.Memberships {
-		m := &filters.Memberships[i]
-		if m.Field == "tag" && m.Value == "fish" {
-			found = true
-			m.Body = format.MemberBody{Chunked: true, Root: format.Root{Role: format.RoleMembers, Level: 1, Entries: []format.Entry{{Low: format.IDKey(3), High: format.IDKey(7), Child: member, Count: 2, Aggregate: []uint64{}}}}}
+		rec, e := format.DecodeRecord(raw, good.Descriptor, format.Context{})
+		if e != nil {
+			return nil, e
 		}
-	}
-	if !found {
-		return nil, fmt.Errorf("defect membership fixture missing")
-	}
-	filterEntry.Child, e = encode(*filters)
-	if e != nil {
-		return nil, e
+		frag3 := *rec.(*format.Fragment)
+		frag3.DocID = 3
+		frag3.URL = "/other/"
+		d3, e := encode(frag3)
+		if e != nil {
+			return nil, e
+		}
+		d7 := good.Descriptor
+		files[d7.Path()] = raw
+		if defect != nil && defect.Descriptor.Kind == format.KindFragment {
+			d7 = defect.Descriptor
+			files[d7.Path()], e = w.golden(*defect)
+			if e != nil {
+				return nil, e
+			}
+		}
+		if len(profile.Values.Entries) != 1 {
+			return nil, fmt.Errorf("defect fixture shape differs")
+		}
+		valuesEntry := &profile.Values.Entries[0]
+		values, e := format.DecodeRecord(files[valuesEntry.Child.Path()], valuesEntry.Child, format.Context{})
+		if e != nil {
+			return nil, e
+		}
+		v := values.(*format.ValuesLeaf)
+		if len(v.Rows) != 2 {
+			return nil, fmt.Errorf("defect values fixture differs")
+		}
+		v.Rows[0].Fragment = d3
+		v.Rows[1].Fragment = d7
+		valuesEntry.Child, e = encode(*v)
+		if e != nil {
+			return nil, e
+		}
+	} else {
+		// The builder, not a fixture override, must choose a chunked membership.
+		filterEntry := &profile.Filters.Entries[0]
+		record, e := format.DecodeRecord(files[filterEntry.Child.Path()], filterEntry.Child, format.Context{})
+		if e != nil {
+			return nil, e
+		}
+		filters := record.(*format.FilterLeaf)
+		found := false
+		for i := range filters.Memberships {
+			m := &filters.Memberships[i]
+			if m.Field != "tag" || m.Value != "fish" {
+				continue
+			}
+			found = true
+			if m.Count != 4096 || !m.Body.Chunked || m.Body.Root.Level != 1 || len(m.Body.Root.Entries) == 0 || m.Body.Root.Entries[0].Child.Kind != format.KindMemberChunk {
+				return nil, fmt.Errorf("A-SC005-001 canonical fixture did not emit a member chunk")
+			}
+			if defect != nil {
+				m.Body.Root.Entries[0].Child = defect.Descriptor
+				files[defect.Descriptor.Path()], e = w.golden(*defect)
+				if e != nil {
+					return nil, e
+				}
+			}
+		}
+		if !found {
+			return nil, fmt.Errorf("defect membership fixture missing")
+		}
+		if defect != nil {
+			filterEntry.Child, e = encode(*filters)
+			if e != nil {
+				return nil, e
+			}
+		}
 	}
 	manifest, e := encode(gen.Manifest)
 	if e != nil {
