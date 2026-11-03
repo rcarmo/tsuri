@@ -1364,6 +1364,266 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC012-001",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "notAnnounced"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC012-002",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "parentReadable"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC012-003",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "notPromoted"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC012-004",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "dependencies"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC012-005",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "switched"
+        },
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "retryCommit"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC013-001",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "candidateMatch"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC013-002",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "parentRetry"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC013-003",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "foreignStops"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC013-004",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "receiptsRejected"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC018-001",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "journalRecords"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC018-002",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "blocked"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC018-003",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "privateRecoverable"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC018-004",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "recover"
+        },
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "promoted"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC018-005",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "function": "rollback"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ]
     }
   ]
 }

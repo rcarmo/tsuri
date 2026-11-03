@@ -6865,191 +6865,2828 @@
     },
     {
       "id": "A-SC012-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^neither the candidate manifest nor head is announced as published$",
-          "registration_line": 770,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 13031,
-              "end": 13426,
-              "sha256": "f9c0f38d59bff5362d31d6790895be9c0f4ab4551ddad60ccb258b1db118d85b"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^neither the candidate manifest nor head is announced as published$",
+          "registration_line": 380,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC012-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^the parent remains readable$",
-          "registration_line": 771,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 13474,
-              "end": 13643,
-              "sha256": "23b53df3570bdfbbfdd882a7ebe9e4ea9f47a9956fe15612fb2c4c280c65c091"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^the parent remains readable$",
+          "registration_line": 381,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC012-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^the candidate private checkpoint is not promoted$",
-          "registration_line": 772,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 13688,
-              "end": 13993,
-              "sha256": "b987edbf3c22aa9bd6402854de60c5b13b52c0101e67babe5b045a34c56177de"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^the candidate private checkpoint is not promoted$",
+          "registration_line": 382,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC012-004",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^dependencies are verified before the manifest is published$",
-          "registration_line": 774,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 14482,
-              "end": 14936,
-              "sha256": "305243e0e942883fc65ba229947cfa6d76e860c627f93d8b61e15654c9797b78"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^dependencies are verified before the manifest is published$",
+          "registration_line": 384,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC012-005",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^the head is conditionally switched only after manifest verification$",
-          "registration_line": 775,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 14989,
-              "end": 15322,
-              "sha256": "6ee69f8ee41ff4b646441f95eb78562e4a602284897bf4698e171160a4d746f4"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^the head is conditionally switched only after manifest verification$",
+          "registration_line": 385,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
+          "bodies": [
+            {
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^the retried publication promotes private state only after separate commit$",
+          "registration_line": 386,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC013-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^an exact candidate match permits verification to continue$",
-          "registration_line": 779,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 16630,
-              "end": 16930,
-              "sha256": "ede7759ab1e9d61f0d7a2eba5b90c77133240c5870cde31d97a353dfcf71e7aa"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^an exact candidate match permits verification to continue$",
+          "registration_line": 389,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC013-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^an unchanged parent permits the guarded write to be retried$",
-          "registration_line": 780,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 16975,
-              "end": 17525,
-              "sha256": "1ee7978145df60fd9610c5d0bff547b1909f7251f605543fa02c0ba060a34ae8"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^an unchanged parent permits the guarded write to be retried$",
+          "registration_line": 390,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC013-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^any other generation stops publication without unconditional overwrite$",
-          "registration_line": 781,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 17569,
-              "end": 18141,
-              "sha256": "7ff755edae4cda8f3bbec8f995ecc7dd0ea822047c3d00e2f670023b85b455a2"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^any other generation stops publication without unconditional overwrite$",
+          "registration_line": 391,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC013-004",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^a dry-run or unverified receipt cannot promote private state$",
-          "registration_line": 782,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 18196,
-              "end": 18953,
-              "sha256": "e350d7e6c052244cf669c393705604563b45118e292aaf6095cb4fc9d82a9937"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^a dry-run or unverified receipt cannot promote private state$",
+          "registration_line": 392,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
@@ -7548,107 +10185,1684 @@
     },
     {
       "id": "A-SC018-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^a durable private journal records the visible candidate and retained parent$",
-          "registration_line": 786,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 19581,
-              "end": 20061,
-              "sha256": "9faff420ecf9ea73f738a892fec01f3025fc0d2a15a09a434b50ce6e72252c96"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^a durable private journal records the visible candidate and retained parent$",
+          "registration_line": 395,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC018-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^subsequent publication is blocked rather than built from an assumed parent head$",
-          "registration_line": 787,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 20113,
-              "end": 20527,
-              "sha256": "943f6c505dd00834a413f8db48499f28ac67fcde0228c16d615c9310df8ca4f4"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^subsequent publication is blocked rather than built from an assumed parent head$",
+          "registration_line": 396,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC018-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^the candidate's private state and receipts remain recoverable outside the public output$",
-          "registration_line": 788,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 20579,
-              "end": 21715,
-              "sha256": "c137a66a2a64d9ce35a4c9a78e97c23d4909be267e28db4d68f0c1a93cd43969"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^the candidate's private state and receipts remain recoverable outside the public output$",
+          "registration_line": 397,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC018-004",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^its private checkpoint can be promoted$",
-          "registration_line": 790,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 21940,
-              "end": 22243,
-              "sha256": "c01cca3c00167ebc65b6adedcafcdda4b962568890fb8c37bc4574111a2f58d7"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^verification-only recovery succeeds for the same visible candidate after reopening the store$",
+          "registration_line": 398,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
+          "bodies": [
+            {
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^its private checkpoint can be promoted$",
+          "registration_line": 399,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC018-005",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical durable publication protocol through the real private store and LocalHost. Upload failure preserves the exact parent head/root and query, remains retryable, and retry verifies dependency and manifest ordering before the parent-ETag-guarded switch. Applied/dropped ErrUncertain writes have one/two guarded attempts and observed head read-back; a canonical foreign head remains untouched with a blocking conflict journal. Dry/unverified receipts reject without private-byte changes. Smoke failure leaves a reopened visible journal bound to both generations and parent pointer; preparation/publication block; private candidate/object bytes remain local. Recovery reopens without the in-memory plan, returns a receipt without root promotion, then separate Commit promotes. Rollback makes only a guarded head write, preserves private objects/root, and refuses a foreign head. Thirty untagged native sensitivity cases check the same captured-observation predicates. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/publish_steps_test.go",
-          "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
-          "expression": "^a conditional rollback alternative must reconcile site state separately$",
-          "registration_line": 791,
+          "path": "tests/publishdriver/protocol.go",
+          "source_sha256": "3e67dfafebbab64a9de5358307e23a523e9ba335a3a23661fda826198c618d44",
           "bodies": [
             {
-              "start": 22296,
-              "end": 24004,
-              "sha256": "1713b5bbd42022ae3cd34a684fc811044a3dfae3cefcf8207cfe659e3aa642ab"
+              "start": 529,
+              "end": 822,
+              "sha256": "c6835f3126664162c27e65f21ce99bc0060308edf0a38ca42340b1961934a89c"
+            },
+            {
+              "start": 823,
+              "end": 1220,
+              "sha256": "c923edd7914abad3891e9c0f191c913765e199f1cec73726888f22a741f3caf6"
+            },
+            {
+              "start": 1222,
+              "end": 2055,
+              "sha256": "23eb06764df1544d624a44fcfff3b32e659ea2057357c285ce14d6dbd9466646"
+            },
+            {
+              "start": 2056,
+              "end": 2641,
+              "sha256": "c18113c54f236520b2012a5dfee1e28c24716d1415e63c8e71daaed31e6ceb36"
+            },
+            {
+              "start": 2642,
+              "end": 2770,
+              "sha256": "9aa21e5f1008585f89078b321181268253baba25cb28925a0d13e8dbd7fca366"
+            },
+            {
+              "start": 2771,
+              "end": 3071,
+              "sha256": "cf2021f889a2d276cfd1c87f89e986f452233d7c69e0478c684a43779f0d4e74"
+            },
+            {
+              "start": 3072,
+              "end": 3219,
+              "sha256": "5bf223fb2392737595a51477b42456a03396cf05c10bfc1d5b7fd4dfe4c5d212"
+            },
+            {
+              "start": 3220,
+              "end": 3314,
+              "sha256": "985774aa430a2de051bb75b302cc45308bbd7cfbd389c4ccdf4b5d944ddc370f"
+            },
+            {
+              "start": 3315,
+              "end": 3583,
+              "sha256": "67300fa226da13fd76bc95e202184d4ee594edc0a05525d982889daeb59b9926"
+            },
+            {
+              "start": 3584,
+              "end": 3795,
+              "sha256": "30b647d4773993a4a6221d489e07842d889944188666994b53cc526a0c58d9c7"
+            },
+            {
+              "start": 3796,
+              "end": 3900,
+              "sha256": "dc111d58b1c956b15662eb99638302dca6faad6cbdca049ad61840efe93b3f5c"
+            },
+            {
+              "start": 3901,
+              "end": 3993,
+              "sha256": "40f24e3dc40b82caf46c8c6b58a26ac37ce51413df1085aff4a7c12d12665a76"
+            },
+            {
+              "start": 3994,
+              "end": 4072,
+              "sha256": "13ef124b7f6dc1cc95a6ffd943d1603afd4af8657d8df0632a4aaa083b152d2e"
+            },
+            {
+              "start": 4073,
+              "end": 4151,
+              "sha256": "29cd1c15c192bb2b91acd4e05e0368186f68734042ec7bf9aac0aae593fa815e"
+            },
+            {
+              "start": 4152,
+              "end": 4468,
+              "sha256": "572619c89950a47ffb04edf50991329943625baabeb611363ed10f6bac583eb9"
+            },
+            {
+              "start": 4469,
+              "end": 4547,
+              "sha256": "1ea3e15f7c4dba2c3418c938e41f92e3b1583f688a1ce150ef6767b508e6240f"
+            },
+            {
+              "start": 4549,
+              "end": 4618,
+              "sha256": "ddd8f6071e1555a579173e6e44481d9b544956ab89273f53361aebe8a66afa81"
+            },
+            {
+              "start": 4619,
+              "end": 4699,
+              "sha256": "f285fe2c77d646df587f16fc060ad9821b071b20dea799c261b6a547acdccd7d"
+            },
+            {
+              "start": 4700,
+              "end": 4988,
+              "sha256": "f37c3b7d3211736a4d691ccd7b02d486d976ac7effa30ffeb161dceff81fb4fd"
+            },
+            {
+              "start": 4989,
+              "end": 5787,
+              "sha256": "59bca9c240ae1d95c6408ce1fc6a4deea3d10a17fb3fc5d6996c114425524da3"
+            },
+            {
+              "start": 5788,
+              "end": 5868,
+              "sha256": "171462bd0cfa3c002039764d1bb1cf8852703734c52a10a0aa96fab616e91027"
+            },
+            {
+              "start": 5869,
+              "end": 6004,
+              "sha256": "a55d5f9a51c985407f821311e3b0fd3c1d05603324e02b833253591c37523303"
+            },
+            {
+              "start": 6005,
+              "end": 6142,
+              "sha256": "4161c7ef3b407773c944c1944c739802bf83e9e449dce3a3e62d8a58d7615ce0"
+            },
+            {
+              "start": 6143,
+              "end": 6945,
+              "sha256": "31526f23edfc696b816e3eb481d144ea035225578d0e23250c0cd35bd5d4b67f"
+            },
+            {
+              "start": 6946,
+              "end": 7016,
+              "sha256": "fc6b9a05104112c7eeb95195c604614c5f003f082452cac104a3e50d91d1c600"
+            },
+            {
+              "start": 7017,
+              "end": 7175,
+              "sha256": "714ae5f0410c91289b211becb9ae846dc36f1396aa2fa06dbdd0663152a8e27c"
+            },
+            {
+              "start": 7176,
+              "end": 7303,
+              "sha256": "f878f1eafbed9bb147d4b28ec2e3a52dba6fc73910d24a79fd3acc4b24ff2dbb"
+            },
+            {
+              "start": 7304,
+              "end": 7617,
+              "sha256": "366026be7d1062b9bed324ea56f94923d1f75080444c178e0ef969f673082423"
+            },
+            {
+              "start": 7618,
+              "end": 8641,
+              "sha256": "05b782fe8c092049dc2b6cc6d47c72372e553436f7948e65954542f71c049422"
+            },
+            {
+              "start": 8642,
+              "end": 8972,
+              "sha256": "9102fd4dfb1516ac62a01f3eb152f4d42927fa70b581126be58e870d782ff342"
+            },
+            {
+              "start": 8973,
+              "end": 9048,
+              "sha256": "ecd6a3c6e8edd534662e049370452fc2a26332cd2b680a64703beeb2f008d6e4"
+            },
+            {
+              "start": 9049,
+              "end": 10558,
+              "sha256": "1bb0aff47af6b3af6f1f254ba5f62d5b8aa1959ee8c9eb3ee6518d33ba5472ab"
+            },
+            {
+              "start": 10560,
+              "end": 13042,
+              "sha256": "ea10236af3f6610b398d119f601cf153a00be9cb7e778d84dfa372ade6c64137"
+            }
+          ],
+          "expression": "^a conditional rollback alternative must reconcile site state separately$",
+          "registration_line": 400,
+          "checks": [
+            {
+              "path": "tests/publishdriver/protocol_observation.go",
+              "source_sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6843,
+                  "sha256": "b9732dc53e49b69070d82c110deb61b79ae49fc1e58567b6c5766a4488cecc60"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/steps.go",
+              "source_sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 21586,
+                  "sha256": "04ff031c73d9e668fbf7c4500ef1f8869d79c28d17ca8882a27e94ee3eebbb8a"
+                }
+              ]
+            },
+            {
+              "path": "tests/publishdriver/temp_test.go",
+              "source_sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 892,
+                  "sha256": "af853b8be1d016829cfc967f87ea716b52509235e1eb94a997d1b142ae5db3ea"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a.html",
+              "source_sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 126,
+                  "sha256": "966e5eac16bd3ea76b642716e6d906d4623ed0db034f8a3823a011ee18c32556"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/a-v2.html",
+              "source_sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 129,
+                  "sha256": "5d0213f09b893410b3d8d85571624cb0353329d18629c59b97cb668642b49b0c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/b.html",
+              "source_sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 122,
+                  "sha256": "b407cf68d9a6de811980f1efb977fd4ba61478f196e294b675298414f82d8d41"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/incremental/c.html",
+              "source_sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "78e2636dc366b150906683c1e5d09e10d9f37d0960055c253034c5624fdb855f"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/publishdriver/protocol_observation_test.go",
+          "source_sha256": "547351fb52221957adc79e4976ca8ab5c1c9aa46f05c1b7b79fa9bcb929690a6",
+          "bodies": [
+            {
+              "start": 137,
+              "end": 1578,
+              "sha256": "66082a7bdd11a643fc7a188cf96b631fbefce35f2dbe937cf5e415c7f3e647db"
+            },
+            {
+              "start": 1579,
+              "end": 1658,
+              "sha256": "0c9e1d9071a37d4bf5394ec6bca2a11d4267ced809a7b471a06894dd59e31125"
+            },
+            {
+              "start": 1660,
+              "end": 8117,
+              "sha256": "f028dbc14d2d1b1edbef59a098267d1642df900f513b2fe7018c9e5168d536c9"
+            }
+          ],
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestProtocolReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
