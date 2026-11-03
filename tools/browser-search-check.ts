@@ -18,7 +18,38 @@ try {
   let browser;
   try {
    browser=await type.launch({headless:true});const page=await browser.newPage();await page.goto(server.url.href);
-   const result=await page.evaluate(async({head,expected,fields})=>{
+   const result=fixture.reviewed ? await page.evaluate(async(sessions)=>{
+    const check=(ok:unknown,msg:string)=>{if(!ok)throw Error(msg)};
+    const canonical=(v:any):any=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
+    const equal=(a:any,b:any,msg:string)=>check(JSON.stringify(canonical(a))===JSON.stringify(canonical(b)),msg);
+    for(const session of sessions){
+     const entry=new URL(session.head.client.path,location.href),mod=await import(entry.href);
+     let unsupported:any;
+     try{await mod.start({headURL:new URL('head.json',location.href).href,head:{...session.head,format_major:99},assetBase:new URL('.',entry).href})}catch(e){unsupported=e}
+     check(unsupported?.code==='incompatible_format','unsupported format');
+     const c=await mod.start({headURL:new URL('head.json',location.href).href,head:session.head,headText:JSON.stringify(session.head),assetBase:new URL('.',entry).href});
+     try{
+      if(session.kind==='analysis'){
+       equal(await c.analyseDocument(session.extraction),session.expected,session.profile+' reviewed document');
+       for(const q of session.queries)equal(await c.analyseQuery(q.query,session.profile),q.expected,session.profile+' reviewed query '+q.query);
+      }else{
+       const e=session.expected,r=await c.search(e.query,{profile:e.profile});check(r.total===1&&r.results.length===1,'highlight membership');
+       const d=await r.results[0].data();check(d.url===e.url,'highlight URL');
+       const show=(actual:any,want:any)=>{
+        equal(actual.excerpt,want.text,'reviewed excerpt');equal(actual.highlights,want.highlights,'reviewed UTF-16 ranges');
+        equal(actual.highlights.map((h:any)=>actual.excerpt.slice(h.start,h.end)),want.marked,'UTF-16 slices');
+        const el=document.createElement('div');el.innerHTML=c.highlightHTML(actual.excerpt,actual.highlights);document.body.appendChild(el);
+        check(el.textContent===actual.excerpt,'rendered text');
+        const tags=Array.from(el.querySelectorAll('*'));check(tags.length===want.highlights.length&&tags.every(t=>t.tagName==='MARK'&&t.attributes.length===0),'safe single marks');
+       };
+       show(d,e.excerpt);check(d.subResults.length===e.sub_results.length,'sub-result count');
+       d.subResults.forEach((s:any,i:number)=>{const want=e.sub_results[i];check(s.title===want.title&&s.url===want.url,'section identity');show(s,want)});
+       await new Promise(r=>setTimeout(r,200));check((window as any)[e.injection_probe]===undefined,'executed excerpt markup');
+      }
+     }finally{c.close()}
+    }
+    return {userAgent:navigator.userAgent,checks:'unknown/EN/PT reviewed analysis and query vectors, handwritten Unicode excerpts/anchors/UTF-16 spans, safe markup, unsupported format'};
+   },fixture.reviewed) : await page.evaluate(async({head,expected,fields})=>{
     const check=(ok:unknown,msg:string)=>{if(!ok)throw Error(msg)};
     const entry=new URL(head.client.path,location.href);
     const mod=await import(entry.href);

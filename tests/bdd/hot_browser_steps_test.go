@@ -8,29 +8,39 @@ import (
 	"math"
 	"net/http"
 	"os"
-	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
 	"sync"
 
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 	"github.com/cucumber/godog"
 )
 
-var hotBrowserQueries = []struct {
+const hotDocuments = 5000
+
+func hotURL(id uint32) string { return fmt.Sprintf("/doc-%04d.html", id) }
+
+var hotBrowserQueries = func() []struct {
 	text string
 	urls []string
-}{
-	{"heron", []string{"/a.html", "/b.html", "/c.html", "/d.html", "/e.html"}},
-	{"hero*", []string{"/a.html", "/b.html", "/c.html", "/d.html", "/e.html"}},
-	{`"heron heron"`, []string{"/a.html"}},
-}
+} {
+	urls := make([]string, hotDocuments)
+	for i := range urls {
+		urls[i] = hotURL(uint32(i))
+	}
+	return []struct {
+		text string
+		urls []string
+	}{{"heron", urls}, {"hero*", urls}, {`"heron heron"`, []string{hotURL(0)}}}
+}()
 
 type hotBrowserResult struct {
-	Total int `json:"total"`
+	Total int      `json:"total"`
+	URLs  []string `json:"urls"`
 	Rows  []struct {
 		DocID uint32  `json:"id"`
 		Score float64 `json:"score"`
@@ -39,120 +49,108 @@ type hotBrowserResult struct {
 
 type hotBrowserWorld struct {
 	stepState
-	tmp       string
-	site      *clientSite
-	page      *page
-	blocks    []string
-	unrelated []string
-	native    [][]search.Result
-	required  [][]string
-	got       []hotBrowserResult
-	requests  [][]string
-	mu        sync.Mutex
-	fault     string
-	last      string
+	tmp        string
+	site       *clientSite
+	page       *page
+	blocks     []string
+	unrelated  []string
+	native     [][]search.Result
+	required   [][]string
+	got        []hotBrowserResult
+	requests   [][]string
+	mu         sync.Mutex
+	fault      string
+	last       string
+	generation browserGeneration
 }
 
 func (w *hotBrowserWorld) fixture() error {
-	var changes []build.Change
-	for _, item := range []struct{ key, text string }{
-		{"a", "heron heron"}, {"b", "heron"}, {"c", "heron"},
-		{"d", "heron"}, {"e", "heron"}, {"z", "zebra"},
-	} {
-		c, _, err := htmlChange(item.key, "/"+item.key+".html", []byte(`<html lang="en"><body><p>`+item.text+`</p></body></html>`))
+	var documents []index.Document
+	for i := 0; i <= hotDocuments; i++ {
+		body := "heron zebra"
+		if i == 0 {
+			body = "heron heron zebra"
+		}
+		if i == hotDocuments {
+			body = "zebra"
+		}
+		ext, err := analysis.ExtractHTML(fmt.Sprint(i), []byte(`<html lang="en"><body>`+body+`</body></html>`))
 		if err != nil {
 			return err
 		}
-		changes = append(changes, c)
+		documents = append(documents, index.Document{ID: uint32(i), URL: hotURL(uint32(i)), Extraction: ext})
 	}
 	var err error
-	w.site, err = publishClientSiteWith(w.tmp, "hot-browser", smallLeaves, changes, func(next http.Handler) http.Handler {
+	w.generation, err = buildBrowserGeneration(context.Background(), "hot-browser", nil, documents)
+	if err != nil {
+		return err
+	}
+	w.site = serveBrowserGeneration(w.generation, func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
-			rw.Header().Set("Cache-Control", "no-store")
 			w.mu.Lock()
 			fault, last := w.fault, w.last
 			w.mu.Unlock()
 			if strings.TrimPrefix(r.URL.Path, "/") == last && fault != "" {
+				rw.Header().Set("Cache-Control", "no-store")
 				if fault == "missing" {
 					http.NotFound(rw, r)
 					return
 				}
-				b, err := os.ReadFile(filepath.Join(w.site.out, last))
-				if err != nil {
-					http.Error(rw, err.Error(), 500)
-					return
-				}
+				b := append([]byte(nil), w.generation.Files[last]...)
 				b[len(b)-1] ^= 1
-				rw.Write(b)
+				_, _ = rw.Write(b)
 				return
 			}
-			next.ServeHTTP(hotNoStoreWriter{rw}, r)
+			next.ServeHTTP(rw, r)
 		})
 	})
-	if err != nil {
-		return err
-	}
-	pub, ok, err := w.site.store.Published()
-	if err != nil || !ok {
-		return fmt.Errorf("published fixture: %v", err)
-	}
-	var root format.Descriptor
-	for _, entry := range pub.Postings["en"] {
-		if entry.Kind != format.KindPostingsRoot {
-			return fmt.Errorf("fixture has no hot wrapper: %+v", entry)
+	for _, field := range w.generation.Generation.Manifest.Profiles[0].Fields {
+		if field.Name != "body" {
+			continue
 		}
-		if entry.Low == "heron" {
-			root = entry.Descriptor()
-		} else {
-			w.unrelated = append(w.unrelated, entry.Descriptor().Path())
-		}
-	}
-	var walk func(format.Descriptor) error
-	walk = func(d format.Descriptor) error {
-		b, err := os.ReadFile(filepath.Join(w.site.out, d.Path()))
-		if err != nil {
-			return err
-		}
-		r, err := format.DecodeRecord(d, b)
-		if err != nil {
-			return err
-		}
-		switch v := r.(type) {
-		case *format.PostingsRoot:
-			if v.Key != "heron" || v.DF != 5 {
-				return fmt.Errorf("unexpected wrapper %+v", v)
+		err = generationLeaves(w.generation, field.Terms, func(_ format.Descriptor, record any) error {
+			leaf, ok := record.(*format.TermLeaf)
+			if !ok {
+				return fmt.Errorf("term leaf decoded as %T", record)
 			}
-			return walk(v.Blocks.Descriptor())
-		case *format.Directory:
-			for _, entry := range v.Entries {
-				if err := walk(entry.Descriptor()); err != nil {
+			for _, term := range leaf.Terms {
+				if !term.Body.Chunked {
+					continue
+				}
+				if term.Key == "heron" && term.DF != hotDocuments {
+					return fmt.Errorf("hot DF %d", term.DF)
+				}
+				err := generationLeaves(w.generation, term.Body.Root, func(d format.Descriptor, record any) error {
+					chunk, ok := record.(*format.PostingChunk)
+					if !ok || chunk.Key != term.Key {
+						return fmt.Errorf("posting chunk %T differs from %s", record, term.Key)
+					}
+					if term.Key == "heron" {
+						w.blocks = append(w.blocks, d.Path())
+					} else {
+						w.unrelated = append(w.unrelated, d.Path())
+					}
+					return nil
+				})
+				if err != nil {
 					return err
 				}
 			}
-		case *format.PostingsLeaf:
-			w.blocks = append(w.blocks, d.Path())
-		default:
-			return fmt.Errorf("unexpected hot dependency %T", r)
-		}
-		return nil
-	}
-	if err := walk(root); err != nil {
-		return err
-	}
-	if len(w.blocks) < 3 || len(w.unrelated) == 0 {
-		return fmt.Errorf("hot fixture has %d blocks, %d unrelated wrappers", len(w.blocks), len(w.unrelated))
-	}
-	w.mu.Lock()
-	w.last = w.blocks[len(w.blocks)-1]
-	w.mu.Unlock()
-	for _, q := range hotBrowserQueries {
-		rec := &recordingFetcher{inner: search.DirFetcher(w.site.out)}
-		e, err := search.Open(context.Background(), rec)
+			return nil
+		})
 		if err != nil {
 			return err
 		}
-		if e.Manifest().Schema != format.QueryManifestSchema {
-			return fmt.Errorf("fixture schema %s", e.Manifest().Schema)
+	}
+	if len(w.blocks) < 3 || len(w.unrelated) == 0 {
+		return fmt.Errorf("hot fixture has %d matching chunks, %d unrelated chunks", len(w.blocks), len(w.unrelated))
+	}
+	w.last = w.blocks[len(w.blocks)-1]
+	for _, q := range hotBrowserQueries {
+		rec := &recordingFetcher{inner: multiEngineFiles(w.generation.Files)}
+		e, err := search.Open(context.Background(), rec)
+		if err != nil {
+			return err
 		}
 		rec.take()
 		results, err := e.Search(context.Background(), q.text, "en")
@@ -197,6 +195,10 @@ func (w *hotBrowserWorld) searches() error {
 		w.site.log.take()
 		r, err := hotBrowserSearch(p, q.text)
 		w.requests = append(w.requests, w.site.log.take())
+		if err == nil {
+			// Keep detail requests outside the compact-query request oracle.
+			err = p.eval(`Promise.all(hotFound.results.map(r => r.data().then(d => d.url)))`, &r.URLs)
+		}
 		p.close()
 		if err != nil {
 			return err
@@ -210,11 +212,18 @@ func (w *hotBrowserWorld) checkResult(i int, r hotBrowserResult) error {
 	want := hotBrowserQueries[i].urls
 	var got []string
 	for _, row := range r.Rows {
-		got = append(got, fmt.Sprintf("/%c.html", 'a'+row.DocID))
+		got = append(got, hotURL(row.DocID))
 	}
 	sort.Strings(got)
 	if r.Total != len(want) || !reflect.DeepEqual(got, want) {
 		return fmt.Errorf("A-SC028-001 %q total=%d URLs=%v want%v", hotBrowserQueries[i].text, r.Total, got, want)
+	}
+	if r.URLs != nil {
+		urls := append([]string(nil), r.URLs...)
+		sort.Strings(urls)
+		if !reflect.DeepEqual(urls, want) {
+			return mismatch("A-SC028-001 lazy URLs", want, urls)
+		}
 	}
 	for j, native := range w.native[i] {
 		if r.Rows[j].DocID != native.DocID || math.IsNaN(r.Rows[j].Score) || math.IsInf(r.Rows[j].Score, 0) || math.Abs(r.Rows[j].Score-native.Score) > 1e-10 {
@@ -264,8 +273,10 @@ func (w *hotBrowserWorld) loading() error {
 			}
 		}
 		for _, r := range reqs {
-			if strings.HasPrefix(r, "GET /fragments/") {
-				return fmt.Errorf("A-SC028-002 eager fragment %s", r)
+			for _, o := range w.generation.Generation.Objects {
+				if o.Descriptor.Kind == format.KindFragment && r == "GET /"+o.Descriptor.Path() {
+					return fmt.Errorf("A-SC028-002 eager fragment %s", r)
+				}
 			}
 		}
 	}

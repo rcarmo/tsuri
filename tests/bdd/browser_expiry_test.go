@@ -4,6 +4,8 @@ package bdd
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,9 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/state"
+	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/client"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/build"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/publish"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/state"
+	"gitea.local/rcarmo/tsuri/web"
 )
 
 func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
@@ -24,18 +31,64 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 	browserOnce = sync.Once{}
 	defer func() { stopBrowser(); sharedBrowser, sharedBrowserErr = nil, nil; browserOnce = sync.Once{} }()
 	ctx := context.Background()
-	changes := []build.Change{}
-	for _, key := range []string{"a", "b"} {
-		c, _, err := htmlChange(key, "/"+key, []byte(`<html lang="en"><body>heron</body></html>`))
-		if err != nil {
-			t.Fatal(err)
-		}
-		changes = append(changes, c)
-	}
-	site, err := publishClientSite(t.TempDir(), "browser-expiry", build.Defaults(state.Options{}), changes)
+	base := t.TempDir()
+	store, err := state.Open(filepath.Join(base, "private"), filepath.Join(base, "public"))
 	if err != nil {
 		t.Fatal(err)
 	}
+	files, err := client.Files()
+	if err != nil {
+		t.Fatal(err)
+	}
+	provenance, err := client.ReadProvenance()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundle := &build.ClientBundle{Entry: "client/" + provenance.BuildID + "/tsuri.js"}
+	for _, f := range files {
+		bundle.Files = append(bundle.Files, index.AssetFile{Path: "client/" + provenance.BuildID + "/" + f.Name, Bytes: f.Data})
+	}
+	opts := build.Options{Lineage: "browser-expiry", Client: bundle}
+	changesFor := func(body string) []build.Change {
+		var changes []build.Change
+		for _, key := range []string{"a", "b"} {
+			ext, err := analysis.ExtractHTML(key, []byte(`<html lang="en"><body>`+body+`</body></html>`))
+			if err != nil {
+				t.Fatal(err)
+			}
+			changes = append(changes, build.Change{Upsert: &build.Document{SourceKey: key, URL: "/" + key, Extraction: ext}})
+		}
+		return changes
+	}
+	host, err := publish.NewLocalHost(ctx, store.OutputDir(), publish.LocalHostOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer host.Close()
+	commit := func(plan *build.Plan, at time.Time) {
+		receipt, err := publish.Publish(ctx, store, host, plan, publish.Options{Verify: publish.VerifyCandidate, Now: func() time.Time { return at }})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*receipt) }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	first, err := build.Prepare(ctx, store, build.ChangeSet{Changes: changesFor("heron")}, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	commit(first, time.Now())
+	site := &clientSite{out: store.OutputDir()}
+	handler := web.Handler(site.out)
+	site.srv = httptest.NewServer(site.log.wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == harnessPath {
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = w.Write(harness())
+			return
+		}
+		handler.ServeHTTP(w, r)
+	})))
 	defer site.close()
 	// Freeze both publications to one HTTP date. Revalidation must not reuse
 	// the old head when its file modification time has not advanced.
@@ -43,10 +96,6 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 	headTime := time.Unix(1700000000, 0)
 	if err := os.Chtimes(headPath, headTime, headTime); err != nil {
 		t.Fatal(err)
-	}
-	old, ok, err := site.store.Published()
-	if err != nil || !ok {
-		t.Fatalf("initial publication: %v", err)
 	}
 	p, err := openPage(site.srv.URL + harnessPath)
 	if err != nil {
@@ -79,41 +128,26 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
  })`, nil); err != nil {
 		t.Fatal(err)
 	}
-	for i, key := range []string{"a", "b"} {
-		c, _, err := htmlChange(key, "/"+key, []byte(`<html lang="en"><body>gull</body></html>`))
-		if err != nil {
-			t.Fatal(err)
-		}
-		changes[i] = c
-	}
-	sink := build.MemorySink{}
-	next, err := build.PrepareStore(ctx, site.store, "browser-expiry", state.Options{}, changes, sink)
+	next, err := build.Prepare(ctx, store, build.ChangeSet{Changes: changesFor("gull")}, opts)
 	if err != nil {
 		t.Fatal(err)
 	}
-	host := &publish.LocalHost{Dir: site.out}
-	superseded := time.Now().Add(time.Second)
-	receipt, _, err := publish.Publish(ctx, site.store, host, next, sink, publish.Options{Now: func() time.Time { return superseded }})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := site.store.Commit(receipt); err != nil {
-		t.Fatal(err)
-	}
+	changedAt := time.Now().Add(time.Second)
+	commit(next, changedAt)
 	if err := os.Chtimes(headPath, headTime, headTime); err != nil {
 		t.Fatal(err)
 	}
 	if err := p.eval(`oldResolved.data().then(d=>{if(!d.excerpt.includes('heron'))throw Error('old snapshot was not retained');})`, nil); err != nil {
 		t.Fatal(err)
 	}
-	gc, err := publish.PlanGC(site.store, publish.GCOptions{Now: superseded.Add(14 * time.Minute), Retention: 12 * time.Minute, SnapshotLifetime: 10 * time.Minute, CacheGrace: time.Minute})
+	gc, err := publish.PlanGC(ctx, store, publish.GCOptions{Now: changedAt.Add(14 * time.Minute), Retention: 12 * time.Minute, SnapshotLifetime: 10 * time.Minute, CacheGrace: time.Minute})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := publish.CollectGarbage(ctx, site.store, host, gc); err != nil {
+	if err := publish.CollectGarbage(ctx, store, host, gc); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(site.out, old.Manifest.Path)); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(site.out, first.Pointer.Manifest.Path())); !os.IsNotExist(err) {
 		t.Fatalf("old manifest was not collected: %v", err)
 	}
 	site.log.take()
@@ -121,7 +155,7 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 	if err := p.eval(`(async()=>{
   clockWorker.postMessage({tsuriClockAdvance:14*60*1000});
   let failure;try{await oldLazy.data();}catch(e){failure=e;}
-  if(!failure || failure.code!=='stale_result')throw Error('lazy expiry: '+JSON.stringify(failure));
+  if(!failure || failure.code!=='inconsistent')throw Error('lazy expiry: '+JSON.stringify(failure));
   const response=await tsuri.search('heron',{profile:'en'});
   if(response.total!==0)throw Error('expired snapshot still matches');
  })()`, nil); err != nil {
@@ -132,8 +166,10 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 		t.Fatalf("expiry did not refresh first: %v", requests)
 	}
 	for _, request := range requests {
-		if strings.HasPrefix(request, "GET /fragments/") {
-			t.Fatalf("stale result fetched a fragment: %v", requests)
+		for _, o := range first.Public {
+			if o.Descriptor.Kind == format.KindFragment && request == "GET /"+o.Descriptor.Path() {
+				t.Fatalf("stale result fetched a fragment: %v", requests)
+			}
 		}
 	}
 }

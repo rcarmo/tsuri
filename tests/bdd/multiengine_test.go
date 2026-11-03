@@ -13,7 +13,6 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/client"
 	"gitea.local/rcarmo/tsuri/internal/browsercore"
 	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
 	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
@@ -26,7 +25,6 @@ func TestMultiEngineFieldSearch(t *testing.T) { multiEngineSearch(t, true) }
 
 func multiEngineSearch(t *testing.T, fields bool) {
 	ctx := context.Background()
-	sink := map[string][]byte{}
 	var documents []index.Document
 	for i, body := range []string{"heron heron marsh", "heron water", "heron river", "heron", "heron meadow", "other egret"} {
 		name := string(rune('a' + i))
@@ -44,36 +42,11 @@ func multiEngineSearch(t *testing.T, fields bool) {
 		}
 		documents = append(documents, index.Document{ID: uint32(i), URL: "/" + name + ".html", Title: title, Extraction: ext})
 	}
-	assets, err := client.Files()
+	fixture, err := buildBrowserGeneration(ctx, "multi-engine", nil, documents)
 	if err != nil {
 		t.Fatal(err)
 	}
-	prov, err := client.ReadProvenance()
-	if err != nil {
-		t.Fatal(err)
-	}
-	assetRefs := []format.Asset{}
-	for _, asset := range assets {
-		path := "client/" + prov.BuildID + "/" + asset.Name
-		sink[path] = asset.Data
-		info := prov.Assets[asset.Name]
-		assetRefs = append(assetRefs, format.Asset{Path: path, Digest: format.Digest(info.Digest), Size: uint32(len(asset.Data))})
-	}
-	generation, err := index.BuildGeneration(ctx, index.GenerationOptions{Lineage: "multi-engine", Revision: 1, Assets: assetRefs}, documents)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, object := range generation.Objects {
-		sink[object.Descriptor.Path()] = object.Stored
-	}
-	manifest := generation.ManifestObject
-	sink[manifest.Descriptor.Path()] = manifest.Stored
-	entryPath := "client/" + prov.BuildID + "/tsuri.js"
-	head, err := format.EncodeHead(format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: format.FileRef{Path: manifest.Descriptor.Path(), Digest: manifest.Descriptor.Digest, Size: manifest.Descriptor.StoredSize}, Client: &format.FileRef{Path: entryPath, Digest: format.Digest(prov.Assets["tsuri.js"].Digest), Size: uint32(len(sink[entryPath]))}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	sink["head.json"] = head
+	generation, sink, head := fixture.Generation, fixture.Files, fixture.Head
 	e, err := search.Open(ctx, multiEngineFiles(sink))
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +95,7 @@ func multiEngineSearch(t *testing.T, fields bool) {
 	if fault == "" {
 		t.Fatal("no body term fault leaf")
 	}
-	bundle := map[string]any{"files": sink, "expected": expected, "fault": fault, "build": prov.BuildID, "head": json.RawMessage(head), "fields": fields}
+	bundle := map[string]any{"files": sink, "expected": expected, "fault": fault, "build": fixture.BuildID, "head": json.RawMessage(head), "fields": fields}
 	raw, err := json.Marshal(bundle)
 	if err != nil {
 		t.Fatal(err)
@@ -154,4 +127,57 @@ func (f multiEngineFiles) Fetch(ctx context.Context, path string, limit int64) (
 		return nil, fmt.Errorf("fixture fetch exceeds limit")
 	}
 	return append([]byte(nil), b...), nil
+}
+
+// TestMultiEngineReviewed compares ordinary WASM output with handwritten vectors.
+func TestMultiEngineReviewed(t *testing.T) {
+	files := map[string][]byte{}
+	var sessions []map[string]any
+	add := func(kind string, fixture browserGeneration, values map[string]any) {
+		for path, bytes := range fixture.Files {
+			files[path] = bytes
+		}
+		values["kind"], values["head"] = kind, json.RawMessage(fixture.Head)
+		sessions = append(sessions, values)
+	}
+	for _, profile := range []string{"unknown", "en", "pt"} {
+		world := &parityWorld{root: filepath.Join("..", "..")}
+		if err := world.corpus(profile); err != nil {
+			t.Fatal(err)
+		}
+		world.site.close()
+		fixture, err := buildBrowserGeneration(context.Background(), "reviewed-"+profile, nil, []index.Document{{ID: 0, URL: "/" + profile, Extraction: world.extraction}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		add("analysis", fixture, map[string]any{"extraction": world.extraction, "expected": world.vector.Analysis, "queries": world.vector.Queries, "profile": world.vector.Language})
+	}
+	world := &highlightWorld{root: filepath.Join("..", "..")}
+	if err := world.fixture(); err != nil {
+		t.Fatal(err)
+	}
+	if err := world.reviewed(); err != nil {
+		t.Fatal(err)
+	}
+	fixture, err := buildBrowserGeneration(context.Background(), "reviewed-highlight", nil, []index.Document{world.document})
+	if err != nil {
+		t.Fatal(err)
+	}
+	add("highlight", fixture, map[string]any{"expected": world.expected})
+	bundle := map[string]any{"files": files, "reviewed": sessions, "build": fixture.BuildID}
+	raw, err := json.Marshal(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "reviewed.json")
+	if err := os.WriteFile(path, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("bun", "../../tools/browser-search-check.ts", path)
+	cmd.Env = os.Environ()
+	out, err := cmd.CombinedOutput()
+	t.Log(string(out))
+	if err != nil {
+		t.Fatal(err)
+	}
 }

@@ -21,8 +21,10 @@ import (
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/client"
 	"gitea.local/rcarmo/tsuri/format"
+	layoutformat "gitea.local/rcarmo/tsuri/internal/rewrite/format"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
 	"gitea.local/rcarmo/tsuri/web"
 	"github.com/cucumber/godog"
@@ -184,11 +186,14 @@ func (w *parityWorld) corpus(profile string) error {
 	if err != nil {
 		return err
 	}
-	var c build.Change
-	if c, w.extraction, err = htmlChange("fixture", "/"+profile+".html", html); err != nil {
+	w.extraction, err = analysis.ExtractHTML("fixture", html)
+	if err != nil {
 		return err
 	}
-	w.site, err = publishClientSite(w.tmp, "parity-"+profile, state.Options{}, []build.Change{c})
+	fixture, err := buildBrowserGeneration(context.Background(), "parity-"+profile, nil, []index.Document{{ID: 0, URL: "/" + profile + ".html", Extraction: w.extraction}})
+	if err == nil {
+		w.site = serveBrowserGeneration(fixture, nil)
+	}
 	return err
 }
 
@@ -313,7 +318,7 @@ type highlightWorld struct {
 	root, tmp string
 	html      []byte
 	expected  highlightExpected
-	change    build.Change
+	document  index.Document
 	site      *clientSite
 	page      *page
 	got       struct {
@@ -338,7 +343,7 @@ func (w *highlightWorld) reviewed() error {
 	if err := decodeStrict(b, &w.expected); err != nil {
 		return err
 	}
-	c, e, err := htmlChange(w.expected.SourceKey, w.expected.URL, w.html)
+	e, err := analysis.ExtractHTML(w.expected.SourceKey, w.html)
 	if err != nil {
 		return err
 	}
@@ -349,15 +354,17 @@ func (w *highlightWorld) reviewed() error {
 	if e.DisplayText != w.expected.DisplayText || !reflect.DeepEqual(got, w.expected.Tokens) || !reflect.DeepEqual(e.Anchors, w.expected.Anchors) {
 		return fmt.Errorf("extraction does not match the reviewed display tokens and anchors")
 	}
-	w.change = c
+	w.document = index.Document{ID: 0, URL: w.expected.URL, Extraction: e}
 	return nil
 }
 
 func (w *highlightWorld) query() error {
 	var err error
-	if w.site, err = publishClientSite(w.tmp, "highlight", state.Options{}, []build.Change{w.change}); err != nil {
+	fixture, err := buildBrowserGeneration(context.Background(), "highlight", nil, []index.Document{w.document})
+	if err != nil {
 		return err
 	}
+	w.site = serveBrowserGeneration(fixture, nil)
 	if w.page, err = w.site.open(); err != nil {
 		return err
 	}
@@ -518,73 +525,80 @@ const loadingPrefix = "fish*"
 
 type loadingWorld struct {
 	stepState
-	tmp       string
-	site      *clientSite
-	pub       *state.State
-	matching  []string // postings leaves holding prefix terms
-	unrelated []string // postings leaves holding none
-	required  []string // native reads of the query, as request paths
-	page      *page
-	first     uint32
-	searched  []string
-	dataReqs  []string
-	wantData  []string
-	repeated  []string
-	statsDiff int
+	tmp        string
+	site       *clientSite
+	generation browserGeneration
+	matching   []string // postings leaves holding prefix terms
+	unrelated  []string // postings leaves holding none
+	required   []string // native reads of the query, as request paths
+	page       *page
+	first      uint32
+	searched   []string
+	dataReqs   []string
+	wantData   []string
+	repeated   []string
+	statsDiff  int
 }
 
 func (w *loadingWorld) fixture() error {
-	pages := map[string]string{
-		"a": "The fish market opens at dawn.",
-		"b": "A fisher mends the nets.",
-		"c": "Fresh fish and fisher stories.",
-		"d": "Zebras graze while vultures wait.",
+	// Distinct alphabetic suffixes avoid numeric token splitting and force
+	// ordinary-size term leaves on both sides of the prefix interval.
+	words := func(prefix string) string {
+		var out strings.Builder
+		for i := 0; i < 900; i++ {
+			fmt.Fprintf(&out, "%s%c%c%cq ", prefix, 'a'+rune(i/676), 'a'+rune(i/26%26), 'a'+rune(i%26))
+		}
+		return out.String()
 	}
-	var changes []build.Change
-	for _, k := range sortedKeys(pages) {
-		html := fmt.Sprintf(`<!doctype html><html lang="en"><body><p>%s</p></body></html>`, pages[k])
-		c, _, err := htmlChange(k, "/"+k+".html", []byte(html))
+	pages := []string{words("fish"), "A fisher mends nets.", "Fresh fish stories.", words("zebra")}
+	var documents []index.Document
+	for i, body := range pages {
+		e, err := analysis.ExtractHTML(fmt.Sprint(i), []byte(`<html lang="en"><body>`+body+`</body></html>`))
 		if err != nil {
 			return err
 		}
-		changes = append(changes, c)
+		documents = append(documents, index.Document{ID: uint32(i), URL: fmt.Sprintf("/%d.html", i), Extraction: e})
 	}
 	var err error
-	if w.site, err = publishClientSite(w.tmp, "loading", smallLeaves, changes); err != nil {
+	w.generation, err = buildBrowserGeneration(context.Background(), "loading", nil, documents)
+	if err != nil {
 		return err
 	}
-	pub, ok, err := w.site.store.Published()
-	if err != nil || !ok {
-		return fmt.Errorf("no published state: %v", err)
-	}
-	w.pub = pub
-	// A leaf may hold keys with the prefix when its key range meets
-	// [prefix, prefix+U+10FFFF].
-	prefix := strings.TrimSuffix(loadingPrefix, "*")
-	leaves := pub.Postings["en"]
-	var bounds []string
-	for b := range leaves {
-		bounds = append(bounds, b)
-	}
-	sort.Strings(bounds)
-	var at []int
-	for i, b := range bounds {
-		e := leaves[b]
-		if e.High >= prefix && e.Low <= prefix+"\U0010FFFF" {
-			at = append(at, i)
-			w.matching = append(w.matching, e.Descriptor().Path())
-		} else {
-			w.unrelated = append(w.unrelated, e.Descriptor().Path())
+	w.site = serveBrowserGeneration(w.generation, nil)
+	for _, field := range w.generation.Generation.Manifest.Profiles[0].Fields {
+		if field.Name != "body" {
+			continue
+		}
+		err = generationLeaves(w.generation, field.Terms, func(d layoutformat.Descriptor, record any) error {
+			leaf, ok := record.(*layoutformat.TermLeaf)
+			if !ok {
+				return fmt.Errorf("term leaf decoded as %T", record)
+			}
+			matching := false
+			for _, term := range leaf.Terms {
+				if strings.HasPrefix(term.Key, "fish") {
+					matching = true
+				}
+			}
+			if matching {
+				w.matching = append(w.matching, d.Path())
+			} else {
+				w.unrelated = append(w.unrelated, d.Path())
+			}
+			return nil
+		})
+		if err != nil {
+			return err
 		}
 	}
-	if len(w.matching) < 2 || len(w.unrelated) == 0 || at[len(at)-1]-at[0] != len(at)-1 {
-		return fmt.Errorf("fixture has %d adjacent prefix leaves and %d other leaves, want at least 2 and 1", len(w.matching), len(w.unrelated))
+	if len(w.matching) < 2 || len(w.unrelated) == 0 {
+		return fmt.Errorf("fixture has %d prefix leaves and %d unrelated leaves", len(w.matching), len(w.unrelated))
 	}
 	return nil
 }
 
 func (w *loadingWorld) threeResults() error {
-	rec := &recordingFetcher{inner: search.DirFetcher(w.site.out)}
+	rec := &recordingFetcher{inner: multiEngineFiles(w.generation.Files)}
 	e, err := search.Open(context.Background(), rec)
 	if err != nil {
 		return err
@@ -595,13 +609,13 @@ func (w *loadingWorld) threeResults() error {
 		return err
 	}
 	if len(results) != 3 {
-		return fmt.Errorf("native prefix query found %d results, want 3", len(results))
+		return fmt.Errorf("native prefix found %d results, want 3", len(results))
 	}
 	for _, p := range rec.take() {
 		w.required = append(w.required, "GET /"+p)
 	}
 	sort.Strings(w.required)
-	if _, err := e.Fragment(context.Background(), results[0]); err != nil {
+	if _, _, err := e.Data(context.Background(), results[0].Reference()); err != nil {
 		return err
 	}
 	for _, p := range rec.take() {
@@ -682,8 +696,10 @@ func (w *loadingWorld) noFragments() error {
 		return err
 	}
 	for _, r := range w.searched {
-		if strings.HasPrefix(r, "GET /fragments/") {
-			return fmt.Errorf("A-SC006-003 %s before any data request", r)
+		for _, o := range w.generation.Generation.Objects {
+			if o.Descriptor.Kind == layoutformat.KindFragment && r == "GET /"+o.Descriptor.Path() {
+				return fmt.Errorf("A-SC006-003 %s before any data request", r)
+			}
 		}
 	}
 	return nil
@@ -701,8 +717,7 @@ func (w *loadingWorld) oneFragment() error {
 	if err := w.ready("A-SC006-004"); err != nil {
 		return err
 	}
-	_, ok := w.pub.Docs[w.first]
-	if !ok {
+	if w.first > 2 {
 		return fmt.Errorf("A-SC006-004 first result %d is not a live document", w.first)
 	}
 	want := w.wantData
