@@ -10,6 +10,20 @@ import (
 	"github.com/cucumber/godog"
 )
 
+func TestDeletionScenario(t *testing.T) {
+	selected := 0
+	suite := godog.TestSuite{Name: "deletion-root", ScenarioInitializer: func(ctx *godog.ScenarioContext) {
+		InitialiseDeletion(ctx, filepath.Join("..", ".."))
+		ctx.Before(func(c context.Context, _ *godog.Scenario) (context.Context, error) { selected++; return c, nil })
+	}, Options: &godog.Options{Format: "pretty", Strict: true, TestingT: t, Tags: "@SC-009", Paths: []string{filepath.Join("..", "..", "specs/features/tsuri-acceptance.feature")}}}
+	if suite.Run() != 0 {
+		t.Fatal("deletion scenario failed")
+	}
+	if selected != 1 {
+		t.Fatalf("selected %d deletion scenarios, want one", selected)
+	}
+}
+
 func TestRetentionScenario(t *testing.T) {
 	root, err := filepath.Abs("../..")
 	if err != nil {
