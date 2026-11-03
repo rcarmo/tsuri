@@ -146,11 +146,12 @@ Feature: Tsuri generates and serves a live content-addressed static search index
     When I retry the same validated plan successfully
     Then dependencies are verified before the manifest is published
     And the head is conditionally switched only after manifest verification
+    And the retried publication promotes private state only after separate commit
 
   @TSURI-010 @SC-013 @publication
   Scenario: An uncertain head write is reconciled without overwriting a newer publisher
     Given a verified candidate whose conditional head write returned an uncertain network result
-    When I read back the current head
+    When publication reconciles the uncertain result by reading back the current head
     Then an exact candidate match permits verification to continue
     And an unchanged parent permits the guarded write to be retried
     And any other generation stops publication without unconditional overwrite
@@ -188,7 +189,7 @@ Feature: Tsuri generates and serves a live content-addressed static search index
     Then a durable private journal records the visible candidate and retained parent
     And subsequent publication is blocked rather than built from an assumed parent head
     And the candidate's private state and receipts remain recoverable outside the public output
-    When verification-only recovery succeeds for the same visible candidate
+    When verification-only recovery succeeds for the same visible candidate after reopening the store
     Then its private checkpoint can be promoted
     And a conditional rollback alternative must reconcile site state separately
 
