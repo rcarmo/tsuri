@@ -13,6 +13,19 @@ func defectObservationFixture() defectObservation {
 	e := &search.Error{Path: d.Path(), Code: format.CodeInvalidSpan, Err: errors.New("invalid span")}
 	return defectObservation{descriptor: d, expected: format.CodeInvalidSpan, err: e, stage: "data", response: search.Response{Total: 2, Results: []search.Result{{DocID: 3}, {DocID: 7}}}, data: []search.Result{{DocID: 3}, {}}, fragments: []*format.Fragment{{DocID: 3}, nil}, dataErrors: []error{nil, e}, before: 1, after: 2}
 }
+func TestDefectGoldenContracts(t *testing.T) {
+	for _, name := range []string{"unsupported format major", "incorrect digest", "truncated encoded object", "integer overflow", "invalid text span", "duplicate document ID", "excessive decoded size"} {
+		t.Run(name, func(t *testing.T) {
+			w := &defectWorld{root: "../.."}
+			for _, step := range []func() error{func() error { return w.given(name) }, w.load, w.typedFailure, w.noPartialResult, w.notRetained} {
+				if e := step(); e != nil {
+					t.Fatal(e)
+				}
+			}
+		})
+	}
+}
+
 func TestDefectReviewedMismatches(t *testing.T) {
 	cases := []struct {
 		name, id      string

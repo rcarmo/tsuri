@@ -29,6 +29,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	initializeExtractionProfileSteps(ctx, w)
 	initializeAnalysisSteps(ctx, w)
 	formatdriver.Initialise(ctx, w.root)
+	querydriver.InitialiseDefects(ctx, w.root)
 	initializeSearchSteps(ctx, w.root)
 	publishdriver.InitialiseProtocol(ctx, w.root)
 	publishdriver.Initialise(ctx, w.root)
