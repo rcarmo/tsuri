@@ -23,10 +23,10 @@ func TestCLIScenarios(t *testing.T) {
 			})
 		},
 		Options: &godog.Options{
-			Format: "pretty",
-			Paths: []string{filepath.Join(root, "specs", "features", "tsuri-acceptance.feature")},
-			Tags: "@SC-014,@SC-019,@SC-020",
-			Strict: true,
+			Format:   "pretty",
+			Paths:    []string{filepath.Join(root, "specs", "features", "tsuri-acceptance.feature")},
+			Tags:     "@SC-014,@SC-019,@SC-020",
+			Strict:   true,
 			TestingT: t,
 		},
 	}

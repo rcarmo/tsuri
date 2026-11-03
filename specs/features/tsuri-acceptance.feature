@@ -206,7 +206,7 @@ Feature: Tsuri generates and serves a live content-addressed static search index
     Given the public Go embedding example and fixture change records
     When one record's searchable content changes and another record's fingerprint does not
     And the example prepares the update through the public library API
-    Then only the changed record is reanalysed and no unchanged record is read
+    Then only the changed record is reanalysed and only supplied holders are read
     And no external indexing process or temporary HTML site is required
     And the hosting receipt contract controls checkpoint promotion
     And no consumer-specific package is imported by the example or core

@@ -10,6 +10,14 @@ Scenarios, assertion maps and evidence records are rewritten from the specificat
 make bdd BDD_TAGS=@SC-005,@SC-026
 ```
 
+`tests/clidriver` owns the shared SC-014, SC-019 and SC-020 callbacks registered by the root suite. Its focused runner executes those same root scenarios without compiling unrelated BDD drivers:
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/clidriver TEST_RUN=.
+```
+
+The CLI and embedding subprocesses build with Cgo disabled and race instrumentation disabled, even when their parent tests use the race detector. Direct focused invocation re-enters the scoped harness. This focused run does not replace the complete BDD gate.
+
 `make bdd` and `make verify` fail until every release-required scenario is bound and passes.
 
 Suites:

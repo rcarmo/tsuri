@@ -45,7 +45,7 @@ The standalone checkout fixture builds its browser client from source using Go a
 |---|---|
 | SC-014 | After a complete indexed publication, a `--complete` scan of a site whose subtree is unreadable fails with `incomplete_input`; documents under it still match, nothing is staged, and the head and published state are byte-identical. |
 | SC-019 | After three CLI publications in which later plans reuse earlier objects, `export` copied to a fresh directory serves every reachable object with its digest over HTTP, all fixture queries return the reviewed URLs through `web.Fetcher`, every request succeeds, and the export holds exactly the reachable paths. |
-| SC-020 | Running `examples/embed` twice, where the second record set changes one record and keeps another, analyses and reads exactly one document without reading the unchanged document, writes only the state and output directories, preserves every private-state and public-output byte in a dry run, changes `root.json` only after verified publication, and imports no package outside the standard library, the module and its declared requirements. |
+| SC-020 | Running `examples/embed` twice, where the second record set changes one record and keeps another, analyses one document and reads only the two supplied holders for fingerprint comparison, writes only the state and output directories, preserves every private-state and public-output byte in a dry run, changes `root.json` only after verified publication, and imports no package outside the standard library, the module and its declared requirements. |
 
 ### Deep audit and disposable work
 

@@ -24,8 +24,10 @@ import (
 
 	"github.com/cucumber/godog"
 
+	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/state"
 	"gitea.local/rcarmo/tsuri/web"
 )
 
@@ -171,6 +173,7 @@ type cliWorld struct {
 	locked         string
 	scan           run
 	plans          []cliPlan
+	reused         []int
 	exportPaths    []string
 	fresh          string
 	srv            *httptest.Server
@@ -209,22 +212,15 @@ func (w *cliWorld) ready(id string) error {
 }
 
 type cliPlan struct {
-	Unchanged bool     `json:"unchanged"`
-	Revision  uint64   `json:"revision"`
-	Uploads   []any    `json:"uploads"`
-	Reused    []string `json:"reused"`
+	Unchanged bool   `json:"unchanged"`
+	Revision  uint64 `json:"revision"`
+	Uploads   int    `json:"uploads"`
 }
 
 type embedOutput struct {
-	Counters struct {
-		DocumentsAnalysed int `json:"documents_analysed"`
-		DocumentsSkipped  int `json:"documents_skipped"`
-	} `json:"counters"`
-	Promoted bool `json:"promoted"`
-	Receipt  struct {
-		Verified bool `json:"verified"`
-		DryRun   bool `json:"dry_run"`
-	} `json:"receipt"`
+	Counters build.Counters `json:"counters"`
+	Promoted bool           `json:"promoted"`
+	Receipt  *state.Receipt `json:"receipt"`
 }
 
 func (w *cliWorld) tsuri(args ...string) (run, error) { return execute(nil, "", w.cli, args...) }
@@ -232,13 +228,17 @@ func (w *cliWorld) tsuri(args ...string) (run, error) { return execute(nil, "", 
 // indexRevision replaces the site with a fixture revision and prepares
 // and publishes it as a complete snapshot.
 func (w *cliWorld) indexRevision(v string) error {
+	before, err := snapshotTree(w.out)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
 	if err := os.RemoveAll(w.site); err != nil {
 		return err
 	}
 	if err := copyTree(filepath.Join(w.root, "testdata", "fixtures", "cli", v), w.site); err != nil {
 		return err
 	}
-	r, err := w.tsuri("prepare", "--state", w.st, "--site", w.site, "--complete")
+	r, err := w.tsuri("prepare", "--state", w.st, "--out", w.out, "--site", w.site, "--complete")
 	if err != nil {
 		return err
 	}
@@ -253,6 +253,29 @@ func (w *cliWorld) indexRevision(v string) error {
 	if err := r.ok(nil); err != nil {
 		return fmt.Errorf("publish %s: %w", v, err)
 	}
+	after, err := snapshotTree(w.out)
+	if err != nil {
+		return err
+	}
+	for p, contents := range before {
+		next, exists := after[p]
+		if p != "head.json" && (!exists || next != contents) {
+			return fmt.Errorf("publication changed immutable file %s", p)
+		}
+	}
+	srv := httptest.NewServer(web.Handler(w.out))
+	defer srv.Close()
+	paths, err := search.Verify(context.Background(), web.Fetcher{Base: srv.URL, Client: srv.Client()})
+	if err != nil {
+		return err
+	}
+	reused := 0
+	for _, p := range paths {
+		if _, exists := before[p]; exists && p != "head.json" && !strings.HasPrefix(p, "client/") {
+			reused++
+		}
+	}
+	w.reused = append(w.reused, reused)
 	return nil
 }
 
@@ -308,7 +331,7 @@ func (w *cliWorld) unreadableSubtree() error {
 	if err := os.Chmod(w.locked, 0); err != nil {
 		return err
 	}
-	w.scan, err = w.tsuri("prepare", "--state", w.st, "--site", w.site, "--complete")
+	w.scan, err = w.tsuri("prepare", "--state", w.st, "--out", w.out, "--site", w.site, "--complete")
 	return err
 }
 
@@ -335,8 +358,10 @@ func (w *cliWorld) noInferredDeletion() error {
 	if err := w.ready("A-SC014-002"); err != nil {
 		return err
 	}
-	if _, err := os.Stat(filepath.Join(w.st, "staged")); !errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("A-SC014-002 a plan was staged: %v", err)
+	for _, name := range []string{"plan.json", "candidate.json"} {
+		if _, err := os.Stat(filepath.Join(w.st, name)); !errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("A-SC014-002 %s was staged: %v", name, err)
+		}
 	}
 	for q, want := range map[string]string{"clinch": "/guides/knots.html", "practical": "/guides/"} {
 		got, err := w.searchURLs(w.out, "en", q)
@@ -388,8 +413,8 @@ func (w *cliWorld) severalIncrementalPublications() error {
 		}
 	}
 	for i, p := range w.plans[1:] {
-		if p.Unchanged || len(p.Uploads) == 0 || len(p.Reused) == 0 {
-			return fmt.Errorf("publication %d uploaded %d and reused %d objects", i+2, len(p.Uploads), len(p.Reused))
+		if p.Unchanged || p.Uploads == 0 || w.reused[i+1] == 0 {
+			return fmt.Errorf("publication %d uploaded %d and reused %d reachable objects", i+2, p.Uploads, w.reused[i+1])
 		}
 	}
 	return nil
@@ -651,7 +676,7 @@ func (w *cliWorld) onlyChangedReanalysed() error {
 		return err
 	}
 	c := w.embedRun.Counters
-	if c.DocumentsAnalysed != 1 || c.DocumentsSkipped != 1 || !w.embedRun.Promoted {
+	if c.DocumentsAnalysed != 1 || c.DocumentsRead != 2 || !w.embedRun.Promoted {
 		return fmt.Errorf("A-SC020-001 the update gave %+v", w.embedRun)
 	}
 	for q, want := range map[string][]string{"dusk": {"/notes/heron/"}, "dawn": {}, "harbour": {"/notes/gull/"}} {
@@ -706,21 +731,23 @@ func (w *cliWorld) receiptControlsPromotion() error {
 	if err := w.ready("A-SC020-003"); err != nil {
 		return err
 	}
-	if w.dryRun.Promoted || !w.dryRun.Receipt.DryRun {
+	if w.dryRun.Promoted || w.dryRun.Receipt != nil {
 		return fmt.Errorf("A-SC020-003 the dry run gave %+v", w.dryRun)
 	}
-	if w.dryState["published.json.gz"] != w.stateAfterInit["published.json.gz"] || w.dryOut["head.json"] != w.outAfterInit["head.json"] {
-		return errors.New("A-SC020-003 the dry run promoted the checkpoint or switched the head")
+	if !sameTree(w.dryState, w.stateAfterInit) || !sameTree(w.dryOut, w.outAfterInit) {
+		return errors.New("A-SC020-003 the dry run changed private state or public output")
 	}
-	if !w.embedRun.Receipt.Verified || w.embedRun.Receipt.DryRun || !w.embedRun.Promoted {
+	if w.embedRun.Receipt == nil || !w.embedRun.Receipt.Verified || w.embedRun.Receipt.DryRun || !w.embedRun.Promoted {
 		return fmt.Errorf("A-SC020-003 the update receipt %+v", w.embedRun)
 	}
 	st, err := snapshotTree(w.st)
 	if err != nil {
 		return err
 	}
-	if st["published.json.gz"] == w.stateAfterInit["published.json.gz"] {
-		return errors.New("A-SC020-003 the verified update did not promote the checkpoint")
+	initial, hadInitial := w.stateAfterInit["root.json"]
+	current, hasCurrent := st["root.json"]
+	if !hadInitial || !hasCurrent || current == initial {
+		return errors.New("A-SC020-003 the verified update did not promote root.json")
 	}
 	return nil
 }
@@ -799,17 +826,18 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 			site: filepath.Join(tmp, "site"), st: filepath.Join(tmp, "work", "state"), out: filepath.Join(tmp, "work", "out")}
 		return c, err
 	})
-	ctx.After(func(c context.Context, _ *godog.Scenario, err error) (context.Context, error) {
+	ctx.After(func(c context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
+		var cleanupErr error
 		if w.srv != nil {
 			w.srv.Close()
 		}
 		if w.locked != "" {
-			_ = os.Chmod(w.locked, 0o755)
+			cleanupErr = errors.Join(cleanupErr, os.Chmod(w.locked, 0o755))
 		}
 		if w.tmp != "" {
-			_ = os.RemoveAll(w.tmp)
+			cleanupErr = errors.Join(cleanupErr, os.RemoveAll(w.tmp))
 		}
-		return c, err
+		return c, cleanupErr
 	})
 	ctx.Step(`^a previous complete standalone index$`, w.prep(w.previousCompleteIndex))
 	ctx.Step(`^a subsequent scan cannot read a configured source subtree$`, w.prep(w.unreadableSubtree))
@@ -827,7 +855,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^the public Go embedding example and fixture change records$`, w.prep(w.embeddingExample))
 	ctx.Step(`^one record's searchable content changes and another record's fingerprint does not$`, w.prep(w.oneRecordChanges))
 	ctx.Step(`^the example prepares the update through the public library API$`, w.prep(w.examplePreparesUpdate))
-	ctx.Step(`^only the changed record is reanalysed and no unchanged record is read$`, w.onlyChangedReanalysed)
+	ctx.Step(`^only the changed record is reanalysed and only supplied holders are read$`, w.onlyChangedReanalysed)
 	ctx.Step(`^no external indexing process or temporary HTML site is required$`, w.noExternalProcessOrSite)
 	ctx.Step(`^the hosting receipt contract controls checkpoint promotion$`, w.receiptControlsPromotion)
 	ctx.Step(`^no consumer-specific package is imported by the example or core$`, w.noConsumerImports)
