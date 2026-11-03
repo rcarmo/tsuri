@@ -26,7 +26,8 @@ func TestInventoryScenarios(t *testing.T) {
 		s.Step(`^the driver failure inventory is checked$`, func() error {
 			failures := t.Run("driver-failures", TestInventoryDriverFailures)
 			links := t.Run("driver-links", TestInventoryDriverSymlink)
-			asserted = failures && links
+			aliases := t.Run("driver-aliases", TestInventoryDriverAliases)
+			asserted = failures && links && aliases
 			if !asserted {
 				return fmt.Errorf("A-SC017-001 inventory accepted an unindexed driver failure")
 			}

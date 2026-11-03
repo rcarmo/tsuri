@@ -37,7 +37,6 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	initializeHotBrowserSteps(ctx)
 	initializePlainFieldSteps(ctx)
 	initializeDocumentFieldSteps(ctx)
-	initializePrivateRecordSteps(ctx)
 	initializeStandaloneSteps(ctx, w.root)
 	initializeBenchSteps(ctx, w.root)
 	initializeReleaseSteps(ctx)

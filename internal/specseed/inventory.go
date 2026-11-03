@@ -49,6 +49,9 @@ func Inventory(root string) ([]ScenarioContract, error) {
 	if err := loadAssertions(root, out); err != nil {
 		return nil, err
 	}
+	if err := checkDriverAssertions(root, out); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 

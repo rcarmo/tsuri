@@ -15,6 +15,7 @@ func TestInventoryDriverFailures(t *testing.T) {
 		{"indexed literal", "return errors.New(`A-SC001-002: checked`)", ""},
 		{"comment", "// A-SC999-001 is not a failure\nreturn nil", ""},
 		{"synthetic report", `report := struct{ID string}{ID: "A-SC900-001"}; _ = report; return nil`, ""},
+		{"non-error factory", `builder := struct{New func(string) error}{New: func(string) error { return nil }}; return builder.New("A-SC900-001")`, ""},
 		{"foreign scenario", `return fmt.Errorf("A-SC999-001: failure")`, "A-SC999-001"},
 		{"foreign assertion", `return errors.New("A-SC001-999: failure")`, "A-SC001-999"},
 		{"escaped assertion", `return fmt.Errorf("\x41-SC999-001: failure")`, "A-SC999-001"},
@@ -37,6 +38,27 @@ func TestInventoryDriverFailures(t *testing.T) {
 			}
 			if err == nil || !strings.Contains(err.Error(), tc.rejected) || !strings.Contains(err.Error(), "tests/nested/driver.go") {
 				t.Fatalf("A-SC017-001 expected driver rejection for %s, got %v", tc.rejected, err)
+			}
+		})
+	}
+}
+
+func TestInventoryDriverAliases(t *testing.T) {
+	for _, tc := range []struct{ name, source string }{
+		{"fmt alias", `package driver; import f "fmt"; func fail() error { return f.Errorf("A-SC999-001: failure") }`},
+		{"errors alias", `package driver; import e "errors"; func fail() error { return e.New("A-SC999-001: failure") }`},
+		{"testing alias", `package driver; import tt "testing"; func fail(t tt.TB) { t.Errorf("A-SC999-001: failure") }`},
+		{"fmt dot", `package driver; import . "fmt"; func fail() error { return Errorf("A-SC999-001: failure") }`},
+		{"errors dot", `package driver; import . "errors"; func fail() error { return New("A-SC999-001: failure") }`},
+		{"testing dot", `package driver; import . "testing"; func fail(t *T) { t.Fatalf("A-SC999-001: failure") }`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root, doc := fixture(t)
+			save(t, root, doc)
+			write(t, root, "specs/tsuri-release-assertions.json", `{"schema":"tsuri-release-assertions-v1","scenarios":[{"id":"SC-001","assertions":["A-SC001-001"]}]}`)
+			write(t, root, "tests/driver.go", tc.source)
+			if _, err := Inventory(root); err == nil || !strings.Contains(err.Error(), "A-SC999-001") {
+				t.Fatalf("A-SC017-001 alias hid a named failure: %v", err)
 			}
 		})
 	}
