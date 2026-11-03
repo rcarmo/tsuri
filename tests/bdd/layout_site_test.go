@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 
 	"gitea.local/rcarmo/tsuri/client"
+	clientformat "gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
 	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
 )
@@ -30,6 +32,36 @@ func buildBrowserGeneration(ctx context.Context, lineage string, metadata []stri
 	provenance, err := client.ReadProvenance()
 	if err != nil {
 		return out, err
+	}
+	// Diagnostic-only toolchain override. Reassemble and rehash every sibling;
+	// the experiment still passes the normal asset admission checks.
+	if experiment := os.Getenv("TSURI_EXPERIMENT_WASM"); experiment != "" {
+		data, err := os.ReadFile(experiment)
+		if err != nil {
+			return out, err
+		}
+		siblings := map[string]client.Asset{}
+		for i := range assets {
+			if assets[i].Name == "core.wasm" {
+				assets[i].Data = data
+			}
+			if assets[i].Name != "tsuri.js" {
+				siblings[assets[i].Name] = client.AssetOf(assets[i].Data)
+			}
+		}
+		entry, err := client.AssembleEntry(siblings)
+		if err != nil {
+			return out, err
+		}
+		digests := map[string]string{}
+		for i := range assets {
+			if assets[i].Name == "tsuri.js" {
+				assets[i].Data = entry
+			}
+			provenance.Assets[assets[i].Name] = client.AssetOf(assets[i].Data)
+			digests[assets[i].Name] = provenance.Assets[assets[i].Name].Digest
+		}
+		provenance.BuildID = clientformat.ClientBuildID(digests)
 	}
 	out.BuildID = provenance.BuildID
 	out.Files = map[string][]byte{}

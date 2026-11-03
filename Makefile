@@ -135,6 +135,25 @@ build:
 bdd:
 	TSURI_BDD_TAGS='$(BDD_TAGS)' $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd
 
+# Diagnostic compiler comparison; never replaces client/dist or ratifies budgets.
+TINYGO ?= tinygo
+WASM_OPT ?= wasm-opt
+TOOLCHAIN_BUILD ?= $(TSURI_TMP_ROOT)/build/tinygo
+TOOLCHAIN_REPORT ?= $(TSURI_TMP_ROOT)/logs/tinygo-benchmark.json
+.PHONY: wasm-toolchain-build wasm-toolchain-fixture wasm-toolchain-benchmark
+wasm-toolchain-build: | temp-dirs
+	@mkdir -p $(TOOLCHAIN_BUILD)
+	$(HARNESS) native build env GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 $(GO) build -trimpath -buildmode=c-shared '-ldflags=-s -w' -tags=tsurireactorheap -o $(TOOLCHAIN_BUILD)/go-diag.wasm ./client/go-core
+	$(HARNESS) native build $(TINYGO) build -target=wasip1 -buildmode=c-shared -scheduler=none -opt=2 -no-debug -tags=tsurireactorheap -o $(TOOLCHAIN_BUILD)/tinygo-o2-diag.wasm ./client/go-core
+	$(HARNESS) native build $(TINYGO) build -target=wasip1 -buildmode=c-shared -scheduler=none -opt=z -no-debug -tags=tsurireactorheap -o $(TOOLCHAIN_BUILD)/tinygo-oz-diag.wasm ./client/go-core
+	$(HARNESS) native build $(WASM_OPT) -O3 --converge $(TOOLCHAIN_BUILD)/tinygo-o2-diag.wasm -o $(TOOLCHAIN_BUILD)/tinygo-o2-opt-diag.wasm
+
+wasm-toolchain-fixture: | temp-dirs
+	TSURI_TOOLCHAIN_FIXTURE=$(TOOLCHAIN_BUILD)/fixture.json TSURI_TOOLCHAIN_BUILD=$(TOOLCHAIN_BUILD) $(HARNESS) native build $(GO) test -tags bdd ./tests/bdd -count=1 -timeout 10m -run '^TestWASMToolchainFixture$$' -v
+
+wasm-toolchain-benchmark: | temp-dirs
+	$(HARNESS) browser build bun tools/wasm-toolchain-benchmark.ts $(TOOLCHAIN_BUILD)/fixture.json $(TOOLCHAIN_REPORT)
+
 # Runs the browser scenarios in headless Chromium (TSURI-012). Set
 # TSURI_CHROME or PLAYWRIGHT_BROWSERS_PATH when Chromium is not on PATH.
 BROWSER_TAGS ?= @SC-001,@SC-003,@SC-004,@SC-006,@SC-022

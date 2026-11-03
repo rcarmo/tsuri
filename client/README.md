@@ -30,3 +30,45 @@ The reactor drives the core's snapshot, query and data cursors through scalar `N
 `client/dist` holds the built assets, committed so the CLI builds with Go alone. `make client` rebuilds them with Go 1.27.1 (`GOOS=wasip1 GOARCH=wasm -buildmode=c-shared`) and writes runtime, toolchain, flags and source hashes in `PROVENANCE.json`; `go test ./client` fails when they are stale. Missing JSPI rejects startup; cross-origin isolation and forced collection are not required. `make browser` runs the browser scenarios and `make bench-browser` writes a measurement report.
 
 Library callers bundle the assets with `WithClient`; the CLI always includes the embedded bundle. Keep regenerated assets in a separate commit from source changes, after their provenance has been checked.
+
+## Diagnostic compiler comparison
+
+The optional TinyGo experiment builds into the disposable worktree root and
+never replaces `client/dist`. It is not release-budget evidence.
+
+```sh
+make wasm-toolchain-build TINYGO=/path/to/tinygo WASM_OPT=/path/to/wasm-opt
+make wasm-toolchain-fixture
+make wasm-toolchain-benchmark
+```
+
+These targets use the existing portable `TSURI_TMP_ROOT` policy and
+`TINYGOCACHE`; `TOOLCHAIN_BUILD` and `TOOLCHAIN_REPORT` can select other scoped
+build/report paths. Playwright uses `PLAYWRIGHT_BROWSERS_PATH`.
+
+The fixture is the seeded 1,000-page prefix of the R65k profile. Seven queries
+cover EN/PT common terms, conjunction, a broad prefix, phrase, filter-only and
+filtered sort. Each compiler uses the same index roots and native expected
+counts, IDs, scores, order and lazy URLs. The diagnostic build exports heap and
+GC counters. Two cold-worker rounds rotate compiler order; the second records
+15 warm samples after three warmups. Startup covers `start()` through opening
+the index, not browser launch or entry-module import. Network is loopback with
+HTTP caching disabled; workers share one browser page per engine. Heap and GC
+counters include the lazy detail checks outside query timers. No CPU/heap
+profiles are captured.
+
+TinyGo 0.44.0 works with the existing reactor ABI when built with
+`-target=wasip1 -buildmode=c-shared -scheduler=none`. Its default Asyncify build
+imports sockets outside the worker's allowlist. `-opt=2` favours speed;
+`-opt=z` reduces size. The fourth diagnostic variant applies
+`wasm-opt -O3 --converge` to the `-opt=2` module without fast-math flags.
+
+TinyGo's `debug.SetMemoryLimit` and `debug.SetGCPercent` do not control its GC.
+Successful small-corpus checks therefore do not establish the ordinary Go
+runtime's memory behaviour, large-corpus safety or a universal latency win.
+Keep ordinary Go as the default until representative release measurements
+justify a change. To run the existing three-engine acceptance suite against an
+explicit candidate without changing distribution files, set
+`TSURI_EXPERIMENT_WASM` to its absolute path. The fixture generator reassembles
+the entry, sibling hashes, build identity and manifest assets normally; it does
+not bypass validation.
