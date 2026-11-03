@@ -46,6 +46,18 @@ func (l *logFetcher) Fetch(ctx context.Context, p string, limit int64) ([]byte, 
 
 func (l *logFetcher) fetched(p string) bool { return slices.Contains(l.log, p) }
 
+type filterJSON struct {
+	Field string   `json:"field"`
+	Any   []string `json:"any"`
+	All   []string `json:"all"`
+	None  []string `json:"none"`
+}
+
+type sortJSON struct {
+	Field      string `json:"field"`
+	Descending bool   `json:"descending"`
+}
+
 type queryJSON struct {
 	ID           string                    `json:"id"`
 	Kind         string                    `json:"kind"`
