@@ -234,7 +234,7 @@ test('release assertions pin the shared validator and named failure inventory', 
 
 test('publication-write assertions pin the observing host', async () => {
   for (const [id, path, markers] of [
-    ['A-SC007-005', 'tests/bdd/publish_steps_test.go', ['h.ops = append(h.ops, "put "+p)']],
+    ['A-SC007-005', 'tests/publishdriver/steps.go', ['h.ops = append(h.ops, "put "+p)', 'return h.LocalHost.Put(c, p, b)']],
     ['A-SC010-001', 'tests/querydriver/retention.go', ['h.puts = append(h.puts, p)', 'return h.LocalHost.Put(c, p, b)']],
   ] as const) {
     const bytes = await Bun.file(resolve(repo, path)).bytes();
