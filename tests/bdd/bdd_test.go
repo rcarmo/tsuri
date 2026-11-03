@@ -4,6 +4,7 @@ package bdd
 
 import (
 	"gitea.local/rcarmo/tsuri/tests/clidriver"
+	"gitea.local/rcarmo/tsuri/tests/formatdriver"
 	"gitea.local/rcarmo/tsuri/tests/querydriver"
 	"gitea.local/rcarmo/tsuri/tests/releasedriver"
 	"github.com/cucumber/godog"
@@ -26,7 +27,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Step(`^ignored, script and style text contributes no searchable occurrence$`, w.excludesHiddenText)
 	initializeExtractionProfileSteps(ctx, w)
 	initializeAnalysisSteps(ctx, w)
-	initializeFormatSteps(ctx, w.root)
+	formatdriver.Initialise(ctx, w.root)
 	initializeSearchSteps(ctx, w.root)
 	initializePublishSteps(ctx, w.root)
 	querydriver.InitialiseSurface(ctx, w.root)

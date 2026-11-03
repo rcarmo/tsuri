@@ -24,6 +24,14 @@ make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/quer
 
 The surface driver's seven expectation-mismatch checks require named failures for incorrect URLs, missing empty responses, totals, ordering, highlights and missing highlighted/ranked responses. These and the filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
 
+`tests/formatdriver` shares all ten SC-025 assertions with the root suite. Its focused runner uses all 95 independent codec fixtures across 13 kinds, exact CBOR digests, handwritten provenance, context errors, encoder rejection and sequential/concurrent ownership checks:
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/formatdriver TEST_RUN=.
+```
+
+Ten native expectation-mismatch cases and boundary/ownership checks also run without the `bdd` tag. Source binding and focused codec checks do not establish complete publication or release acceptance.
+
 `tests/releasedriver` shares the root SC-017 callbacks. Its synthetic reports exercise the release validator without asserting that this repository has release evidence:
 
 ```sh

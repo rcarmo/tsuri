@@ -6,7 +6,7 @@ import type { DriverManifest, SourcePin } from './assertion-witness';
 const repo = resolve(import.meta.dir, '..');
 const manifest: DriverManifest = await Bun.file(resolve(repo, 'tests/assertion-execution.json')).json();
 const required: Record<string, string[]> = {
-  'A-SC025-007': ['TestGunzipBoundedOutputAllocations', 'TestGunzipReuseFailureRecovery', 'TestGunzipIdleOwnership'],
+  'A-SC025-007': ['TestSC025CodecOwnership', 'TestSC025FailedPayloadDiscardsReader'],
   'A-SC026-011': ['TestPrefixCursorProgress', 'TestPrefixCursorSupplyLifecycle'],
   'A-SC026-013': ['TestRouteCharacterizationRanges', 'TestRouteCharacterizationDepth', 'TestRouteCharacterizationSmallCache', 'TestRouteCharacterizationCachedContext', 'TestRouteCharacterizationCorruptLeafRollback', 'TestRouteCharacterizationZeroRoot', 'TestRouteCursorNeedOrderAndCompletion', 'TestRouteCursorCopiesParentAndCloses', 'TestRouteCursorGapAndEndedNext', 'TestRouteCursorCachedContext', 'TestRouteCursorSupplyLifecycle', 'TestRouteCursorCancellationAndObjectErrors', 'TestRouteCursorSharedTokensAndExhaustion'],
   'A-SC026-014': ['TestDataCharacterizationCommitsAndOwnership', 'TestDataCharacterizationTwoRefreshCheckpoints', 'TestDataCursorFragmentFailureKeepsQueryCommit', 'TestDataCursorRejectedSupplies', 'TestDataCursorTwoRefreshes'],
@@ -31,7 +31,7 @@ test('reviewed manifest covers the catalogue and current source bytes', async ()
   const catalogue = await Bun.file(resolve(repo, 'specs/tsuri-release-assertions.json')).json();
   const ids = catalogue.scenarios.flatMap((s: any) => s.assertions).sort();
   expect(manifest.assertions.map(a => a.id).sort()).toEqual(ids);
-  expect(new Set(ids).size).toBe(238);
+  expect(new Set(ids).size).toBe(239);
   const sources: SourcePin[] = manifest.assertions.flatMap(a => [
     ...a.native, ...a.bdd, ...a.bdd.flatMap(d => d.checks ?? []),
   ]);
@@ -116,6 +116,25 @@ test('compact assertions pin descriptor routing and ownership', async () => {
         expect(bodies.some(b => b.startsWith(`func (w *compactWorld) ${name}(`))).toBe(true);
       }
     }
+  }
+});
+
+test('codec assertions pin shared canonical callbacks and unchanged independent inputs', async () => {
+  const callbacks = ['recordsEqual', 'reencodeAll', 'provenance', 'contexts', 'defects', 'invalidEncode', 'reuse', 'majors', 'privatePublic', 'digestWidths'];
+  for (let i = 0; i < callbacks.length; i++) {
+    const id = `A-SC025-${String(i + 1).padStart(3, '0')}`;
+    const row = manifest.assertions.find(a => a.id === id)!;
+    expect(row).toBeDefined();
+    expect(row.bdd.length).toBeGreaterThan(0);
+    for (const driver of row.bdd) {
+      expect(driver.path).toBe('tests/formatdriver/steps.go');
+      const bytes = await Bun.file(resolve(repo, driver.path)).bytes();
+      const bodies = driver.bodies.map(b => Buffer.from(bytes.subarray(b.start, b.end)).toString());
+      expect(bodies.some(b => b.startsWith(`func (w *world) ${callbacks[i]}(`))).toBe(true);
+      expect(driver.checks?.some(c => c.path === 'testdata/fixtures/format/cases.json')).toBe(true);
+      expect(driver.checks?.filter(c => c.path.endsWith('.cbor.gz')).length).toBe(95);
+    }
+    expect(row.native.length).toBeGreaterThan(0);
   }
 });
 
