@@ -22,6 +22,12 @@ make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/clid
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver TEST_RUN=.
 ```
 
+`tests/releasedriver` shares the root SC-017 callbacks. Its synthetic reports exercise the release validator without asserting that this repository has release evidence:
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/releasedriver TEST_RUN=.
+```
+
 The CLI and embedding subprocesses build with Cgo disabled and race instrumentation disabled, even when their parent tests use the race detector. Direct focused invocation re-enters the scoped harness. This focused run does not replace the complete BDD gate.
 
 `make bdd` and `make verify` fail until every release-required scenario is bound and passes.

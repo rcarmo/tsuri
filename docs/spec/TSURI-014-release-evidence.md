@@ -20,6 +20,8 @@ Unknown JSON fields, trailing data, unsafe evidence paths, invalid identities an
 
 The root BDD suite registers the CLI scenarios through `tests/clidriver`. That package also runs SC-014, SC-019 and SC-020 in isolation against the same root feature and callbacks. Both runners execute the real CGO-free CLI and embedding binaries. A focused driver pass does not establish a full BDD pass. Preparation binds the public output explicitly; assertions inspect the canonical private root and candidate files, complete export closure and analysed/read counters. `tests/querydriver` likewise shares the root SC-030 callbacks with its focused runner. Its in-memory generation and descriptor-route oracle exercise the real native query and data cursors; this focused result does not establish a complete BDD pass.
 
+`tests/releasedriver` shares the root SC-017 callbacks with a focused runner. Its scoped synthetic inputs test eleven rejection modes, reject planning-only claims and accept a complete independent validator fixture. These generated reports are test inputs, not project execution receipts or release approval. The full BDD suite remains a separate gate.
+
 ## Assertion execution capture
 
 `tests/assertion-execution.json` declares execution requirements for every independent catalogue ID. Each BDD driver identifies its registered expression and line, the source-file SHA-256, and byte-range SHA-256 pins for the reviewed callback body. Cross-file callbacks include separate source/body pins. Native drivers identify source/body pins, package and exact top-level test names. Subprocess steps also require their independently observed named-native or suite witnesses.

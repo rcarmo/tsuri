@@ -113,6 +113,27 @@ test('compact assertions pin descriptor routing and ownership', async () => {
   }
 });
 
+test('release assertions pin the shared validator and named failure inventory', async () => {
+  for (const id of ['A-SC017-001', 'A-SC017-002', 'A-SC017-003']) {
+    const row = manifest.assertions.find(a => a.id === id)!;
+    expect(row.bdd.length).toBe(id === 'A-SC017-001' ? 2 : 1);
+    for (const driver of row.bdd) {
+      expect(driver.path).toBe('tests/releasedriver/steps.go');
+      const bytes = await Bun.file(resolve(repo, driver.path)).bytes();
+      const registration = Buffer.from(bytes).toString().split('\n')[driver.registration_line - 1];
+      expect(registration).toContain(`.Step(\`${driver.expression}\`,`);
+    }
+    if (id === 'A-SC017-001') {
+      const inventory = row.native.find(n => n.package === 'gitea.local/rcarmo/tsuri/internal/specseed');
+      expect(inventory?.path).toBe('internal/specseed/driver_assertions_test.go');
+      expect(inventory!.tests).toEqual(['TestInventoryDriverFailures', 'TestInventoryDriverAliases', 'TestInventoryDriverSymlink']);
+      for (const driver of row.bdd) {
+        expect(driver.checks?.map(c => c.path)).toEqual(['internal/specseed/inventory.go', 'internal/specseed/driver_assertions.go']);
+      }
+    }
+  }
+});
+
 test('publication-write assertions pin the observing host', async () => {
   const path = 'tests/bdd/publish_steps_test.go';
   const bytes = await Bun.file(resolve(repo, path)).bytes();

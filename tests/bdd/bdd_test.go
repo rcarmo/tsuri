@@ -5,6 +5,7 @@ package bdd
 import (
 	"gitea.local/rcarmo/tsuri/tests/clidriver"
 	"gitea.local/rcarmo/tsuri/tests/querydriver"
+	"gitea.local/rcarmo/tsuri/tests/releasedriver"
 	"github.com/cucumber/godog"
 	"os"
 	"path/filepath"
@@ -39,7 +40,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	initializeDocumentFieldSteps(ctx)
 	initializeStandaloneSteps(ctx, w.root)
 	initializeBenchSteps(ctx, w.root)
-	initializeReleaseSteps(ctx)
+	releasedriver.Initialise(ctx)
 }
 
 func TestFeatures(t *testing.T) {

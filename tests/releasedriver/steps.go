@@ -1,6 +1,6 @@
 //go:build bdd
 
-package bdd
+package releasedriver
 
 import (
 	"context"
@@ -146,15 +146,23 @@ func (w *releaseWorld) successful() error {
 	return nil
 }
 
-func initializeReleaseSteps(ctx *godog.ScenarioContext) {
-	w := &releaseWorld{}
+// Initialise registers the root release-validator acceptance scenario.
+func Initialise(ctx *godog.ScenarioContext) {
+	var w releaseWorld
 	ctx.Before(func(c context.Context, _ *godog.Scenario) (context.Context, error) {
+		w = releaseWorld{}
+		base := os.Getenv("TSURI_SCRATCH_DIR")
+		if !filepath.IsAbs(base) {
+			return c, fmt.Errorf("release fixture requires scoped absolute scratch")
+		}
 		var err error
-		w.tmp, err = os.MkdirTemp("", "tsuri-release-")
+		w.tmp, err = os.MkdirTemp(base, "release-")
 		return c, err
 	})
 	ctx.After(func(c context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
-		os.RemoveAll(w.tmp)
+		if w.tmp != "" {
+			return c, os.RemoveAll(w.tmp)
+		}
 		return c, nil
 	})
 	ctx.Step(`^the release-required requirement and scenario inventory$`, w.inventoryRead)
