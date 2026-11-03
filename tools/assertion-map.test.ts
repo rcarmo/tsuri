@@ -21,6 +21,12 @@ const required: Record<string, string[]> = {
   'A-SC029-055': ['TestDocumentAnalysisStorage'],
 };
 
+test('codec catalogue contains all ten contracted assertions', async () => {
+  const catalogue = await Bun.file(resolve(repo, 'specs/tsuri-release-assertions.json')).json();
+  expect(catalogue.scenarios.find(s => s.id === 'SC-025').assertions).toEqual(
+    Array.from({ length: 10 }, (_, i) => `A-SC025-${String(i + 1).padStart(3, '0')}`));
+});
+
 test('reviewed manifest covers the catalogue and current source bytes', async () => {
   const catalogue = await Bun.file(resolve(repo, 'specs/tsuri-release-assertions.json')).json();
   const ids = catalogue.scenarios.flatMap((s: any) => s.assertions).sort();

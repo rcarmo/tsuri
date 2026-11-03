@@ -147,7 +147,9 @@ Rows are in ascending document-ID order, unique.
 
 ## Acceptance
 
-SC-025 uses goldens written by an independent Bun encoder, `tools/format-golden/gen.ts`, for every kind, plus hand-authored invalid byte sequences.
+SC-025 uses goldens written by an independent Bun encoder, `tools/format-golden/gen.ts`, for all 13 kinds, plus hand-authored invalid byte sequences. Its shared root and focused driver reads all 95 reviewed cases in `testdata/fixtures/format/cases.json`, applies each case's context and requires every valid kind to be represented. Reviewed record objects may list a subset of fields; every listed field and array must match exactly. The independent CBOR digests remain the byte oracle.
+
+The driver also checks explicit posting provenance, analyser/profile/field mismatches, encoder rejection, sequential failure recovery and concurrent caller ownership. Other-major, private-public and digest-width cases have separate assertions. All ten IDs in the acceptance table are required by the release catalogue; source bindings and focused runs do not constitute complete release acceptance.
 
 | Assertion | Check |
 |---|---|
