@@ -232,6 +232,26 @@ test('release assertions pin the shared validator and named failure inventory', 
   }
 });
 
+test('index assertions pin canonical exports, independent closure and exact descriptor routes', async () => {
+ for (const [id, callback] of [['A-SC026-001','identical'],['A-SC026-002','reachable'],['A-SC026-003','reviewedQueries'],['A-SC026-004','locality'],['A-SC026-005','dataFetchesFragment']]) {
+  const row=manifest.assertions.find(a=>a.id===id)!;
+  expect(row.bdd.length).toBe(1);
+  const driver=row.bdd[0];expect(driver.path).toBe('tests/querydriver/index.go');
+  const bytes=await Bun.file(resolve(repo,driver.path)).bytes();
+  const bodies=driver.bodies.map(b=>Buffer.from(bytes.subarray(b.start,b.end)).toString());
+  expect(bodies.some(b=>b.startsWith(`func (w *indexWorld) ${callback}(`))).toBe(true);
+  for (const name of ['indexFiles','indexClosure','indexRoute']) expect(bodies.some(b=>b.startsWith(`func ${name}(`))).toBe(true);
+  expect(Buffer.from(bytes).toString().split('\n')[driver.registration_line-1]).toContain(`.Step(\`${driver.expression}\`, w.${callback})`);
+  for (const path of ['tests/querydriver/index_observation.go','tests/querydriver/defects.go','tests/querydriver/temp_test.go','testdata/fixtures/index/corpus.json','testdata/fixtures/index/expected.json']) expect(driver.checks?.some(c=>c.path===path)).toBe(true);
+  expect(row.native.some(n=>n.package==='./tests/querydriver' && n.tests.includes('TestIndexReviewedMismatches') && n.tests.includes('TestIndexFixtureContracts'))).toBe(true);
+  const source=Buffer.from(bytes).toString();
+  for (const marker of ['index.BuildGeneration','index.NewOutput','slices.Reverse','os.SameFile','4096','CacheBytes: -1','w.engine.Query','w.engine.Data']) expect(source).toContain(marker);
+  const closure=bodies.find(b=>b.startsWith('func indexClosure('))!;
+  expect(closure).not.toContain('index.PublicReferences(');
+  expect(closure).not.toContain('search.Verify(');
+ }
+});
+
 test('malformed-object assertions pin canonical data/query failures and same-engine retry', async () => {
  for (const [id, callback] of [['A-SC005-001','typedFailure'],['A-SC005-002','noPartialResult'],['A-SC005-003','notRetained']]) {
   const row=manifest.assertions.find(a=>a.id===id)!;

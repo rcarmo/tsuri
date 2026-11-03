@@ -3,6 +3,7 @@ package querydriver
 import (
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/search"
+	"os"
 	"strings"
 	"testing"
 )
@@ -12,8 +13,23 @@ func indexObservationFixture() indexObservation {
 	for i := range queries {
 		queries[i] = indexQueryObservation{want: indexVector{Query: string(rune('a' + i)), Profile: "en", Results: []indexHit{{URL: "/a/", Score: 1, Positions: []uint32{1}}}}, actual: []indexHit{{URL: "/a/", Score: 1, Positions: []uint32{1}}}, total: 1}
 	}
-	return indexObservation{first: map[string][]byte{"head.json": []byte("head"), "object": []byte("stored")}, second: map[string][]byte{"head.json": []byte("head"), "object": []byte("stored")}, again: map[string][]byte{"head.json": []byte("head"), "object": []byte("stored")}, expected: []string{"head.json", "object"}, written: []string{"head.json", "object"}, verified: []string{"head.json", "object"}, headUnchanged: true, queries: queries, termsLeaves: 3, requests: []string{"terms", "stats"}, route: []string{"terms", "stats"}, response: search.Response{Total: 1, Results: []search.Result{{DocID: 0}}}, data: search.Result{DocID: 0, URL: "/boats/"}, fragment: &format.Fragment{DocID: 0, URL: "/boats/", Text: "boats"}}
+	return indexObservation{first: map[string][]byte{"head.json": []byte("head"), "object": []byte("stored")}, second: map[string][]byte{"head.json": []byte("head"), "object": []byte("stored")}, again: map[string][]byte{"head.json": []byte("head"), "object": []byte("stored")}, expected: []string{"head.json", "object"}, written: []string{"head.json", "object"}, verified: []string{"head.json", "object"}, headUnchanged: true, queries: queries, termsLeaves: 3, requests: []string{"terms"}, route: []string{"terms"}, response: search.Response{Total: 1, Results: []search.Result{{DocID: 0}}}, data: search.Result{DocID: 0, URL: "/boats/"}, fragment: &format.Fragment{DocID: 0, URL: "/boats/", Text: "boats"}}
 }
+func TestIndexFixtureContracts(t *testing.T) {
+	w := &indexWorld{root: "../.."}
+	defer func() {
+		if w.tmp != "" {
+			os.RemoveAll(w.tmp)
+		}
+	}()
+	steps := []func() error{func() error { return w.corpus("testdata/fixtures/index/corpus.json") }, w.buildTwice, w.identical, w.reachable, func() error { return w.reviewedQueries("testdata/fixtures/index/expected.json") }, w.locality, w.dataFetchesFragment}
+	for _, step := range steps {
+		if e := step(); e != nil {
+			t.Fatal(e)
+		}
+	}
+}
+
 func TestIndexReviewedMismatches(t *testing.T) {
 	cases := []struct {
 		name, id      string
@@ -34,7 +50,7 @@ func TestIndexReviewedMismatches(t *testing.T) {
 		{"missing-vector", "A-SC026-003", checkIndexQueries, nil, func(o *indexObservation) { o.queries = o.queries[:9] }},
 		{"duplicate-vector", "A-SC026-003", checkIndexQueries, nil, func(o *indexObservation) { o.queries[1].want = o.queries[0].want }},
 		{"eager-values", "A-SC026-004", checkIndexQueryRoute, nil, func(o *indexObservation) { o.requests = append(o.requests, "values") }},
-		{"missing-stats", "A-SC026-004", checkIndexQueryRoute, nil, func(o *indexObservation) { o.requests = o.requests[:1] }},
+		{"missing-term-route", "A-SC026-004", checkIndexQueryRoute, nil, func(o *indexObservation) { o.requests = nil }},
 		{"repeated-read", "A-SC026-004", checkIndexQueryRoute, nil, func(o *indexObservation) { o.requests = append(o.requests, "terms") }},
 		{"no-routing-proof", "A-SC026-004", checkIndexQueryRoute, nil, func(o *indexObservation) { o.termsLeaves = 1 }},
 		{"eager-term-data", "A-SC026-005", checkIndexDataRoute, func(o *indexObservation) {

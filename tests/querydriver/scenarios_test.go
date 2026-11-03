@@ -10,6 +10,20 @@ import (
 	"github.com/cucumber/godog"
 )
 
+func TestIndexScenario(t *testing.T) {
+	selected := 0
+	suite := godog.TestSuite{Name: "canonical-index", ScenarioInitializer: func(ctx *godog.ScenarioContext) {
+		InitialiseIndex(ctx, filepath.Join("..", ".."))
+		ctx.Before(func(c context.Context, _ *godog.Scenario) (context.Context, error) { selected++; return c, nil })
+	}, Options: &godog.Options{Format: "pretty", Strict: true, TestingT: t, Tags: "@SC-026", Paths: []string{filepath.Join("..", "..", "specs/features/index.feature")}}}
+	if suite.Run() != 0 {
+		t.Fatal("canonical index scenario failed")
+	}
+	if selected != 1 {
+		t.Fatalf("selected %d scenarios, want one", selected)
+	}
+}
+
 func TestDefectScenario(t *testing.T) {
 	selected := 0
 	suite := godog.TestSuite{Name: "malformed-public-objects", ScenarioInitializer: func(ctx *godog.ScenarioContext) {
