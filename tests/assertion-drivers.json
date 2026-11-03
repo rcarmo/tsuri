@@ -1094,6 +1094,114 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC009-001",
+      "bdd": [
+        {
+          "path": "tests/querydriver/deletion.go",
+          "function": "omitted"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/deletion_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDeletionReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC009-002",
+      "bdd": [
+        {
+          "path": "tests/querydriver/deletion.go",
+          "function": "staging"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/deletion_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDeletionReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC009-003",
+      "bdd": [
+        {
+          "path": "tests/querydriver/deletion.go",
+          "function": "replaced"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/deletion_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDeletionReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC009-004",
+      "bdd": [
+        {
+          "path": "tests/querydriver/deletion.go",
+          "function": "contributes"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/deletion_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDeletionReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC009-005",
+      "bdd": [
+        {
+          "path": "tests/querydriver/deletion.go",
+          "function": "fragments"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/deletion_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDeletionReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC009-006",
+      "bdd": [
+        {
+          "path": "tests/querydriver/deletion.go",
+          "function": "privateRelease"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/deletion_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDeletionReviewedMismatches"
+          ]
+        }
+      ]
     }
   ]
 }
