@@ -200,13 +200,11 @@ Prefix routing must find all matching lexical ranges, including boundary-crossin
 
 Specify BM25-like weighting, term-length similarity, diacritic preference, title/metadata boost and phrase semantics in a versioned Tsuri ranking profile, informed by pinned source but free to improve on it. Reject silent loss of declared features. Native Go and the selected browser implementation must agree on expected results, scores (within stated numeric tolerance), excerpts and ordering from independently reviewed fixtures. Define float precision/rounding and tie order. Derive global live `N` and average length from the incrementally maintained totals at publication, and derive query DF from the union of live document IDs, not by adding variant or chunk counts. Filters, negation, facet totals and filters-only queries use the current live universe.
 
-### WASM decision gate
+### WASM runtime
 
-Build the shared query core first with standard Go (`GOOS=js GOARCH=wasm`) and run it inside a Web Worker. Bundle the matching `wasm_exec.js`; browser WASM is not the `wasip1` target. Keep the Go runtime alive for callbacks and make teardown/cancellation explicit. The loader still performs browser I/O and the UI still uses JavaScript/DOM.
+Build the shared query core with TinyGo for WASI Preview 1, with scheduling disabled, and optimise it with Binaryen. A Web Worker drives the synchronous reactor through the source-controlled `wasm_exec.js` adapter and JSPI. The worker owns browser I/O; the UI uses JavaScript/DOM. Teardown and cancellation are explicit. Native Go and browser WASM use the same query implementation.
 
-Measure compressed JS+WASM+language assets, cold compile/start time, JS/WASM transfer costs, query latency and peak memory. The runtime is standard Go WASI with JSPI ([browser runtime](decisions/browser-runtime.md)); its download and memory cost is part of the budget.
-
-If neither Go target meets the agreed browser budget, use a TypeScript query implementation of the same Tsuri protocol, governed by identical native-Go golden vectors. That is a fallback with a duplicated semantics maintenance cost. The selected browser implementation consumes the Tsuri protocol.
+Measure compressed JS+WASM+language assets, cold compile/start time, JS/WASM transfer costs, query latency and peak memory. The pinned toolchain and measurement ceilings are in the [browser runtime decision](decisions/browser-runtime.md).
 
 English/Portuguese first, additional language packs lazy-loaded. A missing required analyser asset fails explicitly; no silent switch to the browser's locale-dependent analyser. Accessibility, keyboard navigation, safe highlights and mobile responsiveness remain UI acceptance requirements.
 

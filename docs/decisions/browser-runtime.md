@@ -4,22 +4,26 @@ Status: **agreed runtime; budgets provisional**. Requirements: TSURI-012.
 
 ## Decision
 
-The browser core is the native `search` and `analysis` packages compiled with standard Go (1.27.1) for WASI Preview 1. It runs in a dedicated worker through a source-controlled Preview 1 adapter that awaits clock deadlines through JSPI (JavaScript Promise Integration).
+The browser core is the native `search` and `analysis` packages compiled with TinyGo 0.44.0 (Go 1.27.1, LLVM 22.1.4) for WASI Preview 1. It runs in a dedicated worker through a source-controlled Preview 1 adapter that awaits clock deadlines through JSPI (JavaScript Promise Integration).
 
 - The adapter reacquires memory views after each suspension and initialises once.
 - Missing JSPI rejects startup.
-- Client builds use `-trimpath`.
-- Provenance records the runtime, exact Go version, flags, assets and source closure.
+- TinyGo builds use `-target=wasip1 -buildmode=c-shared -scheduler=none -opt=2 -no-debug -trimpath`.
+- Binaryen 131 optimises the module with `wasm-opt -O3 --converge`, without fast-math flags.
+- Provenance records the runtime, exact TinyGo, Go, LLVM and Binaryen versions, both commands, assets and source closure.
+- Native builds use ordinary Go. Browser operations use the same synchronous Go reactor and do not require goroutine scheduling.
 
-There is one engine and one toolchain path. There is no TinyGo, asyncify or JavaScript query core.
+There is one browser compiler path and no Asyncify or JavaScript query implementation.
 
 ## Rationale
 
 | Option | Outcome |
 |---|---|
-| TinyGo with asyncify | Conservative GC pauses and heap growth made a 10,000-page workload unstable, peaking at 2.5 GiB. |
+| TinyGo without a scheduler | Smaller WASM while retaining the shared query and analysis implementation. The worker owns asynchronous I/O. |
 | Separate JavaScript query core | Would need a second implementation of decoding, ranking and excerpts, held to native parity. |
-| **Standard Go** | Precise collector and a single implementation. Costs a larger binary, which the budgets below accept. |
+| Standard Go | Larger WASM with precise collector controls. |
+
+TinyGo's `debug.SetMemoryLimit` and `debug.SetGCPercent` are no-ops. Its automatic collector remains enabled; memory and latency must be measured on the release corpus. A smaller binary does not establish R65k budget acceptance.
 
 ## Budgets
 
