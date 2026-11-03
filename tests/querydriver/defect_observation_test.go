@@ -10,8 +10,8 @@ import (
 
 func defectObservationFixture() defectObservation {
 	d := format.Descriptor{Kind: format.KindFragment, Digest: format.Digest(strings.Repeat("a", 64)), StoredSize: 4, DecodedSize: 8}
-	e := &search.Error{Path: d.Path(), Code: format.CodeSpan, Err: errors.New("invalid span")}
-	return defectObservation{descriptor: d, expected: format.CodeSpan, err: e, stage: "data", response: search.Response{Total: 2, Results: []search.Result{{DocID: 3}, {DocID: 7}}}, data: []search.Result{{DocID: 3}, {}}, fragments: []*format.Fragment{{DocID: 3}, nil}, dataErrors: []error{nil, e}, before: 1, after: 2}
+	e := &search.Error{Path: d.Path(), Code: format.CodeInvalidSpan, Err: errors.New("invalid span")}
+	return defectObservation{descriptor: d, expected: format.CodeInvalidSpan, err: e, stage: "data", response: search.Response{Total: 2, Results: []search.Result{{DocID: 3}, {DocID: 7}}}, data: []search.Result{{DocID: 3}, {}}, fragments: []*format.Fragment{{DocID: 3}, nil}, dataErrors: []error{nil, e}, before: 1, after: 2}
 }
 func TestDefectReviewedMismatches(t *testing.T) {
 	cases := []struct {
