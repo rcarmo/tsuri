@@ -1624,6 +1624,63 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC005-001",
+      "bdd": [
+        {
+          "path": "tests/querydriver/defects.go",
+          "function": "typedFailure"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/defect_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDefectGoldenContracts",
+            "TestDefectReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC005-002",
+      "bdd": [
+        {
+          "path": "tests/querydriver/defects.go",
+          "function": "noPartialResult"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/defect_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDefectGoldenContracts",
+            "TestDefectReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC005-003",
+      "bdd": [
+        {
+          "path": "tests/querydriver/defects.go",
+          "function": "notRetained"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/defect_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDefectGoldenContracts",
+            "TestDefectReviewedMismatches"
+          ]
+        }
+      ]
     }
   ]
 }

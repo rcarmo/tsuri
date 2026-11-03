@@ -236,65 +236,713 @@
     },
     {
       "id": "A-SC005-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-005 through actual Query/Data calls with default cache and retention disabled. Unchanged independent format goldens supply exact expected codes and descriptor paths. Two matching holders 3/7 pass before fault injection. The duplicate-member case uses4096 live documents so the canonical builder chooses a real member chunk; only its required descriptor/bytes are replaced by the duplicate-ID golden. Other cases use ordinary values descriptors for fragment goldens. Query failure returns a zero response; failed Data returns a zero resolved result and nil fragment while holder3 remains readable. Repeating on the same engines fetches exactly the failed descriptor again and leaves no pending cache objects/bytes. Seven native actual-golden cases and thirteen synthetic sensitivity cases exercise the shared callbacks/checkers without the BDD tag. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/search_steps_test.go",
-          "source_sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c",
-          "expression": "^the query returns a typed validation failure$",
-          "registration_line": 802,
+          "path": "tests/querydriver/defects.go",
+          "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
           "bodies": [
             {
-              "start": 6958,
-              "end": 7324,
-              "sha256": "b8fd3e43369e4b6150d32e0f07d7bad71a2a6dfe6a39320c03764c8a57fdf9a5"
+              "start": 904,
+              "end": 1259,
+              "sha256": "b4623bc905ad1d8a9f8092d9369ab046a26f455bed7cf2b45b8cd327571751a5"
+            },
+            {
+              "start": 1260,
+              "end": 1614,
+              "sha256": "f81f9c5e68f87a298baaa1db813b2f66d90fb86336e17bdefe4060944e73d47c"
+            },
+            {
+              "start": 1616,
+              "end": 2022,
+              "sha256": "6f14221e3f82b97637c178651bc93d29974a1a36df5ba22548c6a2fecb496d2b"
+            },
+            {
+              "start": 2023,
+              "end": 2164,
+              "sha256": "e9126bb08037f46ae22bc6453cd6937a4f43fa31d1ace1b1a015a722ecf015dd"
+            },
+            {
+              "start": 2331,
+              "end": 6470,
+              "sha256": "53e71728fba85d7160699d915d03cceda6b126f29daaecfa86431a4b37c16041"
+            },
+            {
+              "start": 6471,
+              "end": 7200,
+              "sha256": "09a6c2da634b9653ec5350253d6f774bc26e4b90ccbdeef074e646e87cfb89e5"
+            },
+            {
+              "start": 7201,
+              "end": 8322,
+              "sha256": "4ef312d29aaa054832d008f4e575142ef86fe2abab69166d45cc85e575c2c185"
+            },
+            {
+              "start": 8323,
+              "end": 8689,
+              "sha256": "7402b834d7fadca3bd53ce518bf8d6e18bbe6dfd54bb94926d51e1d5dd86c7d5"
+            },
+            {
+              "start": 8690,
+              "end": 8948,
+              "sha256": "2265fdcb94720f76f7dac611d830786286001e406470a317836d8b4afd397745"
+            },
+            {
+              "start": 8949,
+              "end": 9210,
+              "sha256": "5fb675e8f079d6f27b54b837887d65563f5e312c87be26cf4912aea5e2d8b793"
+            },
+            {
+              "start": 9211,
+              "end": 9800,
+              "sha256": "b190628aebee4dbe114034c1b1e5f176d8eff139556403d5ca1b34862e9a866f"
+            },
+            {
+              "start": 9801,
+              "end": 10426,
+              "sha256": "15fbe2f01ee877ac2024fa4e13d6f1563761ba9f724096e9b81a3d80ff2b5e23"
+            }
+          ],
+          "expression": "^the query returns the fixture's typed validation failure at its declared descriptor path$",
+          "registration_line": 346,
+          "checks": [
+            {
+              "path": "tests/querydriver/defect_observation.go",
+              "source_sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1868,
+                  "sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/cases.json",
+              "source_sha256": "9269e69cc08d97671bd8b57274739a2644c3dfcf2f9d9bcc7f05a8b1485122b8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 43380,
+                  "sha256": "9269e69cc08d97671bd8b57274739a2644c3dfcf2f9d9bcc7f05a8b1485122b8"
+                }
+              ]
+            },
+            {
+              "path": "tools/format-golden/gen.ts",
+              "source_sha256": "113760b1475d54dd0bfc67b2f26114d3edc0e8e348e13880e15ade22f23d5f76",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 16654,
+                  "sha256": "113760b1475d54dd0bfc67b2f26114d3edc0e8e348e13880e15ade22f23d5f76"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/fragment.cbor.gz",
+              "source_sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 127,
+                  "sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/major-3.cbor.gz",
+              "source_sha256": "4c03b81410f7e1428b327a93411d03a1a17ba70fb9ce1c842da37db7764aec27",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 31,
+                  "sha256": "4c03b81410f7e1428b327a93411d03a1a17ba70fb9ce1c842da37db7764aec27"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/digest-before-gzip.cbor.gz",
+              "source_sha256": "15dae5979058bfbf4f9166029b6e340ea3ca374fef578a11dc9e6e923860d7ae",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 127,
+                  "sha256": "15dae5979058bfbf4f9166029b6e340ea3ca374fef578a11dc9e6e923860d7ae"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/gzip-truncated.cbor.gz",
+              "source_sha256": "957efa9c4102c36eb1f276e2c1b8a5003cfc3f260c5651e8ed3ee3e5a766e0be",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "957efa9c4102c36eb1f276e2c1b8a5003cfc3f260c5651e8ed3ee3e5a766e0be"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/integer-overflow.cbor.gz",
+              "source_sha256": "6e82cf0704985f34bbf8f895c3f7ce7b36a7bb7e46f905d5bc578aab7d6ebdf6",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 134,
+                  "sha256": "6e82cf0704985f34bbf8f895c3f7ce7b36a7bb7e46f905d5bc578aab7d6ebdf6"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/invalid-span.cbor.gz",
+              "source_sha256": "5399fb58c17f03560932af255f866ea3403ca59c36cf4ddb3951e6e4834fc406",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 124,
+                  "sha256": "5399fb58c17f03560932af255f866ea3403ca59c36cf4ddb3951e6e4834fc406"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/duplicate-doc-id.cbor.gz",
+              "source_sha256": "a0b8a8ec2acbf5fee9d7519761ef5075de77f48aeb4d7a396f8d072e78edee85",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 46,
+                  "sha256": "a0b8a8ec2acbf5fee9d7519761ef5075de77f48aeb4d7a396f8d072e78edee85"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/decoded-long.cbor.gz",
+              "source_sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 127,
+                  "sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/defect_observation_test.go",
+          "source_sha256": "67a70869ef47097509370debdd3e8bb94de266a76555dced04f2b0e59feca4f2",
+          "bodies": [
+            {
+              "start": 135,
+              "end": 739,
+              "sha256": "31cdbefd7af5fda56af46e89497fec157bd9022b67986efd7f9ccf5d9e4ad5ab"
+            },
+            {
+              "start": 740,
+              "end": 1264,
+              "sha256": "d6415bb49581c48ae48a22588ee5f0f14812474649a4ce119510cf124c88c80c"
+            },
+            {
+              "start": 1266,
+              "end": 3501,
+              "sha256": "fa2712d631a6dab91dbb8f01b99f28e328d6f07cfc5b48caf606331f0f963522"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDefectGoldenContracts",
+            "TestDefectReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC005-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-005 through actual Query/Data calls with default cache and retention disabled. Unchanged independent format goldens supply exact expected codes and descriptor paths. Two matching holders 3/7 pass before fault injection. The duplicate-member case uses4096 live documents so the canonical builder chooses a real member chunk; only its required descriptor/bytes are replaced by the duplicate-ID golden. Other cases use ordinary values descriptors for fragment goldens. Query failure returns a zero response; failed Data returns a zero resolved result and nil fragment while holder3 remains readable. Repeating on the same engines fetches exactly the failed descriptor again and leaves no pending cache objects/bytes. Seven native actual-golden cases and thirteen synthetic sensitivity cases exercise the shared callbacks/checkers without the BDD tag. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/search_steps_test.go",
-          "source_sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c",
-          "expression": "^no partial result is presented as a complete successful search$",
-          "registration_line": 803,
+          "path": "tests/querydriver/defects.go",
+          "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
           "bodies": [
             {
-              "start": 7372,
-              "end": 8197,
-              "sha256": "c0c0c7fab72352e0e2d2516c42121a70c61246a38fcd3db40875dac4f3a24a18"
+              "start": 904,
+              "end": 1259,
+              "sha256": "b4623bc905ad1d8a9f8092d9369ab046a26f455bed7cf2b45b8cd327571751a5"
+            },
+            {
+              "start": 1260,
+              "end": 1614,
+              "sha256": "f81f9c5e68f87a298baaa1db813b2f66d90fb86336e17bdefe4060944e73d47c"
+            },
+            {
+              "start": 1616,
+              "end": 2022,
+              "sha256": "6f14221e3f82b97637c178651bc93d29974a1a36df5ba22548c6a2fecb496d2b"
+            },
+            {
+              "start": 2023,
+              "end": 2164,
+              "sha256": "e9126bb08037f46ae22bc6453cd6937a4f43fa31d1ace1b1a015a722ecf015dd"
+            },
+            {
+              "start": 2331,
+              "end": 6470,
+              "sha256": "53e71728fba85d7160699d915d03cceda6b126f29daaecfa86431a4b37c16041"
+            },
+            {
+              "start": 6471,
+              "end": 7200,
+              "sha256": "09a6c2da634b9653ec5350253d6f774bc26e4b90ccbdeef074e646e87cfb89e5"
+            },
+            {
+              "start": 7201,
+              "end": 8322,
+              "sha256": "4ef312d29aaa054832d008f4e575142ef86fe2abab69166d45cc85e575c2c185"
+            },
+            {
+              "start": 8323,
+              "end": 8689,
+              "sha256": "7402b834d7fadca3bd53ce518bf8d6e18bbe6dfd54bb94926d51e1d5dd86c7d5"
+            },
+            {
+              "start": 8690,
+              "end": 8948,
+              "sha256": "2265fdcb94720f76f7dac611d830786286001e406470a317836d8b4afd397745"
+            },
+            {
+              "start": 8949,
+              "end": 9210,
+              "sha256": "5fb675e8f079d6f27b54b837887d65563f5e312c87be26cf4912aea5e2d8b793"
+            },
+            {
+              "start": 9211,
+              "end": 9800,
+              "sha256": "b190628aebee4dbe114034c1b1e5f176d8eff139556403d5ca1b34862e9a866f"
+            },
+            {
+              "start": 9801,
+              "end": 10426,
+              "sha256": "15fbe2f01ee877ac2024fa4e13d6f1563761ba9f724096e9b81a3d80ff2b5e23"
+            }
+          ],
+          "expression": "^no partial result is presented as a complete successful search$",
+          "registration_line": 347,
+          "checks": [
+            {
+              "path": "tests/querydriver/defect_observation.go",
+              "source_sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1868,
+                  "sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/cases.json",
+              "source_sha256": "9269e69cc08d97671bd8b57274739a2644c3dfcf2f9d9bcc7f05a8b1485122b8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 43380,
+                  "sha256": "9269e69cc08d97671bd8b57274739a2644c3dfcf2f9d9bcc7f05a8b1485122b8"
+                }
+              ]
+            },
+            {
+              "path": "tools/format-golden/gen.ts",
+              "source_sha256": "113760b1475d54dd0bfc67b2f26114d3edc0e8e348e13880e15ade22f23d5f76",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 16654,
+                  "sha256": "113760b1475d54dd0bfc67b2f26114d3edc0e8e348e13880e15ade22f23d5f76"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/fragment.cbor.gz",
+              "source_sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 127,
+                  "sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/major-3.cbor.gz",
+              "source_sha256": "4c03b81410f7e1428b327a93411d03a1a17ba70fb9ce1c842da37db7764aec27",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 31,
+                  "sha256": "4c03b81410f7e1428b327a93411d03a1a17ba70fb9ce1c842da37db7764aec27"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/digest-before-gzip.cbor.gz",
+              "source_sha256": "15dae5979058bfbf4f9166029b6e340ea3ca374fef578a11dc9e6e923860d7ae",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 127,
+                  "sha256": "15dae5979058bfbf4f9166029b6e340ea3ca374fef578a11dc9e6e923860d7ae"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/gzip-truncated.cbor.gz",
+              "source_sha256": "957efa9c4102c36eb1f276e2c1b8a5003cfc3f260c5651e8ed3ee3e5a766e0be",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "957efa9c4102c36eb1f276e2c1b8a5003cfc3f260c5651e8ed3ee3e5a766e0be"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/integer-overflow.cbor.gz",
+              "source_sha256": "6e82cf0704985f34bbf8f895c3f7ce7b36a7bb7e46f905d5bc578aab7d6ebdf6",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 134,
+                  "sha256": "6e82cf0704985f34bbf8f895c3f7ce7b36a7bb7e46f905d5bc578aab7d6ebdf6"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/invalid-span.cbor.gz",
+              "source_sha256": "5399fb58c17f03560932af255f866ea3403ca59c36cf4ddb3951e6e4834fc406",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 124,
+                  "sha256": "5399fb58c17f03560932af255f866ea3403ca59c36cf4ddb3951e6e4834fc406"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/duplicate-doc-id.cbor.gz",
+              "source_sha256": "a0b8a8ec2acbf5fee9d7519761ef5075de77f48aeb4d7a396f8d072e78edee85",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 46,
+                  "sha256": "a0b8a8ec2acbf5fee9d7519761ef5075de77f48aeb4d7a396f8d072e78edee85"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/decoded-long.cbor.gz",
+              "source_sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 127,
+                  "sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/defect_observation_test.go",
+          "source_sha256": "67a70869ef47097509370debdd3e8bb94de266a76555dced04f2b0e59feca4f2",
+          "bodies": [
+            {
+              "start": 135,
+              "end": 739,
+              "sha256": "31cdbefd7af5fda56af46e89497fec157bd9022b67986efd7f9ccf5d9e4ad5ab"
+            },
+            {
+              "start": 740,
+              "end": 1264,
+              "sha256": "d6415bb49581c48ae48a22588ee5f0f14812474649a4ce119510cf124c88c80c"
+            },
+            {
+              "start": 1266,
+              "end": 3501,
+              "sha256": "fa2712d631a6dab91dbb8f01b99f28e328d6f07cfc5b48caf606331f0f963522"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDefectGoldenContracts",
+            "TestDefectReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC005-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-005 through actual Query/Data calls with default cache and retention disabled. Unchanged independent format goldens supply exact expected codes and descriptor paths. Two matching holders 3/7 pass before fault injection. The duplicate-member case uses4096 live documents so the canonical builder chooses a real member chunk; only its required descriptor/bytes are replaced by the duplicate-ID golden. Other cases use ordinary values descriptors for fragment goldens. Query failure returns a zero response; failed Data returns a zero resolved result and nil fragment while holder3 remains readable. Repeating on the same engines fetches exactly the failed descriptor again and leaves no pending cache objects/bytes. Seven native actual-golden cases and thirteen synthetic sensitivity cases exercise the shared callbacks/checkers without the BDD tag. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/search_steps_test.go",
-          "source_sha256": "d964621f4405e4be52816937fce052f7b26cb1ca3bc1efc823e7ca4483739d5c",
-          "expression": "^the failed object is not retained as successfully decoded$",
-          "registration_line": 804,
+          "path": "tests/querydriver/defects.go",
+          "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
           "bodies": [
             {
-              "start": 8241,
-              "end": 8927,
-              "sha256": "2c703779ccadfeb9adb178209d9f669fc1793b09c1028016e5e894578b4387dc"
+              "start": 904,
+              "end": 1259,
+              "sha256": "b4623bc905ad1d8a9f8092d9369ab046a26f455bed7cf2b45b8cd327571751a5"
+            },
+            {
+              "start": 1260,
+              "end": 1614,
+              "sha256": "f81f9c5e68f87a298baaa1db813b2f66d90fb86336e17bdefe4060944e73d47c"
+            },
+            {
+              "start": 1616,
+              "end": 2022,
+              "sha256": "6f14221e3f82b97637c178651bc93d29974a1a36df5ba22548c6a2fecb496d2b"
+            },
+            {
+              "start": 2023,
+              "end": 2164,
+              "sha256": "e9126bb08037f46ae22bc6453cd6937a4f43fa31d1ace1b1a015a722ecf015dd"
+            },
+            {
+              "start": 2331,
+              "end": 6470,
+              "sha256": "53e71728fba85d7160699d915d03cceda6b126f29daaecfa86431a4b37c16041"
+            },
+            {
+              "start": 6471,
+              "end": 7200,
+              "sha256": "09a6c2da634b9653ec5350253d6f774bc26e4b90ccbdeef074e646e87cfb89e5"
+            },
+            {
+              "start": 7201,
+              "end": 8322,
+              "sha256": "4ef312d29aaa054832d008f4e575142ef86fe2abab69166d45cc85e575c2c185"
+            },
+            {
+              "start": 8323,
+              "end": 8689,
+              "sha256": "7402b834d7fadca3bd53ce518bf8d6e18bbe6dfd54bb94926d51e1d5dd86c7d5"
+            },
+            {
+              "start": 8690,
+              "end": 8948,
+              "sha256": "2265fdcb94720f76f7dac611d830786286001e406470a317836d8b4afd397745"
+            },
+            {
+              "start": 8949,
+              "end": 9210,
+              "sha256": "5fb675e8f079d6f27b54b837887d65563f5e312c87be26cf4912aea5e2d8b793"
+            },
+            {
+              "start": 9211,
+              "end": 9800,
+              "sha256": "b190628aebee4dbe114034c1b1e5f176d8eff139556403d5ca1b34862e9a866f"
+            },
+            {
+              "start": 9801,
+              "end": 10426,
+              "sha256": "15fbe2f01ee877ac2024fa4e13d6f1563761ba9f724096e9b81a3d80ff2b5e23"
+            }
+          ],
+          "expression": "^repeating on the same engines fetches the failed object again without pending cache admission$",
+          "registration_line": 348,
+          "checks": [
+            {
+              "path": "tests/querydriver/defect_observation.go",
+              "source_sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1868,
+                  "sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/cases.json",
+              "source_sha256": "9269e69cc08d97671bd8b57274739a2644c3dfcf2f9d9bcc7f05a8b1485122b8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 43380,
+                  "sha256": "9269e69cc08d97671bd8b57274739a2644c3dfcf2f9d9bcc7f05a8b1485122b8"
+                }
+              ]
+            },
+            {
+              "path": "tools/format-golden/gen.ts",
+              "source_sha256": "113760b1475d54dd0bfc67b2f26114d3edc0e8e348e13880e15ade22f23d5f76",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 16654,
+                  "sha256": "113760b1475d54dd0bfc67b2f26114d3edc0e8e348e13880e15ade22f23d5f76"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/fragment.cbor.gz",
+              "source_sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 127,
+                  "sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/major-3.cbor.gz",
+              "source_sha256": "4c03b81410f7e1428b327a93411d03a1a17ba70fb9ce1c842da37db7764aec27",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 31,
+                  "sha256": "4c03b81410f7e1428b327a93411d03a1a17ba70fb9ce1c842da37db7764aec27"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/digest-before-gzip.cbor.gz",
+              "source_sha256": "15dae5979058bfbf4f9166029b6e340ea3ca374fef578a11dc9e6e923860d7ae",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 127,
+                  "sha256": "15dae5979058bfbf4f9166029b6e340ea3ca374fef578a11dc9e6e923860d7ae"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/gzip-truncated.cbor.gz",
+              "source_sha256": "957efa9c4102c36eb1f276e2c1b8a5003cfc3f260c5651e8ed3ee3e5a766e0be",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "957efa9c4102c36eb1f276e2c1b8a5003cfc3f260c5651e8ed3ee3e5a766e0be"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/integer-overflow.cbor.gz",
+              "source_sha256": "6e82cf0704985f34bbf8f895c3f7ce7b36a7bb7e46f905d5bc578aab7d6ebdf6",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 134,
+                  "sha256": "6e82cf0704985f34bbf8f895c3f7ce7b36a7bb7e46f905d5bc578aab7d6ebdf6"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/invalid-span.cbor.gz",
+              "source_sha256": "5399fb58c17f03560932af255f866ea3403ca59c36cf4ddb3951e6e4834fc406",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 124,
+                  "sha256": "5399fb58c17f03560932af255f866ea3403ca59c36cf4ddb3951e6e4834fc406"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/duplicate-doc-id.cbor.gz",
+              "source_sha256": "a0b8a8ec2acbf5fee9d7519761ef5075de77f48aeb4d7a396f8d072e78edee85",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 46,
+                  "sha256": "a0b8a8ec2acbf5fee9d7519761ef5075de77f48aeb4d7a396f8d072e78edee85"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/format/decoded-long.cbor.gz",
+              "source_sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 127,
+                  "sha256": "787efc183bbda421d0031b4b4a94fd8d022aa853f3b8cc995a9b39a7ea8417e9"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/defect_observation_test.go",
+          "source_sha256": "67a70869ef47097509370debdd3e8bb94de266a76555dced04f2b0e59feca4f2",
+          "bodies": [
+            {
+              "start": 135,
+              "end": 739,
+              "sha256": "31cdbefd7af5fda56af46e89497fec157bd9022b67986efd7f9ccf5d9e4ad5ab"
+            },
+            {
+              "start": 740,
+              "end": 1264,
+              "sha256": "d6415bb49581c48ae48a22588ee5f0f14812474649a4ce119510cf124c88c80c"
+            },
+            {
+              "start": 1266,
+              "end": 3501,
+              "sha256": "fa2712d631a6dab91dbb8f01b99f28e328d6f07cfc5b48caf606331f0f963522"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDefectGoldenContracts",
+            "TestDefectReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
