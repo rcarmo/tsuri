@@ -14,8 +14,8 @@ Feature: Searchable fields use independent plain-text token coordinates
     And the manifest preserves independent term roots and rejects invalid field membership
     And the field-aware reader admits the canonical field generation and rejects an unsupported major
     And field tree emission preserves local postings and URL-free sparse statistics
-    And private field checkpoints reconstruct exact roots and reject corrupted closure without changing v4 inventory
-    And explicit field emission migrates v4 once and preserves selection across no-op and changed batches
+    And private field checkpoints reconstruct exact roots and reject corrupted closure without changing published state
+    And configured field emission preserves selection across no-op and changed batches and requires complete input for a selection change
     And candidate field pages preserve all-match facets and materialise only selected local locations
     And a disposable host publishes and verifies the complete field generation
     And an English edit reuses Portuguese field roots and rebuilds only the English profile
