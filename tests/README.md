@@ -16,6 +16,12 @@ make bdd BDD_TAGS=@SC-005,@SC-026
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/clidriver TEST_RUN=.
 ```
 
+`tests/publishdriver` shares the root SC-007/008 callbacks. The incremental fixture has a descriptor-routed unchanged leaf owned by `b`; the edit preserves its bytes and IDs with no upload or host write. Presentation-only input yields an unchanged plan and a successful, receipt-free publication with zero host calls and no private/hosted byte changes. The separate application checkpoint requires verification. Twenty untagged sensitivity cases use actual durable observations.
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/publishdriver TEST_RUN=.
+```
+
 `tests/querydriver` shares the root SC-009, SC-010, SC-011, SC-021, SC-027 and SC-030 callbacks. SC-009 preserves eight reviewed before/after requests and appends 4,096 deterministic routing words to the removed document. It proves sole-owner leaf omission, shared term/filter replacement, canonical non-empty staging, live queries/data and exact public closure releases. Eighteen untagged synthetic checker sensitivity cases complement the actual durable BDD execution. SC-010 uses descriptor-derived retired paths, retained lazy reads, expiry refresh and independent public/private closure worklists. Its sixteen untagged sensitivity cases reject incorrect reads, publication observations, refresh order and GC lists; collection and completed retry execute against the durable store. SC-011 executes the unchanged five-step differential sequence with verified publication/commit, thirteen independent request vectors, live profile/field totals and durable ID/quarantine checks. Sixteen untagged sensitivity cases reject altered results, scores, statistics and registry observations. SC-021 runs the unchanged eight-page, 27-query surface/phrase/ranking corpus and validates lazy body highlights through UTF-8 and UTF-16 coordinates. SC-027 uses verified durable publication, reviewed filter/sort vectors, descriptor-route locality and incremental/full-build equality. SC-030 builds its three-document fixture through `index.BuildGeneration` and checks compact results, owned references, exact data routes and pagination. Run all six scenarios with:
 
 ```sh

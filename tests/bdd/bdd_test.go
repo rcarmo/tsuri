@@ -5,6 +5,7 @@ package bdd
 import (
 	"gitea.local/rcarmo/tsuri/tests/clidriver"
 	"gitea.local/rcarmo/tsuri/tests/formatdriver"
+	"gitea.local/rcarmo/tsuri/tests/publishdriver"
 	"gitea.local/rcarmo/tsuri/tests/querydriver"
 	"gitea.local/rcarmo/tsuri/tests/releasedriver"
 	"github.com/cucumber/godog"
@@ -30,6 +31,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	formatdriver.Initialise(ctx, w.root)
 	initializeSearchSteps(ctx, w.root)
 	initializePublishSteps(ctx, w.root)
+	publishdriver.Initialise(ctx, w.root)
 	querydriver.InitialiseSurface(ctx, w.root)
 	querydriver.InitialiseFilters(ctx, w.root)
 	querydriver.Initialise(ctx)
