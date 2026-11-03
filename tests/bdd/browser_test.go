@@ -22,6 +22,12 @@ import (
 	"golang.org/x/net/websocket"
 )
 
+// jsLiteral returns v as a JavaScript expression.
+func jsLiteral(v any) string {
+	b, _ := json.Marshal(v)
+	return string(b)
+}
+
 // findChrome returns a headless Chromium executable: TSURI_CHROME, a
 // Playwright browser directory, or a browser on PATH.
 func findChrome() (string, error) {

@@ -165,12 +165,6 @@ func (s *clientSite) close() {
 	}
 }
 
-// jsLiteral returns v as a JavaScript expression.
-func jsLiteral(v any) string {
-	b, _ := json.Marshal(v)
-	return string(b)
-}
-
 func htmlChange(key, url string, html []byte) (build.Change, analysis.Extraction, error) {
 	e, err := analysis.ExtractHTML(key, html)
 	if err != nil {
