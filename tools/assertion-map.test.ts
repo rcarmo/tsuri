@@ -83,6 +83,36 @@ test('CLI assertions pin canonical callbacks', async () => {
   }
 });
 
+test('compact assertions pin descriptor routing and ownership', async () => {
+  const callbacks: Record<string, string> = {
+    'A-SC030-001': 'compactAndOwned',
+    'A-SC030-002': 'ties',
+    'A-SC030-003': 'dataOwnedByRequester',
+    'A-SC030-004': 'explicitPage',
+    'A-SC030-005': 'membershipOnly',
+  };
+  for (const [id, callback] of Object.entries(callbacks)) {
+    const row = manifest.assertions.find(a => a.id === id)!;
+    expect(row.bdd.length).toBe(1);
+    const driver = row.bdd[0];
+    expect(driver.path).toBe('tests/querydriver/compact.go');
+    const bytes = await Bun.file(resolve(repo, driver.path)).bytes();
+    const bodies = driver.bodies.map(b => Buffer.from(bytes.subarray(b.start, b.end)).toString());
+    const body = bodies.find(b => b.startsWith(`func (w *compactWorld) ${callback}(`));
+    expect(body).toBeDefined();
+    const registration = Buffer.from(bytes).toString().split('\n')[driver.registration_line - 1];
+    expect(registration).toContain(`.Step(\`${driver.expression}\`, w.${callback})`);
+    if (id === 'A-SC030-003') {
+      for (const marker of ['w.e.Data(ctx, w.r.Reference())', 'w.valuesRoute(w.r.DocID)', 'w.numericLeaf(w.manifest.Profiles[0].Stats', 'value.Fragment.Path()', '!reflect.DeepEqual(got, paths)', 'search.CodeOf(err) != search.CodeInconsistent', 'fragment.Text, fragment.Spans[0].Start']) {
+        expect(body!).toContain(marker);
+      }
+      for (const name of ['valuesRoute', 'numericLeaf']) {
+        expect(bodies.some(b => b.startsWith(`func (w *compactWorld) ${name}(`))).toBe(true);
+      }
+    }
+  }
+});
+
 test('publication-write assertions pin the observing host', async () => {
   const path = 'tests/bdd/publish_steps_test.go';
   const bytes = await Bun.file(resolve(repo, path)).bytes();

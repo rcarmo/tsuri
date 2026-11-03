@@ -18,7 +18,7 @@ Unknown JSON fields, trailing data, unsafe evidence paths, invalid identities an
 
 ## Executable drivers
 
-The root BDD suite registers the CLI scenarios through `tests/clidriver`. That package also runs SC-014, SC-019 and SC-020 in isolation against the same root feature and callbacks. Both runners execute the real CGO-free CLI and embedding binaries. A focused driver pass does not establish a full BDD pass. Preparation binds the public output explicitly; assertions inspect the canonical private root and candidate files, complete export closure and analysed/read counters.
+The root BDD suite registers the CLI scenarios through `tests/clidriver`. That package also runs SC-014, SC-019 and SC-020 in isolation against the same root feature and callbacks. Both runners execute the real CGO-free CLI and embedding binaries. A focused driver pass does not establish a full BDD pass. Preparation binds the public output explicitly; assertions inspect the canonical private root and candidate files, complete export closure and analysed/read counters. `tests/querydriver` likewise shares the root SC-030 callbacks with its focused runner. Its in-memory generation and descriptor-route oracle exercise the real native query and data cursors; this focused result does not establish a complete BDD pass.
 
 ## Assertion execution capture
 

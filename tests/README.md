@@ -16,6 +16,12 @@ make bdd BDD_TAGS=@SC-005,@SC-026
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/clidriver TEST_RUN=.
 ```
 
+`tests/querydriver` shares the root SC-030 callbacks and builds its three-document fixture through `index.BuildGeneration`. Run its compact-result, owned-reference, exact data-route and pagination checks with:
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver TEST_RUN=.
+```
+
 The CLI and embedding subprocesses build with Cgo disabled and race instrumentation disabled, even when their parent tests use the race detector. Direct focused invocation re-enters the scoped harness. This focused run does not replace the complete BDD gate.
 
 `make bdd` and `make verify` fail until every release-required scenario is bound and passes.

@@ -22,8 +22,8 @@ Feature: TSURI-009 filters, negation, facets and typed sorts
   Scenario: Compact text results defer all page data until requested
     Given a compact query fixture with three identical matching pages
     When I query every matching page without a display lookup
-    Then initial results contain document IDs scores and owned matching locations but no URLs
+    Then initial results contain document IDs scores and owned body and field-local matching locations but no URLs
     And equal scores are ordered by document ID ascending
-    And a filter-only engine page loads query-only stats without page values
-    And requesting one result resolves only its page data with the original generation reference
+    And a filter-only engine page reads membership without stats values or fragments
+    And requesting one result fetches only its stats and values routes and fragment with the original generation reference
     And an explicit engine page returns only selected matching locations while retaining the exact total
