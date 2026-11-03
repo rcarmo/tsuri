@@ -16,6 +16,10 @@ An evidence run's optional `runtimes` array records `{name, version, client_buil
 
 Unknown JSON fields, trailing data, unsafe evidence paths, invalid identities and duplicate receipts fail. An absent report fails; it is not generated from the existence of features or test functions. The checker validates recorded evidence, not the truth of externally supplied receipts; maintainers must preserve execution logs and review the report. Current missing suites, stale fixture evidence and unagreed performance budgets keep the complete release gate red.
 
+## Executable drivers
+
+The root BDD suite registers the CLI scenarios through `tests/clidriver`. That package also runs SC-014, SC-019 and SC-020 in isolation against the same root feature and callbacks. Both runners execute the real CGO-free CLI and embedding binaries. A focused driver pass does not establish a full BDD pass. Preparation binds the public output explicitly; assertions inspect the canonical private root and candidate files, complete export closure and analysed/read counters.
+
 ## Assertion execution capture
 
 `tests/assertion-execution.json` declares execution requirements for every independent catalogue ID. Each BDD driver identifies its registered expression and line, the source-file SHA-256, and byte-range SHA-256 pins for the reviewed callback body. Cross-file callbacks include separate source/body pins. Native drivers identify source/body pins, package and exact top-level test names. Subprocess steps also require their independently observed named-native or suite witnesses.

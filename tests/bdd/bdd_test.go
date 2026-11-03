@@ -3,6 +3,7 @@
 package bdd
 
 import (
+	"gitea.local/rcarmo/tsuri/tests/clidriver"
 	"github.com/cucumber/godog"
 	"os"
 	"path/filepath"
@@ -30,7 +31,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	initializeFilterSteps(ctx, w.root)
 	initializeCompactSteps(ctx)
 	initializeDeletionSteps(ctx, w.root)
-	initializeCLISteps(ctx, w.root)
+	clidriver.Initialise(ctx, w.root)
 	initializeBrowserSteps(ctx, w.root)
 	initializeHotBrowserSteps(ctx)
 	initializePlainFieldSteps(ctx)

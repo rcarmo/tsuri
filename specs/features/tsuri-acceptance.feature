@@ -1,9 +1,7 @@
-# Specification seed only. No step definitions or passing test evidence exist yet.
-# Planned path in the independent Tsuri repository: specs/features/tsuri-acceptance.feature
-# Scenario IDs are stable. Split into domain feature files without changing IDs.
-Feature: Tsuri generates and serves a live segmented static search index
+# Scenario IDs are stable. Execution evidence is recorded separately.
+Feature: Tsuri generates and serves a live content-addressed static search index
   Tsuri is usable independently of any hosting application.
-  An incremental publication replaces affected segments and publishes no deletion segments.
+  An incremental publication replaces affected trees and publishes only live data.
   Each scenario must be linked to its specification and executable evidence before acceptance.
 
   @TSURI-001 @TSURI-014 @SC-001 @standalone
@@ -208,7 +206,7 @@ Feature: Tsuri generates and serves a live segmented static search index
     Given the public Go embedding example and fixture change records
     When one record's searchable content changes and another record's fingerprint does not
     And the example prepares the update through the public library API
-    Then only the changed record is reanalysed
+    Then only the changed record is reanalysed and no unchanged record is read
     And no external indexing process or temporary HTML site is required
     And the hosting receipt contract controls checkpoint promotion
     And no consumer-specific package is imported by the example or core

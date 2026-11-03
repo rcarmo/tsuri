@@ -1,6 +1,6 @@
 //go:build bdd
 
-package bdd
+package clidriver
 
 import (
 	"bytes"
@@ -24,6 +24,7 @@ import (
 
 	"github.com/cucumber/godog"
 
+	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/web"
 )
@@ -54,6 +55,12 @@ func buildBinaries(root string) (cli, embed string, err error) {
 		}
 	})
 	return filepath.Join(binaries.dir, "tsuri"), filepath.Join(binaries.dir, "embed"), binaries.err
+}
+
+func decodeStrict(b []byte, v any) error {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	dec.DisallowUnknownFields()
+	return dec.Decode(v)
 }
 
 // run is one command's outcome.
@@ -465,13 +472,25 @@ func (w *cliWorld) reachableObjectsExist() error {
 	}
 	// Objects are named by their digest; client assets carry theirs in the
 	// manifest.
-	e, err := search.Open(ctx, w.fetcher())
+	headBytes, err := w.fetcher().Fetch(ctx, "head.json", 4096)
 	if err != nil {
-		return fmt.Errorf("A-SC019-001 open: %v", err)
+		return err
+	}
+	head, err := format.DecodeHead(headBytes)
+	if err != nil {
+		return err
+	}
+	manifestBytes, err := w.fetcher().Fetch(ctx, head.Manifest.Path, int64(head.Manifest.Size))
+	if err != nil {
+		return err
+	}
+	manifest, err := format.DecodeManifest(head.Manifest, manifestBytes)
+	if err != nil {
+		return err
 	}
 	clientDigest := map[string]string{}
-	for _, f := range e.Manifest().Client {
-		clientDigest[f.Path] = f.Digest
+	for _, f := range manifest.Assets {
+		clientDigest[f.Path] = string(f.Digest)
 	}
 	for _, p := range paths {
 		if p == "head.json" {
@@ -767,7 +786,8 @@ func declaredModules(root string) (map[string]bool, error) {
 	return mods, nil
 }
 
-func initializeCLISteps(ctx *godog.ScenarioContext, root string) {
+// Initialise registers the root CLI and embedding acceptance scenarios.
+func Initialise(ctx *godog.ScenarioContext, root string) {
 	w := &cliWorld{root: root}
 	ctx.Before(func(c context.Context, _ *godog.Scenario) (context.Context, error) {
 		cli, embed, err := buildBinaries(root)
@@ -807,7 +827,7 @@ func initializeCLISteps(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^the public Go embedding example and fixture change records$`, w.prep(w.embeddingExample))
 	ctx.Step(`^one record's searchable content changes and another record's fingerprint does not$`, w.prep(w.oneRecordChanges))
 	ctx.Step(`^the example prepares the update through the public library API$`, w.prep(w.examplePreparesUpdate))
-	ctx.Step(`^only the changed record is reanalysed$`, w.onlyChangedReanalysed)
+	ctx.Step(`^only the changed record is reanalysed and no unchanged record is read$`, w.onlyChangedReanalysed)
 	ctx.Step(`^no external indexing process or temporary HTML site is required$`, w.noExternalProcessOrSite)
 	ctx.Step(`^the hosting receipt contract controls checkpoint promotion$`, w.receiptControlsPromotion)
 	ctx.Step(`^no consumer-specific package is imported by the example or core$`, w.noConsumerImports)
