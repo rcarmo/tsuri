@@ -1,6 +1,6 @@
 # TSURI-014 release evidence
 
-SC-017 checks that release claims fail closed. `make release-check` reads `tests/release-report.json` by default, with an explicit `RELEASE_REPORT` override for a candidate report. The report records a full release commit, a clean source tree, every standalone scenario and the required suite outcomes. The planning seed defines the inventory only; its null execution fields and planning status never establish acceptance.
+SC-017 checks that release claims fail closed. `make release-check` reads `tests/release-report.json` by default, with an explicit `RELEASE_REPORT` override for a candidate report. The report records a full release commit, a clean source tree, every standalone scenario and the required suite outcomes. The planning seed defines the inventory only; its null execution fields and planning status never establish acceptance. Every scenario under `specs/features/` or `specs/external/` must be indexed exactly once with reciprocal requirement mappings. Tags cannot exempt a feature from this check. Maintainer-only scenarios live under `specs/tooling/`.
 
 ## Report contract
 
