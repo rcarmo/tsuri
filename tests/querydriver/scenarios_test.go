@@ -10,6 +10,27 @@ import (
 	"github.com/cucumber/godog"
 )
 
+func TestSurfaceQueryScenario(t *testing.T) {
+	selected := 0
+	suite := godog.TestSuite{
+		Name: "surface-query",
+		ScenarioInitializer: func(ctx *godog.ScenarioContext) {
+			InitialiseSurface(ctx, filepath.Join("..", ".."))
+			ctx.Before(func(c context.Context, _ *godog.Scenario) (context.Context, error) { selected++; return c, nil })
+		},
+		Options: &godog.Options{
+			Format: "pretty", Paths: []string{filepath.Join("..", "..", "specs", "features", "tsuri-acceptance.feature")},
+			Tags: "@SC-021", Strict: true, TestingT: t,
+		},
+	}
+	if suite.Run() != 0 {
+		t.Fatal("surface-query scenario failed")
+	}
+	if selected != 1 {
+		t.Fatalf("selected %d surface-query scenarios, want one", selected)
+	}
+}
+
 func TestFilterQueryScenario(t *testing.T) {
 	selected := 0
 	suite := godog.TestSuite{

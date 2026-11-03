@@ -113,6 +113,28 @@ test('compact assertions pin descriptor routing and ownership', async () => {
   }
 });
 
+test('surface-query assertions pin canonical execution and reviewed expectations', async () => {
+  for (const [id, callback] of [['A-SC021-001', 'documentsMatch'], ['A-SC021-002', 'rankingAndHighlights']]) {
+    const row = manifest.assertions.find(a => a.id === id)!;
+    expect(row.bdd.length).toBe(1);
+    const driver = row.bdd[0];
+    expect(driver.path).toBe('tests/querydriver/surface.go');
+    const bytes = await Bun.file(resolve(repo, driver.path)).bytes();
+    const bodies = driver.bodies.map(b => Buffer.from(bytes.subarray(b.start, b.end)).toString());
+    expect(bodies.some(b => b.startsWith(`func (w *queryWorld) ${callback}(`))).toBe(true);
+    expect(Buffer.from(bytes).toString().split('\n')[driver.registration_line - 1]).toContain(`.Step(\`${driver.expression}\`, w.${callback})`);
+    const run = bodies.find(b => b.startsWith('func (w *queryWorld) runQueries('))!;
+    expect(run).toContain('index.BuildGeneration');
+    expect(run).toContain('w.engine.ResolveReference');
+    expect(driver.checks?.some(c => c.path === 'testdata/fixtures/query/expected.json')).toBe(true);
+    expect(row.native.some(n => n.package === './tests/querydriver' && n.tests.includes('TestSurfaceReviewedMismatches'))).toBe(true);
+    if (id === 'A-SC021-002') {
+      const body = bodies.find(b => b.startsWith('func (w *queryWorld) rankingAndHighlights('))!;
+      for (const marker of ['w.engine.Data', 'q.Highlights', 'utf16.Encode', 'utf16.Decode', 'u.End > len(units)']) expect(body).toContain(marker);
+    }
+  }
+});
+
 test('filter assertions pin canonical callbacks and independent expectations', async () => {
   const callbacks: Record<string, string> = {
     'A-SC027-001': 'fieldsMatch', 'A-SC027-002': 'requestsMatch',

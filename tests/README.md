@@ -16,13 +16,13 @@ make bdd BDD_TAGS=@SC-005,@SC-026
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/clidriver TEST_RUN=.
 ```
 
-`tests/querydriver` shares the root SC-027 and SC-030 callbacks. SC-027 uses verified durable publication, reviewed filter/sort vectors, descriptor-route locality and incremental/full-build equality. SC-030 builds its three-document fixture through `index.BuildGeneration` and checks compact results, owned references, exact data routes and pagination. Run both scenarios with:
+`tests/querydriver` shares the root SC-021, SC-027 and SC-030 callbacks. SC-021 runs the unchanged eight-page, 27-query surface/phrase/ranking corpus and validates lazy body highlights through UTF-8 and UTF-16 coordinates. SC-027 uses verified durable publication, reviewed filter/sort vectors, descriptor-route locality and incremental/full-build equality. SC-030 builds its three-document fixture through `index.BuildGeneration` and checks compact results, owned references, exact data routes and pagination. Run all three scenarios with:
 
 ```sh
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver TEST_RUN=.
 ```
 
-The filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
+The surface driver's seven expectation-mismatch checks require named failures for incorrect URLs, missing empty responses, totals, ordering, highlights and missing highlighted/ranked responses. These and the filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
 
 `tests/releasedriver` shares the root SC-017 callbacks. Its synthetic reports exercise the release validator without asserting that this repository has release evidence:
 

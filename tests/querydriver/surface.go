@@ -1,10 +1,11 @@
-//go:build bdd
-
-package bdd
+package querydriver
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -16,9 +17,8 @@ import (
 	"github.com/cucumber/godog"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
+	"gitea.local/rcarmo/tsuri/index"
 	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/state"
 )
 
 type queryCase struct {
@@ -40,6 +40,7 @@ type queryWorld struct {
 	}
 	engine *search.Engine
 	got    map[string][]search.Result
+	totals map[string]int
 }
 
 func (w *queryWorld) dir() string { return filepath.Join(w.root, "testdata", "fixtures", "query") }
@@ -49,12 +50,31 @@ func (w *queryWorld) reviewedFixtures() error {
 	if err != nil {
 		return err
 	}
-	if err := decodeStrict(b, &w.expected); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(b))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&w.expected); err != nil {
 		return err
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return fmt.Errorf("query fixture trailing input: %v", err)
+	}
+	if w.expected.Schema != "tsuri-query-expectations-v1" || w.expected.Ranking != "tsuri-ranking-v1" || len(w.expected.Queries) != 27 {
+		return fmt.Errorf("unexpected reviewed query contract")
+	}
+	seen := map[string]bool{}
+	for i, q := range w.expected.Queries {
+		if q.ID != fmt.Sprintf("Q%02d", i+1) || seen[q.ID] || (q.Profile != "en" && q.Profile != "pt") {
+			return fmt.Errorf("invalid reviewed query %s", q.ID)
+		}
+		seen[q.ID] = true
 	}
 	names, err := filepath.Glob(filepath.Join(w.dir(), "*.html"))
 	if err != nil {
 		return err
+	}
+	if len(names) != 8 {
+		return fmt.Errorf("query fixture has %d pages, want eight", len(names))
 	}
 	w.pages = map[string]analysis.Extraction{}
 	for _, n := range names {
@@ -106,34 +126,39 @@ func (w *queryWorld) variantsAndCompounds() error {
 }
 
 func (w *queryWorld) runQueries() error {
-	var changes []build.Change
 	keys := make([]string, 0, len(w.pages))
 	for k := range w.pages {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	for _, k := range keys {
-		changes = append(changes, build.Change{Upsert: &build.Upsert{SourceKey: k, URL: "/" + k + ".html", Title: k, Extraction: w.pages[k]}})
+	docs := make([]index.Document, 0, len(keys))
+	for i, k := range keys {
+		docs = append(docs, index.Document{ID: uint32(i), URL: "/" + k + ".html", Title: k, Extraction: w.pages[k]})
 	}
-	sink := build.MemorySink{}
-	// One term per leaf, so prefix and inverse-prefix routing cross leaves.
-	plan, err := build.Prepare(context.Background(), state.New("query-fixture", build.Defaults(state.Options{LeafBytes: 1, Fanout: 3})), changes, sink)
+	generation, err := index.BuildGeneration(context.Background(), index.GenerationOptions{Lineage: "query-fixture", Revision: 1}, docs)
 	if err != nil {
 		return err
 	}
-	sink["head.json"] = plan.Head
-	if w.engine, err = search.Open(context.Background(), &search.MapFetcher{Files: sink}); err != nil {
+	if generation.Manifest.Ranking != w.expected.Ranking {
+		return fmt.Errorf("manifest ranking %s, expectations for %s", generation.Manifest.Ranking, w.expected.Ranking)
+	}
+	files, err := filterGenerationFiles(generation)
+	if err != nil {
 		return err
 	}
-	if w.engine.Manifest().Ranking != w.expected.Ranking {
-		return fmt.Errorf("manifest ranking %s, expectations for %s", w.engine.Manifest().Ranking, w.expected.Ranking)
+	w.engine, err = search.Open(context.Background(), &fixtureFetcher{files: files})
+	if err != nil {
+		return err
 	}
 	w.got = map[string][]search.Result{}
+	w.totals = map[string]int{}
 	for _, q := range w.expected.Queries {
-		rs, err := w.engine.Search(context.Background(), q.Query, q.Profile)
+		response, err := w.engine.Query(context.Background(), search.Request{Text: q.Query, Profile: q.Profile})
 		if err != nil {
 			return fmt.Errorf("%s %q: %w", q.ID, q.Query, err)
 		}
+		rs := response.Results
+		w.totals[q.ID] = response.Total
 		for i := range rs {
 			resolved, err := w.engine.ResolveReference(context.Background(), rs[i].Reference())
 			if err != nil {
@@ -157,7 +182,15 @@ func urls(rs []search.Result) []string {
 func (w *queryWorld) documentsMatch() error {
 	var bad []string
 	for _, q := range w.expected.Queries {
-		got := urls(w.got[q.ID])
+		total, present := w.totals[q.ID]
+		if !present || total != len(q.Results) {
+			bad = append(bad, fmt.Sprintf("%s total %d (present=%t), want %d", q.ID, total, present, len(q.Results)))
+		}
+		results, observed := w.got[q.ID]
+		if !observed {
+			bad = append(bad, q.ID+" has no observed response")
+		}
+		got := urls(results)
 		sorted := slices.Clone(got)
 		sort.Strings(sorted)
 		want := slices.Clone(q.Results)
@@ -175,7 +208,20 @@ func (w *queryWorld) documentsMatch() error {
 func (w *queryWorld) rankingAndHighlights() error {
 	var bad []string
 	for _, q := range w.expected.Queries {
-		rs := w.got[q.ID]
+		rs, present := w.got[q.ID]
+		if !present {
+			bad = append(bad, q.ID+" has no observed response")
+			continue
+		}
+		presentURLs := map[string]bool{}
+		for _, r := range rs {
+			presentURLs[r.URL] = true
+		}
+		for url := range q.Highlights {
+			if !presentURLs[url] {
+				bad = append(bad, fmt.Sprintf("%s missing highlighted result %s", q.ID, url))
+			}
+		}
 		if q.Ordered && !slices.Equal(urls(rs), q.Results) {
 			bad = append(bad, fmt.Sprintf("%s %q order %v, want %v", q.ID, q.Query, urls(rs), q.Results))
 		}
@@ -184,15 +230,21 @@ func (w *queryWorld) rankingAndHighlights() error {
 			if !ok {
 				continue
 			}
-			f, err := w.engine.Fragment(context.Background(), r)
+			_, f, err := w.engine.Data(context.Background(), r.Reference())
 			if err != nil {
 				return err
+			}
+			if f == nil {
+				return fmt.Errorf("A-SC021-002 %s has no body fragment", q.ID)
 			}
 			x := search.MakeExcerpt(f, r.Positions, search.DefaultWindow)
 			got := x.Highlights()
 			units := utf16.Encode([]rune(x.Text))
 			var viaUTF16 []string
 			for _, u := range x.UTF16 {
+				if u.Start < 0 || u.End < u.Start || u.End > len(units) {
+					return fmt.Errorf("A-SC021-002 invalid UTF-16 highlight range %+v", u)
+				}
 				viaUTF16 = append(viaUTF16, string(utf16.Decode(units[u.Start:u.End])))
 			}
 			if !reflect.DeepEqual(got, want) || !reflect.DeepEqual(viaUTF16, want) {
@@ -206,7 +258,8 @@ func (w *queryWorld) rankingAndHighlights() error {
 	return nil
 }
 
-func initializeQuerySteps(ctx *godog.ScenarioContext, root string) {
+// InitialiseSurface registers the root SC-021 callbacks.
+func InitialiseSurface(ctx *godog.ScenarioContext, root string) {
 	w := &queryWorld{root: root}
 	ctx.Step(`^reviewed fixtures where distinct surface tokens share a stemmed retrieval key$`, w.reviewedFixtures)
 	ctx.Step(`^the fixtures include diacritic variants and compound parts at shared positions$`, w.variantsAndCompounds)

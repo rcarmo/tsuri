@@ -29,7 +29,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	initializeFormatSteps(ctx, w.root)
 	initializeSearchSteps(ctx, w.root)
 	initializePublishSteps(ctx, w.root)
-	initializeQuerySteps(ctx, w.root)
+	querydriver.InitialiseSurface(ctx, w.root)
 	querydriver.InitialiseFilters(ctx, w.root)
 	querydriver.Initialise(ctx)
 	initializeDeletionSteps(ctx, w.root)
