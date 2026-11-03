@@ -236,3 +236,22 @@ The reference corpus and harness are maintainer tooling (`internal/refcorpus`, `
 | SC-072 | R65k budgets (phase M10): manifest stored size, cold exact-term requests, cold `data()` requests, and objects and bytes written by a one-page edit, measured and recorded against the ratified budgets. |
 
 SC-026 scores come from `tools/ranking-oracle/oracle.ts`, which applies the formula to hand-counted term frequencies and lengths.
+
+### Tree and reference-corpus assertions
+
+| Assertion | Required observation |
+|---|---|
+| A-SC070-001 | Random upsert/removal sequences cover all ten collection roles; each incremental root and reachable stored object equals a full build with the same IDs. |
+| A-SC070-002 | Earlier roots remain readable and unchanged after later edits, including removal of every row. |
+| A-SC070-003 | Unchanged effective documents emit no object or release delta and do not switch the head. |
+| A-SC070-004 | Full generation verification accepts each incremental generation and its corresponding rebuild. |
+| A-SC071-001 | Independent boundary vectors determine cuts from role, level, absolute keys and canonical row bytes. |
+| A-SC071-002 | Chunks, embedded roots, depth, ranges, counts and aggregates obey their role, level and short-tail rules. |
+| A-SC071-003 | Over 1,000 deterministic random single-row edits of at least 10,000 rows, replacements average at most three chunks per level. |
+| A-SC071-004 | Separate edit windows preserve intervening subtrees without reading or rewriting their payloads. |
+| A-SC071-005 | Root growth, collapse and descriptor-only diff preserve the exact live collection and omit equal subtrees. |
+| A-SC072-001 | The measured corpus is the complete 65,536-page R65k profile with the declared seed, fields and reproducible digest. |
+| A-SC072-002 | Initial build, all eight mutation batches and all seven queries have complete measured commands, resources and required request traces. |
+| A-SC072-003 | Stored manifest size, cold exact-term and data requests, and one-page edit objects/bytes meet the ratified budgets. |
+| A-SC072-004 | No-op adds zero public objects or bytes and retains the exact head bytes. |
+| A-SC072-005 | Slices, missing measurements, mismatched corpus/binary identities and unratified budgets cannot produce acceptance. |

@@ -50,7 +50,7 @@ func TestInventoryUsesRuntimeTags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(contracts) != 29 {
+	if len(contracts) != 35 {
 		t.Fatalf("standalone count %d", len(contracts))
 	}
 	for _, id := range []string{"SC-001", "SC-003", "SC-004", "SC-006", "SC-016", "SC-022", "SC-028"} {
@@ -67,12 +67,22 @@ func TestInventoryUsesRuntimeTags(t *testing.T) {
 			t.Fatalf("missing %s", id)
 		}
 	}
+	counts := map[string]int{"SC-070": 4, "SC-071": 5, "SC-072": 5, "SC-073": 5, "SC-074": 5, "SC-075": 4}
 	for _, c := range contracts {
+		if want, ok := counts[c.ID]; ok {
+			if !c.Native || c.Browser || len(c.Assertions) != want {
+				t.Fatalf("layout contract %s: %+v", c.ID, c)
+			}
+			delete(counts, c.ID)
+		}
 		if c.ID == "SC-015" {
 			t.Fatal("external profile leaked")
 		}
 		if c.ID == "SC-029" && (!c.Native || c.Browser) {
 			t.Fatalf("plain text tags %+v", c)
 		}
+	}
+	if len(counts) != 0 {
+		t.Fatalf("missing layout scenarios: %v", counts)
 	}
 }

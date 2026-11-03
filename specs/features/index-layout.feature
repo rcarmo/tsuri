@@ -1,0 +1,56 @@
+Feature: One content-defined layout supports updates and reads
+  @TSURI-006 @TSURI-007 @SC-070 @native
+  Scenario: Incremental generations equal a full rebuild of the same live set
+    Given reviewed fixtures for all ten ordered collection roles
+    When random upserts and removals retain the same document ID assignment
+    Then incremental roots and reachable object bytes equal a full rebuild after every generation
+    And earlier roots remain readable and unchanged after edits and complete removal
+    And unchanged effective documents emit no object or release delta and retain the head
+    And full verification accepts each incremental generation and its rebuild
+
+  @TSURI-006 @SC-071 @native
+  Scenario: Content-defined edits preserve canonical shape and bounded windows
+    Given independent role-specific chunk boundary vectors and a tree of at least 10000 rows
+    When I apply 1000 deterministic random single-row edits and separate edit windows
+    Then cuts match the reviewed role level keys and canonical row bytes
+    And chunk limits root size depth ranges counts and aggregates obey the format rules
+    And replacements average at most three chunks per level
+    And intervening unchanged payloads are neither read nor rewritten
+    And root growth collapse and descriptor-only diff preserve the exact live collection
+
+  @TSURI-006 @SC-072 @native @benchmark
+  Scenario: The full reference corpus meets ratified layout budgets
+    Given the complete seeded 65536-page R65k corpus with its reproducible digest
+    When the initial build eight mutation batches and seven queries are measured
+    Then the corpus binary commands resources and required request traces are identified
+    And stored manifest query data and one-page edit costs meet the ratified budgets
+    And no-op adds zero public objects or bytes and retains the exact head
+    And slices missing measurements mismatched identities and unratified budgets fail acceptance
+
+  @TSURI-006 @TSURI-007 @SC-073 @native
+  Scenario: Sparse preparation and delta verification avoid unchanged payloads
+    Given a published 10000-page generation and one changed page
+    When I prepare and independently verify its candidate delta
+    Then one document is analysed and no unchanged document record or fragment is read
+    And only changed routes edit windows and permitted transition probes are read
+    And roots and exact object and release sets equal the independently rebuilt result
+    And forged rows copied children stale totals and incorrect deltas fail before publication
+    And snapshot conflicts and incomplete configuration changes fail without mutation
+
+  @TSURI-007 @TSURI-008 @SC-074 @native @fault
+  Scenario: Durable operation failures resolve without mixed generations
+    Given returned-error and abrupt-exit injection at every durable operation boundary
+    When preparation publication commit and collection are interrupted and reopened
+    Then Settle Recover or Rollback resolves exactly the parent or candidate generation
+    And a visible unverified candidate blocks publication and rollback revokes its receipt first
+    And collection resumes its exact durable intent and deletes only owned unreferenced objects
+    And dry runs preserve source and host bytes and unresolved intents block incompatible operations
+
+  @TSURI-007 @TSURI-008 @SC-075 @native
+  Scenario: Retention quarantines IDs and preserves returning holders
+    Given removed IDs and retained generations on both sides of their release revisions
+    When returning holders and new source keys are allocated together
+    Then retained generations prevent protected IDs passing to another holder
+    And returning protected holders restore their IDs before new-key allocation
+    And eligible IDs are allocated lowest first to new keys in byte order without a record scan
+    And uint32 exhaustion returns id_exhausted without partial assignments or registry changes

@@ -173,3 +173,22 @@ Prepare first determines old and final URLs for the changed live set. An old URL
 | SC-073 | On a 10,000-page corpus, a one-page edit analyses one document, reads no unchanged document record or fragment, and its object reads and writes stay within the TSURI-007.7 route bound. Delta verification accepts it, and rejects plans with a forged leaf row, a forged reused child and a stale manifest total. |
 | SC-074 | Fault injection at every durable step of Prepare, Publish and Commit leaves a store that Settle, Recover or Rollback resolves to either the parent or the candidate, never a mixture. |
 | SC-075 | IDs: a removed key's ID is not reused while any retained generation predates the removal; it is reused afterwards; re-inserting the same key during quarantine restores its ID. |
+
+### Update, durability and ID assertions
+
+| Assertion | Required observation |
+|---|---|
+| A-SC073-001 | A one-page edit in 10,000 pages analyses one document and reads no unchanged document record or fragment. |
+| A-SC073-002 | Prepare and delta verification read only changed routes, edit windows and permitted transition probes; equal subtree payloads are not scanned. |
+| A-SC073-003 | Candidate roots and exact object/release sets equal the independently reconstructed full result with the same IDs. |
+| A-SC073-004 | Forged rows, copied children from another context, stale totals and incorrect private or public deltas fail before publication. |
+| A-SC073-005 | Verification binds the exact parent/candidate snapshots; incomplete configuration changes and changed source identities fail without mutation. |
+| A-SC074-001 | Returned failures at durable preparation, publication and commit boundaries preserve a recoverable parent or candidate. |
+| A-SC074-002 | Abrupt process exits at those boundaries are resolved by Settle, Recover or Rollback without a mixed generation. |
+| A-SC074-003 | A visible unverified candidate blocks further publication; rollback durably revokes a verified receipt before changing the head. |
+| A-SC074-004 | Returned and abrupt GC failures retain the exact durable collection intent and delete only its owned, unreferenced objects. |
+| A-SC074-005 | Dry runs do not mutate source state or the host; unresolved publication and GC intents block incompatible operations. |
+| A-SC075-001 | A retained generation protects the removed holder's ID until every retained revision reaches its release revision. |
+| A-SC075-002 | A returning protected holder restores its ID before any new-key allocation. |
+| A-SC075-003 | Eligible IDs are allocated lowest first, to new keys in ascending byte order, without scanning unchanged document records. |
+| A-SC075-004 | Exhaustion returns id_exhausted before uint32 overflow and leaves the registry and assignments unchanged. |
