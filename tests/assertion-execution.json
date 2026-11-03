@@ -5994,20 +5994,50 @@
     },
     {
       "id": "A-SC030-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical compact-query callbacks: literal body/field coordinates, owned arrays and data, exact descriptor-routed stats/values/fragment reads, membership-only filtering, snapshot-bound references and exact-total pagination. Source pins are not outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/compact_steps_test.go",
-          "source_sha256": "9e1ddc417e2d3abf3b6861376f189f152acd7d9d04dd7d0ea14b001ea5af3c5e",
-          "expression": "^initial results contain document IDs scores and owned matching locations but no URLs$",
-          "registration_line": 226,
+          "path": "tests/querydriver/compact.go",
+          "source_sha256": "19f55e9ccd4c152b3c0e1490dfe9ce0ee3784e8edf78164c08c92ec260f9b38e",
           "bodies": [
             {
-              "start": 1429,
-              "end": 2299,
-              "sha256": "4d540294a6fb61994c841504c1c8f676a4258533bc152bd85b89d6a6674738c0"
+              "start": 4536,
+              "end": 6407,
+              "sha256": "8280694efc8d497f26d63317cafb9b1e0695f8b549bd3691cef086458e8492dd"
+            },
+            {
+              "start": 4331,
+              "end": 4534,
+              "sha256": "5addc25832331eb9d639a6d3d8b08432111bad73249ba828b491adafa1370b5c"
+            },
+            {
+              "start": 2314,
+              "end": 3961,
+              "sha256": "4217d4716f56a0134d9209f5b5ff9e3a0a77ec8d4b6575b68cc4e090d9443c0c"
+            },
+            {
+              "start": 3963,
+              "end": 4329,
+              "sha256": "b19e12fa90e1e0ff7e8232b5b71719f1a1c5150792d0d9d50c9aa962937200b2"
+            },
+            {
+              "start": 1006,
+              "end": 1756,
+              "sha256": "8f51d58a77efff863c6b2429649a9741e933ae116f47a01dea915fd1a0250f05"
+            },
+            {
+              "start": 1758,
+              "end": 2312,
+              "sha256": "a3a817f3f909e4b836c63d1261905e802ebd19419debff989b8f2b47b9cac92a"
+            },
+            {
+              "start": 340,
+              "end": 926,
+              "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
             }
-          ]
+          ],
+          "expression": "^initial results contain document IDs scores and owned body and field-local matching locations but no URLs$",
+          "registration_line": 313
         }
       ],
       "native": [],
@@ -6015,20 +6045,35 @@
     },
     {
       "id": "A-SC030-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical compact-query callbacks: literal body/field coordinates, owned arrays and data, exact descriptor-routed stats/values/fragment reads, membership-only filtering, snapshot-bound references and exact-total pagination. Source pins are not outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/compact_steps_test.go",
-          "source_sha256": "9e1ddc417e2d3abf3b6861376f189f152acd7d9d04dd7d0ea14b001ea5af3c5e",
-          "expression": "^equal scores are ordered by document ID ascending$",
-          "registration_line": 227,
+          "path": "tests/querydriver/compact.go",
+          "source_sha256": "19f55e9ccd4c152b3c0e1490dfe9ce0ee3784e8edf78164c08c92ec260f9b38e",
           "bodies": [
             {
-              "start": 2336,
-              "end": 2505,
-              "sha256": "e4e3e09f657703d2112a2c07594949d0990b2bdc99323cae37b26c116866f334"
+              "start": 6409,
+              "end": 6648,
+              "sha256": "48a8e193660b264884511d720d12f76e7a76e0d84e430e7e84ca218c425c0298"
+            },
+            {
+              "start": 2314,
+              "end": 3961,
+              "sha256": "4217d4716f56a0134d9209f5b5ff9e3a0a77ec8d4b6575b68cc4e090d9443c0c"
+            },
+            {
+              "start": 3963,
+              "end": 4329,
+              "sha256": "b19e12fa90e1e0ff7e8232b5b71719f1a1c5150792d0d9d50c9aa962937200b2"
+            },
+            {
+              "start": 340,
+              "end": 926,
+              "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
             }
-          ]
+          ],
+          "expression": "^equal scores are ordered by document ID ascending$",
+          "registration_line": 314
         }
       ],
       "native": [],
@@ -6036,20 +6081,45 @@
     },
     {
       "id": "A-SC030-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical compact-query callbacks: literal body/field coordinates, owned arrays and data, exact descriptor-routed stats/values/fragment reads, membership-only filtering, snapshot-bound references and exact-total pagination. Source pins are not outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/compact_steps_test.go",
-          "source_sha256": "9e1ddc417e2d3abf3b6861376f189f152acd7d9d04dd7d0ea14b001ea5af3c5e",
-          "expression": "^requesting one result resolves only its page data with the original generation reference$",
-          "registration_line": 230,
+          "path": "tests/querydriver/compact.go",
+          "source_sha256": "19f55e9ccd4c152b3c0e1490dfe9ce0ee3784e8edf78164c08c92ec260f9b38e",
           "bodies": [
             {
-              "start": 2542,
-              "end": 6034,
-              "sha256": "a82450b4ba0a8cf69bfbe1749fe6922eb38561d88f8a464135c21f9aac95f52e"
+              "start": 7589,
+              "end": 10466,
+              "sha256": "08f04ac319f21797e47dc151282e11b50dfe21280e42c9b7ca691acafccf6878"
+            },
+            {
+              "start": 1006,
+              "end": 1756,
+              "sha256": "8f51d58a77efff863c6b2429649a9741e933ae116f47a01dea915fd1a0250f05"
+            },
+            {
+              "start": 1758,
+              "end": 2312,
+              "sha256": "a3a817f3f909e4b836c63d1261905e802ebd19419debff989b8f2b47b9cac92a"
+            },
+            {
+              "start": 2314,
+              "end": 3961,
+              "sha256": "4217d4716f56a0134d9209f5b5ff9e3a0a77ec8d4b6575b68cc4e090d9443c0c"
+            },
+            {
+              "start": 3963,
+              "end": 4329,
+              "sha256": "b19e12fa90e1e0ff7e8232b5b71719f1a1c5150792d0d9d50c9aa962937200b2"
+            },
+            {
+              "start": 340,
+              "end": 926,
+              "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
             }
-          ]
+          ],
+          "expression": "^requesting one result fetches only its stats and values routes and fragment with the original generation reference$",
+          "registration_line": 316
         }
       ],
       "native": [],
@@ -6057,20 +6127,50 @@
     },
     {
       "id": "A-SC030-004",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical compact-query callbacks: literal body/field coordinates, owned arrays and data, exact descriptor-routed stats/values/fragment reads, membership-only filtering, snapshot-bound references and exact-total pagination. Source pins are not outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/compact_steps_test.go",
-          "source_sha256": "9e1ddc417e2d3abf3b6861376f189f152acd7d9d04dd7d0ea14b001ea5af3c5e",
-          "expression": "^an explicit engine page returns only selected matching locations while retaining the exact total$",
-          "registration_line": 228,
+          "path": "tests/querydriver/compact.go",
+          "source_sha256": "19f55e9ccd4c152b3c0e1490dfe9ce0ee3784e8edf78164c08c92ec260f9b38e",
           "bodies": [
             {
-              "start": 6071,
-              "end": 6770,
-              "sha256": "4d7f68fc8c619d3468d833dd32b2438b8b0f42cafc28bc17b35c99baa7c53fe1"
+              "start": 10468,
+              "end": 11018,
+              "sha256": "4a333d35065e11e5d5a8f8f0717918a65dbc97e226db1042929f5637268160dc"
+            },
+            {
+              "start": 4331,
+              "end": 4534,
+              "sha256": "5addc25832331eb9d639a6d3d8b08432111bad73249ba828b491adafa1370b5c"
+            },
+            {
+              "start": 2314,
+              "end": 3961,
+              "sha256": "4217d4716f56a0134d9209f5b5ff9e3a0a77ec8d4b6575b68cc4e090d9443c0c"
+            },
+            {
+              "start": 3963,
+              "end": 4329,
+              "sha256": "b19e12fa90e1e0ff7e8232b5b71719f1a1c5150792d0d9d50c9aa962937200b2"
+            },
+            {
+              "start": 1758,
+              "end": 2312,
+              "sha256": "a3a817f3f909e4b836c63d1261905e802ebd19419debff989b8f2b47b9cac92a"
+            },
+            {
+              "start": 1006,
+              "end": 1756,
+              "sha256": "8f51d58a77efff863c6b2429649a9741e933ae116f47a01dea915fd1a0250f05"
+            },
+            {
+              "start": 340,
+              "end": 926,
+              "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
             }
-          ]
+          ],
+          "expression": "^an explicit engine page returns only selected matching locations while retaining the exact total$",
+          "registration_line": 317
         }
       ],
       "native": [],
@@ -6078,20 +6178,30 @@
     },
     {
       "id": "A-SC030-005",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical compact-query callbacks: literal body/field coordinates, owned arrays and data, exact descriptor-routed stats/values/fragment reads, membership-only filtering, snapshot-bound references and exact-total pagination. Source pins are not outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/compact_steps_test.go",
-          "source_sha256": "9e1ddc417e2d3abf3b6861376f189f152acd7d9d04dd7d0ea14b001ea5af3c5e",
-          "expression": "^a filter-only engine page loads query-only stats without page values$",
-          "registration_line": 229,
+          "path": "tests/querydriver/compact.go",
+          "source_sha256": "19f55e9ccd4c152b3c0e1490dfe9ce0ee3784e8edf78164c08c92ec260f9b38e",
           "bodies": [
             {
-              "start": 6815,
-              "end": 7603,
-              "sha256": "a2851a435b51076e3c6e54f791c96e998183fb525ea5e4313d606eacc81862e2"
+              "start": 6650,
+              "end": 7587,
+              "sha256": "0f6e4091efb7da517cb7aca63c62a8934dc01a9d7f3831b2d575e2e6db80d01e"
+            },
+            {
+              "start": 2314,
+              "end": 3961,
+              "sha256": "4217d4716f56a0134d9209f5b5ff9e3a0a77ec8d4b6575b68cc4e090d9443c0c"
+            },
+            {
+              "start": 340,
+              "end": 926,
+              "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
             }
-          ]
+          ],
+          "expression": "^a filter-only engine page reads membership without stats values or fragments$",
+          "registration_line": 315
         }
       ],
       "native": [],
