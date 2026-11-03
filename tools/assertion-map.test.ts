@@ -232,6 +232,38 @@ test('release assertions pin the shared validator and named failure inventory', 
   }
 });
 
+test('protocol assertions pin durable canonical callbacks, faults and observation checks', async () => {
+  const callbacks: Record<string, string[]> = {
+    'A-SC012-001': ['notAnnounced'], 'A-SC012-002': ['parentReadable'],
+    'A-SC012-003': ['notPromoted'], 'A-SC012-004': ['dependencies'],
+    'A-SC012-005': ['switched', 'retryCommit'],
+    'A-SC013-001': ['candidateMatch'], 'A-SC013-002': ['parentRetry'],
+    'A-SC013-003': ['foreignStops'], 'A-SC013-004': ['receiptsRejected'],
+    'A-SC018-001': ['journalRecords'], 'A-SC018-002': ['blocked'],
+    'A-SC018-003': ['privateRecoverable'], 'A-SC018-004': ['recover', 'promoted'],
+    'A-SC018-005': ['rollback'],
+  };
+  for (const [id, names] of Object.entries(callbacks)) {
+    const row = manifest.assertions.find(a => a.id === id)!;
+    expect(row.bdd.length).toBe(names.length);
+    for (const [i, driver] of row.bdd.entries()) {
+      expect(driver.path).toBe('tests/publishdriver/protocol.go');
+      const bytes = await Bun.file(resolve(repo, driver.path)).bytes();
+      const bodies = driver.bodies.map(b => Buffer.from(bytes.subarray(b.start, b.end)).toString());
+      expect(bodies.some(b => b.startsWith(`func (p *protocolWorld) ${names[i]}(`))).toBe(true);
+      expect(Buffer.from(bytes).toString().split('\n')[driver.registration_line - 1]).toContain(`.Step(\`${driver.expression}\`, p.${names[i]})`);
+      for (const helper of ['prepare', 'observe', 'check', 'run', 'uncertain', 'reopen', 'commit', 'InitialiseProtocol']) {
+        expect(bodies.some(b => b.startsWith(`func ${helper}(`) || b.startsWith(`func (p *protocolWorld) ${helper}(`))).toBe(true);
+      }
+      for (const path of ['tests/publishdriver/protocol_observation.go', 'tests/publishdriver/steps.go', 'tests/publishdriver/temp_test.go']) {
+        expect(driver.checks?.some(c => c.path === path)).toBe(true);
+      }
+      expect(bodies.some(b => b.includes('return h.LocalHost.SwapHead(c, etag, b)') && b.includes('h.ops = append(h.ops, "swap "+etag)'))).toBe(true);
+    }
+    expect(row.native.some(n => n.package === './tests/publishdriver' && n.tests.includes('TestProtocolReviewedMismatches'))).toBe(true);
+  }
+});
+
 test('publication-write assertions pin the observing host', async () => {
   for (const [id, path, markers] of [
     ['A-SC007-005', 'tests/publishdriver/steps.go', ['h.ops = append(h.ops, "put "+p)', 'return h.LocalHost.Put(c, p, b)']],

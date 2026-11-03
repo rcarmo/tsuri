@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/publish"
 	"gitea.local/rcarmo/tsuri/state"
 )
 
@@ -104,12 +103,12 @@ func TestProtocolReviewedMismatches(t *testing.T) {
 		{"rollback-immutable-write", "A-SC018-005", func(o *protocolObservation) {
 			o.head = o.parentHead
 			o.journal = nil
-			o.ops = []string{"head", "swap candidate", "head"}
+			o.ops = []string{"head", "swap opaque-parent", "head"}
 		}, func(o *protocolObservation) { o.ops = append(o.ops, "put objects/forbidden") }},
 		{"rollback-root-change", "A-SC018-005", func(o *protocolObservation) {
 			o.head = o.parentHead
 			o.journal = nil
-			o.ops = []string{"head", "swap candidate", "head"}
+			o.ops = []string{"head", "swap opaque-parent", "head"}
 		}, func(o *protocolObservation) { o.root = o.candidate }},
 		{"foreign-rollback", "A-SC018-005", func(o *protocolObservation) {
 			o.foreign = true
@@ -136,5 +135,3 @@ func TestProtocolReviewedMismatches(t *testing.T) {
 		})
 	}
 }
-
-var _ = publish.ErrUncertain
