@@ -1022,6 +1022,78 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC010-001",
+      "bdd": [
+        {
+          "path": "tests/querydriver/retention.go",
+          "function": "retained"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/retention_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestRetentionReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC010-002",
+      "bdd": [
+        {
+          "path": "tests/querydriver/retention.go",
+          "function": "newTab"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/retention_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestRetentionReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC010-003",
+      "bdd": [
+        {
+          "path": "tests/querydriver/retention.go",
+          "function": "refreshes"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/retention_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestRetentionReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC010-004",
+      "bdd": [
+        {
+          "path": "tests/querydriver/retention.go",
+          "function": "gc"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/retention_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestRetentionReviewedMismatches"
+          ]
+        }
+      ]
     }
   ]
 }

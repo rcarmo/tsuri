@@ -883,99 +883,758 @@
     },
     {
       "id": "A-SC010-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-010 retained-reader/GC execution against canonical durable publications and unchanged deletion HTML: literal dawn descriptor route and private a fragment, cold retained lazy reads without republishing, no old reachability in the new generation, head/manifest-first expiry refresh, no-I/O inconsistent old reference, retention/pins and invalid policy, exact host/private worklists from independent record closures and inventory, no planning writes, actual deletion and current Verify, idempotent completed retry. Sixteen untagged sensitivity cases require named assertion failures. A-SC010-005 continuation characterisation is separate and is not curated here. Pins are not receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/deletion_steps_test.go",
-          "source_sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc",
-          "expression": "^the retained object is still available without being republished$",
-          "registration_line": 1044,
+          "path": "tests/querydriver/retention.go",
+          "source_sha256": "edc8d214cad12f5c7ddcb7ffbfeb6edbf32538040a3c56c398e2cd80edf906e8",
           "bodies": [
             {
-              "start": 19126,
-              "end": 19830,
-              "sha256": "6fd965bc16461efe3ff34047d1629f402b8c949bfd154383c8e63a7288f240ea"
+              "start": 591,
+              "end": 728,
+              "sha256": "56f9c6533d8f801616177cebbe368b569fbc4119fd10330cdb5f406457a80e52"
+            },
+            {
+              "start": 729,
+              "end": 935,
+              "sha256": "730b7181ed5cee42ab35a3f439c1134b67577d8c1b2f3bf466befa208bb86a02"
+            },
+            {
+              "start": 937,
+              "end": 1695,
+              "sha256": "16013bbb366795967be51461b615a937007d098b677f01a3c9899bc009df7942"
+            },
+            {
+              "start": 1697,
+              "end": 2202,
+              "sha256": "0db737d407a283d76296e486010ce3b560469d0c1f8710019d26aebe9333fa4f"
+            },
+            {
+              "start": 2203,
+              "end": 2590,
+              "sha256": "58a31ce6ac0d93186223b0663932fe6b52a13883bb4eafe47bfa41373d183732"
+            },
+            {
+              "start": 2591,
+              "end": 2985,
+              "sha256": "fdb57d1ad9ef80634975f10315bcbc2d668732e525170f0b8054e40ecdb27fba"
+            },
+            {
+              "start": 2986,
+              "end": 3963,
+              "sha256": "c48ae5222cb4ab9730e595564fbf9843659b6c8a9f78b75aa360c200dd637462"
+            },
+            {
+              "start": 3965,
+              "end": 4147,
+              "sha256": "307093d2f370be1e7a39b3283770a93748c6cdaaab89975cb40adbab2b142c51"
+            },
+            {
+              "start": 4148,
+              "end": 4587,
+              "sha256": "8b35448b757825abb776c824f4089c93ad4e2a24d1b2f4154a148b698075bbe8"
+            },
+            {
+              "start": 4588,
+              "end": 5673,
+              "sha256": "9627cf154ab5e5a58e896e5cebd4388e5b582c65996ffc4991909d24634648a6"
+            },
+            {
+              "start": 5767,
+              "end": 6910,
+              "sha256": "b1f5e5599cec7b46e49226358641fdeda09eee80d9cc1f858ca3f9ec2ffa7676"
+            },
+            {
+              "start": 6911,
+              "end": 7111,
+              "sha256": "6eac77ea1485189e5ba609919909147be9c9d6b08cacf71f9f2a8b1ac313adb5"
+            },
+            {
+              "start": 7112,
+              "end": 9114,
+              "sha256": "75001c3d61d58588eeddf7635148878e4c1f45a713f6df42e9ef4465baee7fed"
+            },
+            {
+              "start": 9115,
+              "end": 10336,
+              "sha256": "e32effc612acbfbf6ed44fcbfe2714d843502084bdb74ed2299e231b139168e4"
+            },
+            {
+              "start": 10337,
+              "end": 11080,
+              "sha256": "8ec5a6aaff0b73b0d928b5282b9d63114b70116d9c09f933424c3b526ca99a72"
+            },
+            {
+              "start": 11081,
+              "end": 11578,
+              "sha256": "62d88f7a62fb17dea415c1aa21b44e8dae23fbd4678bcbaad6ea225fafce540a"
+            },
+            {
+              "start": 12190,
+              "end": 12296,
+              "sha256": "31206e002ed0816f63eb24444b773166934c4272bc03691e4c43a671543d9a99"
+            },
+            {
+              "start": 16889,
+              "end": 17938,
+              "sha256": "db93408789377be12a3cc99731161bcdaaf557c8406b564be6e0ea9b05a103ca"
+            },
+            {
+              "start": 11579,
+              "end": 11660,
+              "sha256": "ab69ed54a8b34f44729f4cc94ed120f3c42d807e5364f65cc4d16d0cc5d919ad"
             }
           ],
+          "expression": "^the retained object is still available without being republished$",
+          "registration_line": 590,
           "checks": [
             {
-              "path": "tests/bdd/publish_steps_test.go",
-              "source_sha256": "af1948f523314b3fbf94ecc82bb30ee449118cfb6e642942e2f5c0f56fe9dd0e",
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
               "bodies": [
                 {
-                  "start": 808,
-                  "end": 1051,
-                  "sha256": "25d1916d54da85d874b2bb9b2a8d3b440a7dd7a6be073138ac3fe752ee7d9ba9"
+                  "start": 3480,
+                  "end": 4001,
+                  "sha256": "4c229323900dac45e67bf511ad010c54723773912013d7295e09ee165d6ac29c"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 133,
+                  "end": 607,
+                  "sha256": "1a08dcefb103639bf828d000e6d51492bccefc661e2b3ffda28ab15e5b332d14"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/a.html",
+              "source_sha256": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 199,
+                  "sha256": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/b.html",
+              "source_sha256": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 187,
+                  "sha256": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/c.html",
+              "source_sha256": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 190,
+                  "sha256": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb"
                 }
               ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/retention_test.go",
+          "source_sha256": "9de5a2432d88898730657bb09d265c0c473029d04e4b1a0df611dfac4cebf495",
+          "bodies": [
+            {
+              "start": 82,
+              "end": 906,
+              "sha256": "0f8a53bf553f0736d537baea694e7336318c878e2fe656a6e479b827b655cf68"
+            },
+            {
+              "start": 907,
+              "end": 4101,
+              "sha256": "3053c6603514fec8d657312b549e62a2288f4fed44e1ed97b59f0c950ca3caed"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestRetentionReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC010-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-010 retained-reader/GC execution against canonical durable publications and unchanged deletion HTML: literal dawn descriptor route and private a fragment, cold retained lazy reads without republishing, no old reachability in the new generation, head/manifest-first expiry refresh, no-I/O inconsistent old reference, retention/pins and invalid policy, exact host/private worklists from independent record closures and inventory, no planning writes, actual deletion and current Verify, idempotent completed retry. Sixteen untagged sensitivity cases require named assertion failures. A-SC010-005 continuation characterisation is separate and is not curated here. Pins are not receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/deletion_steps_test.go",
-          "source_sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc",
-          "expression": "^a new tab never selects that object through the new manifest$",
-          "registration_line": 1045,
+          "path": "tests/querydriver/retention.go",
+          "source_sha256": "edc8d214cad12f5c7ddcb7ffbfeb6edbf32538040a3c56c398e2cd80edf906e8",
           "bodies": [
             {
-              "start": 19898,
-              "end": 20472,
-              "sha256": "1f2a50dcaf7034162b9daa4838296d55b924c7893fe71580360618e049a08c93"
+              "start": 591,
+              "end": 728,
+              "sha256": "56f9c6533d8f801616177cebbe368b569fbc4119fd10330cdb5f406457a80e52"
+            },
+            {
+              "start": 729,
+              "end": 935,
+              "sha256": "730b7181ed5cee42ab35a3f439c1134b67577d8c1b2f3bf466befa208bb86a02"
+            },
+            {
+              "start": 937,
+              "end": 1695,
+              "sha256": "16013bbb366795967be51461b615a937007d098b677f01a3c9899bc009df7942"
+            },
+            {
+              "start": 1697,
+              "end": 2202,
+              "sha256": "0db737d407a283d76296e486010ce3b560469d0c1f8710019d26aebe9333fa4f"
+            },
+            {
+              "start": 2203,
+              "end": 2590,
+              "sha256": "58a31ce6ac0d93186223b0663932fe6b52a13883bb4eafe47bfa41373d183732"
+            },
+            {
+              "start": 2591,
+              "end": 2985,
+              "sha256": "fdb57d1ad9ef80634975f10315bcbc2d668732e525170f0b8054e40ecdb27fba"
+            },
+            {
+              "start": 2986,
+              "end": 3963,
+              "sha256": "c48ae5222cb4ab9730e595564fbf9843659b6c8a9f78b75aa360c200dd637462"
+            },
+            {
+              "start": 3965,
+              "end": 4147,
+              "sha256": "307093d2f370be1e7a39b3283770a93748c6cdaaab89975cb40adbab2b142c51"
+            },
+            {
+              "start": 4148,
+              "end": 4587,
+              "sha256": "8b35448b757825abb776c824f4089c93ad4e2a24d1b2f4154a148b698075bbe8"
+            },
+            {
+              "start": 4588,
+              "end": 5673,
+              "sha256": "9627cf154ab5e5a58e896e5cebd4388e5b582c65996ffc4991909d24634648a6"
+            },
+            {
+              "start": 5767,
+              "end": 6910,
+              "sha256": "b1f5e5599cec7b46e49226358641fdeda09eee80d9cc1f858ca3f9ec2ffa7676"
+            },
+            {
+              "start": 6911,
+              "end": 7111,
+              "sha256": "6eac77ea1485189e5ba609919909147be9c9d6b08cacf71f9f2a8b1ac313adb5"
+            },
+            {
+              "start": 7112,
+              "end": 9114,
+              "sha256": "75001c3d61d58588eeddf7635148878e4c1f45a713f6df42e9ef4465baee7fed"
+            },
+            {
+              "start": 9115,
+              "end": 10336,
+              "sha256": "e32effc612acbfbf6ed44fcbfe2714d843502084bdb74ed2299e231b139168e4"
+            },
+            {
+              "start": 10337,
+              "end": 11080,
+              "sha256": "8ec5a6aaff0b73b0d928b5282b9d63114b70116d9c09f933424c3b526ca99a72"
+            },
+            {
+              "start": 11081,
+              "end": 11578,
+              "sha256": "62d88f7a62fb17dea415c1aa21b44e8dae23fbd4678bcbaad6ea225fafce540a"
+            },
+            {
+              "start": 12190,
+              "end": 12296,
+              "sha256": "31206e002ed0816f63eb24444b773166934c4272bc03691e4c43a671543d9a99"
+            },
+            {
+              "start": 16889,
+              "end": 17938,
+              "sha256": "db93408789377be12a3cc99731161bcdaaf557c8406b564be6e0ea9b05a103ca"
+            },
+            {
+              "start": 11661,
+              "end": 12189,
+              "sha256": "ff6be682f2d44845080be605133c7f36af4b65ca56741c4ae5557e48dd18c610"
+            }
+          ],
+          "expression": "^a new tab never selects that object through the new manifest$",
+          "registration_line": 591,
+          "checks": [
+            {
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
+              "bodies": [
+                {
+                  "start": 3480,
+                  "end": 4001,
+                  "sha256": "4c229323900dac45e67bf511ad010c54723773912013d7295e09ee165d6ac29c"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 133,
+                  "end": 607,
+                  "sha256": "1a08dcefb103639bf828d000e6d51492bccefc661e2b3ffda28ab15e5b332d14"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/a.html",
+              "source_sha256": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 199,
+                  "sha256": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/b.html",
+              "source_sha256": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 187,
+                  "sha256": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/c.html",
+              "source_sha256": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 190,
+                  "sha256": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/retention_test.go",
+          "source_sha256": "9de5a2432d88898730657bb09d265c0c473029d04e4b1a0df611dfac4cebf495",
+          "bodies": [
+            {
+              "start": 82,
+              "end": 906,
+              "sha256": "0f8a53bf553f0736d537baea694e7336318c878e2fe656a6e479b827b655cf68"
+            },
+            {
+              "start": 907,
+              "end": 4101,
+              "sha256": "3053c6603514fec8d657312b549e62a2288f4fed44e1ed97b59f0c950ca3caed"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestRetentionReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC010-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-010 retained-reader/GC execution against canonical durable publications and unchanged deletion HTML: literal dawn descriptor route and private a fragment, cold retained lazy reads without republishing, no old reachability in the new generation, head/manifest-first expiry refresh, no-I/O inconsistent old reference, retention/pins and invalid policy, exact host/private worklists from independent record closures and inventory, no planning writes, actual deletion and current Verify, idempotent completed retry. Sixteen untagged sensitivity cases require named assertion failures. A-SC010-005 continuation characterisation is separate and is not curated here. Pins are not receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/deletion_steps_test.go",
-          "source_sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc",
-          "expression": "^the client refreshes its manifest before further lazy requests$",
-          "registration_line": 1047,
+          "path": "tests/querydriver/retention.go",
+          "source_sha256": "edc8d214cad12f5c7ddcb7ffbfeb6edbf32538040a3c56c398e2cd80edf906e8",
           "bodies": [
             {
-              "start": 20650,
-              "end": 21774,
-              "sha256": "16ba7219c4bc295e637a0e378c1402c0f8a2f29609d611b5ec27202f90c4b894"
+              "start": 591,
+              "end": 728,
+              "sha256": "56f9c6533d8f801616177cebbe368b569fbc4119fd10330cdb5f406457a80e52"
+            },
+            {
+              "start": 729,
+              "end": 935,
+              "sha256": "730b7181ed5cee42ab35a3f439c1134b67577d8c1b2f3bf466befa208bb86a02"
+            },
+            {
+              "start": 937,
+              "end": 1695,
+              "sha256": "16013bbb366795967be51461b615a937007d098b677f01a3c9899bc009df7942"
+            },
+            {
+              "start": 1697,
+              "end": 2202,
+              "sha256": "0db737d407a283d76296e486010ce3b560469d0c1f8710019d26aebe9333fa4f"
+            },
+            {
+              "start": 2203,
+              "end": 2590,
+              "sha256": "58a31ce6ac0d93186223b0663932fe6b52a13883bb4eafe47bfa41373d183732"
+            },
+            {
+              "start": 2591,
+              "end": 2985,
+              "sha256": "fdb57d1ad9ef80634975f10315bcbc2d668732e525170f0b8054e40ecdb27fba"
+            },
+            {
+              "start": 2986,
+              "end": 3963,
+              "sha256": "c48ae5222cb4ab9730e595564fbf9843659b6c8a9f78b75aa360c200dd637462"
+            },
+            {
+              "start": 3965,
+              "end": 4147,
+              "sha256": "307093d2f370be1e7a39b3283770a93748c6cdaaab89975cb40adbab2b142c51"
+            },
+            {
+              "start": 4148,
+              "end": 4587,
+              "sha256": "8b35448b757825abb776c824f4089c93ad4e2a24d1b2f4154a148b698075bbe8"
+            },
+            {
+              "start": 4588,
+              "end": 5673,
+              "sha256": "9627cf154ab5e5a58e896e5cebd4388e5b582c65996ffc4991909d24634648a6"
+            },
+            {
+              "start": 5767,
+              "end": 6910,
+              "sha256": "b1f5e5599cec7b46e49226358641fdeda09eee80d9cc1f858ca3f9ec2ffa7676"
+            },
+            {
+              "start": 6911,
+              "end": 7111,
+              "sha256": "6eac77ea1485189e5ba609919909147be9c9d6b08cacf71f9f2a8b1ac313adb5"
+            },
+            {
+              "start": 7112,
+              "end": 9114,
+              "sha256": "75001c3d61d58588eeddf7635148878e4c1f45a713f6df42e9ef4465baee7fed"
+            },
+            {
+              "start": 9115,
+              "end": 10336,
+              "sha256": "e32effc612acbfbf6ed44fcbfe2714d843502084bdb74ed2299e231b139168e4"
+            },
+            {
+              "start": 10337,
+              "end": 11080,
+              "sha256": "8ec5a6aaff0b73b0d928b5282b9d63114b70116d9c09f933424c3b526ca99a72"
+            },
+            {
+              "start": 11081,
+              "end": 11578,
+              "sha256": "62d88f7a62fb17dea415c1aa21b44e8dae23fbd4678bcbaad6ea225fafce540a"
+            },
+            {
+              "start": 12190,
+              "end": 12296,
+              "sha256": "31206e002ed0816f63eb24444b773166934c4272bc03691e4c43a671543d9a99"
+            },
+            {
+              "start": 16889,
+              "end": 17938,
+              "sha256": "db93408789377be12a3cc99731161bcdaaf557c8406b564be6e0ea9b05a103ca"
+            },
+            {
+              "start": 12297,
+              "end": 13077,
+              "sha256": "1de4b51d88dc16e937f7907a75246c566995289fd71fb3fb5f4000213cc255dc"
+            }
+          ],
+          "expression": "^the client refreshes its manifest before further lazy requests$",
+          "registration_line": 593,
+          "checks": [
+            {
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
+              "bodies": [
+                {
+                  "start": 3480,
+                  "end": 4001,
+                  "sha256": "4c229323900dac45e67bf511ad010c54723773912013d7295e09ee165d6ac29c"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 133,
+                  "end": 607,
+                  "sha256": "1a08dcefb103639bf828d000e6d51492bccefc661e2b3ffda28ab15e5b332d14"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/a.html",
+              "source_sha256": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 199,
+                  "sha256": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/b.html",
+              "source_sha256": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 187,
+                  "sha256": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/c.html",
+              "source_sha256": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 190,
+                  "sha256": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/retention_test.go",
+          "source_sha256": "9de5a2432d88898730657bb09d265c0c473029d04e4b1a0df611dfac4cebf495",
+          "bodies": [
+            {
+              "start": 82,
+              "end": 906,
+              "sha256": "0f8a53bf553f0736d537baea694e7336318c878e2fe656a6e479b827b655cf68"
+            },
+            {
+              "start": 907,
+              "end": 4101,
+              "sha256": "3053c6603514fec8d657312b549e62a2288f4fed44e1ed97b59f0c950ca3caed"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestRetentionReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC010-004",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-010 retained-reader/GC execution against canonical durable publications and unchanged deletion HTML: literal dawn descriptor route and private a fragment, cold retained lazy reads without republishing, no old reachability in the new generation, head/manifest-first expiry refresh, no-I/O inconsistent old reference, retention/pins and invalid policy, exact host/private worklists from independent record closures and inventory, no planning writes, actual deletion and current Verify, idempotent completed retry. Sixteen untagged sensitivity cases require named assertion failures. A-SC010-005 continuation characterisation is separate and is not curated here. Pins are not receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/deletion_steps_test.go",
-          "source_sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc",
-          "expression": "^garbage collection never removes objects reachable from a retained snapshot$",
-          "registration_line": 1048,
+          "path": "tests/querydriver/retention.go",
+          "source_sha256": "edc8d214cad12f5c7ddcb7ffbfeb6edbf32538040a3c56c398e2cd80edf906e8",
           "bodies": [
             {
-              "start": 21839,
-              "end": 24465,
-              "sha256": "787914e79859d614067095301e5352bd54852773b5267a2bb7ae0280f6aa42fc"
+              "start": 591,
+              "end": 728,
+              "sha256": "56f9c6533d8f801616177cebbe368b569fbc4119fd10330cdb5f406457a80e52"
+            },
+            {
+              "start": 729,
+              "end": 935,
+              "sha256": "730b7181ed5cee42ab35a3f439c1134b67577d8c1b2f3bf466befa208bb86a02"
+            },
+            {
+              "start": 937,
+              "end": 1695,
+              "sha256": "16013bbb366795967be51461b615a937007d098b677f01a3c9899bc009df7942"
+            },
+            {
+              "start": 1697,
+              "end": 2202,
+              "sha256": "0db737d407a283d76296e486010ce3b560469d0c1f8710019d26aebe9333fa4f"
+            },
+            {
+              "start": 2203,
+              "end": 2590,
+              "sha256": "58a31ce6ac0d93186223b0663932fe6b52a13883bb4eafe47bfa41373d183732"
+            },
+            {
+              "start": 2591,
+              "end": 2985,
+              "sha256": "fdb57d1ad9ef80634975f10315bcbc2d668732e525170f0b8054e40ecdb27fba"
+            },
+            {
+              "start": 2986,
+              "end": 3963,
+              "sha256": "c48ae5222cb4ab9730e595564fbf9843659b6c8a9f78b75aa360c200dd637462"
+            },
+            {
+              "start": 3965,
+              "end": 4147,
+              "sha256": "307093d2f370be1e7a39b3283770a93748c6cdaaab89975cb40adbab2b142c51"
+            },
+            {
+              "start": 4148,
+              "end": 4587,
+              "sha256": "8b35448b757825abb776c824f4089c93ad4e2a24d1b2f4154a148b698075bbe8"
+            },
+            {
+              "start": 4588,
+              "end": 5673,
+              "sha256": "9627cf154ab5e5a58e896e5cebd4388e5b582c65996ffc4991909d24634648a6"
+            },
+            {
+              "start": 5767,
+              "end": 6910,
+              "sha256": "b1f5e5599cec7b46e49226358641fdeda09eee80d9cc1f858ca3f9ec2ffa7676"
+            },
+            {
+              "start": 6911,
+              "end": 7111,
+              "sha256": "6eac77ea1485189e5ba609919909147be9c9d6b08cacf71f9f2a8b1ac313adb5"
+            },
+            {
+              "start": 7112,
+              "end": 9114,
+              "sha256": "75001c3d61d58588eeddf7635148878e4c1f45a713f6df42e9ef4465baee7fed"
+            },
+            {
+              "start": 9115,
+              "end": 10336,
+              "sha256": "e32effc612acbfbf6ed44fcbfe2714d843502084bdb74ed2299e231b139168e4"
+            },
+            {
+              "start": 10337,
+              "end": 11080,
+              "sha256": "8ec5a6aaff0b73b0d928b5282b9d63114b70116d9c09f933424c3b526ca99a72"
+            },
+            {
+              "start": 11081,
+              "end": 11578,
+              "sha256": "62d88f7a62fb17dea415c1aa21b44e8dae23fbd4678bcbaad6ea225fafce540a"
+            },
+            {
+              "start": 12190,
+              "end": 12296,
+              "sha256": "31206e002ed0816f63eb24444b773166934c4272bc03691e4c43a671543d9a99"
+            },
+            {
+              "start": 16889,
+              "end": 17938,
+              "sha256": "db93408789377be12a3cc99731161bcdaaf557c8406b564be6e0ea9b05a103ca"
+            },
+            {
+              "start": 13078,
+              "end": 16888,
+              "sha256": "9f6c70010c7cdd314f9b813fa1522c16c24af831fa4cf9e971d287e5e558cbb5"
+            }
+          ],
+          "expression": "^interval GC matches independent public and private closures, preserves retained snapshots and permits a completed retry$",
+          "registration_line": 594,
+          "checks": [
+            {
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
+              "bodies": [
+                {
+                  "start": 3480,
+                  "end": 4001,
+                  "sha256": "4c229323900dac45e67bf511ad010c54723773912013d7295e09ee165d6ac29c"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 133,
+                  "end": 607,
+                  "sha256": "1a08dcefb103639bf828d000e6d51492bccefc661e2b3ffda28ab15e5b332d14"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/a.html",
+              "source_sha256": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 199,
+                  "sha256": "2ee3b35759d2760a21cb2afc9f4237088a49545da58b00c50fef5e1dd44cb83c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/b.html",
+              "source_sha256": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 187,
+                  "sha256": "c70be82ad0691c0a26d944c5bb7b103c17b535c2159f072ee66b4d5a57aa4999"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/deletion/c.html",
+              "source_sha256": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 190,
+                  "sha256": "7a9622c641f2aec40e8ad03a64d18669cd0b711cacf49ba8a0306459f0cb60eb"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/retention_test.go",
+          "source_sha256": "9de5a2432d88898730657bb09d265c0c473029d04e4b1a0df611dfac4cebf495",
+          "bodies": [
+            {
+              "start": 82,
+              "end": 906,
+              "sha256": "0f8a53bf553f0736d537baea694e7336318c878e2fe656a6e479b827b655cf68"
+            },
+            {
+              "start": 907,
+              "end": 4101,
+              "sha256": "3053c6603514fec8d657312b549e62a2288f4fed44e1ed97b59f0c950ca3caed"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestRetentionReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
