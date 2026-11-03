@@ -129,12 +129,12 @@ Feature: Tsuri generates and serves a live content-addressed static search index
   @TSURI-007 @TSURI-009 @SC-011 @differential
   Scenario: Incremental output agrees with a full logical rebuild
     Given a fixture sequence with insertion, replacement, removal, language change and new metadata fields
-    When I apply the sequence incrementally with persisted IDs and partitions
+    When I publish the sequence incrementally with verified commits and durable ID roots
     And I build the final live corpus from scratch under the same semantic profile
     Then canonical result URLs, ordering, filter counts, phrase matches and excerpts agree for every fixture query
     And scores agree within the specified numerical tolerance
     And all corpus statistics describe only the final live documents
-    And object bytes need not match when the independent document registries differ
+    And the independent live ID assignments differ and removed p3 remains quarantined
 
   @TSURI-010 @SC-012 @publication
   Scenario: An upload failure cannot expose a manifest with missing objects

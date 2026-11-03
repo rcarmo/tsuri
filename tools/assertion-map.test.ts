@@ -119,6 +119,22 @@ test('compact assertions pin descriptor routing and ownership', async () => {
   }
 });
 
+test('differential assertions pin verified publication and independent live-state expectations', async () => {
+  const names = ['resultsAgree', 'scoresAgree', 'statisticsLive', 'registriesDiffer'];
+  for (let i = 0; i < names.length; i++) {
+    const id = `A-SC011-${String(i + 1).padStart(3, '0')}`;
+    const row = manifest.assertions.find(a => a.id === id)!;
+    expect(row.bdd.length).toBe(1);
+    const driver = row.bdd[0];
+    expect(driver.path).toBe('tests/querydriver/differential.go');
+    const bytes = await Bun.file(resolve(repo, driver.path)).bytes();
+    const bodies = driver.bodies.map(b => Buffer.from(bytes.subarray(b.start, b.end)).toString());
+    expect(bodies.some(b => b.startsWith(`func (w *differentialWorld) ${names[i]}(`))).toBe(true);
+    for (const path of ['sequence.json', 'queries.json']) expect(driver.checks?.some(c => c.path === `testdata/fixtures/differential/${path}`)).toBe(true);
+    expect(row.native.some(n => n.package === './tests/querydriver' && n.tests.includes('TestDifferentialReviewedMismatches'))).toBe(true);
+  }
+});
+
 test('codec assertions pin shared canonical callbacks and unchanged independent inputs', async () => {
   const callbacks = ['recordsEqual', 'reencodeAll', 'provenance', 'contexts', 'defects', 'invalidEncode', 'reuse', 'majors', 'privatePublic', 'digestWidths'];
   for (let i = 0; i < callbacks.length; i++) {
