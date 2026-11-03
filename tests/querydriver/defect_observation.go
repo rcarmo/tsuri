@@ -23,7 +23,11 @@ type defectObservation struct {
 
 func checkDefectFailure(o defectObservation) error {
 	var e *search.Error
-	if o.err == nil || !errors.As(o.err, &e) || e.Code != o.expected || e.Path != o.descriptor.Path() {
+	expectedStage := "data"
+	if o.descriptor.Kind == format.KindMemberChunk {
+		expectedStage = "query"
+	}
+	if o.err == nil || !errors.As(o.err, &e) || e.Code != o.expected || e.Path != o.descriptor.Path() || o.stage != expectedStage {
 		return fmt.Errorf("A-SC005-001 error %v, want %s at %s", o.err, o.expected, o.descriptor.Path())
 	}
 	return nil

@@ -244,7 +244,7 @@ test('malformed-object assertions pin canonical data/query failures and same-eng
   for (const path of ['tests/querydriver/defect_observation.go','tests/querydriver/temp_test.go','testdata/fixtures/format/cases.json','testdata/fixtures/format/fragment.cbor.gz','testdata/fixtures/format/major-3.cbor.gz','testdata/fixtures/format/digest-before-gzip.cbor.gz','testdata/fixtures/format/gzip-truncated.cbor.gz','testdata/fixtures/format/integer-overflow.cbor.gz','testdata/fixtures/format/invalid-span.cbor.gz','testdata/fixtures/format/duplicate-doc-id.cbor.gz','testdata/fixtures/format/decoded-long.cbor.gz']) expect(driver.checks?.some(c=>c.path===path)).toBe(true);
   expect(row.native.some(n=>n.package==='./tests/querydriver' && n.tests.includes('TestDefectReviewedMismatches') && n.tests.includes('TestDefectGoldenContracts'))).toBe(true);
   const source=Buffer.from(bytes).toString();
-  for (const marker of ['[]int64{0, -1}','run.engine.Query','run.engine.Data','run.fetcher.count','run.engine.CacheStats']) expect(source).toContain(marker);
+  for (const marker of ['[]int64{0, -1}','run.engine.Query','run.engine.Data','run.fetcher.count','run.engine.CacheStats','make([]uint32, 4096)','m.Count != 4096','!m.Body.Chunked']) expect(source).toContain(marker);
  }
 });
 

@@ -34,6 +34,12 @@ func TestDefectReviewedMismatches(t *testing.T) {
 	}{
 		{"missing-error", "A-SC005-001", checkDefectFailure, nil, func(o *defectObservation) { o.err = nil }},
 		{"untyped-error", "A-SC005-001", checkDefectFailure, nil, func(o *defectObservation) { o.err = errors.New("invalid span") }},
+		{"eager-fragment-load", "A-SC005-001", checkDefectFailure, nil, func(o *defectObservation) { o.stage = "query" }},
+		{"late-member-load", "A-SC005-001", checkDefectFailure, func(o *defectObservation) {
+			o.descriptor.Kind = format.KindMemberChunk
+			o.stage = "query"
+			o.err = &search.Error{Path: o.descriptor.Path(), Code: o.expected}
+		}, func(o *defectObservation) { o.stage = "data" }},
 		{"wrong-code", "A-SC005-001", checkDefectFailure, nil, func(o *defectObservation) { o.expected = format.CodeDigest }},
 		{"wrong-path", "A-SC005-001", checkDefectFailure, nil, func(o *defectObservation) { o.err = &search.Error{Path: "other", Code: o.expected} }},
 		{"partial-response", "A-SC005-002", checkDefectPartial, func(o *defectObservation) { o.stage = "query"; o.response = search.Response{} }, func(o *defectObservation) { o.response.Total = 1 }},
