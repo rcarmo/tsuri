@@ -6,8 +6,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -29,87 +27,6 @@ import (
 )
 
 func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
-	ctx.Step(`^candidate field pages preserve all-match facets and materialise only selected local locations$`, func() error {
-		sink := build.MemorySink{}
-		var changes []build.Change
-		for i := 0; i < 3; i++ {
-			name := string(rune('a' + i))
-			e, err := analysis.ExtractHTML(name, []byte(`<html lang="en"><body data-tsuri-filter="tag:bird">heron marsh</body></html>`))
-			if err != nil {
-				return err
-			}
-			changes = append(changes, build.Change{Upsert: &build.Upsert{SourceKey: name, URL: "/" + name, Title: "heron title", Extraction: e}})
-		}
-		p, err := build.Prepare(context.Background(), state.New("field-page", state.Options{LeafBytes: 64, DocsPerLeaf: 1, Fanout: 2}), changes, sink, build.WithSearchableFields(nil))
-		if err != nil {
-			return err
-		}
-		m, err := format.DecodeManifest(p.Manifest, sink[p.Manifest.Path])
-		if err != nil {
-			return err
-		}
-		b, err := format.EncodeJSON(m)
-		if err != nil {
-			return err
-		}
-		sum := sha256.Sum256(b)
-		ref := format.FileRef{Path: format.ManifestPath(hex.EncodeToString(sum[:])), Digest: hex.EncodeToString(sum[:]), Size: uint32(len(b))}
-		sink[ref.Path] = b
-		h, err := format.DecodeHead(p.Head)
-		if err != nil {
-			return err
-		}
-		h.Manifest = ref
-		sink["head.json"], err = format.EncodeJSON(h)
-		if err != nil {
-			return err
-		}
-		e, err := search.Open(context.Background(), &search.MapFetcher{Files: sink})
-		if err != nil {
-			return err
-		}
-		r, err := e.Query(context.Background(), search.Request{Text: "heron", Profile: "en", Facets: true, Page: &search.Page{Offset: 1, Limit: 1}})
-		if err != nil {
-			return err
-		}
-		if r.Total != 3 || len(r.Results) != 1 || r.Results[0].DocID != 1 || len(r.Results[0].Locations) != 2 || r.Facets["tag"]["bird"] != 3 {
-			return fmt.Errorf("A-SC029-030 candidate field page: %+v", r)
-		}
-		if paths, err := search.Verify(context.Background(), &search.MapFetcher{Files: sink}); err != nil || len(paths) == 0 {
-			return fmt.Errorf("A-SC029-035 public field closure: %v", err)
-		}
-		return nil
-	})
-	ctx.Step(`^a disposable host publishes and verifies the complete field generation$`, func() error {
-		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body data-tsuri-meta="description:heron marsh">body only</body></html>`))
-		if err != nil {
-			return err
-		}
-		sink := build.MemorySink{}
-		p, err := build.Prepare(context.Background(), state.New("field-host", state.Options{LeafBytes: 1, DocsPerLeaf: 1, Fanout: 2}), []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "heron title", Extraction: e}}}, sink, build.WithSearchableFields([]string{"description"}))
-		if err != nil {
-			return err
-		}
-		dir, err := os.MkdirTemp("", "field-host-")
-		if err != nil {
-			return err
-		}
-		defer os.RemoveAll(dir)
-		store := state.DirStore{Dir: filepath.Join(dir, "private")}
-		host := &publish.LocalHost{Dir: filepath.Join(dir, "public")}
-		r, _, err := publish.Publish(context.Background(), store, host, p, sink, publish.Options{})
-		if err != nil || !r.Verified {
-			return fmt.Errorf("A-SC029-040 field host publication: %v", err)
-		}
-		if err := store.Commit(r); err != nil {
-			return err
-		}
-		paths, err := search.Verify(context.Background(), search.DirFetcher(host.Dir))
-		if err != nil || len(paths) != len(p.Candidate.Inventory)+1 {
-			return fmt.Errorf("A-SC029-040 field host closure: %d %v", len(paths), err)
-		}
-		return nil
-	})
 	ctx.Step(`^an English edit reuses Portuguese field roots and rebuilds only the English profile$`, func() error {
 		change := func(key, language, body string) (build.Change, error) {
 			e, err := analysis.ExtractHTML(key, []byte(`<html lang="`+language+`"><body>`+body+`</body></html>`))

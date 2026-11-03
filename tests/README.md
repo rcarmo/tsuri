@@ -42,6 +42,22 @@ The SC-029 input/emission prefix shares thirteen root callbacks through `Initial
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver TEST_RUN=TestField
 ```
 
+The SC-029 durable-state slice shares two callbacks through `InitialiseFieldCheckpoint`. It reopens saved plans, compares exact exports, rejects corrupt dependencies and false deltas, and checks stale candidate conflicts. Configured emission covers verified publication/Commit, zero-write no-op input, stable IDs, complete-build equivalence and complete-input selection changes. Two actual native fixtures and eight synthetic sensitivity cases run untagged. `TestFieldCheckpointScenario` executes these two root steps only.
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver \
+  TEST_RUN='TestFieldCheckpoint|TestFieldSelection'
+```
+
+The field-delivery slice shares two callbacks through `InitialiseFieldDelivery`. It checks exact paged totals and facets, handwritten body/title coordinates, independent reference ownership, no eager values/fragment reads, and exact deep closure. The disposable host uses native verification and verified commit, checks every public byte against independent reachability, and resolves title/metadata results lazily. Two native fixtures and 24 synthetic sensitivity cases run untagged. `TestFieldDeliveryScenario` executes only these two root steps:
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver \
+  TEST_RUN='TestFieldDelivery|TestFieldPageFixture|TestFieldHostFixture'
+```
+
+The remaining field incremental, storage and allocation acceptance is separate.
+
 The surface driver's seven expectation-mismatch checks require named failures for incorrect URLs, missing empty responses, totals, ordering, highlights and missing highlighted/ranked responses. These and the filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
 
 `tests/formatdriver` shares all ten SC-025 assertions with the root suite. Its focused runner uses all 95 independent codec fixtures across 13 kinds, exact CBOR digests, handwritten provenance, context errors, encoder rejection and sequential/concurrent ownership checks:
