@@ -34,11 +34,19 @@
     },
     {
       "id": "A-SC025-006",
-      "native": [],
+      "native": [
+        {
+          "path": "tests/formatdriver/steps_test.go",
+          "package": "./tests/formatdriver",
+          "tests": [
+            "TestCodecBoundaryContracts"
+          ]
+        }
+      ],
       "bdd": [
         {
-          "path": "tests/bdd/format_steps_test.go",
-          "function": "rejectsInvalidText"
+          "path": "tests/formatdriver/steps.go",
+          "function": "invalidEncode"
         }
       ]
     },
@@ -46,36 +54,53 @@
       "id": "A-SC025-007",
       "native": [
         {
-          "path": "format/gunzip_reuse_test.go",
-          "package": "./format",
+          "path": "tests/formatdriver/steps_test.go",
+          "package": "./tests/formatdriver",
           "tests": [
-            "TestGunzipReuseAllocations"
+            "TestCodecBoundaryContracts"
           ]
-        }
-      ],
-      "bdd": []
-    },
-    {
-      "id": "A-SC025-008",
-      "native": [
+        },
         {
-          "path": "format/postings_root_test.go",
+          "path": "format/codec_test.go",
           "package": "./format",
           "tests": [
-            "TestPostingsRootIndependentRoundTrip",
-            "TestPostingsRootUnicodeIdentity",
-            "TestPostingsRootDFBoundaries",
-            "TestPostingsRootRejectsZeroDF",
-            "TestPostingsRootInvalidFields",
-            "TestPostingsRootFailurePrecedence",
-            "TestPostingsRootRequireAnalyser"
+            "TestSC025CodecOwnership"
+          ]
+        },
+        {
+          "path": "format/validation_test.go",
+          "package": "./format",
+          "tests": [
+            "TestSC025FailedPayloadDiscardsReader"
           ]
         }
       ],
       "bdd": [
         {
-          "path": "tests/bdd/format_steps_test.go",
-          "function": "postingsRootCodec"
+          "path": "tests/formatdriver/steps.go",
+          "function": "reuse"
+        },
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "concurrent"
+        }
+      ]
+    },
+    {
+      "id": "A-SC025-008",
+      "native": [
+        {
+          "path": "tests/formatdriver/steps_test.go",
+          "package": "./tests/formatdriver",
+          "tests": [
+            "TestCodecReviewedMismatches"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "majors"
         }
       ]
     },
@@ -83,14 +108,19 @@
       "id": "A-SC025-009",
       "native": [
         {
-          "path": "format/gzip_detach_test.go",
-          "package": "./format",
+          "path": "tests/formatdriver/steps_test.go",
+          "package": "./tests/formatdriver",
           "tests": [
-            "TestEncodeIdleDestinationDetached"
+            "TestCodecBoundaryContracts"
           ]
         }
       ],
-      "bdd": []
+      "bdd": [
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "privatePublic"
+        }
+      ]
     },
     {
       "id": "A-SC026-010",
@@ -808,6 +838,118 @@
       ],
       "bdd": [],
       "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+    },
+    {
+      "id": "A-SC025-001",
+      "native": [
+        {
+          "path": "tests/formatdriver/steps_test.go",
+          "package": "./tests/formatdriver",
+          "tests": [
+            "TestCodecReviewedMismatches"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "recordsEqual"
+        }
+      ]
+    },
+    {
+      "id": "A-SC025-002",
+      "native": [
+        {
+          "path": "tests/formatdriver/steps_test.go",
+          "package": "./tests/formatdriver",
+          "tests": [
+            "TestCodecReviewedMismatches"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "reencodeAll"
+        }
+      ]
+    },
+    {
+      "id": "A-SC025-003",
+      "native": [
+        {
+          "path": "tests/formatdriver/steps_test.go",
+          "package": "./tests/formatdriver",
+          "tests": [
+            "TestCodecReviewedMismatches"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "provenance"
+        },
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "flags"
+        }
+      ]
+    },
+    {
+      "id": "A-SC025-004",
+      "native": [
+        {
+          "path": "tests/formatdriver/steps_test.go",
+          "package": "./tests/formatdriver",
+          "tests": [
+            "TestCodecBoundaryContracts"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "contexts"
+        }
+      ]
+    },
+    {
+      "id": "A-SC025-005",
+      "native": [
+        {
+          "path": "tests/formatdriver/steps_test.go",
+          "package": "./tests/formatdriver",
+          "tests": [
+            "TestCodecReviewedMismatches"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "defects"
+        }
+      ]
+    },
+    {
+      "id": "A-SC025-010",
+      "native": [
+        {
+          "path": "tests/formatdriver/steps_test.go",
+          "package": "./tests/formatdriver",
+          "tests": [
+            "TestCodecReviewedMismatches"
+          ]
+        }
+      ],
+      "bdd": [
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "digestWidths"
+        }
+      ]
     }
   ]
 }
