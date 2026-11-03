@@ -7,15 +7,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/state"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 )
 
 const frequentRepeats = 8
@@ -28,49 +25,27 @@ var frequentBytesSink int
 
 // This uniform native corpus is independent of the browser Zipf fixture.
 // Return public bytes only: plans, sources and private state stay in setup.
-func frequentFiles(ctx context.Context, dir string, n int) (map[string][]byte, error) {
+func frequentFiles(ctx context.Context, n int) (map[string][]byte, error) {
 	if n <= 0 {
 		return nil, fmt.Errorf("invalid document count %d", n)
 	}
 	html := []byte(`<html lang="en"><body><p>` + strings.Repeat("heron salmon river ", frequentRepeats) + `</p></body></html>`)
-	changes := make([]build.Change, n)
-	for i := range changes {
+	docs := make([]index.Document, n)
+	for i := range docs {
 		key := fmt.Sprintf("frequent-%05d", i)
 		ex, err := analysis.ExtractHTML(key, html)
 		if err != nil {
-			return nil, fmt.Errorf("extract %s: %w", key, err)
+			return nil, err
 		}
-		changes[i] = build.Change{Upsert: &build.Upsert{SourceKey: key, URL: frequentURL(uint32(i)), Extraction: ex}}
+		docs[i] = index.Document{ID: uint32(i), URL: frequentURL(uint32(i)), Extraction: ex}
 	}
-	sink := build.MemorySink{}
-	store := state.DirStore{Dir: filepath.Join(dir, "private")}
-	plan, err := build.PrepareStore(ctx, store, "native-frequent", state.Options{}, changes, sink)
+	generation, err := index.BuildGeneration(ctx, index.GenerationOptions{Lineage: "native-frequent", Revision: 1}, docs)
 	if err != nil {
-		return nil, fmt.Errorf("prepare: %w", err)
+		return nil, err
 	}
-	host := &publish.LocalHost{Dir: filepath.Join(dir, "public")}
-	receipt, _, err := publish.Publish(ctx, store, host, plan, sink, publish.Options{})
+	files, err := generationFiles(generation)
 	if err != nil {
-		return nil, fmt.Errorf("publish: %w", err)
-	}
-	if !receipt.Verified || receipt.DryRun {
-		return nil, fmt.Errorf("publication not verified")
-	}
-	if err := store.Commit(receipt); err != nil {
-		return nil, fmt.Errorf("commit: %w", err)
-	}
-	files := make(map[string][]byte, len(plan.Uploads)+1)
-	head, _, err := host.ReadHead(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("read head: %w", err)
-	}
-	files["head.json"] = head
-	for _, u := range plan.Uploads {
-		b, err := host.Get(ctx, u.Path, int64(u.Size))
-		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", u.Path, err)
-		}
-		files[u.Path] = b
+		return nil, err
 	}
 	return files, nil
 }
@@ -79,7 +54,7 @@ func frequentURL(id uint32) string { return fmt.Sprintf("/native-frequent/%05d",
 
 type frequentFixture struct {
 	engine   *search.Engine
-	fetch    *search.MapFetcher
+	fetch    *browserMapFetcher
 	reactor  *Reactor
 	response search.Response
 	wire     QueryResponse
@@ -90,11 +65,11 @@ type frequentFixture struct {
 func frequentWarm(tb testing.TB, n int) *frequentFixture {
 	tb.Helper()
 	ctx := context.Background()
-	files, err := frequentFiles(ctx, tb.TempDir(), n)
+	files, err := frequentFiles(ctx, n)
 	if err != nil {
 		tb.Fatal(err)
 	}
-	f := &frequentFixture{fetch: &search.MapFetcher{Files: files}, request: search.Request{Text: "heron", Profile: "en"}}
+	f := &frequentFixture{fetch: &browserMapFetcher{Files: files}, request: search.Request{Text: "heron", Profile: "en"}}
 	f.engine, err = search.Open(ctx, f.fetch)
 	if err != nil {
 		tb.Fatal(err)
@@ -129,7 +104,7 @@ func frequentWarm(tb testing.TB, n int) *frequentFixture {
 	return f
 }
 
-// Equal-score documents rank by URL (then ID); these padded URLs match ID order.
+// Equal-score documents rank by document ID.
 // Check every URL, occurrence and BM25 score against the source recipe.
 func frequentOracle(tb testing.TB, q QueryResponse, n int) {
 	tb.Helper()
@@ -210,7 +185,7 @@ func frequentReactor(r *Reactor, args []byte, consume func([]byte)) error {
 		return fmt.Errorf("missing Done")
 	}
 	r.Close(op)
-	if r.input != nil || r.output != nil || r.child != nil || r.Handle() != 0 {
+	if r.input != nil || r.output != nil || r.hasCursor() || r.Handle() != 0 {
 		return fmt.Errorf("retained reactor slots")
 	}
 	return nil
@@ -277,6 +252,44 @@ func BenchmarkFrequentQuery(b *testing.B) {
 				b.Fatal("warm fetch requests")
 			}
 		})
+	}
+}
+
+func TestFrequentQueryPageStorageIsolation(t *testing.T) {
+	f := frequentWarm(t, 128)
+	a, b := &f.response.Results[0], &f.response.Results[1]
+	loc := &a.Locations[0]
+	if cap(a.Positions) != len(a.Positions) || cap(a.Weights) != len(a.Weights) || cap(a.Locations) != len(a.Locations) || cap(loc.Positions) != len(loc.Positions) || cap(loc.Weights) != len(loc.Weights) {
+		t.Fatal("public page storage has append slack")
+	}
+	a.Positions[0], a.Weights[0] = 99, 99
+	loc.Positions[1], loc.Weights[1] = 88, 88
+	if loc.Positions[0] != 0 || loc.Weights[0] != 24 || a.Positions[1] != 3 || a.Weights[1] != 24 || b.Positions[0] != 0 || b.Locations[0].Positions[1] != 3 || b.Weights[0] != 24 {
+		t.Fatal("page arrays alias")
+	}
+	a.Positions = append(a.Positions, 100)
+	a.Weights = append(a.Weights, 100)
+	a.Locations = append(a.Locations, search.FieldLocation{Field: "modified"})
+	if b.Positions[0] != 0 || b.Weights[0] != 24 || b.Locations[0].Field != "body" {
+		t.Fatal("append changed adjacent result")
+	}
+	response, err := f.query()
+	if err != nil {
+		t.Fatal(err)
+	}
+	frequentOracle(t, Query(response), 128)
+}
+
+func BenchmarkFrequentSmallQuery(b *testing.B) {
+	f := frequentWarm(b, 128)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		response, err := f.query()
+		if err != nil {
+			b.Fatal(err)
+		}
+		frequentSearchSink = response
 	}
 }
 

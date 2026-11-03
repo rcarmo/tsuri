@@ -119,6 +119,17 @@ func (e *Engine) BeginRefresh() *SnapshotCursor {
 }
 func (e *Engine) Generation() format.Digest { return e.head.Manifest.Digest }
 
+// Profiles returns the opened generation's ordered profile names in owned storage.
+func (e *Engine) Profiles() []string {
+	out := []string{}
+	if e.manifest != nil {
+		for _, profile := range e.manifest.Profiles {
+			out = append(out, profile.Name)
+		}
+	}
+	return out
+}
+
 func Open(ctx context.Context, f Fetcher) (*Engine, error) { return OpenWith(ctx, f, Options{}) }
 func OpenWith(ctx context.Context, f Fetcher, o Options) (*Engine, error) {
 	e, c, err := BeginOpen(f, o)

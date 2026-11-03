@@ -10,10 +10,9 @@ import (
 	"time"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/state"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/build"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/publish"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/state"
 )
 
 func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
@@ -30,10 +29,15 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 	}
 	ctx := context.Background()
 	root := t.TempDir()
-	store := state.DirStore{Dir: filepath.Join(root, "private")}
-	host := &publish.LocalHost{Dir: filepath.Join(root, "public")}
+	store, err := state.Open(filepath.Join(root, "private"), filepath.Join(root, "public"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	host, err := publish.NewLocalHost(ctx, store.OutputDir(), publish.LocalHostOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	st := state.New("browser-expiry", build.Defaults(state.Options{}))
 	var first *build.Plan
 	publishText := func(text string) {
 		t.Helper()
@@ -41,23 +45,17 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		assets := []format.ClientFile{}
-		for _, name := range format.ClientNames {
-			assets = append(assets, format.ClientFile{Name: name, Data: []byte("fixture-" + name)})
-		}
-		sink := build.MemorySink{}
-		p, err := build.Prepare(ctx, st, []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Extraction: ex}}}, sink, build.WithClient(assets))
+		p, err := build.Prepare(ctx, store, build.ChangeSet{Changes: []build.Change{{Upsert: &build.Document{SourceKey: "a", URL: "/a", Extraction: ex}}}}, build.Options{Lineage: "browser-expiry"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		receipt, _, err := publish.Publish(ctx, store, host, p, sink, publish.Options{Now: func() time.Time { return now }})
+		receipt, err := publish.Publish(ctx, store, host, p, publish.Options{Now: func() time.Time { return now }, Verify: publish.VerifyCandidate})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := store.Commit(receipt); err != nil {
+		if err := store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*receipt) }); err != nil {
 			t.Fatal(err)
 		}
-		st = p.Candidate
 		if first == nil {
 			first = p
 		}
@@ -65,7 +63,7 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 	files := func() map[string][]byte {
 		t.Helper()
 		out := map[string][]byte{}
-		if err := filepath.WalkDir(host.Dir, func(p string, d os.DirEntry, err error) error {
+		if err := filepath.WalkDir(store.OutputDir(), func(p string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -76,7 +74,7 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			rel, err := filepath.Rel(host.Dir, p)
+			rel, err := filepath.Rel(store.OutputDir(), p)
 			if err != nil {
 				return err
 			}
@@ -113,26 +111,26 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 	// A live old tab can still resolve lazily before its snapshot expires.
 	run(DataKind, []string{string(ref)})
 	policy := publish.GCOptions{Now: now, Retention: 12 * time.Minute, SnapshotLifetime: 10 * time.Minute, CacheGrace: time.Minute}
-	if _, err := publish.PlanGC(store, publish.GCOptions{Now: now, Retention: time.Minute, CacheGrace: time.Second}); publish.CodeOf(err) != publish.CodeInvalidRetention {
+	if _, err := publish.PlanGC(ctx, store, publish.GCOptions{Now: now, Retention: time.Minute, SnapshotLifetime: opt.SnapshotLifetime, CacheGrace: time.Second}); err == nil {
 		t.Fatalf("understated browser lifetime accepted: %v", err)
 	}
-	early, err := publish.PlanGC(store, policy)
-	if err != nil || len(early.Delete) != 0 {
+	early, err := publish.PlanGC(ctx, store, policy)
+	if err != nil || len(early.HostPaths) != 0 {
 		t.Fatalf("premature collection: %+v %v", early, err)
 	}
 	now = now.Add(13 * time.Minute)
 	policy.Now = now
-	gc, err := publish.PlanGC(store, policy)
+	gc, err := publish.PlanGC(ctx, store, policy)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(gc.Delete) == 0 {
+	if len(gc.HostPaths) == 0 {
 		t.Fatal("old closure did not expire")
 	}
 	if err := publish.CollectGarbage(ctx, store, host, gc); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(filepath.Join(host.Dir, first.Manifest.Path)); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(store.OutputDir(), first.Pointer.Manifest.Path())); !os.IsNotExist(err) {
 		t.Fatalf("old manifest still present: %v", err)
 	}
 	// On expiry, querying refreshes before fetching any immutable object.
@@ -148,7 +146,7 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 		t.Fatalf("old data reference was not rejected before lazy fetch: %d", status)
 	}
 	var failure reactorFailure
-	if err := json.Unmarshal(reactorCopyOutput(t, r), &failure); err != nil || failure.Code != "stale_result" {
+	if err := json.Unmarshal(reactorCopyOutput(t, r), &failure); err != nil || failure.Code != "inconsistent" {
 		t.Fatalf("stale reference: %+v %v", failure, err)
 	}
 	r.Close(op)

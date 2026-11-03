@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/cucumber/godog"
 )
 
 // TestWorkerLifecycle uses the existing Chromium driver and Playwright browser
@@ -89,12 +91,12 @@ func TestWorkerLifecycle(t *testing.T) {
 		{"terminal_notification", lifecycleEntryMock + lifecycleTerminalNotification},
 		{"entry_reactor_normal_return_and_trap", lifecycleEntryReactor},
 	}
-	for _, scenario := range []string{"queue", "trap", "stale", "missing", "version", "import", "start", "init_trap", "misuse", "done"} {
+	for _, scenario := range []string{"queue", "paths", "trap", "stale", "missing", "version", "import", "start", "init_trap", "misuse", "done"} {
 		cases = append(cases, struct {
 			name string
 			js   string
 		}{
-			"reactor_" + scenario, "await reactorCheck(" + jsLiteral(scenario) + ", " + jsLiteral(reactorStub+string(worker)) + ");"})
+			"reactor_" + scenario, "return await reactorCheck(" + jsLiteral(scenario) + ", " + jsLiteral(reactorStub+string(worker)) + ");"})
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -108,7 +110,37 @@ func TestWorkerLifecycle(t *testing.T) {
 				body += lifecycleEntryMockCleanup
 			}
 			script := "(async () => {\n" + lifecycleAssertions + reactorBrowserHarness + "\nconst expectedWorkerSource = " + jsLiteral(reactorStub+"\n;\n"+string(worker)) + ";\nreturn await guard((async () => {\n" + body + "\nreturn true;\n})(), 'whole lifecycle case', 20000);\n})()"
-			if err := p.eval(script, nil); err != nil {
+			if tc.name == "reactor_paths" {
+				var result struct {
+					OK, Limited       bool
+					Allowed, Rejected int
+					Requests          []struct{ Path, Cache string }
+				}
+				suite := godog.TestSuite{Name: "layout-worker", ScenarioInitializer: func(sc *godog.ScenarioContext) {
+					sc.Step(`^a worker using the source dispatcher and a scalar reactor fixture$`, func() error {
+						if !strings.Contains(script, jsLiteral(reactorStub+string(worker))) || !strings.Contains(script, "reactor_version") {
+							return fmt.Errorf("source fixture not loaded")
+						}
+						return nil
+					})
+					sc.Step(`^the transport requests head, manifest and object paths$`, func() error { return p.eval(script, &result) })
+					sc.Step(`^canonical requests use the required cache policy and byte limit$`, func() error {
+						if !result.OK || !result.Limited || result.Allowed != 3 || len(result.Requests) != 4 || result.Requests[0].Cache != "no-cache" || result.Requests[1].Cache != "default" || result.Requests[2].Cache != "default" {
+							return fmt.Errorf("canonical admission: %+v", result)
+						}
+						return nil
+					})
+					sc.Step(`^manifest JSON, fragment namespaces and non-canonical suffixes fail before fetch$`, func() error {
+						if result.Rejected != 9 || len(result.Requests) != 4 {
+							return fmt.Errorf("rejected admission: %+v", result)
+						}
+						return nil
+					})
+				}, Options: &godog.Options{Format: "progress", Paths: []string{"../../internal/browsercore/specs/worker.feature"}, Strict: true, TestingT: t}}
+				if suite.Run() != 0 {
+					t.Fatal("worker admission scenarios failed")
+				}
+			} else if err := p.eval(script, nil); err != nil {
 				t.Fatalf("SC-006 lifecycle/%s: %v", tc.name, err)
 			}
 		})
@@ -211,7 +243,7 @@ globalThis.Worker = class {
   }
 };
 const {start} = await guard(import('/entry.js'), 'entry import');
-const load = () => start({headURL: location.origin + '/head.json', head: {format_major: 1},
+const load = () => start({headURL: location.origin + '/head.json', head: {format_major: 2},
   headText: '{}', assetBase: location.origin + '/'});
 const ready = async () => {
   const before = compileCalls, count = workers.length;
@@ -402,7 +434,7 @@ try {
     terminate() { this.terminations++; super.terminate(); }
   };
   const {start} = await checked(import('/entry.js'),'pair import');
-  client = await checked(start({headURL:location.origin+'/head.json',head:{format_major:1},headText:'{}',assetBase:location.origin+'/'}),'pair init');
+  client = await checked(start({headURL:location.origin+'/head.json',head:{format_major:2},headText:'{}',assetBase:location.origin+'/'}),'pair init');
   assert(JSON.stringify(await client.profiles()) === '["en"]','normal init return');
   assert(workers.length === 1 && urls.size === 1 && [...urls.values()][0] === 1,'pair Blob cleanup');
   const w = workers[0];

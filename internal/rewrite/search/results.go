@@ -43,6 +43,20 @@ func ownedSlice[T any](input []T) []T {
 	return out
 }
 
+// BorrowedReference lends retrieval coordinates for immediate read-only
+// serialisation. The caller must not mutate or retain them beyond the result's
+// ownership scope. Reference returns an independent copy for other uses.
+func (r Result) BorrowedReference() ResultReference {
+	ref := ResultReference{DocID: r.DocID, Profile: r.profile, Generation: string(r.generation), Positions: r.Positions, Weights: r.Weights, Locations: r.Locations}
+	for _, loc := range r.Locations {
+		if loc.Field == "body" {
+			ref.WordCount = loc.WordCount
+			break
+		}
+	}
+	return ref
+}
+
 // Reference returns independently owned, capacity-limited retrieval locations.
 func (r Result) Reference() ResultReference {
 	reference := ResultReference{DocID: r.DocID, Profile: r.profile, Generation: string(r.generation), Positions: ownedSlice(r.Positions), Weights: ownedSlice(r.Weights)}

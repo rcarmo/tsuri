@@ -346,13 +346,17 @@ func (c *QueryCursor) run(ctx context.Context) (Response, error) {
 	}
 }
 
-// FilterValues lists profile membership counts.
-func (e *Engine) FilterValues(ctx context.Context, profile string) (map[string]map[string]int, error) {
-	if !utf8.ValidString(profile) {
-		return nil, failure("head.json", format.CodeInvalid, "invalid profile")
-	}
+// BeginFilterValues lists stored profile counts through the query lifecycle.
+// It reads filter routes without materialising document membership sets.
+func (e *Engine) BeginFilterValues(profile string) *QueryCursor {
 	c := e.BeginQuery(Request{Profile: profile})
 	c.valuesOnly = true
+	return c
+}
+
+// FilterValues lists profile membership counts.
+func (e *Engine) FilterValues(ctx context.Context, profile string) (map[string]map[string]int, error) {
+	c := e.BeginFilterValues(profile)
 	r, err := c.run(ctx)
 	return r.Facets, err
 }

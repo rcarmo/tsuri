@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 )
 
 func assertJSON(t *testing.T, got any, want string) {
@@ -37,11 +37,11 @@ func TestQueryWire(t *testing.T) {
 	v := Query(search.Response{Total: 1, Results: []search.Result{r}, Facets: map[string]map[string]int{"tag": {"fish": 1, "empty": 0}}})
 	r.Positions[0] = 99
 	r.Weights[0] = 99
-	assertJSON(t, v, `{"total":1,"results":[{"doc":7,"url":"/a","score":2.5,"ref":{"d":7,"p":[0,2],"w":[24,7],"l":"","n":0,"g":""}}],"facets":{"tag":{"fish":1,"empty":0}}}`)
+	assertJSON(t, v, `{"total":1,"results":[{"doc":7,"url":"/a","score":2.5,"ref":{"d":7,"p":[0,2],"w":[24,7],"l":"","n":0,"g":"","f":null}}],"facets":{"tag":{"fish":1,"empty":0}}}`)
 }
 
 func TestDataWire(t *testing.T) {
-	f := &format.Fragment{DocID: 7, URL: "/a", Title: "Fish", Text: "Hi 🐟 fish", Spans: []format.Span{{Start: 0, End: 2}, {Start: 3, End: 7}, {Start: 8, End: 12}}, Anchors: []format.FragmentAnchor{{ID: "section", Text: "Section", Start: 0, End: 3, Element: "h2"}}}
+	f := &format.Fragment{DocID: 7, URL: "/a", Title: "Fish", Text: "Hi 🐟 fish", Spans: []format.Span{{Start: 0, End: 2}, {Start: 3, End: 7}, {Start: 8, End: 12}}, Anchors: []format.Anchor{{ID: "section", Text: "Section", Start: 0, End: 3, Element: "h2"}}}
 	r := search.Result{DocID: 7, URL: "/a", Positions: []uint32{1}, Weights: []float64{24}}
 	d, err := Data(r, f)
 	if err != nil {
@@ -80,7 +80,7 @@ func TestWireParsing(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			e := tc.parse()
 			var fe *format.Error
-			if !errors.As(e, &fe) || ErrorCode(e) != "invalid" || !strings.HasPrefix(fe.Msg, tc.prefix) {
+			if !errors.As(e, &fe) || ErrorCode(e) != "invalid" || !strings.HasPrefix(fe.Message, tc.prefix) {
 				t.Fatalf("parse error: %v", e)
 			}
 		})
@@ -94,7 +94,7 @@ func TestFetchErrorWire(t *testing.T) {
 	}
 	size := FetchError("size_limit", "too big")
 	var fe *format.Error
-	if !errors.As(size, &fe) || fe.Code != format.CodeSize || fe.Msg != "too big" || ErrorCode(size) != "size_limit" {
+	if !errors.As(size, &fe) || fe.Code != format.CodeSize || fe.Message != "too big" || ErrorCode(size) != "size_limit" {
 		t.Fatalf("size: %v", size)
 	}
 	host := FetchError("fetch_failed", "network")
@@ -148,7 +148,7 @@ func BenchmarkQueryWireJSON(b *testing.B) {
 	}
 }
 func BenchmarkDataWire(b *testing.B) {
-	f := &format.Fragment{DocID: 7, URL: "/a", Title: "Fish", Text: "Hi 🐟 fish", Spans: []format.Span{{Start: 0, End: 2}, {Start: 3, End: 7}, {Start: 8, End: 12}}, Anchors: []format.FragmentAnchor{{ID: "s", Text: "Section", Start: 0, End: 3, Element: "h2"}}}
+	f := &format.Fragment{DocID: 7, URL: "/a", Title: "Fish", Text: "Hi 🐟 fish", Spans: []format.Span{{Start: 0, End: 2}, {Start: 3, End: 7}, {Start: 8, End: 12}}, Anchors: []format.Anchor{{ID: "s", Text: "Section", Start: 0, End: 3, Element: "h2"}}}
 	r := search.Result{DocID: 7, URL: "/a", Positions: []uint32{1}, Weights: []float64{24}}
 	b.ReportAllocs()
 	b.ResetTimer()

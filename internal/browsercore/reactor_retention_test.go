@@ -7,7 +7,7 @@ import (
 	"runtime"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 )
 
 func reactorRetentionIdle(tb testing.TB, r *Reactor) {
@@ -19,7 +19,7 @@ func reactorRetentionIdle(tb testing.TB, r *Reactor) {
 	if r.outputHandle != 0 || r.output != nil {
 		outputs++
 	}
-	if r.op != 0 || r.child != nil || r.need != nil || r.args != nil || r.terminal != nil || r.kind != 0 || r.done || r.busy {
+	if r.op != 0 || r.hasCursor() || r.need != nil || r.args != nil || r.terminal != nil || r.kind != 0 || r.done || r.busy {
 		operations++
 	}
 	if inputs != 0 || outputs != 0 || operations != 0 {

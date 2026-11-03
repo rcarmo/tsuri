@@ -5,10 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 )
 
 const (
@@ -44,8 +45,12 @@ type Reactor struct {
 	output       []byte
 	op           uint32
 	kind         uint32
-	child        *search.Operation
-	need         *search.HostNeed
+	snapshot     *search.SnapshotCursor
+	query        *search.QueryCursor
+	data         *search.DataCursor
+	opening      *search.Engine
+	valuesOnly   bool
+	need         *reactorCursorNeed
 	args         []string
 	terminal     error
 	done         bool
@@ -123,22 +128,42 @@ type reactorFailure struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
 }
+type reactorCursorNeed struct {
+	kind uint32
+	need search.Need
+}
+
 type reactorNeed struct {
-	Kind      search.HostNeedKind `json:"kind"`
-	Path      string              `json:"path"`
-	Limit     int64               `json:"limit"`
-	TokenLow  uint32              `json:"tokenLow"`
-	TokenHigh uint32              `json:"tokenHigh"`
+	Kind      uint32 `json:"kind"`
+	Path      string `json:"path"`
+	Limit     int64  `json:"limit"`
+	TokenLow  uint32 `json:"tokenLow"`
+	TokenHigh uint32 `json:"tokenHigh"`
 }
 
 func invalidReactor(message string) error {
-	return &format.Error{Code: format.CodeInvalid, Msg: message}
+	return &format.Error{Code: format.CodeInvalid, Message: message}
 }
 func (r *Reactor) clearChild() {
-	if r.child != nil {
-		r.child.Close()
+	if r.snapshot != nil {
+		r.snapshot.Close()
 	}
-	r.child, r.need, r.args = nil, nil, nil
+	if r.query != nil {
+		r.query.Close()
+	}
+	if r.data != nil {
+		r.data.Close()
+	}
+	r.snapshot, r.query, r.data, r.opening = nil, nil, nil, nil
+	r.need, r.args, r.valuesOnly = nil, nil, false
+}
+func (r *Reactor) hasCursor() bool { return r.snapshot != nil || r.query != nil || r.data != nil }
+
+// Cursor I/O is supplied by the worker, never by synchronous Go fetches.
+type reactorFetcher struct{}
+
+func (reactorFetcher) Fetch(context.Context, string, int64) ([]byte, error) {
+	return nil, errors.New("reactor cursor attempted synchronous I/O")
 }
 func (r *Reactor) fail(h uint32, err error) uint32 {
 	if r.terminal == nil {
@@ -149,7 +174,7 @@ func (r *Reactor) fail(h uint32, err error) uint32 {
 	// Strings are always JSON encodable. Allocation failures are fatal traps.
 	b, _ := json.Marshal(reactorFailure{ErrorCode(r.terminal), r.terminal.Error()})
 	if !wasmLength(uint64(len(b))) {
-		r.terminal = &format.Error{Code: format.CodeSize, Msg: "reactor error output exceeds wasm32 signed int"}
+		r.terminal = &format.Error{Code: format.CodeSize, Message: "reactor error output exceeds wasm32 signed int"}
 		b, _ = json.Marshal(reactorFailure{ErrorCode(r.terminal), r.terminal.Error()})
 	}
 	r.outputHandle, r.output = h, b
@@ -161,7 +186,7 @@ func (r *Reactor) publish(h, status uint32, value any) uint32 {
 		return r.fail(h, err)
 	}
 	if !wasmLength(uint64(len(b))) {
-		return r.fail(h, &format.Error{Code: format.CodeSize, Msg: "reactor output exceeds wasm32 signed int"})
+		return r.fail(h, &format.Error{Code: format.CodeSize, Message: "reactor output exceeds wasm32 signed int"})
 	}
 	r.outputHandle, r.output = h, b
 	return status
@@ -202,21 +227,26 @@ func (r *Reactor) Begin(kind, input uint32) uint32 {
 	}
 	switch kind {
 	case Open:
-		r.child = search.BeginOpen(r.opt)
+		var err error
+		r.opening, r.snapshot, err = search.BeginOpen(reactorFetcher{}, r.opt)
+		if err != nil {
+			return r.fail(out, err)
+		}
 	case QueryKind:
 		req, err := ParseRequest(args[0], args[1])
 		if err != nil {
 			return r.fail(out, err)
 		}
-		r.child = r.engine.BeginQuery(req)
+		r.query = r.engine.BeginQuery(req)
 	case DataKind:
 		ref, err := ParseReference(args[0])
 		if err != nil {
 			return r.fail(out, err)
 		}
-		r.child = r.engine.BeginData(ref)
+		r.data = r.engine.BeginData(ref)
 	case FilterValues:
-		r.child = r.engine.BeginFilterValues(args[0])
+		r.valuesOnly = true
+		r.query = r.engine.BeginFilterValues(args[0])
 	default:
 		r.args = args
 	}
@@ -226,8 +256,8 @@ func (r *Reactor) Begin(kind, input uint32) uint32 {
 func (r *Reactor) profiles() []string {
 	out := []string{}
 	if r.engine != nil {
-		for _, language := range r.engine.Manifest().Languages {
-			out = append(out, language.Profile)
+		for _, profile := range r.engine.Profiles() {
+			out = append(out, profile)
 		}
 	}
 	return out
@@ -256,7 +286,7 @@ func (r *Reactor) Next(op uint32) uint32 {
 	if r.need != nil {
 		return r.publishNeed(h)
 	}
-	if r.child == nil {
+	if !r.hasCursor() {
 		var value any
 		var err error
 		switch r.kind {
@@ -276,56 +306,67 @@ func (r *Reactor) Next(op uint32) uint32 {
 		}
 		return r.publish(h, Result, value)
 	}
-	step, err := r.child.Next(context.Background())
+	ctx := context.Background()
+	var need *search.Need
+	var done bool
+	var value any
+	var err error
+	switch {
+	case r.snapshot != nil:
+		var step search.SnapshotStep
+		step, err = r.snapshot.Next(ctx)
+		need, done = step.Need, step.Done
+		if done && err == nil {
+			r.engine = r.opening
+			value = r.profiles()
+		}
+	case r.query != nil:
+		var step search.QueryStep
+		step, err = r.query.Next(ctx)
+		need, done = step.Need, step.Done
+		if done && err == nil {
+			if r.valuesOnly {
+				step.Response.Results = nil
+				step.Response.Total = 0
+			}
+			value = queryBorrowed(step.Response)
+		}
+	case r.data != nil:
+		var step search.DataStep
+		step, err = r.data.Next(ctx)
+		need, done = step.Need, step.Done
+		if done && err == nil {
+			if step.Fragment == nil {
+				err = errors.New("reactor data returned no fragment")
+			} else {
+				value, err = Data(step.Result, step.Fragment)
+			}
+		}
+	}
 	if err != nil {
 		return r.fail(h, err)
-	}
-	if step.Output != nil {
-		defer step.Output.Release()
 	}
 	if r.terminal != nil {
 		return r.fail(h, r.terminal)
 	}
-	if step.Need != nil {
-		n := *step.Need
-		r.need = &n
+	if need != nil {
+		kind := uint32(2)
+		if need.Path == "head.json" || strings.HasPrefix(need.Path, "manifests/") {
+			kind = 1
+		}
+		r.need = &reactorCursorNeed{kind: kind, need: *need}
 		return r.publishNeed(h)
 	}
-	if !step.Done {
-		return r.fail(h, errors.New("reactor child returned no step"))
+	if !done {
+		return r.fail(h, errors.New("reactor cursor returned no step"))
 	}
 	r.clearChild()
 	r.done = true
-	if step.Output == nil {
-		return Done
-	}
-	var value any
-	switch r.kind {
-	case Open:
-		if step.Output.Engine == nil {
-			return r.fail(h, errors.New("reactor open returned no engine"))
-		}
-		r.engine = step.Output.Engine
-		value = r.profiles()
-	case QueryKind, FilterValues:
-		value = queryBorrowed(step.Output.Response)
-	case DataKind:
-		if step.Output.Fragment == nil {
-			return r.fail(h, errors.New("reactor data returned no fragment"))
-		}
-		data, err := Data(step.Output.Result, step.Output.Fragment)
-		if err != nil {
-			return r.fail(h, err)
-		}
-		value = data
-	default:
-		return r.fail(h, errors.New("reactor unexpected host output"))
-	}
 	return r.publish(h, Result, value)
 }
 func (r *Reactor) publishNeed(h uint32) uint32 {
 	n := r.need
-	return r.publish(h, Need, reactorNeed{n.Kind, n.Path, n.Limit, uint32(n.Token), uint32(n.Token >> 32)})
+	return r.publish(h, Need, reactorNeed{n.kind, n.need.Path, n.need.Limit, uint32(n.need.Token), uint32(n.need.Token >> 32)})
 }
 
 // Supply validates transport identity before handing the exact retained Need
@@ -335,11 +376,11 @@ func (r *Reactor) Supply(op, kind, low, high, input, mode uint32) uint32 {
 		r.interrupt(false)
 		return Misuse
 	}
-	if op == 0 || op != r.op || r.outputHandle != 0 || r.done || r.need == nil || r.child == nil || input == 0 || input != r.inputHandle || mode > 1 {
+	if op == 0 || op != r.op || r.outputHandle != 0 || r.done || r.need == nil || !r.hasCursor() || input == 0 || input != r.inputHandle || mode > 1 {
 		return Misuse
 	}
 	n := *r.need
-	if kind != uint32(n.Kind) || low != uint32(n.Token) || high != uint32(n.Token>>32) {
+	if kind != n.kind || low != uint32(n.need.Token) || high != uint32(n.need.Token>>32) {
 		return Misuse
 	}
 	h := r.reserve(1)
@@ -358,7 +399,16 @@ func (r *Reactor) Supply(op, kind, low, high, input, mode uint32) uint32 {
 		fetchErr = FetchError(failure.Code, failure.Message)
 		b = nil
 	}
-	if err := r.child.Supply(context.Background(), n, b, fetchErr); err != nil {
+	var err error
+	switch {
+	case r.snapshot != nil:
+		err = r.snapshot.Supply(context.Background(), n.need, b, fetchErr)
+	case r.query != nil:
+		err = r.query.Supply(context.Background(), n.need, b, fetchErr)
+	case r.data != nil:
+		err = r.data.Supply(context.Background(), n.need, b, fetchErr)
+	}
+	if err != nil {
 		return r.fail(h, err)
 	}
 	if r.terminal != nil {
@@ -378,13 +428,7 @@ func (r *Reactor) interrupt(cancel bool) {
 			r.terminal = errors.New("reactor operation interrupted")
 		}
 	}
-	if r.child != nil {
-		if cancel {
-			r.child.Cancel()
-		} else {
-			r.child.Close()
-		}
-	}
+	r.clearChild()
 }
 
 func (r *Reactor) Close(op uint32) {
@@ -406,13 +450,6 @@ func (r *Reactor) Cancel(op uint32) {
 		r.interrupt(true)
 		return
 	}
-	if r.child != nil {
-		// The host preserves its first wrapped cancellation error for Next.
-		r.child.Cancel()
-		r.need = nil
-	} else {
-		r.terminal = context.Canceled
-		r.args = nil
-		r.done = true
-	}
+	r.interrupt(true)
+	r.done = true
 }

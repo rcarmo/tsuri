@@ -8,8 +8,8 @@ import (
 	"io/fs"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 )
 
 // ExcerptWindow matches the CLI's excerpt window in words.
@@ -27,7 +27,7 @@ func FetchError(code, message string) error {
 		return fmt.Errorf("%s: %w", message, fs.ErrNotExist)
 	}
 	if code == string(format.CodeSize) {
-		return &format.Error{Code: format.CodeSize, Msg: message}
+		return &format.Error{Code: format.CodeSize, Message: message}
 	}
 	return &FetchFailure{Code: code, Message: message}
 }
@@ -63,7 +63,7 @@ func ParseRequest(text, opts string) (search.Request, error) {
 	var o searchOptions
 	if opts != "" {
 		if err := json.Unmarshal([]byte(opts), &o); err != nil {
-			return search.Request{}, &format.Error{Code: format.CodeInvalid, Msg: "search options: " + err.Error()}
+			return search.Request{}, &format.Error{Code: format.CodeInvalid, Message: "search options: " + err.Error()}
 		}
 	}
 	return search.Request{Text: text, Profile: o.Profile, Filters: o.Filters, Sort: o.Sort, Facets: o.Facets, Page: o.Page}, nil
@@ -72,7 +72,7 @@ func ParseRequest(text, opts string) (search.Request, error) {
 func ParseReference(text string) (search.ResultReference, error) {
 	var ref search.ResultReference
 	if err := json.Unmarshal([]byte(text), &ref); err != nil {
-		return search.ResultReference{}, &format.Error{Code: format.CodeInvalid, Msg: "result reference: " + err.Error()}
+		return search.ResultReference{}, &format.Error{Code: format.CodeInvalid, Message: "result reference: " + err.Error()}
 	}
 	return ref, nil
 }
@@ -80,7 +80,7 @@ func ParseReference(text string) (search.ResultReference, error) {
 func AnalyseDocument(text string) (any, error) {
 	var e analysis.Extraction
 	if err := json.Unmarshal([]byte(text), &e); err != nil {
-		return nil, &format.Error{Code: format.CodeInvalid, Msg: "extraction: " + err.Error()}
+		return nil, &format.Error{Code: format.CodeInvalid, Message: "extraction: " + err.Error()}
 	}
 	return analysis.AnalyseDocument(e), nil
 }
@@ -121,60 +121,83 @@ type QueryResponse struct {
 	Facets  map[string]map[string]int `json:"facets"`
 }
 
-// Query copies references into two backing arrays. Each hit has a capacity-limited
-// view so appending to one reference cannot overwrite the next. Facets are borrowed
-// until the caller serialises them. Overflow falls back to per-result copies.
-func Query(resp search.Response) QueryResponse {
-	return queryWire(resp, false)
-}
+// Query returns independent result references and facet maps for serialisation.
+func Query(resp search.Response) QueryResponse { return queryWire(resp, false) }
 
-// queryBorrowed is valid only until the host output is released. The reactor
-// serialises it synchronously while that output still owns the result slices.
-func queryBorrowed(resp search.Response) QueryResponse {
-	return queryWire(resp, true)
-}
+// queryBorrowed lends result arrays only until immediate synchronous encoding.
+func queryBorrowed(resp search.Response) QueryResponse { return queryWire(resp, true) }
 
 func queryWire(resp search.Response, borrow bool) QueryResponse {
 	hits := make([]Hit, len(resp.Results))
-	np, nw, fits := referenceSizes(resp.Results)
 	var positions []uint32
 	var weights []float64
-	if fits && !borrow {
-		positions = make([]uint32, np)
-		weights = make([]float64, nw)
+	var locations []search.FieldLocation
+	if !borrow {
+		var np, nw, nl int
+		for _, r := range resp.Results {
+			np += len(r.Positions)
+			nw += len(r.Weights)
+			nl += len(r.Locations)
+			for _, loc := range r.Locations {
+				np += len(loc.Positions)
+				nw += len(loc.Weights)
+			}
+		}
+		positions, weights, locations = make([]uint32, np), make([]float64, nw), make([]search.FieldLocation, nl)
 	}
-	pi, wi := 0, 0
+	copyPositions := func(src []uint32) []uint32 {
+		if src == nil {
+			return nil
+		}
+		n := len(src)
+		dst := positions[:n:n]
+		copy(dst, src)
+		positions = positions[n:]
+		return dst
+	}
+	copyWeights := func(src []float64) []float64 {
+		if src == nil {
+			return nil
+		}
+		n := len(src)
+		dst := weights[:n:n]
+		copy(dst, src)
+		weights = weights[n:]
+		return dst
+	}
 	for i, r := range resp.Results {
-		var ref search.ResultReference
-		if borrow {
-			ref = r.BorrowedReference()
-		} else if fits {
-			pe, we := pi+len(r.Positions), wi+len(r.Weights)
-			ref = r.ReferenceInto(positions[pi:pe:pe], weights[wi:we:we])
-			pi, wi = pe, we
-		} else {
-			ref = r.Reference()
+		ref := r.BorrowedReference()
+		if !borrow {
+			ref.Positions, ref.Weights = copyPositions(ref.Positions), copyWeights(ref.Weights)
+			if ref.Locations != nil {
+				n := len(ref.Locations)
+				dst := locations[:n:n]
+				copy(dst, ref.Locations)
+				locations = locations[n:]
+				ref.Locations = dst
+				for j := range dst {
+					dst[j].Positions, dst[j].Weights = copyPositions(dst[j].Positions), copyWeights(dst[j].Weights)
+				}
+			}
 		}
 		hits[i] = Hit{DocID: r.DocID, URL: r.URL, Score: r.Score, Ref: ref}
 	}
-	facets := resp.Facets
-	if facets == nil {
-		facets = map[string]map[string]int{}
+	if borrow {
+		facets := resp.Facets
+		if facets == nil {
+			facets = map[string]map[string]int{}
+		}
+		return QueryResponse{Total: resp.Total, Results: hits, Facets: facets}
+	}
+	facets := make(map[string]map[string]int, len(resp.Facets))
+	for field, counts := range resp.Facets {
+		owned := make(map[string]int, len(counts))
+		for value, count := range counts {
+			owned[value] = count
+		}
+		facets[field] = owned
 	}
 	return QueryResponse{Total: resp.Total, Results: hits, Facets: facets}
-}
-
-func referenceSizes(results []search.Result) (np, nw int, fits bool) {
-	maxInt := int(^uint(0) >> 1)
-	for _, r := range results {
-		// Bound bytes as well as element counts before make, including wasm32.
-		if len(r.Positions) > maxInt/4-np || len(r.Weights) > maxInt/8-nw {
-			return 0, 0, false
-		}
-		np += len(r.Positions)
-		nw += len(r.Weights)
-	}
-	return np, nw, true
 }
 
 func Data(r search.Result, f *format.Fragment) (ResultData, error) {
@@ -188,8 +211,9 @@ func Data(r search.Result, f *format.Fragment) (ResultData, error) {
 		if err != nil {
 			return ResultData{}, err
 		}
-		for _, loc := range r.Locations {
-			x := search.MakeWeightedExcerpt(displays[loc.Field], loc.Positions, loc.Weights, ExcerptWindow)
+		for i, loc := range r.Locations {
+			display := displays[i]
+			x := search.MakeWeightedExcerpt(&format.Fragment{DocID: f.DocID, URL: f.URL, Title: f.Title, Text: display.Text, Spans: display.Spans}, loc.Positions, loc.Weights, ExcerptWindow)
 			d.Fields = append(d.Fields, FieldData{Field: loc.Field, Excerpt: x.Text, Highlights: nonNil(x.UTF16)})
 		}
 		for _, meta := range f.Meta {

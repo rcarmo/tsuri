@@ -78,7 +78,9 @@ globalThis.Go = class {
 };
 let settleFetch;
 globalThis.tsuriFetch = undefined;
-globalThis.fetch = async (_, options) => {
+const fixtureFetches = [];
+globalThis.fetch = async (url, options) => {
+  fixtureFetches.push({path: new URL(url).pathname.slice(1), cache: options.cache});
   if (config.hold) {
     postMessage({fixture: 'fetch-entered'});
     // Intentionally ignore abort: tests require stale settlement to be fenced.
@@ -91,6 +93,26 @@ addEventListener('message', event => {
   const data = event.data;
   if (!data || !data.fixtureControl) return;
   event.stopImmediatePropagation();
+  if (data.fixtureControl === 'paths') {
+    (async () => {
+      const paths = ['head.json', 'manifests/'+'a'.repeat(64)+'.cbor.gz', 'objects/'+'b'.repeat(64)+'.cbor.gz'];
+      const forbidden = ['manifests/'+'a'.repeat(64)+'.json', 'fragments/'+'b'.repeat(64)+'.cbor.gz', paths[2]+'?x=1', paths[2]+'#x', paths[2]+'\n', paths[2]+'\r', '/'+paths[2], '../'+paths[2], paths[2].toUpperCase()];
+      for (const path of paths) {
+        const b = await globalThis.tsuriFetch(path, 5);
+        if (new TextDecoder().decode(b) !== 'bytes') throw new Error('path bytes');
+      }
+      for (const path of forbidden) {
+        let caught = false;
+        try { await globalThis.tsuriFetch(path, 5); } catch (error) { caught = error.code === 'invalid_path'; }
+        if (!caught) throw new Error('admitted path: '+JSON.stringify(path));
+      }
+      if (JSON.stringify(fixtureFetches) !== JSON.stringify(paths.map(path => ({path,cache:path==='head.json'?'no-cache':'default'})))) throw new Error('fetch admission/cache policy');
+      let limited = false;
+      try { await globalThis.tsuriFetch(paths[2],4); } catch (error) { limited = error.code === 'size_limit'; }
+      if (!limited) throw new Error('path limit');
+      postMessage({fixture:'paths',value:{ok:true,allowed:paths.length,rejected:forbidden.length,limited,requests:fixtureFetches}});
+    })().catch(error => postMessage({fixture:'paths',value:{ok:false,message:String(error)}}));
+  }
   if (data.fixtureControl === 'settle') settleFetch();
   if (data.fixtureControl === 'inspect') postMessage({fixture: 'inspect', value: {...counts, memory: memory.buffer.byteLength}});
   if (data.fixtureControl === 'barrier') setTimeout(() => postMessage({fixture: 'barrier'}), 0);
@@ -138,6 +160,11 @@ const reactorCheck = async (scenario, source) => {
     responseShape(init,1,true); assert(JSON.stringify(init.value) === '["en"]','open result');
     const initial = await inspect();
     assert(initial.runs === 1 && initial.initialised === 1 && initial.close === 1 && initial.supply === 1,'normal run/bootstrap');
+    if (scenario === 'paths') {
+      const p = fixture('paths'); control('paths'); const value = await checked(p,'canonical public paths');
+      assert(value.ok && value.allowed === 3 && value.rejected === 9, 'A-SC006-R104: '+JSON.stringify(value));
+      return value;
+    }
     if (scenario === 'queue') {
       send(2,'search','first'); send(3,'search','fail'); send(4,'data'); send(5,'search','last'); send(6,'stats');
       const r = await checked(Promise.all([2,3,4,5,6].map(reply)),'queue');

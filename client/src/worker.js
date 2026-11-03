@@ -34,7 +34,8 @@
     for (const p of parts) b.set(p, n), n += p.length;
     return b;
   };
-  const PATH = /^(head\.json|manifests\/[0-9a-f]{64}\.json|(objects|fragments)\/[0-9a-f]{64}\.cbor\.gz)$/;
+  // The final assertion is an absolute end, including trailing line breaks.
+  const PATH = /^(?:head\.json|(?:manifests|objects)\/[0-9a-f]{64}\.cbor\.gz)(?![\s\S])/;
 
   // tsuriFetch is the core's fetcher: one GET of a public index path.
   globalThis.tsuriFetch = async (path, limit) => {

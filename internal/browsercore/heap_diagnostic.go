@@ -14,7 +14,7 @@ func (r *Reactor) DiagnosticOwnedBytes() (resident, pending, buffers uint64) {
 	return
 }
 func (r *Reactor) DiagnosticActive() uint32 {
-	if r.child != nil || r.op != 0 || r.inputHandle != 0 || r.outputHandle != 0 {
+	if r.hasCursor() || r.op != 0 || r.inputHandle != 0 || r.outputHandle != 0 {
 		return 1
 	}
 	return 0

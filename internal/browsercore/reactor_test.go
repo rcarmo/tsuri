@@ -3,46 +3,20 @@ package browsercore
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
-	"os"
 	"reflect"
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/search"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 )
 
-// The bundle wrapper is test input only; production decoding remains unchanged.
-func reactorFixture(tb testing.TB) map[string][]byte {
+func reactorFixture(tb reactorTB) map[string][]byte {
 	tb.Helper()
-	b, err := os.ReadFile("../../testdata/fixtures/legacy-v1/bundle.json")
-	if err != nil {
-		tb.Fatal(err)
-	}
-	var bundle struct {
-		Files map[string]struct {
-			Base64 string `json:"base64"`
-		} `json:"files"`
-	}
-	if err := json.Unmarshal(b, &bundle); err != nil {
-		tb.Fatal(err)
-	}
-	if len(bundle.Files) == 0 {
-		tb.Fatal("empty fixture file map")
-	}
-	files := make(map[string][]byte, len(bundle.Files))
-	for path, entry := range bundle.Files {
-		data, err := base64.StdEncoding.DecodeString(entry.Base64)
-		if err != nil {
-			tb.Fatalf("decode %s: %v", path, err)
-		}
-		files[path] = data
-	}
-	return files
+	return layoutFixture(tb)
 }
 
-func reactorInput(tb testing.TB, r *Reactor, b []byte) uint32 {
+func reactorInput(tb reactorTB, r *Reactor, b []byte) uint32 {
 	tb.Helper()
 	h := r.InputAlloc(uint32(len(b)))
 	if h == 0 {
@@ -52,7 +26,7 @@ func reactorInput(tb testing.TB, r *Reactor, b []byte) uint32 {
 	return h
 }
 
-func reactorBegin(tb testing.TB, r *Reactor, kind uint32, args []string) (uint32, uint32) {
+func reactorBegin(tb reactorTB, r *Reactor, kind uint32, args []string) (uint32, uint32) {
 	tb.Helper()
 	b, err := json.Marshal(args)
 	if err != nil {
@@ -71,7 +45,7 @@ func reactorBegin(tb testing.TB, r *Reactor, kind uint32, args []string) (uint32
 	return r.Handle(), status
 }
 
-func reactorCopyOutput(tb testing.TB, r *Reactor) []byte {
+func reactorCopyOutput(tb reactorTB, r *Reactor) []byte {
 	tb.Helper()
 	h := r.OutputHandle()
 	if h == 0 {
@@ -87,7 +61,7 @@ func reactorCopyOutput(tb testing.TB, r *Reactor) []byte {
 }
 
 // Every Supply gets a separate borrowed buffer, poisoned before the next step.
-func reactorDrive(tb testing.TB, r *Reactor, op uint32, files map[string][]byte) ([]byte, []string) {
+func reactorDrive(tb reactorTB, r *Reactor, op uint32, files map[string][]byte) ([]byte, []string) {
 	tb.Helper()
 	var paths []string
 	for i := 0; i < 200; i++ {
@@ -135,7 +109,7 @@ func reactorDrive(tb testing.TB, r *Reactor, op uint32, files map[string][]byte)
 	return nil, nil
 }
 
-func reactorOpen(tb testing.TB, files map[string][]byte) *Reactor {
+func reactorOpen(tb reactorTB, files map[string][]byte) *Reactor {
 	tb.Helper()
 	r := NewReactor(search.Options{})
 	op, status := reactorBegin(tb, r, Open, []string{})
@@ -158,7 +132,7 @@ func TestReactorFixtureQueryAndLazyData(t *testing.T) {
 	}
 	b, paths := reactorDrive(t, r, op, files)
 	for _, path := range paths {
-		if strings.HasPrefix(path, "fragments/") {
+		if path == reactorFragmentPath(t) {
 			t.Fatalf("query fetched fragment %s", path)
 		}
 	}
@@ -171,7 +145,7 @@ func TestReactorFixtureQueryAndLazyData(t *testing.T) {
 	}
 	hit := q.Results[0]
 	ref := hit.Ref
-	// Independent oracle from the retained fixture: one English word in doc 0.
+	// Independent oracle from the source recipe: one English word in doc 0.
 	if hit.DocID != 0 || hit.URL != "" || ref.DocID != 0 || ref.Profile != "en" || ref.WordCount != 1 || ref.Generation == "" || !reflect.DeepEqual(ref.Positions, []uint32{0}) || !reflect.DeepEqual(ref.Weights, []float64{24}) {
 		t.Fatalf("hit: %+v", hit)
 	}
@@ -186,7 +160,7 @@ func TestReactorFixtureQueryAndLazyData(t *testing.T) {
 	b, paths = reactorDrive(t, r, op, files)
 	fragments := 0
 	for _, path := range paths {
-		if strings.HasPrefix(path, "fragments/") {
+		if path == reactorFragmentPath(t) {
 			fragments++
 		}
 	}
@@ -535,11 +509,10 @@ func BenchmarkReactorWarmQueryConversion(b *testing.B) {
 	reactorDrive(b, r, op, files)
 	child := r.engine.BeginQuery(req)
 	step, err := child.Next(context.Background())
-	if err != nil || !step.Done || step.Output == nil {
+	if err != nil || !step.Done {
 		b.Fatalf("warm response: %+v %v", step, err)
 	}
-	resp := step.Output.Response
-	defer step.Output.Release()
+	resp := step.Response
 	defer child.Close()
 	b.ReportAllocs()
 	b.ResetTimer()

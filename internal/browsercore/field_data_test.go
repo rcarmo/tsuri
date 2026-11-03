@@ -6,9 +6,8 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/state"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/index"
+	"gitea.local/rcarmo/tsuri/internal/rewrite/search"
 )
 
 func TestFieldDataWire(t *testing.T) {
@@ -17,13 +16,15 @@ func TestFieldDataWire(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.Fields.Meta["description"] = "heron <tag>"
-	sink := build.MemorySink{}
-	p, err := build.Prepare(context.Background(), state.New("wire-fields", state.Options{LeafBytes: 1, DocsPerLeaf: 1, Fanout: 2}), []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "consumer title", Extraction: e}}}, sink, build.WithSearchableFields([]string{"description"}))
+	g, err := index.BuildGeneration(context.Background(), index.GenerationOptions{Lineage: "wire-fields", Revision: 1, Metadata: []string{"description"}}, []index.Document{{ID: 0, URL: "/a", Title: "consumer title", Extraction: e}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	sink["head.json"] = p.Head
-	engine, err := search.Open(context.Background(), &search.MapFetcher{Files: sink})
+	files, err := generationFiles(g)
+	if err != nil {
+		t.Fatal(err)
+	}
+	engine, err := search.Open(context.Background(), &browserMapFetcher{Files: files})
 	if err != nil {
 		t.Fatal(err)
 	}
