@@ -1,8 +1,8 @@
 {
   "schema": "tsuri-traceability-seed-v1",
   "status": "planning-only",
-  "date": "2026-10-04",
-  "note": "Planning seeds only; no executable acceptance steps or passing evidence. The external consumer profile is excluded from standalone release gates. Refine requirement groups into focused requirements before implementation.",
+  "date": "2026-11-03",
+  "note": "Mapping inventory; execution and evidence fields remain null. Release acceptance is validated separately; external consumer scenarios are excluded.",
   "requirements": [
     {
       "id": "TSURI-001",
@@ -65,18 +65,22 @@
     },
     {
       "id": "TSURI-006",
-      "title": "Segmented remote loading",
+      "title": "Content-defined trees and routed loading",
       "status": "planned",
       "scenarios": [
         "SC-006",
         "SC-026",
-        "SC-028"
+        "SC-028",
+        "SC-070",
+        "SC-071",
+        "SC-072",
+        "SC-073"
       ],
       "profile": "tsuri-standalone"
     },
     {
       "id": "TSURI-007",
-      "title": "Incremental updates",
+      "title": "Private state updates and publication",
       "status": "planned",
       "scenarios": [
         "SC-007",
@@ -84,17 +88,23 @@
         "SC-011",
         "SC-020",
         "SC-027",
-        "SC-026"
+        "SC-026",
+        "SC-070",
+        "SC-073",
+        "SC-074",
+        "SC-075"
       ],
       "profile": "tsuri-standalone"
     },
     {
       "id": "TSURI-008",
-      "title": "Live-only deletion",
+      "title": "Deletion retention and collection",
       "status": "planned",
       "scenarios": [
         "SC-009",
-        "SC-010"
+        "SC-010",
+        "SC-074",
+        "SC-075"
       ],
       "profile": "tsuri-standalone"
     },
@@ -540,8 +550,87 @@
     {
       "id": "SC-030",
       "title": "Compact text results defer all page data until requested",
-      "requirements": ["TSURI-009", "TSURI-012"],
+      "requirements": [
+        "TSURI-009",
+        "TSURI-012"
+      ],
       "feature": "specs/features/query.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-070",
+      "title": "Incremental generations equal a full rebuild of the same live set",
+      "requirements": [
+        "TSURI-006",
+        "TSURI-007"
+      ],
+      "feature": "specs/features/index-layout.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-071",
+      "title": "Content-defined edits preserve canonical shape and bounded windows",
+      "requirements": [
+        "TSURI-006"
+      ],
+      "feature": "specs/features/index-layout.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-072",
+      "title": "The full reference corpus meets ratified layout budgets",
+      "requirements": [
+        "TSURI-006"
+      ],
+      "feature": "specs/features/index-layout.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-073",
+      "title": "Sparse preparation and delta verification avoid unchanged payloads",
+      "requirements": [
+        "TSURI-006",
+        "TSURI-007"
+      ],
+      "feature": "specs/features/index-layout.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-074",
+      "title": "Durable operation failures resolve without mixed generations",
+      "requirements": [
+        "TSURI-007",
+        "TSURI-008"
+      ],
+      "feature": "specs/features/index-layout.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-075",
+      "title": "Retention quarantines IDs and preserves returning holders",
+      "requirements": [
+        "TSURI-007",
+        "TSURI-008"
+      ],
+      "feature": "specs/features/index-layout.feature",
       "profile": "tsuri-standalone",
       "status": "specified-not-implemented",
       "executable_test": null,
