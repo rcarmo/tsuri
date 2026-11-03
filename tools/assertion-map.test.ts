@@ -233,12 +233,14 @@ test('release assertions pin the shared validator and named failure inventory', 
 });
 
 test('publication-write assertions pin the observing host', async () => {
-  const path = 'tests/bdd/publish_steps_test.go';
-  const bytes = await Bun.file(resolve(repo, path)).bytes();
-  for (const id of ['A-SC007-005', 'A-SC010-001']) {
+  for (const [id, path, markers] of [
+    ['A-SC007-005', 'tests/bdd/publish_steps_test.go', ['h.ops = append(h.ops, "put "+p)']],
+    ['A-SC010-001', 'tests/querydriver/retention.go', ['h.puts = append(h.puts, p)', 'return h.LocalHost.Put(c, p, b)']],
+  ] as const) {
+    const bytes = await Bun.file(resolve(repo, path)).bytes();
     const row = manifest.assertions.find(a => a.id === id)!;
-    const checks = row.bdd.flatMap(d => d.checks ?? []).filter(c => c.path === path);
-    expect(checks.some(c => c.bodies.some(b => Buffer.from(bytes.subarray(b.start, b.end)).includes(Buffer.from('h.ops = append(h.ops, "put "+p)'))))).toBe(true);
+    const bindings = [...row.bdd, ...row.bdd.flatMap(d => d.checks ?? [])].filter(c => c.path === path);
+    expect(bindings.some(c => c.bodies.some(b => markers.every(marker => Buffer.from(bytes.subarray(b.start, b.end)).includes(Buffer.from(marker)))))).toBe(true);
   }
 });
 
