@@ -411,11 +411,7 @@
       "native": [],
       "bdd": [
         {
-          "path": "tests/bdd/filter_steps_test.go",
-          "function": "conflictFails"
-        },
-        {
-          "path": "tests/bdd/filter_steps_test.go",
+          "path": "tests/querydriver/filters.go",
           "function": "occurrenceStorage"
         }
       ]
