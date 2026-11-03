@@ -40,9 +40,18 @@ var defectGoldens = map[string]string{
 
 const defectQuery, defectProfile = "mãos", "pt"
 
+// defectCase is the error fixture data consumed by this driver.
+// It is independent of the shared codec assertion world's helper types.
+type defectCase struct {
+	Name       string            `json:"name"`
+	File       string            `json:"file"`
+	Descriptor format.Descriptor `json:"descriptor"`
+	Code       format.Code       `json:"code"`
+}
+
 type defectWorld struct {
 	root      string
-	defect    formatCase
+	defect    defectCase
 	files     map[string][]byte
 	fetcher   *search.MapFetcher
 	engine    *search.Engine
@@ -52,31 +61,31 @@ type defectWorld struct {
 	stage     string
 }
 
-func (w *defectWorld) cases() (map[string]formatCase, error) {
+func (w *defectWorld) cases() (map[string]defectCase, error) {
 	b, err := os.ReadFile(filepath.Join(w.root, "testdata", "fixtures", "format", "cases.json"))
 	if err != nil {
 		return nil, err
 	}
-	var doc struct{ Cases []formatCase }
+	var doc struct{ Cases []defectCase }
 	if err := json.Unmarshal(b, &doc); err != nil {
 		return nil, err
 	}
-	m := map[string]formatCase{}
+	m := map[string]defectCase{}
 	for _, c := range doc.Cases {
 		m[c.Name] = c
 	}
 	return m, nil
 }
 
-func (w *defectWorld) golden(c formatCase) ([]byte, error) {
+func (w *defectWorld) golden(c defectCase) ([]byte, error) {
 	return os.ReadFile(filepath.Join(w.root, "testdata", "fixtures", "format", c.File))
 }
 
 // generation builds a pt generation over the postings-pt golden with
 // documents 3 and 7. A non-nil defect replaces the object of its kind.
-func (w *defectWorld) generation(cases map[string]formatCase, defect *formatCase) (map[string][]byte, error) {
+func (w *defectWorld) generation(cases map[string]defectCase, defect *defectCase) (map[string][]byte, error) {
 	files := map[string][]byte{}
-	add := func(c formatCase) (format.Descriptor, error) {
+	add := func(c defectCase) (format.Descriptor, error) {
 		b, err := w.golden(c)
 		files[c.Descriptor.Path()] = b
 		return c.Descriptor, err
@@ -114,7 +123,7 @@ func (w *defectWorld) generation(cases map[string]formatCase, defect *formatCase
 		return nil, err
 	}
 	url7 := fr.(*format.Fragment).URL
-	var docValues *formatCase
+	var docValues *defectCase
 	if defect != nil {
 		switch defect.Descriptor.Kind {
 		case format.KindPostings:
