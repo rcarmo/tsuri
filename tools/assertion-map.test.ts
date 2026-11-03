@@ -232,6 +232,26 @@ test('release assertions pin the shared validator and named failure inventory', 
   }
 });
 
+test('field input assertions pin canonical local coordinates and sparse statistics', async () => {
+ const callbacks:Record<string,string[]>={
+ 'A-SC029-001':['local'], 'A-SC029-002':['boundaries'], 'A-SC029-003':['fieldPostings'], 'A-SC029-004':['invalidFields'], 'A-SC029-005':['derivedLocal','absent'], 'A-SC029-006':['invalidSelections'], 'A-SC029-007':['manifest'], 'A-SC029-008':['manifest'], 'A-SC029-009':['reader'], 'A-SC029-010':['emission'],
+ };
+ for(const [id,names] of Object.entries(callbacks)){
+  const row=manifest.assertions.find(a=>a.id===id)!;
+  expect(row.bdd.length).toBe(names.length);
+  for(const [i,d] of row.bdd.entries()){
+   expect(d.path).toBe('tests/querydriver/fields.go');
+   const bytes=await Bun.file(resolve(repo,d.path)).bytes(),source=Buffer.from(bytes).toString();
+   const bodies=d.bodies.map(b=>Buffer.from(bytes.subarray(b.start,b.end)).toString());
+   expect(bodies.some(b=>b.startsWith(`func (w *plainFieldWorld) ${names[i]}(`))).toBe(true);
+   expect(source.split('\n')[d.registration_line-1]).toContain(`.Step(\`${d.expression}\`, w.${names[i]})`);
+   for(const path of ['tests/querydriver/fields_observation.go','tests/querydriver/fields_scenarios_test.go','specs/features/searchable-text.feature','tests/querydriver/defects.go'])expect(d.checks?.some(c=>c.path===path)).toBe(true);
+   for(const marker of ['index.BuildTerms','index.AnalyseDocument','index.BuildGeneration','format.StatRow','format.CodeUnsupportedMajor'])expect(source).toContain(marker);
+   expect(row.native.some(n=>n.package==='./tests/querydriver'&&n.tests.includes('TestFieldFixtureContracts')&&n.tests.includes('TestFieldReviewedMismatches'))).toBe(true);
+  }
+ }
+});
+
 test('index assertions pin canonical exports, independent closure and exact descriptor routes', async () => {
  for (const [id, callback] of [['A-SC026-001','identical'],['A-SC026-002','reachable'],['A-SC026-003','reviewedQueries'],['A-SC026-004','locality'],['A-SC026-005','dataFetchesFragment']]) {
   const row=manifest.assertions.find(a=>a.id===id)!;

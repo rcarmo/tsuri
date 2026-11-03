@@ -55,3 +55,23 @@ func TestFieldReviewedMismatches(t *testing.T) {
 		})
 	}
 }
+
+func TestFieldPostingsLocalIdentity(t *testing.T) {
+	if err := (&plainFieldWorld{}).fieldPostings(); err != nil {
+		t.Fatal(err)
+	}
+}
+func TestFieldPostingsInvalid(t *testing.T) {
+	if err := (&plainFieldWorld{}).invalidFields(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestFieldFixtureContracts(t *testing.T) {
+	w := &plainFieldWorld{}
+	for _, step := range []func() error{w.fixtures, w.analyse, w.local, w.boundaries, w.fieldPostings, w.invalidFields, w.derive, w.derivedLocal, w.absent, w.invalidSelections, w.manifest, w.reader, w.emission} {
+		if err := step(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
