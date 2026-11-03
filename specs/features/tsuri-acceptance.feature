@@ -81,7 +81,7 @@ Feature: Tsuri generates and serves a live content-addressed static search index
   Scenario: An edit removes old terms and reuses unaffected segments
     Given a published fixture with stable document IDs and persisted lexical partitions
     And document "a" contains "obsolete" but not "replacement"
-    And an unrelated segment is not referenced by any old or new occurrence of document "a"
+    And a routed unchanged body-term leaf among at least three leaves is owned only by document "b" and absent from both versions of "a"
     When I replace document "a" so it contains "replacement" but not "obsolete"
     And I prepare and publish the updated generation
     Then document "a" is absent from a search for "obsolete"
@@ -96,7 +96,7 @@ Feature: Tsuri generates and serves a live content-addressed static search index
     When a new source revision changes only presentation outside searchable content
     And I prepare the same search records using the same profiles
     Then no search object or head write is planned
-    And the search manifest remains unchanged
+    And publishing the unchanged plan returns no receipt, performs no host operation and preserves the manifest
     And a hosting application's verified source revision can advance separately
 
   @TSURI-008 @TSURI-009 @SC-009 @deletion

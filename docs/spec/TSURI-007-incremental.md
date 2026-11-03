@@ -165,8 +165,8 @@ Prepare first determines old and final URLs for the changed live set. An old URL
 
 | Scenario | Check |
 |---|---|
-| SC-007 | Editing document `a` from `obsolete` to `replacement` removes and adds it in search, keeps IDs, uploads none of the untouched objects, and analyses one document. |
-| SC-008 | Preparing identical records plans no object or head write and leaves `root.json` unchanged. |
+| SC-007 | Editing document `a` from `obsolete` to `replacement` removes and adds it in search and preserves IDs. The unchanged `b` routing fixture contains 4,096 deterministic additional words and at least three body-term leaves. A descriptor-routed leaf contains only `b` postings, and neither extraction of `a` contains its keys. Its exact stored bytes and descriptor remain reachable after the edit, without a plan upload or host write. The observed host writes include the candidate manifest. Preparing the three submitted records analyses one and skips two. |
+| SC-008 | Preparing presentation-only HTML changes with identical fingerprints returns an unchanged plan, with no public/private additions, releases, client-file or head delta. Private pointer, candidate, journal, object inventory and hosted bytes stay unchanged. Publishing that plan succeeds without host operations or a receipt. A separate application checkpoint advances only after verification of the retained generation; failed verification leaves it unchanged. |
 | SC-012 | A failed object upload leaves the parent head readable and the candidate unpromoted; retrying the same plan completes the protocol. |
 | SC-013 | After an uncertain head write: candidate visible → continue; parent → retried; another generation → `conflict` without overwrite; dry-run or unverified receipts cannot promote. |
 | SC-018 | A failed smoke check after the head switch leaves a durable `head-visible-unverified` journal, blocks later publication, and verification-only recovery promotes; rollback is conditional. |
