@@ -1506,54 +1506,190 @@
     },
     {
       "id": "A-SC017-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed shared root release-validator callbacks and synthetic rejection/acceptance inputs. Named failure inventory additionally requires three observed native tests, including import aliases, syntax and symlink checks. Source pins identify code, not project execution receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/release_steps_test.go",
-          "source_sha256": "e9f3b14fadcac55afaf01452b9a73a9e432f26bdca196c2c38a33bf361b7a757",
-          "expression": "^any linked scenario is undefined, pending, skipped or lacks required runtime evidence$",
-          "registration_line": 161,
+          "path": "tests/releasedriver/steps.go",
+          "source_sha256": "1d90f64e9aeffe3195ef5d7f85be10822dd42118b123c3b1bed09609c6e31be9",
           "bodies": [
             {
-              "start": 3203,
-              "end": 4538,
-              "sha256": "34bde57c7de08255df26860bd0656a56e23e0d3acd67126c888d3420e49d6478"
+              "start": 3174,
+              "end": 4548,
+              "sha256": "4e7bd7c85c0d26707fbdf0483d5c93dbf2dea240354426dad6b643e388a9a156"
+            },
+            {
+              "start": 846,
+              "end": 2977,
+              "sha256": "62ceab344fdf9fbf4c34dc7bb4425a26a83635b8c3d82dd53ca4fe5fa4fcc14c"
+            },
+            {
+              "start": 2979,
+              "end": 3172,
+              "sha256": "8ceda7d966f524e3515fc5696dc5c9068adb51fd2aab032116da24e1e596ad11"
+            },
+            {
+              "start": 388,
+              "end": 764,
+              "sha256": "b7e1b4eff9896a8c93f7814ba990a20e4627aef35ecc316fc03c8b233844639a"
+            },
+            {
+              "start": 5614,
+              "end": 6783,
+              "sha256": "b7b1738394ccda9151e7e38cb84e3e910d249a0e4991d05b7111d3ee90c3568b"
+            }
+          ],
+          "expression": "^any linked scenario is undefined, pending, skipped or lacks required runtime evidence$",
+          "registration_line": 169,
+          "checks": [
+            {
+              "path": "internal/specseed/inventory.go",
+              "source_sha256": "955bf4f0a331da16d2ee33a14042ec9bfd5b8ca4f4ea273cf60cbb51defdab9d",
+              "bodies": [
+                {
+                  "start": 499,
+                  "end": 1473,
+                  "sha256": "c126ff0f239016ada8febb32dff4821320d24481135652fd618b6f6e21b81a95"
+                },
+                {
+                  "start": 1475,
+                  "end": 3117,
+                  "sha256": "9d409e974aa67eca708cc46bd27b0ab510b69da0286d907434a9b96518c4d74a"
+                }
+              ]
+            },
+            {
+              "path": "internal/specseed/driver_assertions.go",
+              "source_sha256": "770609da81ffc3a714ff414ff1e14ba821f80fd5308e4168d58d9297ae5951ba",
+              "bodies": [
+                {
+                  "start": 355,
+                  "end": 4072,
+                  "sha256": "6ddfcdf112711c69972155c6ab1f88a09abcc0956934cec9b5a2d70fdc5e55b3"
+                }
+              ]
             }
           ]
         },
         {
-          "path": "tests/bdd/release_steps_test.go",
-          "source_sha256": "e9f3b14fadcac55afaf01452b9a73a9e432f26bdca196c2c38a33bf361b7a757",
-          "expression": "^release verification fails$",
-          "registration_line": 162,
+          "path": "tests/releasedriver/steps.go",
+          "source_sha256": "1d90f64e9aeffe3195ef5d7f85be10822dd42118b123c3b1bed09609c6e31be9",
           "bodies": [
             {
-              "start": 6167,
-              "end": 6274,
-              "sha256": "ecf868d470a65d0730530ad8d50c3f2a50b13f951eebc4f3ebd5af9c54764236"
+              "start": 5614,
+              "end": 6783,
+              "sha256": "b7b1738394ccda9151e7e38cb84e3e910d249a0e4991d05b7111d3ee90c3568b"
+            },
+            {
+              "start": 3174,
+              "end": 4548,
+              "sha256": "4e7bd7c85c0d26707fbdf0483d5c93dbf2dea240354426dad6b643e388a9a156"
+            },
+            {
+              "start": 846,
+              "end": 2977,
+              "sha256": "62ceab344fdf9fbf4c34dc7bb4425a26a83635b8c3d82dd53ca4fe5fa4fcc14c"
+            },
+            {
+              "start": 2979,
+              "end": 3172,
+              "sha256": "8ceda7d966f524e3515fc5696dc5c9068adb51fd2aab032116da24e1e596ad11"
+            },
+            {
+              "start": 388,
+              "end": 764,
+              "sha256": "b7e1b4eff9896a8c93f7814ba990a20e4627aef35ecc316fc03c8b233844639a"
+            }
+          ],
+          "expression": "^release verification fails$",
+          "registration_line": 170,
+          "checks": [
+            {
+              "path": "internal/specseed/inventory.go",
+              "source_sha256": "955bf4f0a331da16d2ee33a14042ec9bfd5b8ca4f4ea273cf60cbb51defdab9d",
+              "bodies": [
+                {
+                  "start": 499,
+                  "end": 1473,
+                  "sha256": "c126ff0f239016ada8febb32dff4821320d24481135652fd618b6f6e21b81a95"
+                },
+                {
+                  "start": 1475,
+                  "end": 3117,
+                  "sha256": "9d409e974aa67eca708cc46bd27b0ab510b69da0286d907434a9b96518c4d74a"
+                }
+              ]
+            },
+            {
+              "path": "internal/specseed/driver_assertions.go",
+              "source_sha256": "770609da81ffc3a714ff414ff1e14ba821f80fd5308e4168d58d9297ae5951ba",
+              "bodies": [
+                {
+                  "start": 355,
+                  "end": 4072,
+                  "sha256": "6ddfcdf112711c69972155c6ab1f88a09abcc0956934cec9b5a2d70fdc5e55b3"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "internal/specseed/driver_assertions_test.go",
+          "source_sha256": "01c1496962d1aa634594b291fb5c54dc5ac10d99e97fc38e7dc9336632dfe3c5",
+          "bodies": [
+            {
+              "start": 75,
+              "end": 2049,
+              "sha256": "25758d8aad230af29ba783b93ecccac31a267540626267e60677cbb5c05a6752"
+            },
+            {
+              "start": 2051,
+              "end": 3306,
+              "sha256": "16b850e2da8de88be9d975f88273da07806fbdd10006cfb63bc31e123e40f970"
+            },
+            {
+              "start": 3308,
+              "end": 4385,
+              "sha256": "f4511005a55715ee7cd564e8cc797944ee121659b3ff2b8c0dbb2cf290ce8049"
+            }
+          ],
+          "package": "gitea.local/rcarmo/tsuri/internal/specseed",
+          "tests": [
+            "TestInventoryDriverFailures",
+            "TestInventoryDriverAliases",
+            "TestInventoryDriverSymlink"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC017-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed shared root release-validator callbacks and synthetic rejection/acceptance inputs. Named failure inventory additionally requires three observed native tests, including import aliases, syntax and symlink checks. Source pins identify code, not project execution receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/release_steps_test.go",
-          "source_sha256": "e9f3b14fadcac55afaf01452b9a73a9e432f26bdca196c2c38a33bf361b7a757",
-          "expression": "^no requirement is marked verified solely because its Gherkin or test function exists$",
-          "registration_line": 168,
+          "path": "tests/releasedriver/steps.go",
+          "source_sha256": "1d90f64e9aeffe3195ef5d7f85be10822dd42118b123c3b1bed09609c6e31be9",
           "bodies": [
             {
-              "start": 4585,
-              "end": 4960,
-              "sha256": "9374467d3666f0ff4598ed3c7033908af921d976b95bd54f731cd5666d3b30b2"
+              "start": 4550,
+              "end": 4970,
+              "sha256": "bc984ab86bb1ffa51bf32435762ce5dcda13d33e1816e71a7a576401693f4f57"
+            },
+            {
+              "start": 388,
+              "end": 764,
+              "sha256": "b7e1b4eff9896a8c93f7814ba990a20e4627aef35ecc316fc03c8b233844639a"
+            },
+            {
+              "start": 5614,
+              "end": 6783,
+              "sha256": "b7b1738394ccda9151e7e38cb84e3e910d249a0e4991d05b7111d3ee90c3568b"
             }
-          ]
+          ],
+          "expression": "^no requirement is marked verified solely because its Gherkin or test function exists$",
+          "registration_line": 176
         }
       ],
       "native": [],
@@ -1561,20 +1697,35 @@
     },
     {
       "id": "A-SC017-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed shared root release-validator callbacks and synthetic rejection/acceptance inputs. Named failure inventory additionally requires three observed native tests, including import aliases, syntax and symlink checks. Source pins identify code, not project execution receipts.",
       "bdd": [
         {
-          "path": "tests/bdd/release_steps_test.go",
-          "source_sha256": "e9f3b14fadcac55afaf01452b9a73a9e432f26bdca196c2c38a33bf361b7a757",
-          "expression": "^successful evidence identifies the exact source revision, fixtures, runners and assertions$",
-          "registration_line": 169,
+          "path": "tests/releasedriver/steps.go",
+          "source_sha256": "1d90f64e9aeffe3195ef5d7f85be10822dd42118b123c3b1bed09609c6e31be9",
           "bodies": [
             {
-              "start": 5004,
-              "end": 5530,
-              "sha256": "916d1e32a4363214ff707dccd41addb65a105ea3c515ea001eafc396f62c6837"
+              "start": 4972,
+              "end": 5540,
+              "sha256": "7461e01720c393408dbccfeff318090353b75a53a079255f1523efca03d9134e"
+            },
+            {
+              "start": 846,
+              "end": 2977,
+              "sha256": "62ceab344fdf9fbf4c34dc7bb4425a26a83635b8c3d82dd53ca4fe5fa4fcc14c"
+            },
+            {
+              "start": 2979,
+              "end": 3172,
+              "sha256": "8ceda7d966f524e3515fc5696dc5c9068adb51fd2aab032116da24e1e596ad11"
+            },
+            {
+              "start": 5614,
+              "end": 6783,
+              "sha256": "b7b1738394ccda9151e7e38cb84e3e910d249a0e4991d05b7111d3ee90c3568b"
             }
-          ]
+          ],
+          "expression": "^successful evidence identifies the exact source revision, fixtures, runners and assertions$",
+          "registration_line": 177
         }
       ],
       "native": [],
