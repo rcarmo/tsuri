@@ -102,35 +102,8 @@ type featureScenario struct {
 
 var header = regexp.MustCompile(`^Scenario(?: Outline)?:\s*(.*?)\s*$`)
 
-// scanFeature deliberately recognizes only ordinary Scenario/Scenario Outline
+// scanFeature deliberately recognises only ordinary Scenario/Scenario Outline
 // headers and immediately preceding tag lines. This is not a Gherkin parser.
-// seedExemptFeature recognises operational acceptance suites that intentionally
-// live outside the planning-only traceability seed.
-func seedExemptFeature(path string) (bool, error) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return false, err
-	}
-	for _, raw := range strings.Split(string(b), "\n") {
-		line := strings.TrimSpace(raw)
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		if header.MatchString(line) {
-			return false, nil
-		}
-		if strings.HasPrefix(line, "@") {
-			for _, tag := range strings.Fields(line) {
-				if tag == "@seed-exempt" {
-					return true, nil
-				}
-			}
-		}
-		return false, nil
-	}
-	return false, nil
-}
-
 func scanFeature(path string) (map[string]featureScenario, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -285,13 +258,6 @@ func Check(root string) (Counts, error) {
 			}
 			if _, err = safeFeature(root, rel, profile); err != nil {
 				return err
-			}
-			exempt, err := seedExemptFeature(path)
-			if err != nil {
-				return err
-			}
-			if exempt {
-				return nil
 			}
 			found, err := scanFeature(path)
 			if err != nil {
