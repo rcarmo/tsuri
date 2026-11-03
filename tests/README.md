@@ -16,11 +16,13 @@ make bdd BDD_TAGS=@SC-005,@SC-026
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/clidriver TEST_RUN=.
 ```
 
-`tests/querydriver` shares the root SC-030 callbacks and builds its three-document fixture through `index.BuildGeneration`. Run its compact-result, owned-reference, exact data-route and pagination checks with:
+`tests/querydriver` shares the root SC-027 and SC-030 callbacks. SC-027 uses verified durable publication, reviewed filter/sort vectors, descriptor-route locality and incremental/full-build equality. SC-030 builds its three-document fixture through `index.BuildGeneration` and checks compact results, owned references, exact data routes and pagination. Run both scenarios with:
 
 ```sh
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver TEST_RUN=.
 ```
+
+The filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
 
 `tests/releasedriver` shares the root SC-017 callbacks. Its synthetic reports exercise the release validator without asserting that this repository has release evidence:
 

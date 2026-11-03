@@ -1,22 +1,25 @@
-//go:build bdd
-
-package bdd
+package querydriver
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
-	"sync"
 
 	"github.com/cucumber/godog"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/publish"
 	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
 )
@@ -64,27 +67,14 @@ type filterExpected struct {
 	} `json:"conflict"`
 }
 
-// pathRecorder records every path fetched through it.
-type pathRecorder struct {
-	f     search.Fetcher
-	mu    sync.Mutex
-	paths map[string]bool
-}
-
-func (r *pathRecorder) Fetch(ctx context.Context, p string, limit int64) ([]byte, error) {
-	r.mu.Lock()
-	r.paths[p] = true
-	r.mu.Unlock()
-	return r.f.Fetch(ctx, p, limit)
-}
-
 type filterWorld struct {
 	root     string
 	expected filterExpected
 	pages    map[string]analysis.Extraction
 	plan     *build.Plan
-	sink     build.MemorySink
-	rec      *pathRecorder
+	tmp      string
+	store    *state.Store
+	ids      map[string]uint32
 	engine   *search.Engine
 	after    *search.Engine
 }
@@ -100,7 +90,7 @@ func (w *filterWorld) extract(key, file string) (analysis.Extraction, error) {
 }
 
 func upsertOf(key string, e analysis.Extraction) build.Change {
-	return build.Change{Upsert: &build.Upsert{SourceKey: key, URL: "/" + key + ".html", Title: key, Extraction: e}}
+	return build.Change{Upsert: &build.Document{SourceKey: key, URL: "/" + key + ".html", Title: key, Extraction: e}}
 }
 
 func (w *filterWorld) fixturePages(dir string) error {
@@ -108,8 +98,17 @@ func (w *filterWorld) fixturePages(dir string) error {
 	if err != nil {
 		return err
 	}
-	if err := decodeStrict(b, &w.expected); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(b))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&w.expected); err != nil {
 		return err
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return fmt.Errorf("filter fixture trailing input: %v", err)
+	}
+	if w.expected.Schema != "tsuri-filter-fixtures-v1" || w.expected.Profile != "en" || len(w.expected.Pages) != 5 {
+		return fmt.Errorf("unexpected filter fixture contract")
 	}
 	w.pages = map[string]analysis.Extraction{}
 	for _, k := range w.expected.Pages {
@@ -120,30 +119,90 @@ func (w *filterWorld) fixturePages(dir string) error {
 	return nil
 }
 
-// open builds pages from scratch, or from parent when given, and opens an
-// engine over the result.
-func (w *filterWorld) open(parent *state.State, changes []build.Change, sink build.MemorySink) (*build.Plan, *search.Engine, *pathRecorder, error) {
-	if parent == nil {
-		parent = state.New("filter-fixture", build.Defaults(state.Options{LeafBytes: 1, Fanout: 3}))
-	}
-	plan, err := build.Prepare(context.Background(), parent, changes, sink)
+// filterFiles snapshots a fixture tree; comparisons include bytes, not mtimes.
+func filterFiles(root string) (map[string][]byte, error) {
+	files := map[string][]byte{}
+	err := filepath.WalkDir(root, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		if !entry.Type().IsRegular() {
+			return fmt.Errorf("non-regular filter fixture file %s", path)
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		files[filepath.ToSlash(rel)], err = os.ReadFile(path)
+		return err
+	})
+	return files, err
+}
+
+func (w *filterWorld) open(changes []build.Change) (*build.Plan, *search.Engine, error) {
+	ctx := context.Background()
+	plan, err := build.Prepare(ctx, w.store, build.ChangeSet{Changes: changes}, build.Options{Lineage: "filter-fixture"})
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, nil, err
 	}
-	sink["head.json"] = plan.Head
-	rec := &pathRecorder{f: &search.MapFetcher{Files: sink}, paths: map[string]bool{}}
-	eng, err := search.Open(context.Background(), rec)
-	return plan, eng, rec, err
+	host, err := publish.NewLocalHost(ctx, w.store.OutputDir(), publish.LocalHostOptions{})
+	if err != nil {
+		return nil, nil, err
+	}
+	receipt, publishErr := publish.Publish(ctx, w.store, host, plan, publish.Options{Verify: publish.VerifyCandidate})
+	if err = errors.Join(publishErr, host.Close()); err != nil {
+		return nil, nil, err
+	}
+	if receipt == nil || !receipt.Verified || receipt.DryRun {
+		return nil, nil, fmt.Errorf("filter publication has no verified receipt")
+	}
+	if err = w.store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*receipt) }); err != nil {
+		return nil, nil, err
+	}
+	root, err := w.store.Root(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if root == nil || root.Pointer.Manifest != plan.Pointer.Manifest {
+		return nil, nil, fmt.Errorf("filter publication was not promoted")
+	}
+	files, err := filterFiles(w.store.OutputDir())
+	if err != nil {
+		return nil, nil, err
+	}
+	if !bytes.Equal(files["head.json"], plan.Head) {
+		return nil, nil, fmt.Errorf("hosted filter head differs from prepared head")
+	}
+	eng, err := search.Open(context.Background(), &fixtureFetcher{files: files})
+	return plan, eng, err
 }
 
 func (w *filterWorld) buildAll() error {
-	var changes []build.Change
-	for _, k := range w.expected.Pages {
-		changes = append(changes, upsertOf(k, w.pages[k]))
+	base := os.Getenv("TSURI_SCRATCH_DIR")
+	if !filepath.IsAbs(base) {
+		return fmt.Errorf("filter fixture requires scoped absolute scratch")
 	}
-	w.sink = build.MemorySink{}
 	var err error
-	w.plan, w.engine, w.rec, err = w.open(nil, changes, w.sink)
+	w.tmp, err = os.MkdirTemp(base, "filters-")
+	if err != nil {
+		return err
+	}
+	w.store, err = state.Open(filepath.Join(w.tmp, "private"), filepath.Join(w.tmp, "public"))
+	if err != nil {
+		return err
+	}
+	keys := append([]string{}, w.expected.Pages...)
+	sort.Strings(keys)
+	w.ids = map[string]uint32{}
+	var changes []build.Change
+	for i, key := range keys {
+		w.ids[key] = uint32(i)
+		changes = append(changes, upsertOf(key, w.pages[key]))
+	}
+	w.plan, w.engine, err = w.open(changes)
 	return err
 }
 
@@ -207,6 +266,9 @@ func checkRequests(eng *search.Engine, profile string, rs []filterRequest, facet
 			}
 			resp.Results[i].URL = resolved.URL
 		}
+		if resp.Total != len(r.Results) {
+			bad = append(bad, fmt.Sprintf("%s: total %d, want %d", r.ID, resp.Total, len(r.Results)))
+		}
 		got := urlsOf(resp.Results)
 		want := append([]string{}, r.Results...)
 		if !r.Ordered {
@@ -248,37 +310,127 @@ func (w *filterWorld) countsMatch() error {
 
 // A-SC027-004
 func (w *filterWorld) onlyNamedLeaf(field, value string) error {
-	leafOf := map[string]string{}
-	for _, e := range w.plan.Candidate.Filters[w.expected.Profile] {
-		if e.Low != e.High {
-			return fmt.Errorf("A-SC027-004 precondition: filter leaf %q..%q holds several keys", e.Low, e.High)
-		}
-		leafOf[e.Low] = e.Descriptor().Path()
-	}
-	key := field + "\x00" + value
-	if leafOf[key] == "" {
-		return fmt.Errorf("A-SC027-004 no filter leaf for %q", key)
-	}
-	// A fresh engine over the same files, so no leaf is cached.
-	rec := &pathRecorder{f: &search.MapFetcher{Files: w.sink}, paths: map[string]bool{}}
-	fresh, err := search.Open(context.Background(), rec)
+	x, err := analysis.ExtractText("heron", "en", 24)
 	if err != nil {
 		return err
 	}
-	if _, err := fresh.Query(context.Background(), search.Request{Profile: w.expected.Profile, Filters: []search.Filter{{Field: field, Any: []string{value}}}}); err != nil {
+	values := []string{value}
+	for i := 0; i < 4096; i++ {
+		values = append(values, fmt.Sprintf("padding-%06d", i))
+	}
+	x.Fields = &analysis.Fields{Filters: map[string][]string{field: values}}
+	g, err := index.BuildGeneration(context.Background(), index.GenerationOptions{Lineage: "filter-locality", Revision: 1}, []index.Document{{ID: 0, URL: "/locality.html", Extraction: x}})
+	if err != nil {
 		return err
 	}
-	var loaded []string
-	for k, p := range leafOf {
-		if rec.paths[p] {
-			loaded = append(loaded, k)
+	files, err := filterGenerationFiles(g)
+	if err != nil {
+		return err
+	}
+	root := g.Manifest.Profiles[0].Filters
+	var leaves []string
+	var collect func(format.Root) error
+	collect = func(r format.Root) error {
+		for _, entry := range r.Entries {
+			if r.Level == 1 {
+				leaves = append(leaves, entry.Child.Path())
+				continue
+			}
+			obj, err := format.DecodeRecord(files[entry.Child.Path()], entry.Child, format.Context{Profile: w.expected.Profile})
+			if err != nil {
+				return err
+			}
+			node, ok := obj.(*format.Node)
+			if !ok {
+				return fmt.Errorf("A-SC027-004 expected filter node")
+			}
+			if err = collect(format.Root(*node)); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err = collect(root); err != nil {
+		return err
+	}
+	if len(leaves) < 3 {
+		return fmt.Errorf("A-SC027-004 locality fixture has only %d leaves", len(leaves))
+	}
+	key := field + "\x00" + value
+	var route []string
+	for {
+		found := false
+		for _, entry := range root.Entries {
+			if key < entry.Low.Text || key > entry.High.Text {
+				continue
+			}
+			found = true
+			route = append(route, entry.Child.Path())
+			obj, err := format.DecodeRecord(files[entry.Child.Path()], entry.Child, format.Context{Profile: w.expected.Profile})
+			if err != nil {
+				return err
+			}
+			if root.Level == 1 {
+				leaf, ok := obj.(*format.FilterLeaf)
+				if !ok {
+					return fmt.Errorf("A-SC027-004 expected filter leaf")
+				}
+				present := false
+				for _, row := range leaf.Memberships {
+					if row.Field == field && row.Value == value {
+						present = true
+						if row.Count != 1 || row.Body.Chunked || !reflect.DeepEqual(row.Body.Docs, []uint32{0}) {
+							return fmt.Errorf("A-SC027-004 target membership %+v", row)
+						}
+					}
+				}
+				if !present {
+					return fmt.Errorf("A-SC027-004 routed leaf lacks target")
+				}
+				root = format.Root{}
+			} else {
+				node, ok := obj.(*format.Node)
+				if !ok {
+					return fmt.Errorf("A-SC027-004 expected route node")
+				}
+				root = format.Root(*node)
+			}
+			break
+		}
+		if !found {
+			return fmt.Errorf("A-SC027-004 missing target route")
+		}
+		if root.Level == 0 {
+			break
 		}
 	}
-	sort.Strings(loaded)
-	if !reflect.DeepEqual(loaded, []string{key}) {
-		return fmt.Errorf("A-SC027-004 loaded filter leaves %q, want only %q", loaded, key)
+	f := &fixtureFetcher{files: files}
+	fresh, err := search.OpenWith(context.Background(), f, search.Options{CacheBytes: -1})
+	if err != nil {
+		return err
+	}
+	f.calls = nil
+	response, err := fresh.Query(context.Background(), search.Request{Profile: w.expected.Profile, Filters: []search.Filter{{Field: field, Any: []string{value}}}})
+	if err != nil {
+		return err
+	}
+	if response.Total != 1 || len(response.Results) != 1 || response.Results[0].DocID != 0 {
+		return fmt.Errorf("A-SC027-004 wrong membership %+v", response)
+	}
+	if !reflect.DeepEqual(f.calls, route) {
+		return fmt.Errorf("A-SC027-004 fetched %v, want only %v (%d leaves)", f.calls, route, len(leaves))
 	}
 	return nil
+}
+
+func filterGenerationFiles(g index.GenerationResult) (map[string][]byte, error) {
+	files := map[string][]byte{}
+	for _, obj := range g.Objects {
+		files[obj.Descriptor.Path()] = obj.Stored
+	}
+	head, err := format.EncodeHead(format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: format.FileRef{Path: g.ManifestObject.Descriptor.Path(), Digest: g.ManifestObject.Descriptor.Digest, Size: g.ManifestObject.Descriptor.StoredSize}})
+	files["head.json"] = head
+	return files, err
 }
 
 func (w *filterWorld) updatePages() (map[string]analysis.Extraction, []build.Change, error) {
@@ -312,11 +464,7 @@ func (w *filterWorld) applyUpdate() error {
 	if err != nil {
 		return err
 	}
-	sink := build.MemorySink{}
-	for p, b := range w.sink {
-		sink[p] = b
-	}
-	plan, eng, _, err := w.open(w.plan.Candidate, changes, sink)
+	plan, eng, err := w.open(changes)
 	if err != nil {
 		return err
 	}
@@ -351,11 +499,34 @@ func (w *filterWorld) equalsFullRebuild() error {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
-	var changes []build.Change
-	for _, k := range keys {
-		changes = append(changes, upsertOf(k, pages[k]))
+	docs := []index.Document{}
+	for _, key := range keys {
+		id, exists := w.ids[key]
+		if !exists {
+			return fmt.Errorf("A-SC027-006 missing reviewed stable ID for %s", key)
+		}
+		docs = append(docs, index.Document{ID: id, URL: "/" + key + ".html", Title: key, Extraction: pages[key]})
 	}
-	_, full, _, err := w.open(nil, changes, build.MemorySink{})
+	generation, err := index.BuildGeneration(context.Background(), index.GenerationOptions{Lineage: w.plan.Manifest.Lineage, Revision: w.plan.Manifest.Revision}, docs)
+	if err != nil {
+		return err
+	}
+	gotRoots, err := format.CanonicalCBOR(w.plan.Manifest)
+	if err != nil {
+		return err
+	}
+	wantRoots, err := format.CanonicalCBOR(generation.Manifest)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(gotRoots, wantRoots) {
+		return fmt.Errorf("A-SC027-006 incremental profile roots differ from complete build")
+	}
+	files, err := filterGenerationFiles(generation)
+	if err != nil {
+		return err
+	}
+	full, err := search.Open(context.Background(), &fixtureFetcher{files: files})
 	if err != nil {
 		return err
 	}
@@ -417,30 +588,43 @@ func (w *filterWorld) conflictFails(code string) error {
 		}
 		changes = append(changes, upsertOf(k, e))
 	}
-	_, err := build.Prepare(context.Background(), w.plan.Candidate, changes, build.MemorySink{})
-	if string(build.CodeOf(err)) != code {
+	before, snapshotErr := filterFiles(w.tmp)
+	if snapshotErr != nil {
+		return snapshotErr
+	}
+	_, err := build.Prepare(context.Background(), w.store, build.ChangeSet{Changes: changes}, build.Options{Lineage: "filter-fixture"})
+	if !errors.Is(err, index.ErrSortTypeConflict) || err.Error() != code {
 		return fmt.Errorf("A-SC027-007 conflicting sort type gave %v, want %s", err, code)
+	}
+	after, snapshotErr := filterFiles(w.tmp)
+	if snapshotErr != nil {
+		return snapshotErr
+	}
+	if !reflect.DeepEqual(before, after) {
+		return fmt.Errorf("A-SC027-007 rejected sort conflict changed fixture storage")
 	}
 	return nil
 }
 
 // A-SC027-009 / TSURI-009.26
 func (w *filterWorld) occurrenceStorage() error {
-	var changes []build.Change
-	for _, name := range []string{"alpha", "bravo"} {
+	var docs []index.Document
+	for i, name := range []string{"alpha", "bravo"} {
 		e, err := analysis.ExtractHTML(name, []byte(`<html lang="en"><body><p>heron heron heron heron heron</p></body></html>`))
 		if err != nil {
 			return err
 		}
-		changes = append(changes, upsertOf(name, e))
+		docs = append(docs, index.Document{ID: uint32(i), URL: "/" + name + ".html", Title: name, Extraction: e})
 	}
-	sink := build.MemorySink{}
-	p, err := build.Prepare(context.Background(), state.New("occurrence-storage", build.Defaults(state.Options{})), changes, sink)
+	g, err := index.BuildGeneration(context.Background(), index.GenerationOptions{Lineage: "occurrence-storage", Revision: 1}, docs)
 	if err != nil {
 		return err
 	}
-	sink["head.json"] = p.Head
-	e, err := search.Open(context.Background(), &search.MapFetcher{Files: sink})
+	files, err := filterGenerationFiles(g)
+	if err != nil {
+		return err
+	}
+	e, err := search.Open(context.Background(), &fixtureFetcher{files: files})
 	if err != nil {
 		return err
 	}
@@ -493,15 +677,24 @@ func (w *filterWorld) occurrenceStorage() error {
 	return check(third)
 }
 
-func initializeFilterSteps(ctx *godog.ScenarioContext, root string) {
+// InitialiseFilters registers the root SC-027 callbacks.
+func InitialiseFilters(ctx *godog.ScenarioContext, root string) {
 	w := &filterWorld{root: root}
+	ctx.After(func(c context.Context, _ *godog.Scenario, _ error) (context.Context, error) {
+		if w.tmp != "" {
+			err := os.RemoveAll(w.tmp)
+			w.tmp = ""
+			return c, err
+		}
+		return c, nil
+	})
 	ctx.Step(`^result occurrence slices are exact-sized and isolated across results and repeated queries$`, w.occurrenceStorage)
 	ctx.Step(`^the filter fixture pages in "([^"]*)"$`, w.fixturePages)
-	ctx.Step(`^I extract them and build a generation with one filter key per leaf$`, w.buildAll)
+	ctx.Step(`^I extract them and publish a verified generation$`, w.buildAll)
 	ctx.Step(`^each page's fields equal the reviewed fields in "[^"]*"$`, w.fieldsMatch)
 	ctx.Step(`^the reviewed requests return the reviewed URLs in the reviewed order$`, w.requestsMatch)
 	ctx.Step(`^the reviewed facet and whole-profile counts are returned$`, w.countsMatch)
-	ctx.Step(`^a request filtering on "([^"]*)" "([^"]*)" loads only that filter key's leaf$`, w.onlyNamedLeaf)
+	ctx.Step(`^a separate filter fixture with at least three leaves reads only the descriptor route for "([^"]*)" "([^"]*)"$`, w.onlyNamedLeaf)
 	ctx.Step(`^I apply the reviewed update and rebuild incrementally$`, w.applyUpdate)
 	ctx.Step(`^the reviewed post-update requests and counts are returned$`, w.afterMatches)
 	ctx.Step(`^every reviewed request returns the same results as a full rebuild of the updated pages$`, w.equalsFullRebuild)

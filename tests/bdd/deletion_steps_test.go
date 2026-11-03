@@ -25,6 +25,14 @@ import (
 	"gitea.local/rcarmo/tsuri/state"
 )
 
+func urlsOf(rs []search.Result) []string {
+	out := []string{}
+	for _, r := range rs {
+		out = append(out, r.URL)
+	}
+	return out
+}
+
 // logFetcher records every fetched path in order.
 type logFetcher struct {
 	f   search.Fetcher

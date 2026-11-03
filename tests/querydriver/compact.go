@@ -1,5 +1,3 @@
-//go:build bdd
-
 package querydriver
 
 import (

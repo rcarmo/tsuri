@@ -113,6 +113,33 @@ test('compact assertions pin descriptor routing and ownership', async () => {
   }
 });
 
+test('filter assertions pin canonical callbacks and independent expectations', async () => {
+  const callbacks: Record<string, string> = {
+    'A-SC027-001': 'fieldsMatch', 'A-SC027-002': 'requestsMatch',
+    'A-SC027-003': 'countsMatch', 'A-SC027-004': 'onlyNamedLeaf',
+    'A-SC027-005': 'afterMatches', 'A-SC027-006': 'equalsFullRebuild',
+    'A-SC027-007': 'conflictFails', 'A-SC027-009': 'occurrenceStorage',
+  };
+  for (const [id, callback] of Object.entries(callbacks)) {
+    const row = manifest.assertions.find(a => a.id === id)!;
+    expect(row.bdd.length).toBe(1);
+    const driver = row.bdd[0];
+    expect(driver.path).toBe('tests/querydriver/filters.go');
+    const bytes = await Bun.file(resolve(repo, driver.path)).bytes();
+    const bodies = driver.bodies.map(b => Buffer.from(bytes.subarray(b.start, b.end)).toString());
+    expect(bodies.some(b => b.startsWith(`func (w *filterWorld) ${callback}(`))).toBe(true);
+    expect(Buffer.from(bytes).toString().split('\n')[driver.registration_line - 1]).toContain(`.Step(\`${driver.expression}\`, w.${callback})`);
+    expect(driver.checks?.some(c => c.path === 'tests/querydriver/compact.go')).toBe(true);
+    if (id === 'A-SC027-004') {
+      const body = bodies.find(b => b.startsWith('func (w *filterWorld) onlyNamedLeaf('))!;
+      for (const marker of ['i < 4096', 'len(leaves) < 3', 'row.Body.Chunked', 'search.Options{CacheBytes: -1}', '!reflect.DeepEqual(f.calls, route)']) expect(body).toContain(marker);
+    }
+    if (['A-SC027-001', 'A-SC027-002', 'A-SC027-003', 'A-SC027-005', 'A-SC027-006'].includes(id)) {
+      expect(row.native.some(n => n.package === './tests/querydriver' && n.tests.includes('TestFilterReviewedMismatches'))).toBe(true);
+    }
+  }
+});
+
 test('native bindings use checker-relative package names', () => {
   for (const row of manifest.assertions) {
     for (const driver of row.native) {
