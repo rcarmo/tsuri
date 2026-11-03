@@ -30,6 +30,17 @@ The surface driver's seven expectation-mismatch checks require named failures fo
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/releasedriver TEST_RUN=.
 ```
 
+Worker lifecycle component checks can run independently of the full BDD package:
+
+```sh
+PLAYWRIGHT_BROWSERS_PATH=/workspace/bin/pw-browsers make test-focused \
+  GO='go -C tests/bdd' CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' \
+  TEST_PKGS='browser_test.go reactor_stub_test.go worker_lifecycle_test.go temp_test.go' \
+  TEST_RUN=TestWorkerLifecycle
+```
+
+These 23 Chromium cases use source JS and a scalar reactor fixture. They are not real-WASM, network or performance acceptance; SC-006's real-WASM callback remains mandatory.
+
 The CLI and embedding subprocesses build with Cgo disabled and race instrumentation disabled, even when their parent tests use the race detector. Direct focused invocation re-enters the scoped harness. This focused run does not replace the complete BDD gate.
 
 `make bdd` and `make verify` fail until every release-required scenario is bound and passes.
