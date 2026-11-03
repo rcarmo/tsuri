@@ -1986,6 +1986,106 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-012",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_checkpoint.go",
+          "function": "checkpoint"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_checkpoint_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCheckpointReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_checkpoint_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCheckpointFixture"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-013",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_checkpoint.go",
+          "function": "checkpoint"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_checkpoint_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCheckpointReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_checkpoint_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCheckpointFixture"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-014",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_checkpoint.go",
+          "function": "checkpoint"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_checkpoint_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCheckpointReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_checkpoint_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCheckpointFixture"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-015",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_checkpoint.go",
+          "function": "selection"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_checkpoint_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCheckpointReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_checkpoint_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldSelectionFixture"
+          ]
+        }
+      ]
     }
   ]
 }
