@@ -404,61 +404,104 @@
     },
     {
       "id": "A-SC006-006",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed serialWorker, setup failure propagation, delegated queue assertions and exact scalar reactor/browser guard literals. Fresh isolated lifecycle component checks cover queue recovery, resources and terminal fencing, not real-WASM/network acceptance. The mandatory BDD callback additionally exercises overlapping real-WASM data/search calls; source pins do not replace that execution.",
       "bdd": [
         {
           "path": "tests/bdd/browser_steps_test.go",
-          "source_sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50",
-          "expression": "^overlapping worker calls run in order and recover after a failed call$",
-          "registration_line": 997,
+          "source_sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085",
           "bodies": [
             {
-              "start": 31594,
-              "end": 31694,
-              "sha256": "c4552a95fb5534c92ce54e7bd22c584a3dc98f9ebe370e54575c1e9923d3daf6"
+              "start": 888,
+              "end": 1025,
+              "sha256": "31ff4b7bf7417a6362a3ce1f84ad33d1a579076c2f6bb1a4305c7c7c17cfd31b"
+            },
+            {
+              "start": 32766,
+              "end": 32867,
+              "sha256": "ad284b2fb3cf4733f70cc678043d32b7d91a98b579d0f3ade846090be584669e"
             }
           ],
+          "expression": "^overlapping worker calls run in order and recover after a failed call$",
+          "registration_line": 1027,
           "checks": [
             {
               "path": "tests/bdd/worker_queue_test.go",
               "source_sha256": "6c3c8a4ebc5c9e305b69bed2da03057f7ff5d7300a5daed8bd94e762c36e6d41",
               "bodies": [
                 {
-                  "start": 1128,
+                  "start": 1084,
                   "end": 1633,
-                  "sha256": "b32613c9492d01cadd0ee5f73975eba8d9ca3a8af30d8faa0b58828cc722ac20"
+                  "sha256": "5b8ec2a9ccbe94e8cd70a57a8af7ef73c009dd4488814b4b250f79bb3e332bb8"
                 },
                 {
-                  "start": 254,
+                  "start": 217,
                   "end": 1082,
-                  "sha256": "d3e0bb882a03fd4fad8c923aa219bdb5287c2ca49a4142306469b3f2ed815816"
+                  "sha256": "92d5d95e3e700610c8dde8afec478d17835b06e1478146f76acdecd156b2d297"
                 }
               ]
             },
             {
               "path": "tests/bdd/reactor_stub_test.go",
-              "source_sha256": "bb9139fa4c85961c51825e8b1c008e4c1a6a85cd0345b41b5c7e4fde72748b92",
+              "source_sha256": "f3946c6a0e242ac4737d3405d5e3f7646c7cfd05aebcc5a8c2f833415649981e",
               "bodies": [
                 {
                   "start": 272,
-                  "end": 5122,
-                  "sha256": "c4ee8893ee14d6271608a91bcbee54b82d078c1e95150749071825b9b8d980a7"
+                  "end": 6682,
+                  "sha256": "b4bd98838fa4c03c3a454bfe3fe353245f037d5551d418d55bc2e93d0a1a3c3b"
                 },
                 {
-                  "start": 5312,
-                  "end": 11660,
-                  "sha256": "b16d6f7cd0b423ae80c08193f38536cba598d1543b3b00805c23ff59011bf707"
+                  "start": 6872,
+                  "end": 13498,
+                  "sha256": "6436588e5f47797490e8ebd246be11665d76a090549402b15f397f33c77b613c"
                 }
               ]
             },
             {
               "path": "tests/bdd/worker_lifecycle_test.go",
-              "source_sha256": "69207738d744ea1491de87fc4c6adfcb7f57d60f1abd06dbdd0b37a571f0b8aa",
+              "source_sha256": "d5f49045e55623ca8a07dabad2b9e0ed9d414c6856e0aab5c150f962b5f2bc26",
               "bodies": [
                 {
-                  "start": 4298,
-                  "end": 6314,
+                  "start": 5968,
+                  "end": 7984,
                   "sha256": "697314754dc3a822ec7ecc7aa6d19c6c3f449dc2895351e1283c94ba15440a59"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/browser_test.go",
+              "source_sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e",
+              "bodies": [
+                {
+                  "start": 453,
+                  "end": 528,
+                  "sha256": "194e5b43ae4fbc9a1a869df4bfe4915a46cb0fb3a2117ed860a9a185b35f1f87"
+                },
+                {
+                  "start": 7295,
+                  "end": 8260,
+                  "sha256": "154a17dc96aa1a0422acd500d4453d1f150af9e789c2d761c691929176b4cff2"
+                }
+              ]
+            },
+            {
+              "path": "client/src/worker.js",
+              "source_sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 13607,
+                  "sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9"
+                }
+              ]
+            },
+            {
+              "path": "client/src/tsuri.js",
+              "source_sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 8299,
+                  "sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a"
                 }
               ]
             }
