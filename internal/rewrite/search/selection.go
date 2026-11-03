@@ -2,6 +2,7 @@ package search
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -357,7 +358,15 @@ func (s *selectionCursor) sorted(ctx context.Context) (*Need, error) {
 		}
 		s.candidate++
 	}
-	sort.Slice(s.selected, func(i, j int) bool { return s.better(s.selected[i], s.selected[j]) })
+	slices.SortFunc(s.selected, func(a, b rankedDocument) int {
+		if s.better(a, b) {
+			return -1
+		}
+		if s.better(b, a) {
+			return 1
+		}
+		return 0
+	})
 	s.phase = 3
 	return nil, nil
 }

@@ -88,11 +88,18 @@ func (r Role) LeafKind() Kind {
 type Digest string
 
 func (d Digest) Valid() bool {
-	if len(d) != 64 || strings.ToLower(string(d)) != string(d) {
+	if len(d) != 64 {
 		return false
 	}
-	_, err := hex.DecodeString(string(d))
-	return err == nil
+	for i := range d {
+		c := d[i]
+		if c < '0' || c > '9' {
+			if c < 'a' || c > 'f' {
+				return false
+			}
+		}
+	}
+	return true
 }
 func (d Digest) MarshalCBOR() ([]byte, error) {
 	if !d.Valid() {

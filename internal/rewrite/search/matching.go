@@ -1,7 +1,9 @@
 package search
 
 import (
+	"cmp"
 	"context"
+	"slices"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -68,7 +70,7 @@ func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, fiel
 			return fail(err)
 		}
 	}
-	owned := matchClause{prefix: strings.Clone(cl.prefix), words: make([]analysis.QueryWord, len(cl.words))}
+	owned := matchClause{prefix: cl.prefix, words: make([]analysis.QueryWord, len(cl.words))}
 	for i, w := range cl.words {
 		owned.words[i] = analysis.QueryWord{Terms: append([]analysis.Term(nil), w.Terms...)}
 		for j := range owned.words[i].Terms {
@@ -78,10 +80,8 @@ func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, fiel
 					return fail(err)
 				}
 			}
-			term.Key = strings.Clone(term.Key)
 		}
 	}
-	field.Name = strings.Clone(field.Name)
 	field.Terms.Entries = append([]format.Entry(nil), field.Terms.Entries...)
 	for i, e := range field.Terms.Entries {
 		field.Terms.Entries[i] = cloneRouteEntry(e)
@@ -89,7 +89,7 @@ func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, fiel
 	if words == nil {
 		words = map[uint32]uint32{}
 	}
-	c := &fieldMatcher{q: q, profile: strings.Clone(profile), field: field, clause: owned, words: words, units: make([]matchUnit, len(cl.words)), path: q.e.head.Manifest.Path}
+	c := &fieldMatcher{q: q, profile: profile, field: field, clause: owned, words: words, units: make([]matchUnit, len(cl.words)), path: q.e.head.Manifest.Path}
 	if q.matchers == nil {
 		q.matchers = map[*fieldMatcher]struct{}{}
 	}
@@ -282,6 +282,18 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 }
 func (c *fieldMatcher) consume(ctx context.Context, key string, rows []format.Posting) error {
 	queryVariant, exact := c.exact[key]
+	if exact {
+		count := 0
+		for _, row := range rows {
+			if err := c.q.guard(ctx); err != nil {
+				return wrap(c.path, err)
+			}
+			for _, run := range row.Runs {
+				count += len(run.Positions)
+			}
+		}
+		c.units[c.word].occurrences = slices.Grow(c.units[c.word].occurrences, count)
+	}
 	var id uint32
 	for _, row := range rows {
 		if err := c.q.guard(ctx); err != nil {
@@ -375,7 +387,13 @@ func (c *fieldMatcher) run(ctx context.Context) ([]matchUnit, error) {
 	}
 }
 func unitViews(raw []occurrence) matchUnit {
-	u := matchUnit{occurrences: raw, docs: map[uint32][]occurrence{}}
+	count := 0
+	for i, hit := range raw {
+		if i == 0 || hit.doc != raw[i-1].doc {
+			count++
+		}
+	}
+	u := matchUnit{occurrences: raw, docs: make(map[uint32][]occurrence, count)}
 	for start := 0; start < len(raw); {
 		end := start + 1
 		for end < len(raw) && raw[end].doc == raw[start].doc {
@@ -387,18 +405,20 @@ func unitViews(raw []occurrence) matchUnit {
 	return u
 }
 func finishMatchUnit(ctx context.Context, q *objectRequest, raw []occurrence) (matchUnit, error) {
-	sort.Slice(raw, func(i, j int) bool {
-		a, b := raw[i], raw[j]
-		if a.doc != b.doc {
-			return a.doc < b.doc
+	slices.SortFunc(raw, func(a, b occurrence) int {
+		if n := cmp.Compare(a.doc, b.doc); n != 0 {
+			return n
 		}
-		if a.position != b.position {
-			return a.position < b.position
+		if n := cmp.Compare(a.position, b.position); n != 0 {
+			return n
 		}
 		if a.variant != b.variant {
-			return !a.variant
+			if a.variant {
+				return 1
+			}
+			return -1
 		}
-		return a.value > b.value
+		return cmp.Compare(b.value, a.value)
 	})
 	n := 0
 	for _, h := range raw {

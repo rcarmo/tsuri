@@ -3,7 +3,8 @@ package search
 import (
 	"context"
 	"math"
-	"sort"
+	"slices"
+	"strings"
 )
 
 const K1, B, BodyWeight = 1.2, 0.75, 24.0
@@ -101,7 +102,7 @@ func (c *QueryCursor) matchingIDs(ctx context.Context) ([]uint32, error) {
 			}
 		}
 	}
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	slices.Sort(ids)
 	n := 0
 	for _, id := range ids {
 		if err := q.guard(ctx); err != nil {
@@ -183,15 +184,35 @@ func (c *QueryCursor) materialise(ctx context.Context, ids []uint32, selected []
 	for i := range order {
 		order[i] = i
 	}
-	sort.Slice(order, func(i, j int) bool { return c.fields[order[i]].field.Name < c.fields[order[j]].field.Name })
+	slices.SortFunc(order, func(a, b int) int { return strings.Compare(c.fields[a].field.Name, c.fields[b].field.Name) })
 	if len(selected) > 0 {
 		response.Results = make([]Result, len(selected))
 	}
+	// Allocate disjoint public segments once, only for the selected page.
+	var locations, positions, scratch int
+	for _, doc := range selected {
+		if err := q.guard(ctx); err != nil {
+			return Response{}, err
+		}
+		for _, field := range order {
+			count := resultFieldSize(c.matches, field, doc.id)
+			if count == 0 {
+				continue
+			}
+			locations++
+			positions += count
+			if c.fields[field].field.Name == "body" {
+				positions += count
+			}
+			scratch = max(scratch, count)
+		}
+	}
+	storage := textResultStorage{locations: make([]FieldLocation, locations), positions: make([]uint32, positions), weights: make([]float64, positions), hits: make([]occurrence, 0, scratch)}
 	for i, doc := range selected {
 		if err := q.guard(ctx); err != nil {
 			return Response{}, err
 		}
-		result, positions, err := materialiseTextResult(ctx, q, c.profile.Name, c.fields, c.matches, order, doc)
+		result, positions, err := materialiseTextResult(ctx, q, c.profile.Name, c.fields, c.matches, order, doc, &storage)
 		if err != nil {
 			return Response{}, err
 		}
@@ -200,25 +221,45 @@ func (c *QueryCursor) materialise(ctx context.Context, ids []uint32, selected []
 	}
 	return response, nil
 }
-func materialiseTextResult(ctx context.Context, q *objectRequest, profile string, fields []queryField, clauses []queryClause, order []int, doc rankedDocument) (Result, int, error) {
+
+type textResultStorage struct {
+	locations []FieldLocation
+	positions []uint32
+	weights   []float64
+	hits      []occurrence
+}
+
+func (s *textResultStorage) take(n int) ([]uint32, []float64) {
+	p, w := s.positions[:n:n], s.weights[:n:n]
+	s.positions, s.weights = s.positions[n:], s.weights[n:]
+	return p, w
+}
+func resultFieldSize(clauses []queryClause, field int, id uint32) int {
+	count := 0
+	for _, clause := range clauses {
+		if completeField(clause[field], id) {
+			for _, unit := range clause[field] {
+				count += len(unit.docs[id])
+			}
+		}
+	}
+	return count
+}
+func materialiseTextResult(ctx context.Context, q *objectRequest, profile string, fields []queryField, clauses []queryClause, order []int, doc rankedDocument, storage *textResultStorage) (Result, int, error) {
 	result := Result{DocID: doc.id, Score: doc.score, profile: profile, generation: q.generation}
+	if len(storage.locations) != 0 {
+		result.Locations = storage.locations[:0]
+	}
 	total := 0
 	for _, field := range order {
 		if err := q.guard(ctx); err != nil {
 			return Result{}, 0, err
 		}
-		count := 0
-		for _, clause := range clauses {
-			if completeField(clause[field], doc.id) {
-				for _, unit := range clause[field] {
-					count += len(unit.docs[doc.id])
-				}
-			}
-		}
+		count := resultFieldSize(clauses, field, doc.id)
 		if count == 0 {
 			continue
 		}
-		hits := make([]occurrence, 0, count)
+		hits := storage.hits[:0]
 		for _, clause := range clauses {
 			if completeField(clause[field], doc.id) {
 				for _, unit := range clause[field] {
@@ -226,11 +267,20 @@ func materialiseTextResult(ctx context.Context, q *objectRequest, profile string
 				}
 			}
 		}
-		sort.Slice(hits, func(i, j int) bool {
-			if hits[i].position != hits[j].position {
-				return hits[i].position < hits[j].position
+		slices.SortFunc(hits, func(a, b occurrence) int {
+			if a.position < b.position {
+				return -1
 			}
-			return hits[i].value > hits[j].value
+			if a.position > b.position {
+				return 1
+			}
+			if a.value > b.value {
+				return -1
+			}
+			if a.value < b.value {
+				return 1
+			}
+			return 0
 		})
 		n := 0
 		for _, hit := range hits {
@@ -243,7 +293,8 @@ func materialiseTextResult(ctx context.Context, q *objectRequest, profile string
 			hits[n] = hit
 			n++
 		}
-		location := FieldLocation{Field: fields[field].field.Name, WordCount: fields[field].words[doc.id], Positions: make([]uint32, n), Weights: make([]float64, n)}
+		p, w := storage.take(n)
+		location := FieldLocation{Field: fields[field].field.Name, WordCount: fields[field].words[doc.id], Positions: p, Weights: w}
 		for i, hit := range hits[:n] {
 			location.Positions[i] = hit.position
 			location.Weights[i] = hit.value
@@ -251,11 +302,12 @@ func materialiseTextResult(ctx context.Context, q *objectRequest, profile string
 		total += n
 		result.Locations = append(result.Locations, location)
 		if location.Field == "body" {
-			result.Positions = ownedSlice(location.Positions)
-			result.Weights = ownedSlice(location.Weights)
+			result.Positions, result.Weights = storage.take(n)
+			copy(result.Positions, location.Positions)
+			copy(result.Weights, location.Weights)
 		}
 	}
-	// Locations are public too; discard append slack before returning them.
-	result.Locations = ownedSlice(result.Locations)
+	storage.locations = storage.locations[len(result.Locations):]
+	result.Locations = result.Locations[:len(result.Locations):len(result.Locations)]
 	return result, total, nil
 }

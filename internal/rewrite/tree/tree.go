@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"unicode/utf8"
 
 	"gitea.local/rcarmo/tsuri/internal/rewrite/format"
 )
@@ -121,7 +122,67 @@ func sameRoot(a, b format.Root) bool {
 	y, e := canonical.Marshal(b)
 	return e == nil && bytes.Equal(x, y)
 }
-func rootSize(root format.Root) (int, error) { raw, e := canonical.Marshal(root); return len(raw), e }
+
+// rootSize counts the canonical array encoding without serialising routing
+// metadata during reads. The codec remains the independent byte oracle.
+func rootSize(root format.Root) (int, error) {
+	n := uint64(1) + cborHeadSize(uint64(root.Role)) + cborHeadSize(uint64(root.Level)) + cborHeadSize(uint64(len(root.Entries)))
+	for _, e := range root.Entries {
+		low, err := routingKeySize(e.Low)
+		if err != nil {
+			return 0, err
+		}
+		high, err := routingKeySize(e.High)
+		if err != nil {
+			return 0, err
+		}
+		if !e.Child.Digest.Valid() {
+			return 0, fail(format.CodeDescriptor, "invalid digest")
+		}
+		// Entry has five fields; its descriptor has four and a 32-byte digest.
+		n += 1 + low + high + 1 + cborHeadSize(uint64(e.Child.Kind)) + 34 + cborHeadSize(uint64(e.Child.StoredSize)) + cborHeadSize(uint64(e.Child.DecodedSize)) + cborHeadSize(uint64(e.Count)) + cborHeadSize(uint64(len(e.Aggregate)))
+		for _, value := range e.Aggregate {
+			n += cborHeadSize(value)
+		}
+	}
+	if n > uint64(^uint(0)>>1) {
+		return 0, fail(format.CodeSize, "root encoding exceeds int")
+	}
+	return int(n), nil
+}
+func cborHeadSize(n uint64) uint64 {
+	switch {
+	case n < 24:
+		return 1
+	case n <= math.MaxUint8:
+		return 2
+	case n <= math.MaxUint16:
+		return 3
+	case n <= math.MaxUint32:
+		return 5
+	default:
+		return 9
+	}
+}
+func routingKeySize(key format.Key) (uint64, error) {
+	switch key.Type {
+	case format.TextKeyType:
+		if !utf8.ValidString(key.Text) {
+			raw, err := canonical.Marshal(key)
+			return uint64(len(raw)), err
+		}
+		return cborHeadSize(uint64(len(key.Text))) + uint64(len(key.Text)), nil
+	case format.IDKeyType:
+		return cborHeadSize(uint64(key.ID)), nil
+	case format.DigestKeyType:
+		if key.Digest.Valid() {
+			return 34, nil
+		}
+		return 0, fail(format.CodeDescriptor, "invalid digest")
+	default:
+		return 0, fail(format.CodeInvalid, "unknown key type")
+	}
+}
 func (b *builder) leaves(items []Item) ([]format.Entry, error) {
 	points := make([]Point, len(items))
 	for i, item := range items {

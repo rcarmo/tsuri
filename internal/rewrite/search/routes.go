@@ -37,14 +37,12 @@ type routeStep struct {
 }
 
 func cloneRouteKey(k format.Key) format.Key {
-	k.Text = strings.Clone(k.Text)
-	k.Digest = format.Digest(strings.Clone(string(k.Digest)))
+	// Strings are immutable values; copying a key retains no ancestor record.
 	return k
 }
 func cloneRouteEntry(e format.Entry) format.Entry {
 	e.Low = cloneRouteKey(e.Low)
 	e.High = cloneRouteKey(e.High)
-	e.Child.Digest = format.Digest(strings.Clone(string(e.Child.Digest)))
 	e.Aggregate = append([]uint64(nil), e.Aggregate...)
 	return e
 }
