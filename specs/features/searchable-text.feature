@@ -16,8 +16,8 @@ Feature: Searchable fields use independent plain-text token coordinates
     And field tree emission preserves local postings and URL-free sparse statistics
     And private field checkpoints reconstruct exact roots and reject corrupted closure without changing published state
     And configured field emission preserves selection across no-op and changed batches and requires complete input for a selection change
-    And candidate field pages preserve all-match facets and materialise only selected local locations
-    And a disposable host publishes and verifies the complete field generation
+    And candidate field pages preserve exact totals and all-match facets with owned selected local locations and no eager page reads
+    And a disposable host publishes, commits and verifies the exact public field closure with lazy title and metadata results
     And an English edit reuses Portuguese field roots and rebuilds only the English profile
     And a title edit within one profile analyses only the changed document
     And a title-only edit reuses body field roots without encoding the body tree

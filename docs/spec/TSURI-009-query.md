@@ -117,6 +117,10 @@ Per-word occurrence buffers are ordered by document ID and position, deduplicate
 
 The query coordinator applies filters, typed sorts, facets, document-ID ties and exact-total pages to these field results. Only selected results receive owned field locations; before page selection, candidates hold scratch only.
 
+SC-029 prepares three English documents with IDs 0–2, body `heron marsh`, title `heron title` and filter `tag:bird`. The `heron` query at offset 1 and limit 1 reports total 3, facet count 3 and only DocID 1. Its body and title locations have local word count 2, position 0 and weights 24 and 48 respectively. Compact matching reads no values or fragments. Result references own their nested locations; mutating a returned reference cannot change the result or a later query. An offset beyond the matches returns an empty page with the same total and facets. Deep verification returns exactly the independently traversed public closure.
+
+The SC-029 disposable-host fixture selects `description` metadata for one English document: body `body only`, title `heron title`, description `heron marsh`. Durable preparation, native candidate verification and verified receipt commit must publish exactly the reachable public files, including `head.json`, with byte-identical stored objects and no private files. A reopened reader returns both title and metadata locations for `heron`; lazy data resolves `/a` and the selected local lengths. The committed snapshot binds the published manifest, and whole-generation verification agrees with independent descriptor traversal.
+
 **Field references.** A field reference names sorted, unique, known fields, with local word counts and strictly increasing positions and aligned, finite, non-negative weights. Resolution checks each field's membership and exact length against the statistics tree before accepting the reference. A failed check returns no result and never caches a forged reference. A title-only reference needs no body length.
 
 **Field display.** `search.FieldDisplays` derives only matched fields from the lazily loaded fragment:
