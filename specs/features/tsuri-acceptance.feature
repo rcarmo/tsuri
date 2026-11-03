@@ -50,10 +50,10 @@ Feature: Tsuri generates and serves a live content-addressed static search index
   @TSURI-005 @SC-005 @codec
   Scenario Outline: Malformed public objects fail before partial search results are accepted
     Given a valid manifest whose next required object has "<defect>"
-    When I load and decode that object
-    Then the query returns a typed validation failure
+    When I load and decode that object with the default cache and with retention disabled
+    Then the query returns the fixture's typed validation failure at its declared descriptor path
     And no partial result is presented as a complete successful search
-    And the failed object is not retained as successfully decoded
+    And repeating on the same engines fetches the failed object again without pending cache admission
     Examples:
       | defect                      |
       | unsupported format major    |
