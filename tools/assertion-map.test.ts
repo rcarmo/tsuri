@@ -51,6 +51,38 @@ for (const [id, names] of Object.entries(required)) {
   });
 }
 
+test('CLI assertions pin canonical callbacks', async () => {
+  const callbacks: Record<string, string> = {
+    'A-SC014-001': 'typedIncompleteInput',
+    'A-SC014-002': 'noInferredDeletion',
+    'A-SC014-003': 'nothingCommitted',
+    'A-SC019-001': 'reachableObjectsExist',
+    'A-SC019-002': 'fixtureQueriesSucceed',
+    'A-SC019-003': 'noPreviousDestination',
+    'A-SC020-001': 'onlyChangedReanalysed',
+    'A-SC020-002': 'noExternalProcessOrSite',
+    'A-SC020-003': 'receiptControlsPromotion',
+    'A-SC020-004': 'noConsumerImports',
+  };
+  for (const [id, callback] of Object.entries(callbacks)) {
+    const row = manifest.assertions.find(a => a.id === id)!;
+    expect(row.bdd.length).toBe(1);
+    const driver = row.bdd[0];
+    expect(driver.path).toBe('tests/clidriver/steps.go');
+    const bytes = await Bun.file(resolve(repo, driver.path)).bytes();
+    const bodies = driver.bodies.map(b => Buffer.from(bytes.subarray(b.start, b.end)).toString());
+    expect(bodies.some(b => b.startsWith(`func (w *cliWorld) ${callback}(`))).toBe(true);
+    const registration = Buffer.from(bytes).toString().split('\n')[driver.registration_line - 1];
+    expect(registration).toContain(`.Step(\`${driver.expression}\`, w.${callback})`);
+    if (id === 'A-SC020-003') {
+      const body = bodies.find(b => b.startsWith(`func (w *cliWorld) ${callback}(`))!;
+      for (const check of ['w.dryRun.Receipt != nil', 'sameTree(w.dryState, w.stateAfterInit)', 'sameTree(w.dryOut, w.outAfterInit)', 'w.embedRun.Receipt == nil', 'st["root.json"]', '!hadInitial || !hasCurrent']) {
+        expect(body).toContain(check);
+      }
+    }
+  }
+});
+
 test('publication-write assertions pin the observing host', async () => {
   const path = 'tests/bdd/publish_steps_test.go';
   const bytes = await Bun.file(resolve(repo, path)).bytes();
