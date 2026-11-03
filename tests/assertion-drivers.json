@@ -1776,6 +1776,216 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-001",
+      "bdd": [
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "local"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        },
+        {
+          "path": "analysis/text_test.go",
+          "package": "./analysis",
+          "tests": [
+            "TestAnalyseTextLocalCoordinates"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-002",
+      "bdd": [
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "boundaries"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        },
+        {
+          "path": "analysis/text_test.go",
+          "package": "./analysis",
+          "tests": [
+            "TestAnalyseTextBoundaries"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-003",
+      "bdd": [
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "fieldPostings"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches",
+            "TestFieldPostingsLocalIdentity"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-004",
+      "bdd": [
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "invalidFields"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches",
+            "TestFieldPostingsInvalid"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-005",
+      "bdd": [
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "derivedLocal"
+        },
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "absent"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-006",
+      "bdd": [
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "invalidSelections"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-007",
+      "bdd": [
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "manifest"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-008",
+      "bdd": [
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "manifest"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-009",
+      "bdd": [
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "reader"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-010",
+      "bdd": [
+        {
+          "path": "tests/querydriver/fields.go",
+          "function": "emission"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ]
     }
   ]
 }

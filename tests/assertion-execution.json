@@ -29844,36 +29844,109 @@
     },
     {
       "id": "A-SC029-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC029-001..010 input/emission prefix only:13 unchanged/shared root registrations execute via explicitly named SC029-input-slice focused harness. Handwritten Unicode token/display/key vectors and max-uint32 body/title local positions/weights retained. Canonical BuildTerms context/duplicate failures yield typed errors and zero result. AnalyseDocument keeps effective metadata title and selected plain metadata; absent/unselected fields omitted and malformed/invalid selections return no partial document. Two-document BuildGeneration has literal body/title/absent/description totals and sparse field-index statistics, with exact local postings decoded by shared tree reader (not an independent chunker). CBOR manifest re-encodes identically; six real malformed membership/role/width cases reject; Open/deep Verify exact closure, unsupported-major typed head-only failure. Nine synthetic expectation sensitivity cases plus actual native fixture pass. Separate001/002 native analysis vectors retained and003/004 wrappers execute canonical primitives. Remaining SC029-011..075 and full SC029 root scenario are not included; no outcomes or release receipts generated.",
       "bdd": [
         {
-          "path": "tests/bdd/plain_field_steps_test.go",
-          "source_sha256": "569ab634071979aa43eba0c9ec241839cf3d9b7015c8a4ebc7f3a5312818365b",
-          "expression": "^each field has the handwritten display text, local positions, spans and terms$",
-          "registration_line": 115,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 686,
-              "end": 1896,
-              "sha256": "17845f080b6293c190e93e0599ed3f0efbe8e5b15168f13d5f1e6a1f10c87260"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^each field has the handwritten display text, local positions, spans and terms$",
+          "registration_line": 132,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         }
       ],
       "native": [
         {
-          "path": "analysis/text_test.go",
-          "package": "./analysis",
-          "tests": [
-            "TestAnalyseTextLocalCoordinates"
+          "path": "tests/querydriver/fields_observation_test.go",
+          "source_sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 2539,
+              "sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa"
+            }
           ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        },
+        {
+          "path": "analysis/text_test.go",
           "source_sha256": "49bd32d69dc562c87db35e597c34b5c7c9803506e9741de138785518ee7f4d1a",
           "bodies": [
             {
-              "start": 631,
-              "end": 2695,
-              "sha256": "3551be3983ec739c0deb7f1181c354cfc2a47ad897441017db9e187c2a03cc05"
+              "start": 0,
+              "end": 3728,
+              "sha256": "49bd32d69dc562c87db35e597c34b5c7c9803506e9741de138785518ee7f4d1a"
             }
+          ],
+          "package": "./analysis",
+          "tests": [
+            "TestAnalyseTextLocalCoordinates"
           ]
         }
       ],
@@ -29881,36 +29954,109 @@
     },
     {
       "id": "A-SC029-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC029-001..010 input/emission prefix only:13 unchanged/shared root registrations execute via explicitly named SC029-input-slice focused harness. Handwritten Unicode token/display/key vectors and max-uint32 body/title local positions/weights retained. Canonical BuildTerms context/duplicate failures yield typed errors and zero result. AnalyseDocument keeps effective metadata title and selected plain metadata; absent/unselected fields omitted and malformed/invalid selections return no partial document. Two-document BuildGeneration has literal body/title/absent/description totals and sparse field-index statistics, with exact local postings decoded by shared tree reader (not an independent chunker). CBOR manifest re-encodes identically; six real malformed membership/role/width cases reject; Open/deep Verify exact closure, unsupported-major typed head-only failure. Nine synthetic expectation sensitivity cases plus actual native fixture pass. Separate001/002 native analysis vectors retained and003/004 wrappers execute canonical primitives. Remaining SC029-011..075 and full SC029 root scenario are not included; no outcomes or release receipts generated.",
       "bdd": [
         {
-          "path": "tests/bdd/plain_field_steps_test.go",
-          "source_sha256": "569ab634071979aa43eba0c9ec241839cf3d9b7015c8a4ebc7f3a5312818365b",
-          "expression": "^empty or punctuation-only fields have no terms and malformed UTF-8 has no partial output$",
-          "registration_line": 116,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 1943,
-              "end": 2502,
-              "sha256": "5962f1f492acaadb96d3bd2f39f12c424691d6cf60e4881f2a5f608c91eed421"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^empty or punctuation-only fields have no terms and malformed UTF-8 has no partial output$",
+          "registration_line": 133,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         }
       ],
       "native": [
         {
-          "path": "analysis/text_test.go",
-          "package": "./analysis",
-          "tests": [
-            "TestAnalyseTextBoundaries"
+          "path": "tests/querydriver/fields_observation_test.go",
+          "source_sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 2539,
+              "sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa"
+            }
           ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        },
+        {
+          "path": "analysis/text_test.go",
           "source_sha256": "49bd32d69dc562c87db35e597c34b5c7c9803506e9741de138785518ee7f4d1a",
           "bodies": [
             {
-              "start": 2742,
-              "end": 3727,
-              "sha256": "929f39845c1c4332f5602c437049b94cb23acf10c552e696d03207a209874c4f"
+              "start": 0,
+              "end": 3728,
+              "sha256": "49bd32d69dc562c87db35e597c34b5c7c9803506e9741de138785518ee7f4d1a"
             }
+          ],
+          "package": "./analysis",
+          "tests": [
+            "TestAnalyseTextBoundaries"
           ]
         }
       ],
@@ -29918,36 +30064,95 @@
     },
     {
       "id": "A-SC029-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC029-001..010 input/emission prefix only:13 unchanged/shared root registrations execute via explicitly named SC029-input-slice focused harness. Handwritten Unicode token/display/key vectors and max-uint32 body/title local positions/weights retained. Canonical BuildTerms context/duplicate failures yield typed errors and zero result. AnalyseDocument keeps effective metadata title and selected plain metadata; absent/unselected fields omitted and malformed/invalid selections return no partial document. Two-document BuildGeneration has literal body/title/absent/description totals and sparse field-index statistics, with exact local postings decoded by shared tree reader (not an independent chunker). CBOR manifest re-encodes identically; six real malformed membership/role/width cases reject; Open/deep Verify exact closure, unsupported-major typed head-only failure. Nine synthetic expectation sensitivity cases plus actual native fixture pass. Separate001/002 native analysis vectors retained and003/004 wrappers execute canonical primitives. Remaining SC029-011..075 and full SC029 root scenario are not included; no outcomes or release receipts generated.",
       "bdd": [
         {
-          "path": "tests/bdd/plain_field_steps_test.go",
-          "source_sha256": "569ab634071979aa43eba0c9ec241839cf3d9b7015c8a4ebc7f3a5312818365b",
-          "expression": "^field postings keep shared keys in separate positions and local length tables$",
-          "registration_line": 117,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 2552,
-              "end": 3774,
-              "sha256": "7d295d4e39b01a902ed92f89b2dbe289008b73f13eadfe57ba67e9b7a2d6753c"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^field postings keep shared keys in separate positions and posting-local word counts$",
+          "registration_line": 134,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         }
       ],
       "native": [
         {
-          "path": "index/field_postings_test.go",
-          "package": "./index",
-          "tests": [
-            "TestFieldPostingsLocalIdentity"
-          ],
-          "source_sha256": "f4051cbc4b286dc291b5f4bd24fd1075c6b2007521acc25b812d61e19471882b",
+          "path": "tests/querydriver/fields_observation_test.go",
+          "source_sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa",
           "bodies": [
             {
-              "start": 937,
-              "end": 2727,
-              "sha256": "a932c9510f94e0d6d7fbf4182a1e8c88e021b8ce3358481b63097d313085abe6"
+              "start": 0,
+              "end": 2539,
+              "sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa"
             }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches",
+            "TestFieldPostingsLocalIdentity"
           ]
         }
       ],
@@ -29955,36 +30160,95 @@
     },
     {
       "id": "A-SC029-004",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC029-001..010 input/emission prefix only:13 unchanged/shared root registrations execute via explicitly named SC029-input-slice focused harness. Handwritten Unicode token/display/key vectors and max-uint32 body/title local positions/weights retained. Canonical BuildTerms context/duplicate failures yield typed errors and zero result. AnalyseDocument keeps effective metadata title and selected plain metadata; absent/unselected fields omitted and malformed/invalid selections return no partial document. Two-document BuildGeneration has literal body/title/absent/description totals and sparse field-index statistics, with exact local postings decoded by shared tree reader (not an independent chunker). CBOR manifest re-encodes identically; six real malformed membership/role/width cases reject; Open/deep Verify exact closure, unsupported-major typed head-only failure. Nine synthetic expectation sensitivity cases plus actual native fixture pass. Separate001/002 native analysis vectors retained and003/004 wrappers execute canonical primitives. Remaining SC029-011..075 and full SC029 root scenario are not included; no outcomes or release receipts generated.",
       "bdd": [
         {
-          "path": "tests/bdd/plain_field_steps_test.go",
-          "source_sha256": "569ab634071979aa43eba0c9ec241839cf3d9b7015c8a4ebc7f3a5312818365b",
-          "expression": "^duplicate or invalid field identities fail without partial postings$",
-          "registration_line": 118,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 3824,
-              "end": 4239,
-              "sha256": "751f287de4ad4715fbd123848939a2a28bbe4a8620d1b9f8d090a9f1a3db34f9"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^duplicate or invalid field identities fail without partial postings$",
+          "registration_line": 135,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         }
       ],
       "native": [
         {
-          "path": "index/field_postings_test.go",
-          "package": "./index",
-          "tests": [
-            "TestFieldPostingsInvalid"
-          ],
-          "source_sha256": "f4051cbc4b286dc291b5f4bd24fd1075c6b2007521acc25b812d61e19471882b",
+          "path": "tests/querydriver/fields_observation_test.go",
+          "source_sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa",
           "bodies": [
             {
-              "start": 2773,
-              "end": 4011,
-              "sha256": "ee7a5c587f3ce4f1ebcf2760b9cfe6739c8b91d4f9af4da1a9419b7d9592601b"
+              "start": 0,
+              "end": 2539,
+              "sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa"
             }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches",
+            "TestFieldPostingsInvalid"
           ]
         }
       ],
@@ -29992,146 +30256,642 @@
     },
     {
       "id": "A-SC029-005",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC029-001..010 input/emission prefix only:13 unchanged/shared root registrations execute via explicitly named SC029-input-slice focused harness. Handwritten Unicode token/display/key vectors and max-uint32 body/title local positions/weights retained. Canonical BuildTerms context/duplicate failures yield typed errors and zero result. AnalyseDocument keeps effective metadata title and selected plain metadata; absent/unselected fields omitted and malformed/invalid selections return no partial document. Two-document BuildGeneration has literal body/title/absent/description totals and sparse field-index statistics, with exact local postings decoded by shared tree reader (not an independent chunker). CBOR manifest re-encodes identically; six real malformed membership/role/width cases reject; Open/deep Verify exact closure, unsupported-major typed head-only failure. Nine synthetic expectation sensitivity cases plus actual native fixture pass. Separate001/002 native analysis vectors retained and003/004 wrappers execute canonical primitives. Remaining SC029-011..075 and full SC029 root scenario are not included; no outcomes or release receipts generated.",
       "bdd": [
         {
-          "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12",
-          "expression": "^body, metadata title and selected metadata have independent weighted positions$",
-          "registration_line": 951,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 40038,
-              "end": 40835,
-              "sha256": "dd054d8f00789b75934b636117fe39b17dcaf28225fd3bbb49c597f89f24e8b2"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^body, metadata title and selected metadata have independent weighted positions$",
+          "registration_line": 137,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         },
         {
-          "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12",
-          "expression": "^absent or unselected metadata creates no searchable field$",
-          "registration_line": 979,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 40923,
-              "end": 41110,
-              "sha256": "80cbab1ca31b08a43338a61ea44757e32d833a0d13dbc0c466ecb8f0a1a7a5ff"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^absent or unselected metadata creates no searchable field$",
+          "registration_line": 138,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "source_sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 2539,
+              "sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC029-006",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC029-001..010 input/emission prefix only:13 unchanged/shared root registrations execute via explicitly named SC029-input-slice focused harness. Handwritten Unicode token/display/key vectors and max-uint32 body/title local positions/weights retained. Canonical BuildTerms context/duplicate failures yield typed errors and zero result. AnalyseDocument keeps effective metadata title and selected plain metadata; absent/unselected fields omitted and malformed/invalid selections return no partial document. Two-document BuildGeneration has literal body/title/absent/description totals and sparse field-index statistics, with exact local postings decoded by shared tree reader (not an independent chunker). CBOR manifest re-encodes identically; six real malformed membership/role/width cases reject; Open/deep Verify exact closure, unsupported-major typed head-only failure. Nine synthetic expectation sensitivity cases plus actual native fixture pass. Separate001/002 native analysis vectors retained and003/004 wrappers execute canonical primitives. Remaining SC029-011..075 and full SC029 root scenario are not included; no outcomes or release receipts generated.",
       "bdd": [
         {
-          "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12",
-          "expression": "^invalid selections and malformed selected text fail without partial fields$",
-          "registration_line": 987,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 41215,
-              "end": 42017,
-              "sha256": "7fe0acd89af1003816816626d3cde67ed1d7780e8bd21ee1eecdd5db92fa2dde"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^invalid selections and malformed selected text fail without partial fields$",
+          "registration_line": 139,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "source_sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 2539,
+              "sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC029-007",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC029-001..010 input/emission prefix only:13 unchanged/shared root registrations execute via explicitly named SC029-input-slice focused harness. Handwritten Unicode token/display/key vectors and max-uint32 body/title local positions/weights retained. Canonical BuildTerms context/duplicate failures yield typed errors and zero result. AnalyseDocument keeps effective metadata title and selected plain metadata; absent/unselected fields omitted and malformed/invalid selections return no partial document. Two-document BuildGeneration has literal body/title/absent/description totals and sparse field-index statistics, with exact local postings decoded by shared tree reader (not an independent chunker). CBOR manifest re-encodes identically; six real malformed membership/role/width cases reject; Open/deep Verify exact closure, unsupported-major typed head-only failure. Nine synthetic expectation sensitivity cases plus actual native fixture pass. Separate001/002 native analysis vectors retained and003/004 wrappers execute canonical primitives. Remaining SC029-011..075 and full SC029 root scenario are not included; no outcomes or release receipts generated.",
       "bdd": [
         {
-          "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12",
-          "expression": "^the v5 field manifest preserves independent roots and rejects invalid field membership$",
-          "registration_line": 40,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 1601,
-              "end": 3045,
-              "sha256": "0272eb5d0766c7ff48664a7503a31339c6d580ec97cd2cb3f5822a6f5b4bcbb9"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^the manifest preserves independent term roots and rejects invalid field membership$",
+          "registration_line": 140,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "source_sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 2539,
+              "sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC029-008",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC029-001..010 input/emission prefix only:13 unchanged/shared root registrations execute via explicitly named SC029-input-slice focused harness. Handwritten Unicode token/display/key vectors and max-uint32 body/title local positions/weights retained. Canonical BuildTerms context/duplicate failures yield typed errors and zero result. AnalyseDocument keeps effective metadata title and selected plain metadata; absent/unselected fields omitted and malformed/invalid selections return no partial document. Two-document BuildGeneration has literal body/title/absent/description totals and sparse field-index statistics, with exact local postings decoded by shared tree reader (not an independent chunker). CBOR manifest re-encodes identically; six real malformed membership/role/width cases reject; Open/deep Verify exact closure, unsupported-major typed head-only failure. Nine synthetic expectation sensitivity cases plus actual native fixture pass. Separate001/002 native analysis vectors retained and003/004 wrappers execute canonical primitives. Remaining SC029-011..075 and full SC029 root scenario are not included; no outcomes or release receipts generated.",
       "bdd": [
         {
-          "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12",
-          "expression": "^the v5 field manifest preserves independent roots and rejects invalid field membership$",
-          "registration_line": 40,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 1601,
-              "end": 3045,
-              "sha256": "0272eb5d0766c7ff48664a7503a31339c6d580ec97cd2cb3f5822a6f5b4bcbb9"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^the manifest preserves independent term roots and rejects invalid field membership$",
+          "registration_line": 140,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "source_sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 2539,
+              "sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC029-009",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC029-001..010 input/emission prefix only:13 unchanged/shared root registrations execute via explicitly named SC029-input-slice focused harness. Handwritten Unicode token/display/key vectors and max-uint32 body/title local positions/weights retained. Canonical BuildTerms context/duplicate failures yield typed errors and zero result. AnalyseDocument keeps effective metadata title and selected plain metadata; absent/unselected fields omitted and malformed/invalid selections return no partial document. Two-document BuildGeneration has literal body/title/absent/description totals and sparse field-index statistics, with exact local postings decoded by shared tree reader (not an independent chunker). CBOR manifest re-encodes identically; six real malformed membership/role/width cases reject; Open/deep Verify exact closure, unsupported-major typed head-only failure. Nine synthetic expectation sensitivity cases plus actual native fixture pass. Separate001/002 native analysis vectors retained and003/004 wrappers execute canonical primitives. Remaining SC029-011..075 and full SC029 root scenario are not included; no outcomes or release receipts generated.",
       "bdd": [
         {
-          "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12",
-          "expression": "^earlier schemas reject field roots and the field-aware reader admits v5$",
-          "registration_line": 82,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 3147,
-              "end": 4113,
-              "sha256": "90857e252a60a8933c01d8cce3ab0637c5301fd0e9c5378de55af7ed0efe52ac"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^the field-aware reader admits the canonical field generation and rejects an unsupported major$",
+          "registration_line": 141,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "source_sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 2539,
+              "sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC029-010",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC029-001..010 input/emission prefix only:13 unchanged/shared root registrations execute via explicitly named SC029-input-slice focused harness. Handwritten Unicode token/display/key vectors and max-uint32 body/title local positions/weights retained. Canonical BuildTerms context/duplicate failures yield typed errors and zero result. AnalyseDocument keeps effective metadata title and selected plain metadata; absent/unselected fields omitted and malformed/invalid selections return no partial document. Two-document BuildGeneration has literal body/title/absent/description totals and sparse field-index statistics, with exact local postings decoded by shared tree reader (not an independent chunker). CBOR manifest re-encodes identically; six real malformed membership/role/width cases reject; Open/deep Verify exact closure, unsupported-major typed head-only failure. Nine synthetic expectation sensitivity cases plus actual native fixture pass. Separate001/002 native analysis vectors retained and003/004 wrappers execute canonical primitives. Remaining SC029-011..075 and full SC029 root scenario are not included; no outcomes or release receipts generated.",
       "bdd": [
         {
-          "path": "tests/bdd/document_field_steps_test.go",
-          "source_sha256": "451b974fff00a62ab41e1535ff007a6dfe8bceb962f17127e5e8b7c2d12a5d12",
-          "expression": "^field tree emission preserves local postings and URL-free sparse lengths$",
-          "registration_line": 108,
+          "path": "tests/querydriver/fields.go",
+          "source_sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06",
           "bodies": [
             {
-              "start": 4216,
-              "end": 6594,
-              "sha256": "9e3baec7a5caba6cd21b326ab318d152a1b4270b459fa3dc5560d597e8fc12a8"
+              "start": 0,
+              "end": 15587,
+              "sha256": "abc540871bf3ade4df85cef770cb98fb14aca51f2bf97442c7ca68aab3222e06"
+            }
+          ],
+          "expression": "^field tree emission preserves local postings and URL-free sparse statistics$",
+          "registration_line": 142,
+          "checks": [
+            {
+              "path": "tests/querydriver/fields_observation.go",
+              "source_sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1066,
+                  "sha256": "674a34520311027d248562c17e9255f0ed94874c875369a458911aef8e31f4a8"
+                }
+              ]
             },
             {
-              "start": 4643,
-              "end": 5965,
-              "sha256": "caa0e9466a9be493b86812d5bea639e2cba2052e7b10b0212eb2b4630ac11bfb"
+              "path": "tests/querydriver/fields_scenarios_test.go",
+              "source_sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1430,
+                  "sha256": "5612243f6c45085e8152305728ee92032b88e48c625aec8bc7501ff2d514f851"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4259,
+                  "sha256": "0b42e9cb05f77f182fd5e2aa94dabed92ea6d6cff02319d05600f7fbd6569872"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/defects.go",
+              "source_sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10427,
+                  "sha256": "2c736b1f6b46e9b2bda66523d8151f028cb9823fe8f6dbed3ae4ca1c621eeb68"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/fields_observation_test.go",
+          "source_sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 2539,
+              "sha256": "430da1287c6d21b9c60fc03e29e11d52d6321e07fd2ad0e17e45d6b77cf4dbfa"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFixtureContracts",
+            "TestFieldReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
