@@ -10,6 +10,24 @@ import (
 	"github.com/cucumber/godog"
 )
 
+func TestRetentionScenario(t *testing.T) {
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	selected := 0
+	suite := godog.TestSuite{Name: "retention-root-bdd", ScenarioInitializer: func(ctx *godog.ScenarioContext) {
+		InitialiseRetention(ctx, root)
+		ctx.Before(func(c context.Context, _ *godog.Scenario) (context.Context, error) { selected++; return c, nil })
+	}, Options: &godog.Options{Format: "pretty", Strict: true, TestingT: t, Tags: "@SC-010", Paths: []string{filepath.Join(root, "specs/features/tsuri-acceptance.feature")}}}
+	if status := suite.Run(); status != 0 {
+		t.Fatalf("retention BDD exited %d", status)
+	}
+	if selected != 1 {
+		t.Fatalf("selected %d retention scenarios, want one", selected)
+	}
+}
+
 func TestDifferentialQueryScenario(t *testing.T) {
 	selected := 0
 	suite := godog.TestSuite{Name: "differential-query", ScenarioInitializer: func(ctx *godog.ScenarioContext) {

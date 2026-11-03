@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -123,14 +122,6 @@ type deletionWorld struct {
 	// readers
 	rec    *logFetcher
 	engine *search.Engine
-	// SC-010
-	gen1     *build.Plan
-	t0, t1   time.Time
-	old      *search.Engine
-	oldRec   *logFetcher
-	oldHits  []search.Result
-	removedP []string // the removed document's segment and fragment paths
-
 }
 
 func (w *deletionWorld) fixture(dir, file string) (build.Change, error) {
@@ -594,214 +585,6 @@ func (w *deletionWorld) obsoleteOnlyPrivate() error {
 	return nil
 }
 
-// SC-010
-
-const (
-	lifetime  = 10 * time.Minute
-	grace     = 5 * time.Minute
-	retention = 30 * time.Minute
-)
-
-func (w *deletionWorld) pinnedOldTab() (err error) {
-	if w.site, err = w.newGCSite("sc010"); err != nil {
-		return err
-	}
-	w.t0 = w.clock.t
-	if w.gen1, err = w.apply(w.site, "retention-fixture", "deletion", []string{"a.html", "b.html", "c.html"}, nil); err != nil {
-		return err
-	}
-	if w.parent, _, err = w.site.store.Published(); err != nil {
-		return err
-	}
-	w.oldRec = &logFetcher{f: publish.Fetcher(w.site.host)}
-	w.old, err = search.OpenWith(context.Background(), w.oldRec, search.Options{SnapshotLifetime: lifetime, Now: w.clock.now})
-	return err
-}
-
-func (w *deletionWorld) newManifestWithoutSegment() (err error) {
-	w.clock.t = w.t0.Add(time.Minute)
-	w.t1 = w.clock.t
-	w.site.host.ops = nil
-	if w.plan, err = w.apply(w.site, "retention-fixture", "deletion", nil, []string{"a"}); err != nil {
-		return err
-	}
-	leaf, ok := covering(w.parent.Postings["en"], "dawn")
-	if !ok {
-		return fmt.Errorf("no leaf holds %q", "dawn")
-	}
-	w.removedP = []string{leaf.Descriptor().Path(), w.parent.Docs[w.parent.IDs["a"]].Fragment.Path()}
-	for _, p := range w.removedP {
-		if !slices.Contains(w.plan.Obsolete, p) {
-			return fmt.Errorf("%s is not obsolete in generation 2", p)
-		}
-	}
-	return nil
-}
-
-func (w *deletionWorld) oldTabLazyRequest() (err error) {
-	w.clock.t = w.t0.Add(5 * time.Minute)
-	w.oldHits, err = w.old.Search(context.Background(), "dawn", "en")
-	if err != nil {
-		return err
-	}
-	for i, r := range w.oldHits {
-		resolved, err := w.old.ResolveReference(context.Background(), r.Reference())
-		if err != nil {
-			return err
-		}
-		w.oldHits[i].URL = resolved.URL
-		if _, err := w.old.Fragment(context.Background(), r); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// A-SC010-001
-func (w *deletionWorld) retainedAvailable() error {
-	if !slices.Contains(w.site.host.ops, "put "+w.plan.Manifest.Path) {
-		return fmt.Errorf("A-SC010-001 candidate publication writes were not observed")
-	}
-	if got := urlsOf(w.oldHits); !slices.Equal(got, []string{"/a.html"}) {
-		return fmt.Errorf("A-SC010-001 the old tab found %v", got)
-	}
-	for _, p := range w.removedP {
-		if !w.oldRec.fetched(p) {
-			return fmt.Errorf("A-SC010-001 the old tab did not load %s", p)
-		}
-		if slices.Contains(w.site.host.ops, "put "+p) {
-			return fmt.Errorf("A-SC010-001 generation 2 wrote retained object %s", p)
-		}
-		for _, u := range w.plan.Uploads {
-			if u.Path == p {
-				return fmt.Errorf("A-SC010-001 generation 2 republished %s", p)
-			}
-		}
-	}
-	return nil
-}
-
-// A-SC010-002
-func (w *deletionWorld) newTabNeverSelects() error {
-	paths, err := search.Verify(context.Background(), publish.Fetcher(w.site.host))
-	if err != nil {
-		return fmt.Errorf("A-SC010-002 %v", err)
-	}
-	e, rec, err := w.open(w.site)
-	if err != nil {
-		return fmt.Errorf("A-SC010-002 %v", err)
-	}
-	rs, err := e.Search(context.Background(), "dawn", "en")
-	if err != nil || len(rs) > 0 {
-		return fmt.Errorf("A-SC010-002 a new tab found %v (%v)", urlsOf(rs), err)
-	}
-	for _, p := range w.removedP {
-		if slices.Contains(paths, p) || rec.fetched(p) {
-			return fmt.Errorf("A-SC010-002 generation 2 reaches %s", p)
-		}
-	}
-	return nil
-}
-
-func (w *deletionWorld) oldSnapshotExpires() error {
-	w.clock.t = w.t0.Add(lifetime + time.Second)
-	return nil
-}
-
-// A-SC010-003
-func (w *deletionWorld) refreshesFirst() error {
-	w.oldRec.log = nil
-	rs, err := w.old.Search(context.Background(), "marsh", "en")
-	if err != nil {
-		return fmt.Errorf("A-SC010-003 %v", err)
-	}
-	for i := range rs {
-		resolved, err := w.old.ResolveReference(context.Background(), rs[i].Reference())
-		if err != nil {
-			return err
-		}
-		rs[i].URL = resolved.URL
-	}
-	if got := urlsOf(rs); !sameURLs(got, []string{"/b.html", "/c.html"}, false) {
-		return fmt.Errorf("A-SC010-003 after expiry the old tab found %v", got)
-	}
-	log := w.oldRec.log
-	if len(log) < 2 || log[0] != "head.json" || log[1] != w.plan.Manifest.Path {
-		return fmt.Errorf("A-SC010-003 the first requests after expiry were %v, want head.json then %s", log, w.plan.Manifest.Path)
-	}
-	w.oldRec.log = nil
-	_, err = w.old.Fragment(context.Background(), w.oldHits[0])
-	if search.CodeOf(err) != search.CodeStaleResult {
-		return fmt.Errorf("A-SC010-003 an old result's fragment gave %v, want %s", err, search.CodeStaleResult)
-	}
-	for _, p := range w.oldRec.log {
-		if p != "head.json" && p != w.plan.Manifest.Path {
-			return fmt.Errorf("A-SC010-003 a stale fragment request fetched %s", p)
-		}
-	}
-	return nil
-}
-
-// A-SC010-004
-func (w *deletionWorld) gcKeepsRetained() error {
-	opt := publish.GCOptions{Now: w.clock.t, Retention: retention, SnapshotLifetime: lifetime, CacheGrace: grace}
-	short := opt
-	short.Retention = lifetime + grace
-	if _, err := publish.PlanGC(w.site.store, short); publish.CodeOf(err) != publish.CodeInvalidRetention {
-		return fmt.Errorf("A-SC010-004 a retention of lifetime plus grace gave %v, want %s", err, publish.CodeInvalidRetention)
-	}
-	p, err := publish.PlanGC(w.site.store, opt)
-	if err != nil {
-		return fmt.Errorf("A-SC010-004 %v", err)
-	}
-	if len(p.Delete) > 0 || !slices.Equal(p.Retained, []uint64{1, 2}) {
-		return fmt.Errorf("A-SC010-004 within retention the plan deletes %v and retains %v", p.Delete, p.Retained)
-	}
-	opt.Now = w.t1.Add(retention + time.Second)
-	pinned := opt
-	pinned.Retain = []format.FileRef{w.gen1.Manifest}
-	if p, err := publish.PlanGC(w.site.store, pinned); err != nil || len(p.Delete) > 0 {
-		return fmt.Errorf("A-SC010-004 a retained generation 1 still loses %v (%v)", p, err)
-	}
-	p, err = publish.PlanGC(w.site.store, opt)
-	if err != nil {
-		return fmt.Errorf("A-SC010-004 %v", err)
-	}
-	want := slices.Clone(w.plan.Obsolete)
-	sort.Strings(want)
-	if !slices.Equal(p.Delete, want) || !slices.Equal(p.Expired, []uint64{1}) {
-		return fmt.Errorf("A-SC010-004 after retention the plan deletes %v and expires %v, want %v and [1]", p.Delete, p.Expired, want)
-	}
-	reach, err := search.Verify(context.Background(), publish.Fetcher(w.site.host))
-	if err != nil {
-		return err
-	}
-	for _, d := range p.Delete {
-		if slices.Contains(reach, d) {
-			return fmt.Errorf("A-SC010-004 the plan deletes %s, reachable from generation 2", d)
-		}
-	}
-	if err := publish.CollectGarbage(context.Background(), w.site.store, w.site.host, p); err != nil {
-		return fmt.Errorf("A-SC010-004 %v", err)
-	}
-	for _, d := range p.Delete {
-		if _, err := os.Stat(filepath.Join(w.site.host.Dir, filepath.FromSlash(d))); !os.IsNotExist(err) {
-			return fmt.Errorf("A-SC010-004 %s survived collection (%v)", d, err)
-		}
-	}
-	if _, err := search.Verify(context.Background(), publish.Fetcher(w.site.host)); err != nil {
-		return fmt.Errorf("A-SC010-004 generation 2 no longer verifies: %v", err)
-	}
-	if err := publish.CollectGarbage(context.Background(), w.site.store, w.site.host, p); publish.CodeOf(err) != publish.CodeConflict {
-		return fmt.Errorf("A-SC010-004 replaying a collected plan gave %v, want %s", err, publish.CodeConflict)
-	}
-	again, err := publish.PlanGC(w.site.store, opt)
-	if err != nil || len(again.Delete) > 0 || !slices.Equal(again.Retained, []uint64{2}) {
-		return fmt.Errorf("A-SC010-004 after collection the plan is %+v (%v)", again, err)
-	}
-	return nil
-}
-
 func initializeDeletionSteps(ctx *godog.ScenarioContext, root string) {
 	w := &deletionWorld{root: root}
 	ctx.Before(func(c context.Context, _ *godog.Scenario) (context.Context, error) {
@@ -826,13 +609,4 @@ func initializeDeletionSteps(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^document "([^"]*)" contributes no result, phrase, facet count, negated-filter match or sort entry$`, w.contributesNothing)
 	ctx.Step(`^no current result references its obsolete fragment$`, w.noObsoleteFragment)
 	ctx.Step(`^obsolete object keys exist only in the private cleanup plan$`, w.obsoleteOnlyPrivate)
-	// SC-010
-	ctx.Step(`^an old tab pinned to a retained unexpired manifest$`, w.pinnedOldTab)
-	ctx.Step(`^a new manifest no longer references a removed segment$`, w.newManifestWithoutSegment)
-	ctx.Step(`^the old tab lazily requests a previously published object$`, w.oldTabLazyRequest)
-	ctx.Step(`^the retained object is still available without being republished$`, w.retainedAvailable)
-	ctx.Step(`^a new tab never selects that object through the new manifest$`, w.newTabNeverSelects)
-	ctx.Step(`^the old snapshot expires$`, w.oldSnapshotExpires)
-	ctx.Step(`^the client refreshes its manifest before further lazy requests$`, w.refreshesFirst)
-	ctx.Step(`^garbage collection never removes objects reachable from a retained snapshot$`, w.gcKeepsRetained)
 }
