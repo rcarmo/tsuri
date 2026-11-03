@@ -1009,86 +1009,1079 @@
     },
     {
       "id": "A-SC011-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-011 against unchanged five-step/final-three-page corpus and13 independent requests: durable verified publication/commit, exact URL/total/facet expectations, canonical field positions/excerpts, finite positive scores within1e-9, final-input profile/field document and word totals, differing durable live IDs and quarantined removed p3 without ID reuse. Sixteen mandatory untagged sensitivity cases reject incorrect observations. Source/input pins are not execution outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/deletion_steps_test.go",
-          "source_sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc",
-          "expression": "^canonical result URLs, ordering, filter counts, phrase matches and excerpts agree for every fixture query$",
-          "registration_line": 1053,
+          "path": "tests/querydriver/differential.go",
+          "source_sha256": "2992ea40b5fd7c189611ee86df61bfd06e4224a65616fe020c7fd018f05ad389",
           "bodies": [
             {
-              "start": 28268,
-              "end": 28638,
-              "sha256": "91a0c0c360de7d3552c1442ff190a22a96ab253a5af68175122bd925a8a5498d"
+              "start": 2331,
+              "end": 2704,
+              "sha256": "f1e6a65b845027f640bea0138064d5d6621951bdac85bc4802db132dbd0cc0b4"
+            },
+            {
+              "start": 1422,
+              "end": 2329,
+              "sha256": "ddd44e40214af665efbe2c317079430a58c7e2cf22e4582495373e4eba78ff6c"
+            },
+            {
+              "start": 2705,
+              "end": 4132,
+              "sha256": "c9e89d2167c4dd3ecf2325feb5fcbfa5ea67c69fa671a76e67a2d029206f8b7d"
+            },
+            {
+              "start": 4133,
+              "end": 4661,
+              "sha256": "f9549ad5aa81170deef7b33b269b16abff4fde9b15616a505d547fb3edcb98ce"
+            },
+            {
+              "start": 4662,
+              "end": 5045,
+              "sha256": "050b8442431d30cb6f321a86cad3878e322bd1338473688c84fe8919bdaf92a4"
+            },
+            {
+              "start": 5046,
+              "end": 8214,
+              "sha256": "0b0399626c28542e4765dc24be737913731bff4e51873edf5838955f410cd5aa"
+            },
+            {
+              "start": 8215,
+              "end": 8555,
+              "sha256": "d3eb21d87149cd1b95761890d3d8db35ecfde5a9b238afe10cfbb82b689d5ebc"
+            },
+            {
+              "start": 8556,
+              "end": 8741,
+              "sha256": "cafe35b05c833b80b2e4401f027513fbd06dba3e4102cf3fdd057b3ef85cd8a3"
+            },
+            {
+              "start": 8742,
+              "end": 9746,
+              "sha256": "e67369eecbfaf6eb8faab2b7228789da5ccee9028eec4702ed020f6bc1f2291b"
+            },
+            {
+              "start": 9747,
+              "end": 10233,
+              "sha256": "b2fdc8367d48b785cb0a8241a01199517edf9087e2de352e27d89ceb935b40dc"
+            },
+            {
+              "start": 10234,
+              "end": 10388,
+              "sha256": "f21d841e4b6d6bad73748e8cf165b22d99d6ee5ee9b08c426e9e269413c3ac19"
+            },
+            {
+              "start": 10389,
+              "end": 11524,
+              "sha256": "80c551fc484bc1d8b7045fa5f4beea21adb5640fb9a930f5eb3c9df798758302"
+            },
+            {
+              "start": 16056,
+              "end": 17261,
+              "sha256": "866499d241056ed11a8c2ea8a2d1d2751aad6e71623841966540e7628d0ff6ce"
+            },
+            {
+              "start": 11525,
+              "end": 11693,
+              "sha256": "cd4c90c936706af66e0c462f3576ec3ca11d896f922091b5b6a6f30b76a4c602"
+            },
+            {
+              "start": 11694,
+              "end": 12265,
+              "sha256": "22e3578c5731ad142eed230a43d4c5ee846483d6527fa9a64be39c6056469c31"
+            }
+          ],
+          "expression": "^canonical result URLs, ordering, filter counts, phrase matches and excerpts agree for every fixture query$",
+          "registration_line": 518,
+          "checks": [
+            {
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
+              "bodies": [
+                {
+                  "start": 3480,
+                  "end": 4001,
+                  "sha256": "4c229323900dac45e67bf511ad010c54723773912013d7295e09ee165d6ac29c"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/compact.go",
+              "source_sha256": "0d1cc4aece25d95a8233964cd1c938001682a4d3fe9ab16a3a8be51bce4704d2",
+              "bodies": [
+                {
+                  "start": 324,
+                  "end": 910,
+                  "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 133,
+                  "end": 607,
+                  "sha256": "1a08dcefb103639bf828d000e6d51492bccefc661e2b3ffda28ab15e5b332d14"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/README.md",
+              "source_sha256": "d6f4379938cc41d9ba7e2a5497aab37370c76954a5a63c1e969ce39d7c44476d",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1817,
+                  "sha256": "d6f4379938cc41d9ba7e2a5497aab37370c76954a5a63c1e969ce39d7c44476d"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p1-v2.html",
+              "source_sha256": "afb4a7150d86bfda53473caa45954927a31bcd9561136b686185bf9031d889ad",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 256,
+                  "sha256": "afb4a7150d86bfda53473caa45954927a31bcd9561136b686185bf9031d889ad"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p1.html",
+              "source_sha256": "b886b9030bb6adcaf75f7521ed4df847c94a7fc6623d0b9aa847d136a2705b81",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 143,
+                  "sha256": "b886b9030bb6adcaf75f7521ed4df847c94a7fc6623d0b9aa847d136a2705b81"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2-v2.html",
+              "source_sha256": "f33e90e52e493b670ff00dd8bf075983195e0197e81e79eafc18f13160382d69",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 144,
+                  "sha256": "f33e90e52e493b670ff00dd8bf075983195e0197e81e79eafc18f13160382d69"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2-v3.html",
+              "source_sha256": "57e1670ebe5b34c15ab245d5a74f726b5fd15cdab3e52b10c39f1f6ac3690ba4",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 250,
+                  "sha256": "57e1670ebe5b34c15ab245d5a74f726b5fd15cdab3e52b10c39f1f6ac3690ba4"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2.html",
+              "source_sha256": "9e6d539c436ad804a8fe1a42f3cef8c9c7dab69708bf89b70a2959aad1e5c6b8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 134,
+                  "sha256": "9e6d539c436ad804a8fe1a42f3cef8c9c7dab69708bf89b70a2959aad1e5c6b8"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p3.html",
+              "source_sha256": "36d6bb7204c9318290d500c79fec397265e3c5b00ca3c3df4c7c8e2601b577b7",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 139,
+                  "sha256": "36d6bb7204c9318290d500c79fec397265e3c5b00ca3c3df4c7c8e2601b577b7"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p4-v2.html",
+              "source_sha256": "27adf3d88c015c37822960c726e1a65d6bb5f2fe1ace3751ce7441e3caf000cd",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 141,
+                  "sha256": "27adf3d88c015c37822960c726e1a65d6bb5f2fe1ace3751ce7441e3caf000cd"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p4.html",
+              "source_sha256": "8d2c994d6d7b143fd88b9ef395125161e3f0c1174b81a9648519ea0bc3c6248b",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 135,
+                  "sha256": "8d2c994d6d7b143fd88b9ef395125161e3f0c1174b81a9648519ea0bc3c6248b"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/queries.json",
+              "source_sha256": "485f50a12238227cf6a57689aca28e36b93047655b9862d838ec7ebe402f50e5",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1505,
+                  "sha256": "485f50a12238227cf6a57689aca28e36b93047655b9862d838ec7ebe402f50e5"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/sequence.json",
+              "source_sha256": "b586f4249017aa7082db780f01a205b046e77595dc81436d058a88ca2e2bef7b",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 453,
+                  "sha256": "b586f4249017aa7082db780f01a205b046e77595dc81436d058a88ca2e2bef7b"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/differential_test.go",
+          "source_sha256": "78bc8fe548a9cb9658caf3b49ebd6edcf4ec517fa094a13a2a51577f83185642",
+          "bodies": [
+            {
+              "start": 149,
+              "end": 373,
+              "sha256": "02a79591a1b4347f734d661de9af111bb3fa338c9941fa7fe811b239b7f2fec5"
+            },
+            {
+              "start": 374,
+              "end": 606,
+              "sha256": "a58a80c7990ef1e40ff0b9e298ee1adfcbefaa4fda5e0ced8617762d49818fd6"
+            },
+            {
+              "start": 608,
+              "end": 4896,
+              "sha256": "9f94be784c5380588650a7d909826d090ef7061e0744402f8af8a43900b87901"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDifferentialReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC011-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-011 against unchanged five-step/final-three-page corpus and13 independent requests: durable verified publication/commit, exact URL/total/facet expectations, canonical field positions/excerpts, finite positive scores within1e-9, final-input profile/field document and word totals, differing durable live IDs and quarantined removed p3 without ID reuse. Sixteen mandatory untagged sensitivity cases reject incorrect observations. Source/input pins are not execution outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/deletion_steps_test.go",
-          "source_sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc",
-          "expression": "^scores agree within the specified numerical tolerance$",
-          "registration_line": 1054,
+          "path": "tests/querydriver/differential.go",
+          "source_sha256": "2992ea40b5fd7c189611ee86df61bfd06e4224a65616fe020c7fd018f05ad389",
           "bodies": [
             {
-              "start": 28699,
-              "end": 29639,
-              "sha256": "7cf465b2ccf48fb5e50791a1fdbdd016497c4578344f4f01072e948f6b72bd63"
+              "start": 2331,
+              "end": 2704,
+              "sha256": "f1e6a65b845027f640bea0138064d5d6621951bdac85bc4802db132dbd0cc0b4"
+            },
+            {
+              "start": 1422,
+              "end": 2329,
+              "sha256": "ddd44e40214af665efbe2c317079430a58c7e2cf22e4582495373e4eba78ff6c"
+            },
+            {
+              "start": 2705,
+              "end": 4132,
+              "sha256": "c9e89d2167c4dd3ecf2325feb5fcbfa5ea67c69fa671a76e67a2d029206f8b7d"
+            },
+            {
+              "start": 4133,
+              "end": 4661,
+              "sha256": "f9549ad5aa81170deef7b33b269b16abff4fde9b15616a505d547fb3edcb98ce"
+            },
+            {
+              "start": 4662,
+              "end": 5045,
+              "sha256": "050b8442431d30cb6f321a86cad3878e322bd1338473688c84fe8919bdaf92a4"
+            },
+            {
+              "start": 5046,
+              "end": 8214,
+              "sha256": "0b0399626c28542e4765dc24be737913731bff4e51873edf5838955f410cd5aa"
+            },
+            {
+              "start": 8215,
+              "end": 8555,
+              "sha256": "d3eb21d87149cd1b95761890d3d8db35ecfde5a9b238afe10cfbb82b689d5ebc"
+            },
+            {
+              "start": 8556,
+              "end": 8741,
+              "sha256": "cafe35b05c833b80b2e4401f027513fbd06dba3e4102cf3fdd057b3ef85cd8a3"
+            },
+            {
+              "start": 8742,
+              "end": 9746,
+              "sha256": "e67369eecbfaf6eb8faab2b7228789da5ccee9028eec4702ed020f6bc1f2291b"
+            },
+            {
+              "start": 9747,
+              "end": 10233,
+              "sha256": "b2fdc8367d48b785cb0a8241a01199517edf9087e2de352e27d89ceb935b40dc"
+            },
+            {
+              "start": 10234,
+              "end": 10388,
+              "sha256": "f21d841e4b6d6bad73748e8cf165b22d99d6ee5ee9b08c426e9e269413c3ac19"
+            },
+            {
+              "start": 10389,
+              "end": 11524,
+              "sha256": "80c551fc484bc1d8b7045fa5f4beea21adb5640fb9a930f5eb3c9df798758302"
+            },
+            {
+              "start": 16056,
+              "end": 17261,
+              "sha256": "866499d241056ed11a8c2ea8a2d1d2751aad6e71623841966540e7628d0ff6ce"
+            },
+            {
+              "start": 12266,
+              "end": 13053,
+              "sha256": "9aaf0f6fa5e1f6722721a699141bd0eeb980ca7f42a9f70f8f6a59a9996b92f0"
+            }
+          ],
+          "expression": "^scores agree within the specified numerical tolerance$",
+          "registration_line": 519,
+          "checks": [
+            {
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
+              "bodies": [
+                {
+                  "start": 3480,
+                  "end": 4001,
+                  "sha256": "4c229323900dac45e67bf511ad010c54723773912013d7295e09ee165d6ac29c"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/compact.go",
+              "source_sha256": "0d1cc4aece25d95a8233964cd1c938001682a4d3fe9ab16a3a8be51bce4704d2",
+              "bodies": [
+                {
+                  "start": 324,
+                  "end": 910,
+                  "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 133,
+                  "end": 607,
+                  "sha256": "1a08dcefb103639bf828d000e6d51492bccefc661e2b3ffda28ab15e5b332d14"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/README.md",
+              "source_sha256": "d6f4379938cc41d9ba7e2a5497aab37370c76954a5a63c1e969ce39d7c44476d",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1817,
+                  "sha256": "d6f4379938cc41d9ba7e2a5497aab37370c76954a5a63c1e969ce39d7c44476d"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p1-v2.html",
+              "source_sha256": "afb4a7150d86bfda53473caa45954927a31bcd9561136b686185bf9031d889ad",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 256,
+                  "sha256": "afb4a7150d86bfda53473caa45954927a31bcd9561136b686185bf9031d889ad"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p1.html",
+              "source_sha256": "b886b9030bb6adcaf75f7521ed4df847c94a7fc6623d0b9aa847d136a2705b81",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 143,
+                  "sha256": "b886b9030bb6adcaf75f7521ed4df847c94a7fc6623d0b9aa847d136a2705b81"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2-v2.html",
+              "source_sha256": "f33e90e52e493b670ff00dd8bf075983195e0197e81e79eafc18f13160382d69",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 144,
+                  "sha256": "f33e90e52e493b670ff00dd8bf075983195e0197e81e79eafc18f13160382d69"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2-v3.html",
+              "source_sha256": "57e1670ebe5b34c15ab245d5a74f726b5fd15cdab3e52b10c39f1f6ac3690ba4",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 250,
+                  "sha256": "57e1670ebe5b34c15ab245d5a74f726b5fd15cdab3e52b10c39f1f6ac3690ba4"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2.html",
+              "source_sha256": "9e6d539c436ad804a8fe1a42f3cef8c9c7dab69708bf89b70a2959aad1e5c6b8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 134,
+                  "sha256": "9e6d539c436ad804a8fe1a42f3cef8c9c7dab69708bf89b70a2959aad1e5c6b8"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p3.html",
+              "source_sha256": "36d6bb7204c9318290d500c79fec397265e3c5b00ca3c3df4c7c8e2601b577b7",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 139,
+                  "sha256": "36d6bb7204c9318290d500c79fec397265e3c5b00ca3c3df4c7c8e2601b577b7"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p4-v2.html",
+              "source_sha256": "27adf3d88c015c37822960c726e1a65d6bb5f2fe1ace3751ce7441e3caf000cd",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 141,
+                  "sha256": "27adf3d88c015c37822960c726e1a65d6bb5f2fe1ace3751ce7441e3caf000cd"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p4.html",
+              "source_sha256": "8d2c994d6d7b143fd88b9ef395125161e3f0c1174b81a9648519ea0bc3c6248b",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 135,
+                  "sha256": "8d2c994d6d7b143fd88b9ef395125161e3f0c1174b81a9648519ea0bc3c6248b"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/queries.json",
+              "source_sha256": "485f50a12238227cf6a57689aca28e36b93047655b9862d838ec7ebe402f50e5",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1505,
+                  "sha256": "485f50a12238227cf6a57689aca28e36b93047655b9862d838ec7ebe402f50e5"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/sequence.json",
+              "source_sha256": "b586f4249017aa7082db780f01a205b046e77595dc81436d058a88ca2e2bef7b",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 453,
+                  "sha256": "b586f4249017aa7082db780f01a205b046e77595dc81436d058a88ca2e2bef7b"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/differential_test.go",
+          "source_sha256": "78bc8fe548a9cb9658caf3b49ebd6edcf4ec517fa094a13a2a51577f83185642",
+          "bodies": [
+            {
+              "start": 149,
+              "end": 373,
+              "sha256": "02a79591a1b4347f734d661de9af111bb3fa338c9941fa7fe811b239b7f2fec5"
+            },
+            {
+              "start": 374,
+              "end": 606,
+              "sha256": "a58a80c7990ef1e40ff0b9e298ee1adfcbefaa4fda5e0ced8617762d49818fd6"
+            },
+            {
+              "start": 608,
+              "end": 4896,
+              "sha256": "9f94be784c5380588650a7d909826d090ef7061e0744402f8af8a43900b87901"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDifferentialReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC011-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-011 against unchanged five-step/final-three-page corpus and13 independent requests: durable verified publication/commit, exact URL/total/facet expectations, canonical field positions/excerpts, finite positive scores within1e-9, final-input profile/field document and word totals, differing durable live IDs and quarantined removed p3 without ID reuse. Sixteen mandatory untagged sensitivity cases reject incorrect observations. Source/input pins are not execution outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/deletion_steps_test.go",
-          "source_sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc",
-          "expression": "^all corpus statistics describe only the final live documents$",
-          "registration_line": 1055,
+          "path": "tests/querydriver/differential.go",
+          "source_sha256": "2992ea40b5fd7c189611ee86df61bfd06e4224a65616fe020c7fd018f05ad389",
           "bodies": [
             {
-              "start": 29703,
-              "end": 30399,
-              "sha256": "204f7f21942bc269027820bb70a3ac0f68bf7b60648c7c4ffd7cc5d235afdad7"
+              "start": 2331,
+              "end": 2704,
+              "sha256": "f1e6a65b845027f640bea0138064d5d6621951bdac85bc4802db132dbd0cc0b4"
+            },
+            {
+              "start": 1422,
+              "end": 2329,
+              "sha256": "ddd44e40214af665efbe2c317079430a58c7e2cf22e4582495373e4eba78ff6c"
+            },
+            {
+              "start": 2705,
+              "end": 4132,
+              "sha256": "c9e89d2167c4dd3ecf2325feb5fcbfa5ea67c69fa671a76e67a2d029206f8b7d"
+            },
+            {
+              "start": 4133,
+              "end": 4661,
+              "sha256": "f9549ad5aa81170deef7b33b269b16abff4fde9b15616a505d547fb3edcb98ce"
+            },
+            {
+              "start": 4662,
+              "end": 5045,
+              "sha256": "050b8442431d30cb6f321a86cad3878e322bd1338473688c84fe8919bdaf92a4"
+            },
+            {
+              "start": 5046,
+              "end": 8214,
+              "sha256": "0b0399626c28542e4765dc24be737913731bff4e51873edf5838955f410cd5aa"
+            },
+            {
+              "start": 8215,
+              "end": 8555,
+              "sha256": "d3eb21d87149cd1b95761890d3d8db35ecfde5a9b238afe10cfbb82b689d5ebc"
+            },
+            {
+              "start": 8556,
+              "end": 8741,
+              "sha256": "cafe35b05c833b80b2e4401f027513fbd06dba3e4102cf3fdd057b3ef85cd8a3"
+            },
+            {
+              "start": 8742,
+              "end": 9746,
+              "sha256": "e67369eecbfaf6eb8faab2b7228789da5ccee9028eec4702ed020f6bc1f2291b"
+            },
+            {
+              "start": 9747,
+              "end": 10233,
+              "sha256": "b2fdc8367d48b785cb0a8241a01199517edf9087e2de352e27d89ceb935b40dc"
+            },
+            {
+              "start": 10234,
+              "end": 10388,
+              "sha256": "f21d841e4b6d6bad73748e8cf165b22d99d6ee5ee9b08c426e9e269413c3ac19"
+            },
+            {
+              "start": 10389,
+              "end": 11524,
+              "sha256": "80c551fc484bc1d8b7045fa5f4beea21adb5640fb9a930f5eb3c9df798758302"
+            },
+            {
+              "start": 16056,
+              "end": 17261,
+              "sha256": "866499d241056ed11a8c2ea8a2d1d2751aad6e71623841966540e7628d0ff6ce"
+            },
+            {
+              "start": 13054,
+              "end": 14933,
+              "sha256": "609540d856db0ce7f67a405f7f35e54e57cdf86885c2adbe3ac4548d40057d7a"
+            }
+          ],
+          "expression": "^all corpus statistics describe only the final live documents$",
+          "registration_line": 520,
+          "checks": [
+            {
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
+              "bodies": [
+                {
+                  "start": 3480,
+                  "end": 4001,
+                  "sha256": "4c229323900dac45e67bf511ad010c54723773912013d7295e09ee165d6ac29c"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/compact.go",
+              "source_sha256": "0d1cc4aece25d95a8233964cd1c938001682a4d3fe9ab16a3a8be51bce4704d2",
+              "bodies": [
+                {
+                  "start": 324,
+                  "end": 910,
+                  "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 133,
+                  "end": 607,
+                  "sha256": "1a08dcefb103639bf828d000e6d51492bccefc661e2b3ffda28ab15e5b332d14"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/README.md",
+              "source_sha256": "d6f4379938cc41d9ba7e2a5497aab37370c76954a5a63c1e969ce39d7c44476d",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1817,
+                  "sha256": "d6f4379938cc41d9ba7e2a5497aab37370c76954a5a63c1e969ce39d7c44476d"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p1-v2.html",
+              "source_sha256": "afb4a7150d86bfda53473caa45954927a31bcd9561136b686185bf9031d889ad",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 256,
+                  "sha256": "afb4a7150d86bfda53473caa45954927a31bcd9561136b686185bf9031d889ad"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p1.html",
+              "source_sha256": "b886b9030bb6adcaf75f7521ed4df847c94a7fc6623d0b9aa847d136a2705b81",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 143,
+                  "sha256": "b886b9030bb6adcaf75f7521ed4df847c94a7fc6623d0b9aa847d136a2705b81"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2-v2.html",
+              "source_sha256": "f33e90e52e493b670ff00dd8bf075983195e0197e81e79eafc18f13160382d69",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 144,
+                  "sha256": "f33e90e52e493b670ff00dd8bf075983195e0197e81e79eafc18f13160382d69"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2-v3.html",
+              "source_sha256": "57e1670ebe5b34c15ab245d5a74f726b5fd15cdab3e52b10c39f1f6ac3690ba4",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 250,
+                  "sha256": "57e1670ebe5b34c15ab245d5a74f726b5fd15cdab3e52b10c39f1f6ac3690ba4"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2.html",
+              "source_sha256": "9e6d539c436ad804a8fe1a42f3cef8c9c7dab69708bf89b70a2959aad1e5c6b8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 134,
+                  "sha256": "9e6d539c436ad804a8fe1a42f3cef8c9c7dab69708bf89b70a2959aad1e5c6b8"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p3.html",
+              "source_sha256": "36d6bb7204c9318290d500c79fec397265e3c5b00ca3c3df4c7c8e2601b577b7",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 139,
+                  "sha256": "36d6bb7204c9318290d500c79fec397265e3c5b00ca3c3df4c7c8e2601b577b7"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p4-v2.html",
+              "source_sha256": "27adf3d88c015c37822960c726e1a65d6bb5f2fe1ace3751ce7441e3caf000cd",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 141,
+                  "sha256": "27adf3d88c015c37822960c726e1a65d6bb5f2fe1ace3751ce7441e3caf000cd"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p4.html",
+              "source_sha256": "8d2c994d6d7b143fd88b9ef395125161e3f0c1174b81a9648519ea0bc3c6248b",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 135,
+                  "sha256": "8d2c994d6d7b143fd88b9ef395125161e3f0c1174b81a9648519ea0bc3c6248b"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/queries.json",
+              "source_sha256": "485f50a12238227cf6a57689aca28e36b93047655b9862d838ec7ebe402f50e5",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1505,
+                  "sha256": "485f50a12238227cf6a57689aca28e36b93047655b9862d838ec7ebe402f50e5"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/sequence.json",
+              "source_sha256": "b586f4249017aa7082db780f01a205b046e77595dc81436d058a88ca2e2bef7b",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 453,
+                  "sha256": "b586f4249017aa7082db780f01a205b046e77595dc81436d058a88ca2e2bef7b"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/differential_test.go",
+          "source_sha256": "78bc8fe548a9cb9658caf3b49ebd6edcf4ec517fa094a13a2a51577f83185642",
+          "bodies": [
+            {
+              "start": 149,
+              "end": 373,
+              "sha256": "02a79591a1b4347f734d661de9af111bb3fa338c9941fa7fe811b239b7f2fec5"
+            },
+            {
+              "start": 374,
+              "end": 606,
+              "sha256": "a58a80c7990ef1e40ff0b9e298ee1adfcbefaa4fda5e0ced8617762d49818fd6"
+            },
+            {
+              "start": 608,
+              "end": 4896,
+              "sha256": "9f94be784c5380588650a7d909826d090ef7061e0744402f8af8a43900b87901"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDifferentialReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC011-004",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed SC-011 against unchanged five-step/final-three-page corpus and13 independent requests: durable verified publication/commit, exact URL/total/facet expectations, canonical field positions/excerpts, finite positive scores within1e-9, final-input profile/field document and word totals, differing durable live IDs and quarantined removed p3 without ID reuse. Sixteen mandatory untagged sensitivity cases reject incorrect observations. Source/input pins are not execution outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/deletion_steps_test.go",
-          "source_sha256": "45e726660349b20141b57cbb33d890e88884dae658c255ab522739a231fff5fc",
-          "expression": "^object bytes need not match when the independent document registries differ$",
-          "registration_line": 1056,
+          "path": "tests/querydriver/differential.go",
+          "source_sha256": "2992ea40b5fd7c189611ee86df61bfd06e4224a65616fe020c7fd018f05ad389",
           "bodies": [
             {
-              "start": 30465,
-              "end": 30909,
-              "sha256": "d7a360290391c0a495d36da7344020341d9d274389f66d1d914c1907d6afd86b"
+              "start": 2331,
+              "end": 2704,
+              "sha256": "f1e6a65b845027f640bea0138064d5d6621951bdac85bc4802db132dbd0cc0b4"
+            },
+            {
+              "start": 1422,
+              "end": 2329,
+              "sha256": "ddd44e40214af665efbe2c317079430a58c7e2cf22e4582495373e4eba78ff6c"
+            },
+            {
+              "start": 2705,
+              "end": 4132,
+              "sha256": "c9e89d2167c4dd3ecf2325feb5fcbfa5ea67c69fa671a76e67a2d029206f8b7d"
+            },
+            {
+              "start": 4133,
+              "end": 4661,
+              "sha256": "f9549ad5aa81170deef7b33b269b16abff4fde9b15616a505d547fb3edcb98ce"
+            },
+            {
+              "start": 4662,
+              "end": 5045,
+              "sha256": "050b8442431d30cb6f321a86cad3878e322bd1338473688c84fe8919bdaf92a4"
+            },
+            {
+              "start": 5046,
+              "end": 8214,
+              "sha256": "0b0399626c28542e4765dc24be737913731bff4e51873edf5838955f410cd5aa"
+            },
+            {
+              "start": 8215,
+              "end": 8555,
+              "sha256": "d3eb21d87149cd1b95761890d3d8db35ecfde5a9b238afe10cfbb82b689d5ebc"
+            },
+            {
+              "start": 8556,
+              "end": 8741,
+              "sha256": "cafe35b05c833b80b2e4401f027513fbd06dba3e4102cf3fdd057b3ef85cd8a3"
+            },
+            {
+              "start": 8742,
+              "end": 9746,
+              "sha256": "e67369eecbfaf6eb8faab2b7228789da5ccee9028eec4702ed020f6bc1f2291b"
+            },
+            {
+              "start": 9747,
+              "end": 10233,
+              "sha256": "b2fdc8367d48b785cb0a8241a01199517edf9087e2de352e27d89ceb935b40dc"
+            },
+            {
+              "start": 10234,
+              "end": 10388,
+              "sha256": "f21d841e4b6d6bad73748e8cf165b22d99d6ee5ee9b08c426e9e269413c3ac19"
+            },
+            {
+              "start": 10389,
+              "end": 11524,
+              "sha256": "80c551fc484bc1d8b7045fa5f4beea21adb5640fb9a930f5eb3c9df798758302"
+            },
+            {
+              "start": 16056,
+              "end": 17261,
+              "sha256": "866499d241056ed11a8c2ea8a2d1d2751aad6e71623841966540e7628d0ff6ce"
+            },
+            {
+              "start": 14934,
+              "end": 16054,
+              "sha256": "bfd595fd3d4bb6c55ff18a608ff757afef1602a9c2ebaa8dbbc0d7436a9a540c"
+            }
+          ],
+          "expression": "^the independent live ID assignments differ and removed p3 remains quarantined$",
+          "registration_line": 521,
+          "checks": [
+            {
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
+              "bodies": [
+                {
+                  "start": 3480,
+                  "end": 4001,
+                  "sha256": "4c229323900dac45e67bf511ad010c54723773912013d7295e09ee165d6ac29c"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/compact.go",
+              "source_sha256": "0d1cc4aece25d95a8233964cd1c938001682a4d3fe9ab16a3a8be51bce4704d2",
+              "bodies": [
+                {
+                  "start": 324,
+                  "end": 910,
+                  "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 133,
+                  "end": 607,
+                  "sha256": "1a08dcefb103639bf828d000e6d51492bccefc661e2b3ffda28ab15e5b332d14"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/README.md",
+              "source_sha256": "d6f4379938cc41d9ba7e2a5497aab37370c76954a5a63c1e969ce39d7c44476d",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1817,
+                  "sha256": "d6f4379938cc41d9ba7e2a5497aab37370c76954a5a63c1e969ce39d7c44476d"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p1-v2.html",
+              "source_sha256": "afb4a7150d86bfda53473caa45954927a31bcd9561136b686185bf9031d889ad",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 256,
+                  "sha256": "afb4a7150d86bfda53473caa45954927a31bcd9561136b686185bf9031d889ad"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p1.html",
+              "source_sha256": "b886b9030bb6adcaf75f7521ed4df847c94a7fc6623d0b9aa847d136a2705b81",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 143,
+                  "sha256": "b886b9030bb6adcaf75f7521ed4df847c94a7fc6623d0b9aa847d136a2705b81"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2-v2.html",
+              "source_sha256": "f33e90e52e493b670ff00dd8bf075983195e0197e81e79eafc18f13160382d69",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 144,
+                  "sha256": "f33e90e52e493b670ff00dd8bf075983195e0197e81e79eafc18f13160382d69"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2-v3.html",
+              "source_sha256": "57e1670ebe5b34c15ab245d5a74f726b5fd15cdab3e52b10c39f1f6ac3690ba4",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 250,
+                  "sha256": "57e1670ebe5b34c15ab245d5a74f726b5fd15cdab3e52b10c39f1f6ac3690ba4"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p2.html",
+              "source_sha256": "9e6d539c436ad804a8fe1a42f3cef8c9c7dab69708bf89b70a2959aad1e5c6b8",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 134,
+                  "sha256": "9e6d539c436ad804a8fe1a42f3cef8c9c7dab69708bf89b70a2959aad1e5c6b8"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p3.html",
+              "source_sha256": "36d6bb7204c9318290d500c79fec397265e3c5b00ca3c3df4c7c8e2601b577b7",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 139,
+                  "sha256": "36d6bb7204c9318290d500c79fec397265e3c5b00ca3c3df4c7c8e2601b577b7"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p4-v2.html",
+              "source_sha256": "27adf3d88c015c37822960c726e1a65d6bb5f2fe1ace3751ce7441e3caf000cd",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 141,
+                  "sha256": "27adf3d88c015c37822960c726e1a65d6bb5f2fe1ace3751ce7441e3caf000cd"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/p4.html",
+              "source_sha256": "8d2c994d6d7b143fd88b9ef395125161e3f0c1174b81a9648519ea0bc3c6248b",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 135,
+                  "sha256": "8d2c994d6d7b143fd88b9ef395125161e3f0c1174b81a9648519ea0bc3c6248b"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/queries.json",
+              "source_sha256": "485f50a12238227cf6a57689aca28e36b93047655b9862d838ec7ebe402f50e5",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1505,
+                  "sha256": "485f50a12238227cf6a57689aca28e36b93047655b9862d838ec7ebe402f50e5"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/differential/sequence.json",
+              "source_sha256": "b586f4249017aa7082db780f01a205b046e77595dc81436d058a88ca2e2bef7b",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 453,
+                  "sha256": "b586f4249017aa7082db780f01a205b046e77595dc81436d058a88ca2e2bef7b"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/differential_test.go",
+          "source_sha256": "78bc8fe548a9cb9658caf3b49ebd6edcf4ec517fa094a13a2a51577f83185642",
+          "bodies": [
+            {
+              "start": 149,
+              "end": 373,
+              "sha256": "02a79591a1b4347f734d661de9af111bb3fa338c9941fa7fe811b239b7f2fec5"
+            },
+            {
+              "start": 374,
+              "end": 606,
+              "sha256": "a58a80c7990ef1e40ff0b9e298ee1adfcbefaa4fda5e0ced8617762d49818fd6"
+            },
+            {
+              "start": 608,
+              "end": 4896,
+              "sha256": "9f94be784c5380588650a7d909826d090ef7061e0744402f8af8a43900b87901"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDifferentialReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {

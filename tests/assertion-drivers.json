@@ -950,6 +950,78 @@
           "function": "digestWidths"
         }
       ]
+    },
+    {
+      "id": "A-SC011-001",
+      "bdd": [
+        {
+          "path": "tests/querydriver/differential.go",
+          "function": "resultsAgree"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/differential_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDifferentialReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC011-002",
+      "bdd": [
+        {
+          "path": "tests/querydriver/differential.go",
+          "function": "scoresAgree"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/differential_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDifferentialReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC011-003",
+      "bdd": [
+        {
+          "path": "tests/querydriver/differential.go",
+          "function": "statisticsLive"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/differential_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDifferentialReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC011-004",
+      "bdd": [
+        {
+          "path": "tests/querydriver/differential.go",
+          "function": "registriesDiffer"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/differential_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestDifferentialReviewedMismatches"
+          ]
+        }
+      ]
     }
   ]
 }
