@@ -22,6 +22,22 @@ func TestInventoryScenarios(t *testing.T) {
 			}
 			return nil
 		})
+		s.Step(`^a release driver declaring a named assertion failure$`, func() {})
+		s.Step(`^the driver failure inventory is checked$`, func() error {
+			failures := t.Run("driver-failures", TestInventoryDriverFailures)
+			links := t.Run("driver-links", TestInventoryDriverSymlink)
+			asserted = failures && links
+			if !asserted {
+				return fmt.Errorf("A-SC017-001 inventory accepted an unindexed driver failure")
+			}
+			return nil
+		})
+		s.Step(`^unindexed failures cannot contribute release evidence$`, func() error {
+			if !asserted {
+				return fmt.Errorf("A-SC017-001 driver assertions did not execute")
+			}
+			return nil
+		})
 		s.Step(`^inventory validation rejects the unindexed scenario$`, func() error {
 			if !asserted {
 				return fmt.Errorf("inventory assertions did not execute")
