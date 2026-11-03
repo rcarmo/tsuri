@@ -236,7 +236,7 @@
     },
     {
       "id": "A-SC005-001",
-      "review": "Reviewed SC-005 through actual Query/Data calls with default cache and retention disabled. Unchanged independent format goldens supply exact expected codes and descriptor paths. Two matching holders 3/7 pass before fault injection. The duplicate-member case uses4096 live documents so the canonical builder chooses a real member chunk; only its required descriptor/bytes are replaced by the duplicate-ID golden. Other cases use ordinary values descriptors for fragment goldens. Query failure returns a zero response; failed Data returns a zero resolved result and nil fragment while holder3 remains readable. Repeating on the same engines fetches exactly the failed descriptor again and leaves no pending cache objects/bytes. Seven native actual-golden cases and thirteen synthetic sensitivity cases exercise the shared callbacks/checkers without the BDD tag. Curation creates no outcomes or release receipts.",
+      "review": "Reviewed SC-005 through actual Query/Data calls with default cache and retention disabled. Unchanged independent format goldens supply exact expected codes and descriptor paths. Two matching holders 3/7 pass before fault injection. The duplicate-member case uses4096 live documents so the canonical builder chooses a real member chunk; only its required descriptor/bytes are replaced by the duplicate-ID golden. Other cases use ordinary values descriptors for fragment goldens. Query failure returns a zero response; failed Data returns a zero resolved result and nil fragment while holder3 remains readable. Repeating on the same engines fetches exactly the failed descriptor again and leaves no pending cache objects/bytes. Seven native actual-golden cases and fifteen synthetic sensitivity cases exercise the shared callbacks/checkers without the BDD tag. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
           "path": "tests/querydriver/defects.go",
@@ -308,12 +308,12 @@
           "checks": [
             {
               "path": "tests/querydriver/defect_observation.go",
-              "source_sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19",
+              "source_sha256": "e1034e207fff8d068bb7657d8aed25cae5270dd364a9af87fb6cd5ff24135879",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 1868,
-                  "sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19"
+                  "end": 2000,
+                  "sha256": "e1034e207fff8d068bb7657d8aed25cae5270dd364a9af87fb6cd5ff24135879"
                 }
               ]
             },
@@ -444,7 +444,7 @@
       "native": [
         {
           "path": "tests/querydriver/defect_observation_test.go",
-          "source_sha256": "67a70869ef47097509370debdd3e8bb94de266a76555dced04f2b0e59feca4f2",
+          "source_sha256": "c840ec94dc52eed77a0267a8e50a16280ad292389696c2096014edd792769aaf",
           "bodies": [
             {
               "start": 135,
@@ -458,8 +458,8 @@
             },
             {
               "start": 1266,
-              "end": 3501,
-              "sha256": "fa2712d631a6dab91dbb8f01b99f28e328d6f07cfc5b48caf606331f0f963522"
+              "end": 3897,
+              "sha256": "14fa64ad47fd979b7a2fe96948f2620d1cc8e2077db5b44ff2bd1fa0c5943ff8"
             }
           ],
           "package": "./tests/querydriver",
@@ -473,7 +473,7 @@
     },
     {
       "id": "A-SC005-002",
-      "review": "Reviewed SC-005 through actual Query/Data calls with default cache and retention disabled. Unchanged independent format goldens supply exact expected codes and descriptor paths. Two matching holders 3/7 pass before fault injection. The duplicate-member case uses4096 live documents so the canonical builder chooses a real member chunk; only its required descriptor/bytes are replaced by the duplicate-ID golden. Other cases use ordinary values descriptors for fragment goldens. Query failure returns a zero response; failed Data returns a zero resolved result and nil fragment while holder3 remains readable. Repeating on the same engines fetches exactly the failed descriptor again and leaves no pending cache objects/bytes. Seven native actual-golden cases and thirteen synthetic sensitivity cases exercise the shared callbacks/checkers without the BDD tag. Curation creates no outcomes or release receipts.",
+      "review": "Reviewed SC-005 through actual Query/Data calls with default cache and retention disabled. Unchanged independent format goldens supply exact expected codes and descriptor paths. Two matching holders 3/7 pass before fault injection. The duplicate-member case uses4096 live documents so the canonical builder chooses a real member chunk; only its required descriptor/bytes are replaced by the duplicate-ID golden. Other cases use ordinary values descriptors for fragment goldens. Query failure returns a zero response; failed Data returns a zero resolved result and nil fragment while holder3 remains readable. Repeating on the same engines fetches exactly the failed descriptor again and leaves no pending cache objects/bytes. Seven native actual-golden cases and fifteen synthetic sensitivity cases exercise the shared callbacks/checkers without the BDD tag. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
           "path": "tests/querydriver/defects.go",
@@ -545,12 +545,12 @@
           "checks": [
             {
               "path": "tests/querydriver/defect_observation.go",
-              "source_sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19",
+              "source_sha256": "e1034e207fff8d068bb7657d8aed25cae5270dd364a9af87fb6cd5ff24135879",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 1868,
-                  "sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19"
+                  "end": 2000,
+                  "sha256": "e1034e207fff8d068bb7657d8aed25cae5270dd364a9af87fb6cd5ff24135879"
                 }
               ]
             },
@@ -681,7 +681,7 @@
       "native": [
         {
           "path": "tests/querydriver/defect_observation_test.go",
-          "source_sha256": "67a70869ef47097509370debdd3e8bb94de266a76555dced04f2b0e59feca4f2",
+          "source_sha256": "c840ec94dc52eed77a0267a8e50a16280ad292389696c2096014edd792769aaf",
           "bodies": [
             {
               "start": 135,
@@ -695,8 +695,8 @@
             },
             {
               "start": 1266,
-              "end": 3501,
-              "sha256": "fa2712d631a6dab91dbb8f01b99f28e328d6f07cfc5b48caf606331f0f963522"
+              "end": 3897,
+              "sha256": "14fa64ad47fd979b7a2fe96948f2620d1cc8e2077db5b44ff2bd1fa0c5943ff8"
             }
           ],
           "package": "./tests/querydriver",
@@ -710,7 +710,7 @@
     },
     {
       "id": "A-SC005-003",
-      "review": "Reviewed SC-005 through actual Query/Data calls with default cache and retention disabled. Unchanged independent format goldens supply exact expected codes and descriptor paths. Two matching holders 3/7 pass before fault injection. The duplicate-member case uses4096 live documents so the canonical builder chooses a real member chunk; only its required descriptor/bytes are replaced by the duplicate-ID golden. Other cases use ordinary values descriptors for fragment goldens. Query failure returns a zero response; failed Data returns a zero resolved result and nil fragment while holder3 remains readable. Repeating on the same engines fetches exactly the failed descriptor again and leaves no pending cache objects/bytes. Seven native actual-golden cases and thirteen synthetic sensitivity cases exercise the shared callbacks/checkers without the BDD tag. Curation creates no outcomes or release receipts.",
+      "review": "Reviewed SC-005 through actual Query/Data calls with default cache and retention disabled. Unchanged independent format goldens supply exact expected codes and descriptor paths. Two matching holders 3/7 pass before fault injection. The duplicate-member case uses4096 live documents so the canonical builder chooses a real member chunk; only its required descriptor/bytes are replaced by the duplicate-ID golden. Other cases use ordinary values descriptors for fragment goldens. Query failure returns a zero response; failed Data returns a zero resolved result and nil fragment while holder3 remains readable. Repeating on the same engines fetches exactly the failed descriptor again and leaves no pending cache objects/bytes. Seven native actual-golden cases and fifteen synthetic sensitivity cases exercise the shared callbacks/checkers without the BDD tag. Curation creates no outcomes or release receipts.",
       "bdd": [
         {
           "path": "tests/querydriver/defects.go",
@@ -782,12 +782,12 @@
           "checks": [
             {
               "path": "tests/querydriver/defect_observation.go",
-              "source_sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19",
+              "source_sha256": "e1034e207fff8d068bb7657d8aed25cae5270dd364a9af87fb6cd5ff24135879",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 1868,
-                  "sha256": "d3c75f305b8b93c7d528625e6917fe15e057cf43d0aa55ae1fe357b5464f3d19"
+                  "end": 2000,
+                  "sha256": "e1034e207fff8d068bb7657d8aed25cae5270dd364a9af87fb6cd5ff24135879"
                 }
               ]
             },
@@ -918,7 +918,7 @@
       "native": [
         {
           "path": "tests/querydriver/defect_observation_test.go",
-          "source_sha256": "67a70869ef47097509370debdd3e8bb94de266a76555dced04f2b0e59feca4f2",
+          "source_sha256": "c840ec94dc52eed77a0267a8e50a16280ad292389696c2096014edd792769aaf",
           "bodies": [
             {
               "start": 135,
@@ -932,8 +932,8 @@
             },
             {
               "start": 1266,
-              "end": 3501,
-              "sha256": "fa2712d631a6dab91dbb8f01b99f28e328d6f07cfc5b48caf606331f0f963522"
+              "end": 3897,
+              "sha256": "14fa64ad47fd979b7a2fe96948f2620d1cc8e2077db5b44ff2bd1fa0c5943ff8"
             }
           ],
           "package": "./tests/querydriver",
