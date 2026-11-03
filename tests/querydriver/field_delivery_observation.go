@@ -67,9 +67,7 @@ func checkFieldHost(o fieldHostObservation) error {
 	if o.response.Total != 1 || len(o.response.Results) != 1 || !checkFieldDeliveryResult(o.response.Results[0], 0, true) || o.resolved.URL != "/a" {
 		return fmt.Errorf("A-SC029-040 wrong compact or lazy field results")
 	}
-	resolved := o.resolved
-	resolved.URL = ""
-	if !reflect.DeepEqual(resolved, o.response.Results[0]) {
+	if !reflect.DeepEqual(o.resolved.Reference(), o.response.Results[0].Reference()) {
 		return fmt.Errorf("A-SC029-040 lazy data changed field coordinates")
 	}
 	return nil

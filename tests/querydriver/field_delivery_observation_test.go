@@ -27,6 +27,7 @@ func goodFieldHostObservation() fieldHostObservation {
 	r := fieldDeliveryResult(0, true)
 	resolved := fieldDeliveryResult(0, true)
 	resolved.URL = "/a"
+	resolved.Score = 0
 	return fieldHostObservation{expected: map[string][]byte{"head.json": []byte("head"), "manifest": []byte("manifest"), "term": []byte("term")}, public: map[string][]byte{"head.json": []byte("head"), "manifest": []byte("manifest"), "term": []byte("term")}, expectedClosure: []string{"head.json", "manifest", "term"}, verifiedClosure: []string{"head.json", "manifest", "term"}, verified: true, committed: true, response: search.Response{Total: 1, Results: []search.Result{r}}, resolved: resolved}
 }
 
