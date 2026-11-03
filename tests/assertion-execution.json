@@ -32795,7 +32795,7 @@
     },
     {
       "id": "A-SC029-030",
-      "review": "Reviewed SC029-030/035/040 shared paging/publication callbacks, explicitly partial two-step runner. Three independently specified ID0..2 English documents retain total3/facet3 at offset1/limit1, only ID1 with local body/title length2 position0 weights24/48. Mutated result/reference storage cannot affect each other or repeated request; beyond-end page keeps totals/facets; no values/fragment reads. Independent descriptor closure equals deep Verify. Single selected-description candidate publishes with VerifyCandidate and verified receipt Commit, reopened root binds manifest with no journal. Host bytes exactly equal independent reachable closure including head, excluding all private files; query returns title/meta local coordinates and lazy Data resolves /a and description. Two actual native fixtures and24 synthetic checker cases. Existing native selected-location allocation witness retained for030. Full SC029, remaining incremental/storage/allocation and integrated release acceptance excluded; no outcomes/receipts generated.",
+      "review": "Reviewed SC029-030/035/040 shared paging/publication callbacks, explicitly partial two-step runner. Three independently specified ID0..2 English documents retain total3/facet3 at offset1/limit1, only ID1 with local body/title length2 position0 weights24/48. Mutated result/reference storage cannot affect each other or repeated request; beyond-end page keeps totals/facets; no values/fragment reads. Independent descriptor closure equals deep Verify. Single selected-description candidate publishes with VerifyCandidate and verified receipt Commit, reopened root binds manifest with no journal. Host bytes exactly equal independent reachable closure including head, excluding all private files; query returns title/meta local coordinates and lazy Data resolves /a and description. Two actual native fixtures and24 synthetic checker cases. Canonical native TestQueryPages checks selected-position materialisation and bounded candidates on120 sparse IDs; TestQueryResultOwnership checks capped independent result/reference storage for030. Full SC029, remaining incremental/storage/allocation and integrated release acceptance excluded; no outcomes/receipts generated.",
       "bdd": [
         {
           "path": "tests/querydriver/field_delivery.go",
@@ -32918,6 +32918,39 @@
                   "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
                 }
               ]
+            },
+            {
+              "path": "search/query_test.go",
+              "source_sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15334,
+                  "sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a"
+                }
+              ]
+            },
+            {
+              "path": "search/snapshot_test.go",
+              "source_sha256": "66a5143d306783f66c049c9e32ceeae3bd1c2369b9e5cf82c9ff5a21f0e099ec",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 11084,
+                  "sha256": "66a5143d306783f66c049c9e32ceeae3bd1c2369b9e5cf82c9ff5a21f0e099ec"
+                }
+              ]
+            },
+            {
+              "path": "search/matching_test.go",
+              "source_sha256": "b047c4af40dd08396051e9c5edc930b5c124bccb8da2d1fb9252cecf14e71bf7",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 16090,
+                  "sha256": "b047c4af40dd08396051e9c5edc930b5c124bccb8da2d1fb9252cecf14e71bf7"
+                }
+              ]
             }
           ]
         }
@@ -32954,18 +32987,19 @@
           ]
         },
         {
-          "path": "search/field_page_storage_test.go",
-          "package": "./search",
-          "tests": [
-            "TestFieldPageDefersOwnedLocations"
-          ],
-          "source_sha256": "43a05dd46337e096deb083cff76e9edff766172a283e0706675a2a3d683f96c8",
+          "path": "search/query_test.go",
+          "source_sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a",
           "bodies": [
             {
-              "start": 114,
-              "end": 1974,
-              "sha256": "229ef697c8d24ed24615503bd18243d45574ca6765c1a9f8d283f6da61d0e31d"
+              "start": 0,
+              "end": 15334,
+              "sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a"
             }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestQueryPages",
+            "TestQueryResultOwnership"
           ]
         }
       ],
@@ -33065,7 +33099,7 @@
     },
     {
       "id": "A-SC029-035",
-      "review": "Reviewed SC029-030/035/040 shared paging/publication callbacks, explicitly partial two-step runner. Three independently specified ID0..2 English documents retain total3/facet3 at offset1/limit1, only ID1 with local body/title length2 position0 weights24/48. Mutated result/reference storage cannot affect each other or repeated request; beyond-end page keeps totals/facets; no values/fragment reads. Independent descriptor closure equals deep Verify. Single selected-description candidate publishes with VerifyCandidate and verified receipt Commit, reopened root binds manifest with no journal. Host bytes exactly equal independent reachable closure including head, excluding all private files; query returns title/meta local coordinates and lazy Data resolves /a and description. Two actual native fixtures and24 synthetic checker cases. Existing native selected-location allocation witness retained for030. Full SC029, remaining incremental/storage/allocation and integrated release acceptance excluded; no outcomes/receipts generated.",
+      "review": "Reviewed SC029-030/035/040 shared paging/publication callbacks, explicitly partial two-step runner. Three independently specified ID0..2 English documents retain total3/facet3 at offset1/limit1, only ID1 with local body/title length2 position0 weights24/48. Mutated result/reference storage cannot affect each other or repeated request; beyond-end page keeps totals/facets; no values/fragment reads. Independent descriptor closure equals deep Verify. Single selected-description candidate publishes with VerifyCandidate and verified receipt Commit, reopened root binds manifest with no journal. Host bytes exactly equal independent reachable closure including head, excluding all private files; query returns title/meta local coordinates and lazy Data resolves /a and description. Two actual native fixtures and24 synthetic checker cases. Canonical native TestQueryPages checks selected-position materialisation and bounded candidates on120 sparse IDs; TestQueryResultOwnership checks capped independent result/reference storage for030. Full SC029, remaining incremental/storage/allocation and integrated release acceptance excluded; no outcomes/receipts generated.",
       "bdd": [
         {
           "path": "tests/querydriver/field_delivery.go",
@@ -33186,6 +33220,39 @@
                   "start": 0,
                   "end": 608,
                   "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
+            },
+            {
+              "path": "search/query_test.go",
+              "source_sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15334,
+                  "sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a"
+                }
+              ]
+            },
+            {
+              "path": "search/snapshot_test.go",
+              "source_sha256": "66a5143d306783f66c049c9e32ceeae3bd1c2369b9e5cf82c9ff5a21f0e099ec",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 11084,
+                  "sha256": "66a5143d306783f66c049c9e32ceeae3bd1c2369b9e5cf82c9ff5a21f0e099ec"
+                }
+              ]
+            },
+            {
+              "path": "search/matching_test.go",
+              "source_sha256": "b047c4af40dd08396051e9c5edc930b5c124bccb8da2d1fb9252cecf14e71bf7",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 16090,
+                  "sha256": "b047c4af40dd08396051e9c5edc930b5c124bccb8da2d1fb9252cecf14e71bf7"
                 }
               ]
             }
@@ -33320,7 +33387,7 @@
     },
     {
       "id": "A-SC029-040",
-      "review": "Reviewed SC029-030/035/040 shared paging/publication callbacks, explicitly partial two-step runner. Three independently specified ID0..2 English documents retain total3/facet3 at offset1/limit1, only ID1 with local body/title length2 position0 weights24/48. Mutated result/reference storage cannot affect each other or repeated request; beyond-end page keeps totals/facets; no values/fragment reads. Independent descriptor closure equals deep Verify. Single selected-description candidate publishes with VerifyCandidate and verified receipt Commit, reopened root binds manifest with no journal. Host bytes exactly equal independent reachable closure including head, excluding all private files; query returns title/meta local coordinates and lazy Data resolves /a and description. Two actual native fixtures and24 synthetic checker cases. Existing native selected-location allocation witness retained for030. Full SC029, remaining incremental/storage/allocation and integrated release acceptance excluded; no outcomes/receipts generated.",
+      "review": "Reviewed SC029-030/035/040 shared paging/publication callbacks, explicitly partial two-step runner. Three independently specified ID0..2 English documents retain total3/facet3 at offset1/limit1, only ID1 with local body/title length2 position0 weights24/48. Mutated result/reference storage cannot affect each other or repeated request; beyond-end page keeps totals/facets; no values/fragment reads. Independent descriptor closure equals deep Verify. Single selected-description candidate publishes with VerifyCandidate and verified receipt Commit, reopened root binds manifest with no journal. Host bytes exactly equal independent reachable closure including head, excluding all private files; query returns title/meta local coordinates and lazy Data resolves /a and description. Two actual native fixtures and24 synthetic checker cases. Canonical native TestQueryPages checks selected-position materialisation and bounded candidates on120 sparse IDs; TestQueryResultOwnership checks capped independent result/reference storage for030. Full SC029, remaining incremental/storage/allocation and integrated release acceptance excluded; no outcomes/receipts generated.",
       "bdd": [
         {
           "path": "tests/querydriver/field_delivery.go",
@@ -33441,6 +33508,39 @@
                   "start": 0,
                   "end": 608,
                   "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
+            },
+            {
+              "path": "search/query_test.go",
+              "source_sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15334,
+                  "sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a"
+                }
+              ]
+            },
+            {
+              "path": "search/snapshot_test.go",
+              "source_sha256": "66a5143d306783f66c049c9e32ceeae3bd1c2369b9e5cf82c9ff5a21f0e099ec",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 11084,
+                  "sha256": "66a5143d306783f66c049c9e32ceeae3bd1c2369b9e5cf82c9ff5a21f0e099ec"
+                }
+              ]
+            },
+            {
+              "path": "search/matching_test.go",
+              "source_sha256": "b047c4af40dd08396051e9c5edc930b5c124bccb8da2d1fb9252cecf14e71bf7",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 16090,
+                  "sha256": "b047c4af40dd08396051e9c5edc930b5c124bccb8da2d1fb9252cecf14e71bf7"
                 }
               ]
             }

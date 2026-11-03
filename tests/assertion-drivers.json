@@ -2111,10 +2111,11 @@
           ]
         },
         {
-          "path": "search/field_page_storage_test.go",
+          "path": "search/query_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldPageDefersOwnedLocations"
+            "TestQueryPages",
+            "TestQueryResultOwnership"
           ]
         }
       ]
