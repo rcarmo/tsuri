@@ -232,6 +232,20 @@ test('release assertions pin the shared validator and named failure inventory', 
   }
 });
 
+test('field checkpoint assertions pin durable reopen and configured emission', async () => {
+ for(const [id,callback] of [['A-SC029-012','checkpoint'],['A-SC029-013','checkpoint'],['A-SC029-014','checkpoint'],['A-SC029-015','selection']]){
+  const row=manifest.assertions.find(a=>a.id===id)!;expect(row.bdd.length).toBe(1);
+  const d=row.bdd[0];expect(d.path).toBe('tests/querydriver/field_checkpoint.go');
+  const bytes=await Bun.file(resolve(repo,d.path)).bytes(),source=Buffer.from(bytes).toString();
+  const bodies=d.bodies.map(b=>Buffer.from(bytes.subarray(b.start,b.end)).toString());
+  expect(bodies.some(b=>b.startsWith(`func (w *fieldCheckpointWorld) ${callback}(`))).toBe(true);
+  expect(source.split('\n')[d.registration_line-1]).toContain(`.Step(\`${d.expression}\`, w.${callback})`);
+  for(const marker of ['build.SavePlan','build.DecodePlan','state.Open','publish.CheckPlan','publish.VerifyCandidate','tx.Commit','config', 'fieldCheckpointFull']) expect(source).toContain(marker==='config'?'state.CodeConfigChangeRequiresComplete':marker);
+  for(const path of ['tests/querydriver/field_checkpoint_observation.go','tests/querydriver/field_checkpoint_fixture_test.go','tests/querydriver/field_checkpoint_scenarios_test.go','specs/features/searchable-text.feature'])expect(d.checks?.some(c=>c.path===path)).toBe(true);
+  expect(row.native.some(n=>n.package==='./tests/querydriver'&&n.tests.includes('TestFieldCheckpointReviewedMismatches'))).toBe(true);
+ }
+});
+
 test('field input assertions pin canonical local coordinates and sparse statistics', async () => {
  const callbacks:Record<string,string[]>={
  'A-SC029-001':['local'], 'A-SC029-002':['boundaries'], 'A-SC029-003':['fieldPostings'], 'A-SC029-004':['invalidFields'], 'A-SC029-005':['derivedLocal','absent'], 'A-SC029-006':['invalidSelections'], 'A-SC029-007':['manifest'], 'A-SC029-008':['manifest'], 'A-SC029-009':['reader'], 'A-SC029-010':['emission'],
