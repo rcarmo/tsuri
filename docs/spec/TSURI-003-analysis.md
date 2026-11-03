@@ -95,15 +95,15 @@ Document analysis reserves term storage for the display-token count before appen
 
 ## Searchable-field derivation
 
-`SC-029` also specifies the input to public field emission. `index.AnalyseDocumentFields` derives one `FieldDocument` from an `index.Document` and an explicit list of searchable metadata names. This derivation does not emit a manifest or change query ranking.
+`SC-029` specifies field analysis and public collection assembly. `index.AnalyseDocument` derives a `DocumentAnalysis` from an assigned `index.Document`, its analysis profile and an ordered metadata selection (TSURI-006 profile assembly).
 
 - `body` uses the existing extraction and weights without rewriting its positions.
 - `title` uses non-empty `Extraction.Fields.Meta["title"]` before the supplied document title. It is analysed as plain text with weight 48. An empty title remains an empty field.
 - Selected metadata uses `meta:<name>`, plain-text analysis and weight 24. Absent selected values create no field; unselected metadata cannot retrieve a document. `title` is reserved and cannot also be selected as metadata.
-- Fields are sorted by identity and use the body's language profile. Their display coordinates and lengths are independent; no separator positions join fields.
+- Fields use the body's language profile and appear in manifest index order: body, title, then present selected metadata names in byte order. Their display coordinates and lengths are independent; no separator positions join fields.
 - Empty, duplicate, malformed UTF-8 or NUL-bearing metadata names fail without partial output. Malformed UTF-8 in selected values or the effective title also fails without partial output.
 
-Public field roots, field-aware compact matching locations, per-field ranking and lazy field display remain separate pending integration work. The title weight above is an input weight, not a performance or relevance acceptance claim.
+`index.BuildTerms` assembles one field at a time; the field name is its context. Repeated document IDs, invalid field contexts and out-of-range positions return a typed error and no partial tree. The same retrieval key in body and title keeps its independent positions, weights and posting-local word count. Statistics rows hold sparse field-index/word-count pairs without URLs; values rows hold URLs and fragment descriptors (TSURI-006).
 
 ## Stemmer provenance
 
