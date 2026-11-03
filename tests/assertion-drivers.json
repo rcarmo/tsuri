@@ -1202,6 +1202,168 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC007-001",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "function": "docContains"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC007-002",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "function": "absent"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC007-003",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "function": "present"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC007-004",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "function": "ids"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC007-005",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "function": "reused"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC007-006",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "function": "work"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC008-001",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "function": "nothing"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC008-002",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "function": "noOpPublish"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC008-003",
+      "bdd": [
+        {
+          "path": "tests/publishdriver/steps.go",
+          "function": "advanceCheckpoint"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/publishdriver/steps_test.go",
+          "package": "./tests/publishdriver",
+          "tests": [
+            "TestIncrementalNoOpReviewedMismatches"
+          ]
+        }
+      ]
     }
   ]
 }
