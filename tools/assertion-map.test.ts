@@ -25,7 +25,7 @@ test('reviewed manifest covers the catalogue and current source bytes', async ()
   const catalogue = await Bun.file(resolve(repo, 'specs/tsuri-release-assertions.json')).json();
   const ids = catalogue.scenarios.flatMap((s: any) => s.assertions).sort();
   expect(manifest.assertions.map(a => a.id).sort()).toEqual(ids);
-  expect(new Set(ids).size).toBe(210);
+  expect(new Set(ids).size).toBe(238);
   const sources: SourcePin[] = manifest.assertions.flatMap(a => [
     ...a.native, ...a.bdd, ...a.bdd.flatMap(d => d.checks ?? []),
   ]);

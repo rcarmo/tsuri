@@ -1,7 +1,7 @@
 {
   "schema": "tsuri-assertion-execution-v1",
   "status": "candidate; follow-up review and current-revision execution required",
-  "scope": "All 210 independent catalogue IDs. BDD requirements identify reviewed registered callback bodies; native requirements identify named test bodies. SC029 subprocesses require independent complete-check/suite witnesses in addition to their BDD steps. Pins describe source, never outcomes.",
+  "scope": "The independent catalogue defines required coverage. BDD requirements identify reviewed registered callback bodies; native requirements identify named test bodies. SC029 subprocesses require independent complete-check/suite witnesses in addition to their BDD steps. Pins describe source, never outcomes.",
   "assertions": [
     {
       "id": "A-SC001-001",
@@ -1239,20 +1239,65 @@
     },
     {
       "id": "A-SC014-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical CLI driver: explicit output binding, complete immutable export closure, typed work counters, receipt-free dry checks and verified root promotion. Focused execution is separate from complete release acceptance.",
       "bdd": [
         {
-          "path": "tests/bdd/cli_steps_test.go",
-          "source_sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092",
-          "expression": "^the scan fails with a typed incomplete-input error$",
-          "registration_line": 795,
+          "path": "tests/clidriver/steps.go",
+          "source_sha256": "9b0296256c992e1dca441ea68b8cf3181bc843b314cbf2103a6e928aa8819546",
           "bodies": [
             {
-              "start": 7603,
-              "end": 8046,
-              "sha256": "79c86dc6aa7d47439f11d71d17ac3003b375b70b51b723ba8228825b33009c8b"
+              "start": 8565,
+              "end": 9056,
+              "sha256": "3b03ad2b12d7f982ba0454d454e24cd8b706cd4f84c19e6cdcb085afd5cc46b7"
+            },
+            {
+              "start": 7599,
+              "end": 7681,
+              "sha256": "185b266c0afb01a1b53a526e46080345150c7d280ccaf0d433bba62304c97a08"
+            },
+            {
+              "start": 5684,
+              "end": 7122,
+              "sha256": "c08948bc467b9061c6d3af56d145a62b50efa8297a203b3b5577432228d91e17"
+            },
+            {
+              "start": 7683,
+              "end": 8548,
+              "sha256": "37e5fa28bb935c914fcea0810e1b10aa6a2b9139f9d72bdf12ea48a713444294"
+            },
+            {
+              "start": 1690,
+              "end": 2133,
+              "sha256": "3249e9ed0d36b9977606db19f8d7da4df053c721e7a688583eaa59f9e576242c"
+            },
+            {
+              "start": 2434,
+              "end": 2871,
+              "sha256": "c7398b47aaa6d63e9826493652333c15a8243079ece22c8652ee2b0d58179037"
+            },
+            {
+              "start": 2873,
+              "end": 3262,
+              "sha256": "ba705d1a35c38d4ef49817c087a11f23c23cc6bacf87743d6796eea97c680d82"
+            },
+            {
+              "start": 746,
+              "end": 1450,
+              "sha256": "14b67a87fc9d6222d4b50805b4f5dda99e626451da78efde8fe220f26d45a3c4"
+            },
+            {
+              "start": 4837,
+              "end": 4977,
+              "sha256": "4ca960d1260848bbe231df7080de20adfa498dec838b538cee34214e68ccb7f3"
+            },
+            {
+              "start": 5041,
+              "end": 5467,
+              "sha256": "2a36659a5d5d02d942a042f1a554df3f53673961fd5e95ef72696912066795be"
             }
-          ]
+          ],
+          "expression": "^the scan fails with a typed incomplete-input error$",
+          "registration_line": 844
         }
       ],
       "native": [],
@@ -1260,20 +1305,60 @@
     },
     {
       "id": "A-SC014-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical CLI driver: explicit output binding, complete immutable export closure, typed work counters, receipt-free dry checks and verified root promotion. Focused execution is separate from complete release acceptance.",
       "bdd": [
         {
-          "path": "tests/bdd/cli_steps_test.go",
-          "source_sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092",
-          "expression": "^no missing document is inferred to be deleted$",
-          "registration_line": 796,
+          "path": "tests/clidriver/steps.go",
+          "source_sha256": "9b0296256c992e1dca441ea68b8cf3181bc843b314cbf2103a6e928aa8819546",
           "bodies": [
             {
-              "start": 8109,
-              "end": 8669,
-              "sha256": "570f8432ead8e7790c314fc600078a27be11e233a9098fd19d096ff2eb230329"
+              "start": 9073,
+              "end": 9747,
+              "sha256": "37917ca8cea83aa66ecd68618e097581edd00686cf8c12f66456f88e8d138a35"
+            },
+            {
+              "start": 7599,
+              "end": 7681,
+              "sha256": "185b266c0afb01a1b53a526e46080345150c7d280ccaf0d433bba62304c97a08"
+            },
+            {
+              "start": 5684,
+              "end": 7122,
+              "sha256": "c08948bc467b9061c6d3af56d145a62b50efa8297a203b3b5577432228d91e17"
+            },
+            {
+              "start": 7683,
+              "end": 8548,
+              "sha256": "37e5fa28bb935c914fcea0810e1b10aa6a2b9139f9d72bdf12ea48a713444294"
+            },
+            {
+              "start": 7124,
+              "end": 7586,
+              "sha256": "13418b1f308339f78e22872a22c3771dca6a42067bd3b9d88e604fa0f0cc8584"
+            },
+            {
+              "start": 1690,
+              "end": 2133,
+              "sha256": "3249e9ed0d36b9977606db19f8d7da4df053c721e7a688583eaa59f9e576242c"
+            },
+            {
+              "start": 2192,
+              "end": 2365,
+              "sha256": "c40cbef22f91873bf7b0644c857b790b97c804e0e453befd8c36961f8f77ed17"
+            },
+            {
+              "start": 4837,
+              "end": 4977,
+              "sha256": "4ca960d1260848bbe231df7080de20adfa498dec838b538cee34214e68ccb7f3"
+            },
+            {
+              "start": 5041,
+              "end": 5467,
+              "sha256": "2a36659a5d5d02d942a042f1a554df3f53673961fd5e95ef72696912066795be"
             }
-          ]
+          ],
+          "expression": "^no missing document is inferred to be deleted$",
+          "registration_line": 845
         }
       ],
       "native": [],
@@ -1281,20 +1366,55 @@
     },
     {
       "id": "A-SC014-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical CLI driver: explicit output binding, complete immutable export closure, typed work counters, receipt-free dry checks and verified root promotion. Focused execution is separate from complete release acceptance.",
       "bdd": [
         {
-          "path": "tests/bdd/cli_steps_test.go",
-          "source_sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092",
-          "expression": "^no new head or private published checkpoint is committed$",
-          "registration_line": 797,
+          "path": "tests/clidriver/steps.go",
+          "source_sha256": "9b0296256c992e1dca441ea68b8cf3181bc843b314cbf2103a6e928aa8819546",
           "bodies": [
             {
-              "start": 8730,
-              "end": 9409,
-              "sha256": "4d8a9097574552b428851866823ffc35ad3fbba5374b1c3ea7354c767db8e263"
+              "start": 9764,
+              "end": 10487,
+              "sha256": "13d31b691b745cca5ee2a6b22a850e13e712925f305aa33c8e615a31e01cfdb6"
+            },
+            {
+              "start": 7683,
+              "end": 8548,
+              "sha256": "37e5fa28bb935c914fcea0810e1b10aa6a2b9139f9d72bdf12ea48a713444294"
+            },
+            {
+              "start": 3331,
+              "end": 3682,
+              "sha256": "9d783b70ff709a879497bf39dcda37425d0ad7fc855ba1218146d0c03950ede4"
+            },
+            {
+              "start": 3684,
+              "end": 4771,
+              "sha256": "f63aec17973c51e6bc8a67ebf9c4ddb067403d2144585b19a8a307c0278a7286"
+            },
+            {
+              "start": 1690,
+              "end": 2133,
+              "sha256": "3249e9ed0d36b9977606db19f8d7da4df053c721e7a688583eaa59f9e576242c"
+            },
+            {
+              "start": 2434,
+              "end": 2871,
+              "sha256": "c7398b47aaa6d63e9826493652333c15a8243079ece22c8652ee2b0d58179037"
+            },
+            {
+              "start": 4837,
+              "end": 4977,
+              "sha256": "4ca960d1260848bbe231df7080de20adfa498dec838b538cee34214e68ccb7f3"
+            },
+            {
+              "start": 5041,
+              "end": 5467,
+              "sha256": "2a36659a5d5d02d942a042f1a554df3f53673961fd5e95ef72696912066795be"
             }
-          ]
+          ],
+          "expression": "^no new head or private published checkpoint is committed$",
+          "registration_line": 846
         }
       ],
       "native": [],
@@ -1567,20 +1687,70 @@
     },
     {
       "id": "A-SC019-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical CLI driver: explicit output binding, complete immutable export closure, typed work counters, receipt-free dry checks and verified root promotion. Focused execution is separate from complete release acceptance.",
       "bdd": [
         {
-          "path": "tests/bdd/cli_steps_test.go",
-          "source_sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092",
-          "expression": "^every object reachable from the head and manifest exists with the expected digest$",
-          "registration_line": 802,
+          "path": "tests/clidriver/steps.go",
+          "source_sha256": "9b0296256c992e1dca441ea68b8cf3181bc843b314cbf2103a6e928aa8819546",
           "bodies": [
             {
-              "start": 11305,
-              "end": 12690,
-              "sha256": "603973d9c183f26652033f93c5331ea0a13dbcae8cc0d6210f85dbce6d9fb017"
+              "start": 12334,
+              "end": 14061,
+              "sha256": "837ae109d44a3843812942999678180d51f31b8c67f40afcfd0742819871cae4"
+            },
+            {
+              "start": 10500,
+              "end": 10900,
+              "sha256": "0c415280fa15d1ae5046eeaf8ac2ec4783b485955fa0b1f96e5453f1b26dae7e"
+            },
+            {
+              "start": 5684,
+              "end": 7122,
+              "sha256": "c08948bc467b9061c6d3af56d145a62b50efa8297a203b3b5577432228d91e17"
+            },
+            {
+              "start": 10902,
+              "end": 11305,
+              "sha256": "d52ab4a310f4647b40b7becb9f303a28643ba17a28d592e4b47f14a22c89d365"
+            },
+            {
+              "start": 11307,
+              "end": 12102,
+              "sha256": "4b4ca62544efdd9199dbf8145e883a907331a98df382f050c8b278c8668d64cf"
+            },
+            {
+              "start": 12209,
+              "end": 12317,
+              "sha256": "e3957e9ec9a391ac3d8258b9d9c1f6b2ff4063443cf3501d80b9a6fe1047d983"
+            },
+            {
+              "start": 3331,
+              "end": 3682,
+              "sha256": "9d783b70ff709a879497bf39dcda37425d0ad7fc855ba1218146d0c03950ede4"
+            },
+            {
+              "start": 1690,
+              "end": 2133,
+              "sha256": "3249e9ed0d36b9977606db19f8d7da4df053c721e7a688583eaa59f9e576242c"
+            },
+            {
+              "start": 2192,
+              "end": 2365,
+              "sha256": "c40cbef22f91873bf7b0644c857b790b97c804e0e453befd8c36961f8f77ed17"
+            },
+            {
+              "start": 4837,
+              "end": 4977,
+              "sha256": "4ca960d1260848bbe231df7080de20adfa498dec838b538cee34214e68ccb7f3"
+            },
+            {
+              "start": 5041,
+              "end": 5467,
+              "sha256": "2a36659a5d5d02d942a042f1a554df3f53673961fd5e95ef72696912066795be"
             }
-          ]
+          ],
+          "expression": "^every object reachable from the head and manifest exists with the expected digest$",
+          "registration_line": 851
         }
       ],
       "native": [],
@@ -1588,20 +1758,45 @@
     },
     {
       "id": "A-SC019-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical CLI driver: explicit output binding, complete immutable export closure, typed work counters, receipt-free dry checks and verified root promotion. Focused execution is separate from complete release acceptance.",
       "bdd": [
         {
-          "path": "tests/bdd/cli_steps_test.go",
-          "source_sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092",
-          "expression": "^the compatible client starts and all fixture queries succeed$",
-          "registration_line": 803,
+          "path": "tests/clidriver/steps.go",
+          "source_sha256": "9b0296256c992e1dca441ea68b8cf3181bc843b314cbf2103a6e928aa8819546",
           "bodies": [
             {
-              "start": 12756,
-              "end": 13836,
-              "sha256": "eed211d8b0e3a9f6f794f40172d4959382d33a97f476cbecf52f8503332c6632"
+              "start": 14078,
+              "end": 15207,
+              "sha256": "80a9d7345039f6fca527c6fced1817dcf9d75ccf4b7a9247bbf7c77df05f9ef2"
+            },
+            {
+              "start": 11307,
+              "end": 12102,
+              "sha256": "4b4ca62544efdd9199dbf8145e883a907331a98df382f050c8b278c8668d64cf"
+            },
+            {
+              "start": 12209,
+              "end": 12317,
+              "sha256": "e3957e9ec9a391ac3d8258b9d9c1f6b2ff4063443cf3501d80b9a6fe1047d983"
+            },
+            {
+              "start": 1452,
+              "end": 1688,
+              "sha256": "61fb55d877f7e660c1d4c525887579f1f13ca6417a8500352e62fb3ba827c152"
+            },
+            {
+              "start": 4837,
+              "end": 4977,
+              "sha256": "4ca960d1260848bbe231df7080de20adfa498dec838b538cee34214e68ccb7f3"
+            },
+            {
+              "start": 5041,
+              "end": 5467,
+              "sha256": "2a36659a5d5d02d942a042f1a554df3f53673961fd5e95ef72696912066795be"
             }
-          ]
+          ],
+          "expression": "^the compatible client starts and all fixture queries succeed$",
+          "registration_line": 852
         }
       ],
       "native": [],
@@ -1609,20 +1804,40 @@
     },
     {
       "id": "A-SC019-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical CLI driver: explicit output binding, complete immutable export closure, typed work counters, receipt-free dry checks and verified root promotion. Focused execution is separate from complete release acceptance.",
       "bdd": [
         {
-          "path": "tests/bdd/cli_steps_test.go",
-          "source_sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092",
-          "expression": "^no request requires any previous destination or generation directory$",
-          "registration_line": 804,
+          "path": "tests/clidriver/steps.go",
+          "source_sha256": "9b0296256c992e1dca441ea68b8cf3181bc843b314cbf2103a6e928aa8819546",
           "bodies": [
             {
-              "start": 13902,
-              "end": 14526,
-              "sha256": "0412af0c2520e7c25af91e8a58bde5498db68ea66336fb873884d15aaa994293"
+              "start": 15224,
+              "end": 15897,
+              "sha256": "ae2502eacf9a427592104a5aa9760c0e80679e66b9433b27e21b17c879452b7f"
+            },
+            {
+              "start": 11307,
+              "end": 12102,
+              "sha256": "4b4ca62544efdd9199dbf8145e883a907331a98df382f050c8b278c8668d64cf"
+            },
+            {
+              "start": 12104,
+              "end": 12207,
+              "sha256": "6f90e913d985d09d651a9b2206983a7d947b014dcc73c803ca1ee22178c9439f"
+            },
+            {
+              "start": 4837,
+              "end": 4977,
+              "sha256": "4ca960d1260848bbe231df7080de20adfa498dec838b538cee34214e68ccb7f3"
+            },
+            {
+              "start": 5041,
+              "end": 5467,
+              "sha256": "2a36659a5d5d02d942a042f1a554df3f53673961fd5e95ef72696912066795be"
             }
-          ]
+          ],
+          "expression": "^no request requires any previous destination or generation directory$",
+          "registration_line": 853
         }
       ],
       "native": [],
@@ -1630,20 +1845,65 @@
     },
     {
       "id": "A-SC020-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical CLI driver: explicit output binding, complete immutable export closure, typed work counters, receipt-free dry checks and verified root promotion. Focused execution is separate from complete release acceptance.",
       "bdd": [
         {
-          "path": "tests/bdd/cli_steps_test.go",
-          "source_sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092",
-          "expression": "^only the changed record is reanalysed$",
-          "registration_line": 809,
+          "path": "tests/clidriver/steps.go",
+          "source_sha256": "9b0296256c992e1dca441ea68b8cf3181bc843b314cbf2103a6e928aa8819546",
           "bodies": [
             {
-              "start": 16500,
-              "end": 17088,
-              "sha256": "a72472cdaa5da8400bce1acb9c645a5cc6c6c4b80703efbb1f3a518a6dba0889"
+              "start": 17822,
+              "end": 18456,
+              "sha256": "6f2b9e9507d60be817babc756a2f036fe52a3a2ddb9ead26794e61e066ca6443"
+            },
+            {
+              "start": 16655,
+              "end": 17336,
+              "sha256": "0dd4fd17e2b1c04de6ea83eea46af01354dcd75d21a7d59bf1bdee88907edac6"
+            },
+            {
+              "start": 17338,
+              "end": 17675,
+              "sha256": "28fc18bda287277e91e79f9416e0159991db3856825157d9f760692624b11597"
+            },
+            {
+              "start": 17677,
+              "end": 17805,
+              "sha256": "8f0fa691236d4d5f1358699070b50e27ea0e8b253327df55ffad84ac20605786"
+            },
+            {
+              "start": 15910,
+              "end": 16653,
+              "sha256": "9f1bf1dbb4ca9c7d67ce57dd94866763750755687ccf06becff9083350eb3489"
+            },
+            {
+              "start": 7124,
+              "end": 7586,
+              "sha256": "13418b1f308339f78e22872a22c3771dca6a42067bd3b9d88e604fa0f0cc8584"
+            },
+            {
+              "start": 1690,
+              "end": 2133,
+              "sha256": "3249e9ed0d36b9977606db19f8d7da4df053c721e7a688583eaa59f9e576242c"
+            },
+            {
+              "start": 2192,
+              "end": 2365,
+              "sha256": "c40cbef22f91873bf7b0644c857b790b97c804e0e453befd8c36961f8f77ed17"
+            },
+            {
+              "start": 4837,
+              "end": 4977,
+              "sha256": "4ca960d1260848bbe231df7080de20adfa498dec838b538cee34214e68ccb7f3"
+            },
+            {
+              "start": 5041,
+              "end": 5467,
+              "sha256": "2a36659a5d5d02d942a042f1a554df3f53673961fd5e95ef72696912066795be"
             }
-          ]
+          ],
+          "expression": "^only the changed record is reanalysed and only supplied holders are read$",
+          "registration_line": 858
         }
       ],
       "native": [],
@@ -1651,20 +1911,50 @@
     },
     {
       "id": "A-SC020-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical CLI driver: explicit output binding, complete immutable export closure, typed work counters, receipt-free dry checks and verified root promotion. Focused execution is separate from complete release acceptance.",
       "bdd": [
         {
-          "path": "tests/bdd/cli_steps_test.go",
-          "source_sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092",
-          "expression": "^no external indexing process or temporary HTML site is required$",
-          "registration_line": 810,
+          "path": "tests/clidriver/steps.go",
+          "source_sha256": "9b0296256c992e1dca441ea68b8cf3181bc843b314cbf2103a6e928aa8819546",
           "bodies": [
             {
-              "start": 17156,
-              "end": 17913,
-              "sha256": "99ce8b2b6764195a7d25e05caeaa80278fb6dcb167dd853441f1bda049c89c89"
+              "start": 18473,
+              "end": 19281,
+              "sha256": "ada29fb1ccac362091aa5555c1468b9ae6685a36cd894620ab32f10bf039c932"
+            },
+            {
+              "start": 16655,
+              "end": 17336,
+              "sha256": "0dd4fd17e2b1c04de6ea83eea46af01354dcd75d21a7d59bf1bdee88907edac6"
+            },
+            {
+              "start": 15910,
+              "end": 16653,
+              "sha256": "9f1bf1dbb4ca9c7d67ce57dd94866763750755687ccf06becff9083350eb3489"
+            },
+            {
+              "start": 1690,
+              "end": 2133,
+              "sha256": "3249e9ed0d36b9977606db19f8d7da4df053c721e7a688583eaa59f9e576242c"
+            },
+            {
+              "start": 3331,
+              "end": 3682,
+              "sha256": "9d783b70ff709a879497bf39dcda37425d0ad7fc855ba1218146d0c03950ede4"
+            },
+            {
+              "start": 4837,
+              "end": 4977,
+              "sha256": "4ca960d1260848bbe231df7080de20adfa498dec838b538cee34214e68ccb7f3"
+            },
+            {
+              "start": 5041,
+              "end": 5467,
+              "sha256": "2a36659a5d5d02d942a042f1a554df3f53673961fd5e95ef72696912066795be"
             }
-          ]
+          ],
+          "expression": "^no external indexing process or temporary HTML site is required$",
+          "registration_line": 859
         }
       ],
       "native": [],
@@ -1672,20 +1962,60 @@
     },
     {
       "id": "A-SC020-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical CLI driver: explicit output binding, complete immutable export closure, typed work counters, receipt-free dry checks and verified root promotion. Focused execution is separate from complete release acceptance.",
       "bdd": [
         {
-          "path": "tests/bdd/cli_steps_test.go",
-          "source_sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092",
-          "expression": "^the hosting receipt contract controls checkpoint promotion$",
-          "registration_line": 811,
+          "path": "tests/clidriver/steps.go",
+          "source_sha256": "9b0296256c992e1dca441ea68b8cf3181bc843b314cbf2103a6e928aa8819546",
           "bodies": [
             {
-              "start": 17982,
-              "end": 18797,
-              "sha256": "d01574a2acff4061a1059bba89dcbbc4f5eafcf8452bad2c4c80c0963c3bf63c"
+              "start": 19298,
+              "end": 20210,
+              "sha256": "0b83cb1d00158bc1436dcd537db2914c69a56c7109d90ac4283306422f2130f9"
+            },
+            {
+              "start": 16655,
+              "end": 17336,
+              "sha256": "0dd4fd17e2b1c04de6ea83eea46af01354dcd75d21a7d59bf1bdee88907edac6"
+            },
+            {
+              "start": 17338,
+              "end": 17675,
+              "sha256": "28fc18bda287277e91e79f9416e0159991db3856825157d9f760692624b11597"
+            },
+            {
+              "start": 17677,
+              "end": 17805,
+              "sha256": "8f0fa691236d4d5f1358699070b50e27ea0e8b253327df55ffad84ac20605786"
+            },
+            {
+              "start": 15910,
+              "end": 16653,
+              "sha256": "9f1bf1dbb4ca9c7d67ce57dd94866763750755687ccf06becff9083350eb3489"
+            },
+            {
+              "start": 3331,
+              "end": 3682,
+              "sha256": "9d783b70ff709a879497bf39dcda37425d0ad7fc855ba1218146d0c03950ede4"
+            },
+            {
+              "start": 3684,
+              "end": 4771,
+              "sha256": "f63aec17973c51e6bc8a67ebf9c4ddb067403d2144585b19a8a307c0278a7286"
+            },
+            {
+              "start": 4837,
+              "end": 4977,
+              "sha256": "4ca960d1260848bbe231df7080de20adfa498dec838b538cee34214e68ccb7f3"
+            },
+            {
+              "start": 5041,
+              "end": 5467,
+              "sha256": "2a36659a5d5d02d942a042f1a554df3f53673961fd5e95ef72696912066795be"
             }
-          ]
+          ],
+          "expression": "^the hosting receipt contract controls checkpoint promotion$",
+          "registration_line": 860
         }
       ],
       "native": [],
@@ -1693,20 +2023,30 @@
     },
     {
       "id": "A-SC020-004",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical CLI driver: explicit output binding, complete immutable export closure, typed work counters, receipt-free dry checks and verified root promotion. Focused execution is separate from complete release acceptance.",
       "bdd": [
         {
-          "path": "tests/bdd/cli_steps_test.go",
-          "source_sha256": "25726f2140cba6d1ab690a64767f6ccfee90c4162885c24c3e0a233821148092",
-          "expression": "^no consumer-specific package is imported by the example or core$",
-          "registration_line": 812,
+          "path": "tests/clidriver/steps.go",
+          "source_sha256": "9b0296256c992e1dca441ea68b8cf3181bc843b314cbf2103a6e928aa8819546",
           "bodies": [
             {
-              "start": 18859,
-              "end": 19979,
-              "sha256": "f0ca619b303fc4c94f0fbae01d56e4e1af4a3fb03dc2fc256b765432287622b5"
+              "start": 20227,
+              "end": 21392,
+              "sha256": "5cd93ad3df8d5f99e90c2f644f6d6ee3404bc2ec2a620cd2af06f43951b38ca8"
+            },
+            {
+              "start": 21458,
+              "end": 21887,
+              "sha256": "17289df0631aac9189173a68c4a8135ff20db8ec3fcb4b93c5883e9bb5e00d51"
+            },
+            {
+              "start": 5041,
+              "end": 5467,
+              "sha256": "2a36659a5d5d02d942a042f1a554df3f53673961fd5e95ef72696912066795be"
             }
-          ]
+          ],
+          "expression": "^no consumer-specific package is imported by the example or core$",
+          "registration_line": 861
         }
       ],
       "native": [],
