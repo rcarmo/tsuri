@@ -34,6 +34,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	querydriver.InitialiseFilters(ctx, w.root)
 	querydriver.Initialise(ctx)
 	initializeDeletionSteps(ctx, w.root)
+	querydriver.InitialiseDifferential(ctx, w.root)
 	clidriver.Initialise(ctx, w.root)
 	initializeBrowserSteps(ctx, w.root)
 	initializeHotBrowserSteps(ctx)

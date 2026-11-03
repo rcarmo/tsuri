@@ -16,7 +16,7 @@ make bdd BDD_TAGS=@SC-005,@SC-026
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/clidriver TEST_RUN=.
 ```
 
-`tests/querydriver` shares the root SC-021, SC-027 and SC-030 callbacks. SC-021 runs the unchanged eight-page, 27-query surface/phrase/ranking corpus and validates lazy body highlights through UTF-8 and UTF-16 coordinates. SC-027 uses verified durable publication, reviewed filter/sort vectors, descriptor-route locality and incremental/full-build equality. SC-030 builds its three-document fixture through `index.BuildGeneration` and checks compact results, owned references, exact data routes and pagination. Run all three scenarios with:
+`tests/querydriver` shares the root SC-011, SC-021, SC-027 and SC-030 callbacks. SC-011 executes the unchanged five-step differential sequence with verified publication/commit, thirteen independent request vectors, live profile/field totals and durable ID/quarantine checks. Sixteen untagged sensitivity cases reject altered results, scores, statistics and registry observations. SC-021 runs the unchanged eight-page, 27-query surface/phrase/ranking corpus and validates lazy body highlights through UTF-8 and UTF-16 coordinates. SC-027 uses verified durable publication, reviewed filter/sort vectors, descriptor-route locality and incremental/full-build equality. SC-030 builds its three-document fixture through `index.BuildGeneration` and checks compact results, owned references, exact data routes and pagination. Run all four scenarios with:
 
 ```sh
 make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver TEST_RUN=.

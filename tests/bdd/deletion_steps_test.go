@@ -4,9 +4,7 @@ package bdd
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"math"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -103,16 +101,6 @@ type deletionExpected struct {
 	FilterValuesAfter  map[string]map[string]int `json:"filter_values_after"`
 }
 
-type sequenceJSON struct {
-	Schema string `json:"schema"`
-	Steps  []struct {
-		Name   string   `json:"name"`
-		Upsert []string `json:"upsert"`
-		Remove []string `json:"remove"`
-	} `json:"steps"`
-	Final []string `json:"final"`
-}
-
 type clock struct{ t time.Time }
 
 func (c *clock) now() time.Time { return c.t }
@@ -142,15 +130,7 @@ type deletionWorld struct {
 	oldRec   *logFetcher
 	oldHits  []search.Result
 	removedP []string // the removed document's segment and fragment paths
-	// SC-011
-	seq     sequenceJSON
-	incr    gcSite
-	full    gcSite
-	incrEng *search.Engine
-	fullEng *search.Engine
-	queries []queryJSON
-	incrPub *state.State
-	fullPub *state.State
+
 }
 
 func (w *deletionWorld) fixture(dir, file string) (build.Change, error) {
@@ -822,217 +802,6 @@ func (w *deletionWorld) gcKeepsRetained() error {
 	return nil
 }
 
-// SC-011
-
-func (w *deletionWorld) differentialSequence() error {
-	dir := filepath.Join(w.root, "testdata", "fixtures", "differential")
-	b, err := os.ReadFile(filepath.Join(dir, "sequence.json"))
-	if err != nil {
-		return err
-	}
-	if err := decodeStrict(b, &w.seq); err != nil {
-		return err
-	}
-	if b, err = os.ReadFile(filepath.Join(dir, "queries.json")); err != nil {
-		return err
-	}
-	var qs struct {
-		Schema   string      `json:"schema"`
-		Requests []queryJSON `json:"requests"`
-	}
-	if err := decodeStrict(b, &qs); err != nil {
-		return err
-	}
-	w.queries = qs.Requests
-	return nil
-}
-
-func (w *deletionWorld) applyIncrementally() (err error) {
-	if w.incr, err = w.newGCSite("sc011-incremental"); err != nil {
-		return err
-	}
-	for _, s := range w.seq.Steps {
-		if _, err := w.apply(w.incr, "differential-incremental", "differential", s.Upsert, s.Remove); err != nil {
-			return fmt.Errorf("step %q: %v", s.Name, err)
-		}
-		if _, err := search.Verify(context.Background(), publish.Fetcher(w.incr.host)); err != nil {
-			return fmt.Errorf("step %q: %v", s.Name, err)
-		}
-	}
-	if w.incrPub, _, err = w.incr.store.Published(); err != nil {
-		return err
-	}
-	w.incrEng, _, err = w.open(w.incr)
-	return err
-}
-
-func (w *deletionWorld) buildFromScratch() (err error) {
-	if w.full, err = w.newGCSite("sc011-full"); err != nil {
-		return err
-	}
-	if _, err := w.apply(w.full, "differential-full", "differential", w.seq.Final, nil); err != nil {
-		return err
-	}
-	if w.fullPub, _, err = w.full.store.Published(); err != nil {
-		return err
-	}
-	w.fullEng, _, err = w.open(w.full)
-	return err
-}
-
-type observed struct {
-	URLs      []string
-	Positions [][]uint32
-	Excerpts  []string
-	Facets    map[string]map[string]int
-	scores    []float64
-}
-
-func observe(e *search.Engine, q queryJSON) (observed, error) {
-	var o observed
-	resp, err := e.Query(context.Background(), q.request("en"))
-	if err != nil {
-		return o, err
-	}
-	o.Facets = resp.Facets
-	for _, r := range resp.Results {
-		resolved, err := e.ResolveReference(context.Background(), r.Reference())
-		if err != nil {
-			return o, err
-		}
-		r.URL = resolved.URL
-		f, err := e.Fragment(context.Background(), r)
-		if err != nil {
-			return o, err
-		}
-		x := search.MakeExcerpt(f, r.Positions, 30)
-		hl, _ := json.Marshal(x)
-		o.URLs = append(o.URLs, r.URL)
-		o.Positions = append(o.Positions, r.Positions)
-		o.Excerpts = append(o.Excerpts, string(hl))
-		o.scores = append(o.scores, r.Score)
-	}
-	return o, nil
-}
-
-func (w *deletionWorld) compare(id string, fn func(q queryJSON, a, b observed) string) error {
-	var bad []string
-	expectedMatches := 0
-	for _, q := range w.queries {
-		expectedMatches += len(q.After)
-		a, err := observe(w.incrEng, q)
-		if err != nil {
-			bad = append(bad, fmt.Sprintf("%s incremental: %v", q.ID, err))
-			continue
-		}
-		b, err := observe(w.fullEng, q)
-		if err != nil {
-			bad = append(bad, fmt.Sprintf("%s full: %v", q.ID, err))
-			continue
-		}
-		for _, observation := range []observed{a, b} {
-			got, want := slices.Clone(observation.URLs), slices.Clone(q.After)
-			if q.Sort == nil && !q.Ordered {
-				sort.Strings(got)
-				sort.Strings(want)
-			}
-			if !slices.Equal(got, want) || (q.Facets && !reflect.DeepEqual(observation.Facets, q.FacetsAfter) && (len(observation.Facets) != 0 || len(q.FacetsAfter) != 0)) {
-				bad = append(bad, fmt.Sprintf("%s independent expectation: URLs %v want %v; facets %v want %v", q.ID, got, want, observation.Facets, q.FacetsAfter))
-			}
-		}
-		if msg := fn(q, a, b); msg != "" {
-			bad = append(bad, q.ID+": "+msg)
-		}
-	}
-	if len(w.queries) == 0 || expectedMatches == 0 {
-		return fmt.Errorf("%s no independent positive query expectations", id)
-	}
-	if len(bad) > 0 {
-		return fmt.Errorf("%s %s", id, strings.Join(bad, "; "))
-	}
-	return nil
-}
-
-// A-SC011-001
-func (w *deletionWorld) resultsAgree() error {
-	return w.compare("A-SC011-001", func(_ queryJSON, a, b observed) string {
-		if !reflect.DeepEqual(a.URLs, b.URLs) || !reflect.DeepEqual(a.Positions, b.Positions) ||
-			!reflect.DeepEqual(a.Excerpts, b.Excerpts) || !reflect.DeepEqual(a.Facets, b.Facets) {
-			return fmt.Sprintf("incremental %v %v, full %v %v", a.URLs, a.Facets, b.URLs, b.Facets)
-		}
-		return ""
-	})
-}
-
-// A-SC011-002
-func (w *deletionWorld) scoresAgree() error {
-	positive := 0
-	err := w.compare("A-SC011-002", func(q queryJSON, a, b observed) string {
-		if len(a.scores) != len(q.After) || len(b.scores) != len(q.After) {
-			return fmt.Sprintf("score cardinalities %d/%d; want %d", len(a.scores), len(b.scores), len(q.After))
-		}
-		for i := range a.scores {
-			x, y := a.scores[i], b.scores[i]
-			if math.IsNaN(x) || math.IsNaN(y) || math.IsInf(x, 0) || math.IsInf(y, 0) || x < 0 || y < 0 {
-				return fmt.Sprintf("non-finite/negative scores %v and %v", x, y)
-			}
-			if q.Text != "" {
-				if x <= 0 || y <= 0 {
-					return fmt.Sprintf("non-positive text scores %v and %v", x, y)
-				}
-				positive++
-			}
-			if d := math.Abs(x - y); d > 1e-9*math.Max(math.Abs(x), math.Abs(y)) {
-				return fmt.Sprintf("%s scores %v and %v", a.URLs[i], x, y)
-			}
-		}
-		return ""
-	})
-	if err != nil {
-		return err
-	}
-	if positive == 0 {
-		return fmt.Errorf("A-SC011-002 no positive scores compared")
-	}
-	return nil
-}
-
-// A-SC011-003
-func (w *deletionWorld) statisticsLive() error {
-	want := map[string][2]uint64{}
-	for _, d := range w.fullPub.Docs {
-		s := want[d.Analysis.Profile]
-		want[d.Analysis.Profile] = [2]uint64{s[0] + 1, s[1] + uint64(d.Analysis.WordCount)}
-	}
-	if len(w.incrPub.Docs) != len(w.seq.Final) {
-		return fmt.Errorf("A-SC011-003 incremental state has %d live documents, want %d", len(w.incrPub.Docs), len(w.seq.Final))
-	}
-	for _, e := range []*search.Engine{w.incrEng, w.fullEng} {
-		got := map[string][2]uint64{}
-		for _, l := range e.Manifest().Languages {
-			got[l.Profile] = [2]uint64{uint64(l.Documents), l.TotalWords}
-		}
-		if !reflect.DeepEqual(got, want) {
-			return fmt.Errorf("A-SC011-003 statistics %v, want %v", got, want)
-		}
-	}
-	return nil
-}
-
-// A-SC011-004
-func (w *deletionWorld) registriesDiffer() error {
-	if reflect.DeepEqual(w.incrPub.IDs, w.fullPub.IDs) {
-		return fmt.Errorf("A-SC011-004 the registries are equal, so the comparison does not exercise differing IDs")
-	}
-	if _, ok := w.incrPub.IDs["p3"]; !ok {
-		return fmt.Errorf("A-SC011-004 the incremental registry forgot the removed key p3")
-	}
-	if w.incrPub.Manifest.Digest == w.fullPub.Manifest.Digest {
-		return fmt.Errorf("A-SC011-004 the manifests are byte-identical")
-	}
-	return nil
-}
-
 func initializeDeletionSteps(ctx *godog.ScenarioContext, root string) {
 	w := &deletionWorld{root: root}
 	ctx.Before(func(c context.Context, _ *godog.Scenario) (context.Context, error) {
@@ -1066,12 +835,4 @@ func initializeDeletionSteps(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^the old snapshot expires$`, w.oldSnapshotExpires)
 	ctx.Step(`^the client refreshes its manifest before further lazy requests$`, w.refreshesFirst)
 	ctx.Step(`^garbage collection never removes objects reachable from a retained snapshot$`, w.gcKeepsRetained)
-	// SC-011
-	ctx.Step(`^a fixture sequence with insertion, replacement, removal, language change and new metadata fields$`, w.differentialSequence)
-	ctx.Step(`^I apply the sequence incrementally with persisted IDs and partitions$`, w.applyIncrementally)
-	ctx.Step(`^I build the final live corpus from scratch under the same semantic profile$`, w.buildFromScratch)
-	ctx.Step(`^canonical result URLs, ordering, filter counts, phrase matches and excerpts agree for every fixture query$`, w.resultsAgree)
-	ctx.Step(`^scores agree within the specified numerical tolerance$`, w.scoresAgree)
-	ctx.Step(`^all corpus statistics describe only the final live documents$`, w.statisticsLive)
-	ctx.Step(`^object bytes need not match when the independent document registries differ$`, w.registriesDiffer)
 }
