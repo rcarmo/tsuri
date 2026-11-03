@@ -2205,44 +2205,404 @@
     },
     {
       "id": "A-SC021-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical eight-document generation, all 27 unchanged EN/PT query vectors, exact totals/URL sets, surface-sensitive ordering and fragment-backed UTF-8/UTF-16 highlights. Named native mismatch tests reject altered or missing observations. Source and input pins do not manufacture execution outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/query_steps_test.go",
-          "source_sha256": "9acc5f40dc13aaad4c173692f08547d95d969c92ea186b79149aa704c98b5595",
-          "expression": "^matched documents and phrase eligibility equal the reviewed expectations$",
-          "registration_line": 214,
+          "path": "tests/querydriver/surface.go",
+          "source_sha256": "4acda87198c400924392d8c456cae866c642a32718d398b120a961526c1f9ea9",
           "bodies": [
             {
-              "start": 4333,
-              "end": 4759,
-              "sha256": "b21e5af187f4dad4fc0385a68dc6c83f7c11a76866bd07f672faafc595fa42f0"
+              "start": 5103,
+              "end": 5871,
+              "sha256": "b265f2020a8608dd3d483ac27a7bdedbb71a43c6c684bbc33630e11998297b8a"
+            },
+            {
+              "start": 1023,
+              "end": 2792,
+              "sha256": "c09f7aa913d649323c5d0f75ee4f57a34da5cc1d7ec133a3adac3ea0b020e422"
+            },
+            {
+              "start": 2794,
+              "end": 3527,
+              "sha256": "ebc83da7de8b143f131ccb7f76f626942830c8e5e4869e7d4fbc01f580445b73"
+            },
+            {
+              "start": 3529,
+              "end": 4972,
+              "sha256": "5719d5a72abc892001990b0907589bb7d6fbcbda624c8900d1501d46c11b1b44"
+            },
+            {
+              "start": 4974,
+              "end": 5101,
+              "sha256": "f9b77cbf7012f01f2536757d54dc53e1eeb8bb3e0e767fb0ee65521ed9612be1"
+            },
+            {
+              "start": 922,
+              "end": 1021,
+              "sha256": "acd1ffd1c38a10714c048570c7cf8871907b3349daa3770069123abc4875a688"
+            },
+            {
+              "start": 7567,
+              "end": 8208,
+              "sha256": "caa1d8cf387b015f925911c9bd0d09f001af62bba817cfb900a8951c7f9c3cc8"
+            }
+          ],
+          "expression": "^matched documents and phrase eligibility equal the reviewed expectations$",
+          "registration_line": 267,
+          "checks": [
+            {
+              "path": "tests/querydriver/compact.go",
+              "source_sha256": "0d1cc4aece25d95a8233964cd1c938001682a4d3fe9ab16a3a8be51bce4704d2",
+              "bodies": [
+                {
+                  "start": 324,
+                  "end": 910,
+                  "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
+              "bodies": [
+                {
+                  "start": 12551,
+                  "end": 13047,
+                  "sha256": "1632b5802c5ee5dbc294b1626a05da5386fd827c8c63fe544f9e734ac5c6a7b2"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 133,
+                  "end": 607,
+                  "sha256": "1a08dcefb103639bf828d000e6d51492bccefc661e2b3ffda28ab15e5b332d14"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/expected.json",
+              "source_sha256": "dbd5f3c857b4da3266b84ef4f7e62aee9cc8b343471eb6b087414d9402255956",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3503,
+                  "sha256": "dbd5f3c857b4da3266b84ef4f7e62aee9cc8b343471eb6b087414d9402255956"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/alem.html",
+              "source_sha256": "41cb056868f540ea4665915f9113a07f08d409a14a95d61f6f7c67470aebbe8f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 109,
+                  "sha256": "41cb056868f540ea4665915f9113a07f08d409a14a95d61f6f7c67470aebbe8f"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/alema.html",
+              "source_sha256": "5480552f3b9046627347ab7cae118acf04cb87f7167e01a8f6413be80f5db701",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 121,
+                  "sha256": "5480552f3b9046627347ab7cae118acf04cb87f7167e01a8f6413be80f5db701"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/cafe-plain.html",
+              "source_sha256": "57f3bf9bb7ea5b2d2d7d446adafc8fa72ced34ef58108293f0451df701e1c371",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 115,
+                  "sha256": "57f3bf9bb7ea5b2d2d7d446adafc8fa72ced34ef58108293f0451df701e1c371"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/cafe.html",
+              "source_sha256": "cda79ebb5a7f7654d56192c66579de063ef56c642a7a60901189a75f776fd4e0",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 143,
+                  "sha256": "cda79ebb5a7f7654d56192c66579de063ef56c642a7a60901189a75f776fd4e0"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/camel-case.html",
+              "source_sha256": "f93d3d3e205327cbdb1a740097ae37d9c90dac519c2972a307330005402f2965",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "f93d3d3e205327cbdb1a740097ae37d9c90dac519c2972a307330005402f2965"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/camel.html",
+              "source_sha256": "906621fd8d5532de793fcde3c0cf5a20d56f0601989d8546957de33734697c30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 118,
+                  "sha256": "906621fd8d5532de793fcde3c0cf5a20d56f0601989d8546957de33734697c30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/run.html",
+              "source_sha256": "34ecc35801df28b870c469fcd82c827627639e3d4a8cb2e89fa45798db5f7d7c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 125,
+                  "sha256": "34ecc35801df28b870c469fcd82c827627639e3d4a8cb2e89fa45798db5f7d7c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/runner.html",
+              "source_sha256": "1436d0d29dd75213efa190811e87ed0462d413add3b9fdbce533dbd93f399f02",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "1436d0d29dd75213efa190811e87ed0462d413add3b9fdbce533dbd93f399f02"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/surface_test.go",
+          "source_sha256": "fc8d89a8219c6ffbabb048992d60226f99540cf1f99d87282406fdbcd7a937d0",
+          "bodies": [
+            {
+              "start": 125,
+              "end": 2113,
+              "sha256": "450561075d2782117327d44659891170a03a9f9c32a0136a0d39f0b5b7badbda"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestSurfaceReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
       "id": "A-SC021-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed canonical eight-document generation, all 27 unchanged EN/PT query vectors, exact totals/URL sets, surface-sensitive ordering and fragment-backed UTF-8/UTF-16 highlights. Named native mismatch tests reject altered or missing observations. Source and input pins do not manufacture execution outcomes.",
       "bdd": [
         {
-          "path": "tests/bdd/query_steps_test.go",
-          "source_sha256": "9acc5f40dc13aaad4c173692f08547d95d969c92ea186b79149aa704c98b5595",
-          "expression": "^variant ranking and highlight spans retain the correct surface occurrences$",
-          "registration_line": 215,
+          "path": "tests/querydriver/surface.go",
+          "source_sha256": "4acda87198c400924392d8c456cae866c642a32718d398b120a961526c1f9ea9",
           "bodies": [
             {
-              "start": 4811,
-              "end": 5811,
-              "sha256": "939e6390c89c9c0ca7aac4c41c19d95cb6a18e42a7a44adef6fe978b3a16a294"
+              "start": 5873,
+              "end": 7507,
+              "sha256": "e116762eeea1bdf11a92b2e35b333914623a4abbf18bb7a31c3cf4bed1b4a640"
+            },
+            {
+              "start": 1023,
+              "end": 2792,
+              "sha256": "c09f7aa913d649323c5d0f75ee4f57a34da5cc1d7ec133a3adac3ea0b020e422"
+            },
+            {
+              "start": 2794,
+              "end": 3527,
+              "sha256": "ebc83da7de8b143f131ccb7f76f626942830c8e5e4869e7d4fbc01f580445b73"
+            },
+            {
+              "start": 3529,
+              "end": 4972,
+              "sha256": "5719d5a72abc892001990b0907589bb7d6fbcbda624c8900d1501d46c11b1b44"
+            },
+            {
+              "start": 4974,
+              "end": 5101,
+              "sha256": "f9b77cbf7012f01f2536757d54dc53e1eeb8bb3e0e767fb0ee65521ed9612be1"
+            },
+            {
+              "start": 922,
+              "end": 1021,
+              "sha256": "acd1ffd1c38a10714c048570c7cf8871907b3349daa3770069123abc4875a688"
+            },
+            {
+              "start": 7567,
+              "end": 8208,
+              "sha256": "caa1d8cf387b015f925911c9bd0d09f001af62bba817cfb900a8951c7f9c3cc8"
+            }
+          ],
+          "expression": "^variant ranking and highlight spans retain the correct surface occurrences$",
+          "registration_line": 268,
+          "checks": [
+            {
+              "path": "tests/querydriver/compact.go",
+              "source_sha256": "0d1cc4aece25d95a8233964cd1c938001682a4d3fe9ab16a3a8be51bce4704d2",
+              "bodies": [
+                {
+                  "start": 324,
+                  "end": 910,
+                  "sha256": "4eff1c1868a33fd9fe6fb05c9f873e8a1c53f105936ebb5ae4479510d46dd7b0"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
+              "bodies": [
+                {
+                  "start": 12551,
+                  "end": 13047,
+                  "sha256": "1632b5802c5ee5dbc294b1626a05da5386fd827c8c63fe544f9e734ac5c6a7b2"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 133,
+                  "end": 607,
+                  "sha256": "1a08dcefb103639bf828d000e6d51492bccefc661e2b3ffda28ab15e5b332d14"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/expected.json",
+              "source_sha256": "dbd5f3c857b4da3266b84ef4f7e62aee9cc8b343471eb6b087414d9402255956",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3503,
+                  "sha256": "dbd5f3c857b4da3266b84ef4f7e62aee9cc8b343471eb6b087414d9402255956"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/alem.html",
+              "source_sha256": "41cb056868f540ea4665915f9113a07f08d409a14a95d61f6f7c67470aebbe8f",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 109,
+                  "sha256": "41cb056868f540ea4665915f9113a07f08d409a14a95d61f6f7c67470aebbe8f"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/alema.html",
+              "source_sha256": "5480552f3b9046627347ab7cae118acf04cb87f7167e01a8f6413be80f5db701",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 121,
+                  "sha256": "5480552f3b9046627347ab7cae118acf04cb87f7167e01a8f6413be80f5db701"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/cafe-plain.html",
+              "source_sha256": "57f3bf9bb7ea5b2d2d7d446adafc8fa72ced34ef58108293f0451df701e1c371",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 115,
+                  "sha256": "57f3bf9bb7ea5b2d2d7d446adafc8fa72ced34ef58108293f0451df701e1c371"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/cafe.html",
+              "source_sha256": "cda79ebb5a7f7654d56192c66579de063ef56c642a7a60901189a75f776fd4e0",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 143,
+                  "sha256": "cda79ebb5a7f7654d56192c66579de063ef56c642a7a60901189a75f776fd4e0"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/camel-case.html",
+              "source_sha256": "f93d3d3e205327cbdb1a740097ae37d9c90dac519c2972a307330005402f2965",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "f93d3d3e205327cbdb1a740097ae37d9c90dac519c2972a307330005402f2965"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/camel.html",
+              "source_sha256": "906621fd8d5532de793fcde3c0cf5a20d56f0601989d8546957de33734697c30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 118,
+                  "sha256": "906621fd8d5532de793fcde3c0cf5a20d56f0601989d8546957de33734697c30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/run.html",
+              "source_sha256": "34ecc35801df28b870c469fcd82c827627639e3d4a8cb2e89fa45798db5f7d7c",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 125,
+                  "sha256": "34ecc35801df28b870c469fcd82c827627639e3d4a8cb2e89fa45798db5f7d7c"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/query/runner.html",
+              "source_sha256": "1436d0d29dd75213efa190811e87ed0462d413add3b9fdbce533dbd93f399f02",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 123,
+                  "sha256": "1436d0d29dd75213efa190811e87ed0462d413add3b9fdbce533dbd93f399f02"
+                }
+              ]
             }
           ]
         }
       ],
-      "native": [],
+      "native": [
+        {
+          "path": "tests/querydriver/surface_test.go",
+          "source_sha256": "fc8d89a8219c6ffbabb048992d60226f99540cf1f99d87282406fdbcd7a937d0",
+          "bodies": [
+            {
+              "start": 125,
+              "end": 2113,
+              "sha256": "450561075d2782117327d44659891170a03a9f9c32a0136a0d39f0b5b7badbda"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestSurfaceReviewedMismatches"
+          ]
+        }
+      ],
       "suites": []
     },
     {
