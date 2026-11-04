@@ -13,7 +13,7 @@ const required: Record<string, string[]> = {
   'A-SC071-001': ['TestSC070IndependentCuts', 'TestSC070ChunkEdges'],
   'A-SC071-002': ['TestSC070BuildRouteVerify', 'TestSC070ContextAndShape', 'TestSC071StatsAggregateEdit'],
   'A-SC071-003': ['TestSC071ThousandEdits'],
-  'A-SC071-004': ['TestSC071NoOpAndDiffLocality'],
+  'A-SC071-004': ['TestSC071NoOpAndDiffLocality', 'TestSC071SeparateWindowsSkipMiddle'],
   'A-SC071-005': ['TestSC071DeleteAllAndGrow', 'TestSC071RootCollapse', 'TestSC071VariableSizedRows', 'TestSC071NoOpAndDiffLocality'],
   'A-SC025-007': ['TestSC025CodecOwnership', 'TestSC025FailedPayloadDiscardsReader'],
   'A-SC010-005': ['TestSnapshotRefreshCheckpoints', 'TestSnapshotRefresh', 'TestObjectRefreshIdentity'],
