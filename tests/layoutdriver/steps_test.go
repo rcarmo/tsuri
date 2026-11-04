@@ -73,3 +73,33 @@ func TestLayoutWorldRequiresObservedExecutions(t *testing.T) {
 		t.Fatal("continued after failed prerequisite")
 	}
 }
+
+func TestDurabilityWorldRequiresObservedExecutions(t *testing.T) {
+	calls := map[string]int{}
+	w := newWorld(func(pkg string, tests []string) error {
+		for _, name := range tests {
+			calls[pkg+"/"+name]++
+		}
+		return nil
+	})
+	if err := w.durableResolve(); err == nil {
+		t.Fatal("accepted missing fault matrices")
+	}
+	for _, step := range []func() error{w.durableFixtures, w.durableInterrupt, w.durableResolve, w.durableVisible, w.durableGC, w.durableDry} {
+		if err := step(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"./build/TestPrepareAbruptFailureMatrix", "./state/TestStoreAbruptCommitCrashMatrix", "./publish/TestPublicationAbruptFailureMatrix", "./publish/TestGCAbruptFailureMatrix", "./publish/TestNativeVisibleFailureAndRollback"} {
+		if calls[name] != 1 {
+			t.Fatalf("expected one observed execution for %s, got %d", name, calls[name])
+		}
+	}
+	broken := newWorld(func(string, []string) error { return fmt.Errorf("test process failed") })
+	if err := broken.durableInterrupt(); err == nil {
+		t.Fatal("ignored execution failure")
+	}
+	if err := broken.durableResolve(); err == nil {
+		t.Fatal("continued after failed execution")
+	}
+}

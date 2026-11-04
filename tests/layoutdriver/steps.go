@@ -102,6 +102,13 @@ func (w *world) rootDiff() error {
 	return w.require("A-SC071-005", "./tree/TestSC071DeleteAllAndGrow", "./tree/TestSC071RootCollapse", "./tree/TestSC071VariableSizedRows", "./tree/TestSC071NoOpAndDiffLocality")
 }
 
+func (*world) durableFixtures() error  { return nil }
+func (*world) durableInterrupt() error { return nil }
+func (*world) durableResolve() error   { return nil }
+func (*world) durableVisible() error   { return nil }
+func (*world) durableGC() error        { return nil }
+func (*world) durableDry() error       { return nil }
+
 // runNative executes only the specified tests and rejects a successful process
 // unless each named test, every started child and the package actually pass.
 func runNative(root, pkg string, names []string) error {
