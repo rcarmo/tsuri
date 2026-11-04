@@ -102,12 +102,36 @@ func (w *world) rootDiff() error {
 	return w.require("A-SC071-005", "./tree/TestSC071DeleteAllAndGrow", "./tree/TestSC071RootCollapse", "./tree/TestSC071VariableSizedRows", "./tree/TestSC071NoOpAndDiffLocality")
 }
 
-func (*world) durableFixtures() error  { return nil }
-func (*world) durableInterrupt() error { return nil }
-func (*world) durableResolve() error   { return nil }
-func (*world) durableVisible() error   { return nil }
-func (*world) durableGC() error        { return nil }
-func (*world) durableDry() error       { return nil }
+func (w *world) durableFixtures() error {
+	return w.observe("A-SC074-001", "./build", "TestPrepareReturnedFaultMatrix", "TestPrepareAbruptFailureMatrix")
+}
+func (w *world) durableInterrupt() error {
+	if err := w.require("A-SC074-002", "./build/TestPrepareReturnedFaultMatrix", "./build/TestPrepareAbruptFailureMatrix"); err != nil {
+		return err
+	}
+	if err := w.observe("A-SC074-002", "./state", "TestStoreDurableFaultMatrix", "TestStoreAbruptCommitCrashMatrix"); err != nil {
+		return err
+	}
+	return w.observe("A-SC074-002", "./publish", "TestPublicationDurableFailureMatrix", "TestPublicationAbruptFailureMatrix", "TestGCDurableFailureMatrix", "TestGCAbruptFailureMatrix")
+}
+func (w *world) durableResolve() error {
+	return w.require("A-SC074-002", "./build/TestPrepareAbruptFailureMatrix", "./state/TestStoreDurableFaultMatrix", "./state/TestStoreAbruptCommitCrashMatrix", "./publish/TestPublicationDurableFailureMatrix", "./publish/TestPublicationAbruptFailureMatrix", "./publish/TestGCDurableFailureMatrix", "./publish/TestGCAbruptFailureMatrix")
+}
+func (w *world) durableVisible() error {
+	return w.observe("A-SC074-003", "./publish", "TestNativeVisibleFailureAndRollback", "TestPublicationRollbackRevokesVerifiedReceipt")
+}
+func (w *world) durableGC() error {
+	if err := w.require("A-SC074-004", "./publish/TestGCDurableFailureMatrix", "./publish/TestGCAbruptFailureMatrix"); err != nil {
+		return err
+	}
+	return w.observe("A-SC074-004", "./publish", "TestGCHostFailuresAndActiveBlocking", "TestGCOwnsValidatedWorklists")
+}
+func (w *world) durableDry() error {
+	if err := w.observe("A-SC074-005", "./build", "TestPrepareDryRunSourceUnchanged", "TestPrepareDryRunReadOnlyHooksAndSymlinks"); err != nil {
+		return err
+	}
+	return w.observe("A-SC074-005", "./publish", "TestPublicationRejectsMissingVerifierAndDryRun", "TestGCHostFailuresAndActiveBlocking")
+}
 
 // runNative executes only the specified tests and rejects a successful process
 // unless each named test, every started child and the package actually pass.
@@ -248,4 +272,10 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^additions and removals each average at most three chunks per level across all 1000 edits$`, w.editBound)
 	ctx.Step(`^intervening unchanged payloads are neither read nor rewritten$`, w.unreadMiddle)
 	ctx.Step(`^root growth collapse and descriptor-only diff preserve the exact live collection$`, w.rootDiff)
+	ctx.Step(`^returned-error and abrupt-exit injection at every durable operation boundary$`, w.durableFixtures)
+	ctx.Step(`^preparation publication commit and collection are interrupted and reopened$`, w.durableInterrupt)
+	ctx.Step(`^Settle Recover or Rollback resolves exactly the parent or candidate generation$`, w.durableResolve)
+	ctx.Step(`^a visible unverified candidate blocks publication and rollback revokes its receipt first$`, w.durableVisible)
+	ctx.Step(`^collection resumes its exact durable intent and deletes only owned unreferenced objects$`, w.durableGC)
+	ctx.Step(`^dry runs preserve source and host bytes and unresolved intents block incompatible operations$`, w.durableDry)
 }
