@@ -947,18 +947,97 @@
     },
     {
       "id": "A-SC006-001",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "The shared browser scenario builds a canonical multi-leaf generation, compares browser request paths to the native query and data fetches, checks unrelated leaves and fragment deferral, and observes cache reuse. Root scenario execution and source pins are independently required; source pins do not generate outcomes.",
       "bdd": [
         {
           "path": "tests/bdd/browser_steps_test.go",
-          "source_sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50",
-          "expression": "^the query fetches all and only its required directory and postings objects$",
-          "registration_line": 991,
+          "source_sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085",
           "bodies": [
             {
-              "start": 19846,
-              "end": 20091,
-              "sha256": "60cf1364180929b8a1914c5ae6867f69eb620dc0e2c2dbfefe6bac9c4f04fe83"
+              "start": 0,
+              "end": 33553,
+              "sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085"
+            }
+          ],
+          "expression": "^the query fetches all and only its required directory and postings objects$",
+          "registration_line": 1021,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/layout_site_test.go",
+              "source_sha256": "165370efd9e494e94e038b592a6e43bd25da1430b8211fd6294e4b009ffdf0c9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4748,
+                  "sha256": "165370efd9e494e94e038b592a6e43bd25da1430b8211fd6294e4b009ffdf0c9"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/multiengine_test.go",
+              "source_sha256": "e944c273adc4df2667c4fd10736b9b4435dacf1ec8c21aa32edf5edbc05604fe",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 5836,
+                  "sha256": "e944c273adc4df2667c4fd10736b9b4435dacf1ec8c21aa32edf5edbc05604fe"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/browser_test.go",
+              "source_sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10020,
+                  "sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e"
+                }
+              ]
+            },
+            {
+              "path": "client/client.go",
+              "source_sha256": "8b03957bb3c9c9ae82ae5fbf9d820c5e98ff7549cdecae41260d3f41f517ee27",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 5867,
+                  "sha256": "8b03957bb3c9c9ae82ae5fbf9d820c5e98ff7549cdecae41260d3f41f517ee27"
+                }
+              ]
+            },
+            {
+              "path": "client/src/tsuri.js",
+              "source_sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 8299,
+                  "sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a"
+                }
+              ]
+            },
+            {
+              "path": "client/src/worker.js",
+              "source_sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 13607,
+                  "sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9"
+                }
+              ]
             }
           ]
         }
@@ -968,18 +1047,97 @@
     },
     {
       "id": "A-SC006-002",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "The shared browser scenario builds a canonical multi-leaf generation, compares browser request paths to the native query and data fetches, checks unrelated leaves and fragment deferral, and observes cache reuse. Root scenario execution and source pins are independently required; source pins do not generate outcomes.",
       "bdd": [
         {
           "path": "tests/bdd/browser_steps_test.go",
-          "source_sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50",
-          "expression": "^the unrelated postings range is not requested$",
-          "registration_line": 992,
+          "source_sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085",
           "bodies": [
             {
-              "start": 20141,
-              "end": 20402,
-              "sha256": "88558af5b6fb591f602eb04b2e2c53c65bd4e737c3c05b5218a731d1ae7b9dfa"
+              "start": 0,
+              "end": 33553,
+              "sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085"
+            }
+          ],
+          "expression": "^the unrelated postings range is not requested$",
+          "registration_line": 1022,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/layout_site_test.go",
+              "source_sha256": "165370efd9e494e94e038b592a6e43bd25da1430b8211fd6294e4b009ffdf0c9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4748,
+                  "sha256": "165370efd9e494e94e038b592a6e43bd25da1430b8211fd6294e4b009ffdf0c9"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/multiengine_test.go",
+              "source_sha256": "e944c273adc4df2667c4fd10736b9b4435dacf1ec8c21aa32edf5edbc05604fe",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 5836,
+                  "sha256": "e944c273adc4df2667c4fd10736b9b4435dacf1ec8c21aa32edf5edbc05604fe"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/browser_test.go",
+              "source_sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10020,
+                  "sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e"
+                }
+              ]
+            },
+            {
+              "path": "client/client.go",
+              "source_sha256": "8b03957bb3c9c9ae82ae5fbf9d820c5e98ff7549cdecae41260d3f41f517ee27",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 5867,
+                  "sha256": "8b03957bb3c9c9ae82ae5fbf9d820c5e98ff7549cdecae41260d3f41f517ee27"
+                }
+              ]
+            },
+            {
+              "path": "client/src/tsuri.js",
+              "source_sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 8299,
+                  "sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a"
+                }
+              ]
+            },
+            {
+              "path": "client/src/worker.js",
+              "source_sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 13607,
+                  "sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9"
+                }
+              ]
             }
           ]
         }
@@ -989,18 +1147,97 @@
     },
     {
       "id": "A-SC006-003",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "The shared browser scenario builds a canonical multi-leaf generation, compares browser request paths to the native query and data fetches, checks unrelated leaves and fragment deferral, and observes cache reuse. Root scenario execution and source pins are independently required; source pins do not generate outcomes.",
       "bdd": [
         {
           "path": "tests/bdd/browser_steps_test.go",
-          "source_sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50",
-          "expression": "^no result fragment is requested before its data is requested$",
-          "registration_line": 993,
+          "source_sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085",
           "bodies": [
             {
-              "start": 20447,
-              "end": 20678,
-              "sha256": "96f3aff6b98fc5890cba57b3c2d9d2a897bb3158c19a32849cc39400a6ffc666"
+              "start": 0,
+              "end": 33553,
+              "sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085"
+            }
+          ],
+          "expression": "^no result fragment is requested before its data is requested$",
+          "registration_line": 1023,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/layout_site_test.go",
+              "source_sha256": "165370efd9e494e94e038b592a6e43bd25da1430b8211fd6294e4b009ffdf0c9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4748,
+                  "sha256": "165370efd9e494e94e038b592a6e43bd25da1430b8211fd6294e4b009ffdf0c9"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/multiengine_test.go",
+              "source_sha256": "e944c273adc4df2667c4fd10736b9b4435dacf1ec8c21aa32edf5edbc05604fe",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 5836,
+                  "sha256": "e944c273adc4df2667c4fd10736b9b4435dacf1ec8c21aa32edf5edbc05604fe"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/browser_test.go",
+              "source_sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10020,
+                  "sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e"
+                }
+              ]
+            },
+            {
+              "path": "client/client.go",
+              "source_sha256": "8b03957bb3c9c9ae82ae5fbf9d820c5e98ff7549cdecae41260d3f41f517ee27",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 5867,
+                  "sha256": "8b03957bb3c9c9ae82ae5fbf9d820c5e98ff7549cdecae41260d3f41f517ee27"
+                }
+              ]
+            },
+            {
+              "path": "client/src/tsuri.js",
+              "source_sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 8299,
+                  "sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a"
+                }
+              ]
+            },
+            {
+              "path": "client/src/worker.js",
+              "source_sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 13607,
+                  "sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9"
+                }
+              ]
             }
           ]
         }
@@ -1010,18 +1247,97 @@
     },
     {
       "id": "A-SC006-004",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "The shared browser scenario builds a canonical multi-leaf generation, compares browser request paths to the native query and data fetches, checks unrelated leaves and fragment deferral, and observes cache reuse. Root scenario execution and source pins are independently required; source pins do not generate outcomes.",
       "bdd": [
         {
           "path": "tests/bdd/browser_steps_test.go",
-          "source_sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50",
-          "expression": "^only that result's fragment is fetched$",
-          "registration_line": 995,
+          "source_sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085",
           "bodies": [
             {
-              "start": 20910,
-              "end": 21277,
-              "sha256": "0155aef78983f01c39a0dc2894e7984b99ccf78379511c590ff83c4d2083b943"
+              "start": 0,
+              "end": 33553,
+              "sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085"
+            }
+          ],
+          "expression": "^only that result's fragment is fetched$",
+          "registration_line": 1025,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/layout_site_test.go",
+              "source_sha256": "165370efd9e494e94e038b592a6e43bd25da1430b8211fd6294e4b009ffdf0c9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4748,
+                  "sha256": "165370efd9e494e94e038b592a6e43bd25da1430b8211fd6294e4b009ffdf0c9"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/multiengine_test.go",
+              "source_sha256": "e944c273adc4df2667c4fd10736b9b4435dacf1ec8c21aa32edf5edbc05604fe",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 5836,
+                  "sha256": "e944c273adc4df2667c4fd10736b9b4435dacf1ec8c21aa32edf5edbc05604fe"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/browser_test.go",
+              "source_sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10020,
+                  "sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e"
+                }
+              ]
+            },
+            {
+              "path": "client/client.go",
+              "source_sha256": "8b03957bb3c9c9ae82ae5fbf9d820c5e98ff7549cdecae41260d3f41f517ee27",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 5867,
+                  "sha256": "8b03957bb3c9c9ae82ae5fbf9d820c5e98ff7549cdecae41260d3f41f517ee27"
+                }
+              ]
+            },
+            {
+              "path": "client/src/tsuri.js",
+              "source_sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 8299,
+                  "sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a"
+                }
+              ]
+            },
+            {
+              "path": "client/src/worker.js",
+              "source_sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 13607,
+                  "sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9"
+                }
+              ]
             }
           ]
         }
@@ -1031,18 +1347,97 @@
     },
     {
       "id": "A-SC006-005",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "The shared browser scenario builds a canonical multi-leaf generation, compares browser request paths to the native query and data fetches, checks unrelated leaves and fragment deferral, and observes cache reuse. Root scenario execution and source pins are independently required; source pins do not generate outcomes.",
       "bdd": [
         {
           "path": "tests/bdd/browser_steps_test.go",
-          "source_sha256": "caefc095deefae1e23e5097b3320cf0ccde5a5f85dc7f2b10b5e3c821e9a0e50",
-          "expression": "^a repeated query reuses verified immutable objects$",
-          "registration_line": 996,
+          "source_sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085",
           "bodies": [
             {
-              "start": 21710,
-              "end": 22028,
-              "sha256": "ccb993ae76f0fc128a4ea83d76c5f500c4c7f3fe8be090de429191ffd5d5e979"
+              "start": 0,
+              "end": 33553,
+              "sha256": "4fcfd3868deb434030d542c3a8d5591ee2f132cb91bb059dab84a0c135b84085"
+            }
+          ],
+          "expression": "^a repeated query reuses verified immutable objects$",
+          "registration_line": 1026,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/layout_site_test.go",
+              "source_sha256": "165370efd9e494e94e038b592a6e43bd25da1430b8211fd6294e4b009ffdf0c9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4748,
+                  "sha256": "165370efd9e494e94e038b592a6e43bd25da1430b8211fd6294e4b009ffdf0c9"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/multiengine_test.go",
+              "source_sha256": "e944c273adc4df2667c4fd10736b9b4435dacf1ec8c21aa32edf5edbc05604fe",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 5836,
+                  "sha256": "e944c273adc4df2667c4fd10736b9b4435dacf1ec8c21aa32edf5edbc05604fe"
+                }
+              ]
+            },
+            {
+              "path": "tests/bdd/browser_test.go",
+              "source_sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 10020,
+                  "sha256": "4c56fd118648e80dff3848456187a523a02d90ab5e97d220f087173cc8d9762e"
+                }
+              ]
+            },
+            {
+              "path": "client/client.go",
+              "source_sha256": "8b03957bb3c9c9ae82ae5fbf9d820c5e98ff7549cdecae41260d3f41f517ee27",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 5867,
+                  "sha256": "8b03957bb3c9c9ae82ae5fbf9d820c5e98ff7549cdecae41260d3f41f517ee27"
+                }
+              ]
+            },
+            {
+              "path": "client/src/tsuri.js",
+              "source_sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 8299,
+                  "sha256": "3a9b13fa6fa4c411127483fb6cf96ea28cf94c345631863c6652294c3cf4876a"
+                }
+              ]
+            },
+            {
+              "path": "client/src/worker.js",
+              "source_sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 13607,
+                  "sha256": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9"
+                }
+              ]
             }
           ]
         }

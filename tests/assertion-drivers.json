@@ -5426,6 +5426,56 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC006-001",
+      "bdd": [
+        {
+          "path": "tests/bdd/browser_steps_test.go",
+          "function": "requiredOnly"
+        }
+      ],
+      "native": []
+    },
+    {
+      "id": "A-SC006-002",
+      "bdd": [
+        {
+          "path": "tests/bdd/browser_steps_test.go",
+          "function": "unrelatedSkipped"
+        }
+      ],
+      "native": []
+    },
+    {
+      "id": "A-SC006-003",
+      "bdd": [
+        {
+          "path": "tests/bdd/browser_steps_test.go",
+          "function": "noFragments"
+        }
+      ],
+      "native": []
+    },
+    {
+      "id": "A-SC006-004",
+      "bdd": [
+        {
+          "path": "tests/bdd/browser_steps_test.go",
+          "function": "oneFragment"
+        }
+      ],
+      "native": []
+    },
+    {
+      "id": "A-SC006-005",
+      "bdd": [
+        {
+          "path": "tests/bdd/browser_steps_test.go",
+          "function": "reused"
+        }
+      ],
+      "native": []
     }
   ]
 }
