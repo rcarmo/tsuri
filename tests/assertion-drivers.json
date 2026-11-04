@@ -3092,6 +3092,34 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-060",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_gates.go",
+          "function": "fieldGateFuzz"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_gates_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldFuzzGateExecution"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-061",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_gates.go",
+          "function": "fieldGateRelease"
+        }
+      ],
+      "native": []
     }
   ]
 }

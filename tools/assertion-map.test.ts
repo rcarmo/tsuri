@@ -31,6 +31,7 @@ const required: Record<string, string[]> = {
   'A-SC029-070': ['TestForwardPrefixPackedStorage', 'TestPrefixStorageReviewedRules', 'TestMatcherStorageCancellation', 'TestFieldMatcherNativeExecution'],
   'A-SC029-071': ['TestPrefixSurfaceFactorReuse', 'TestPrefixStorageReviewedRules', 'TestMatcherStorageSharedLengthsAndSurfaceChanges', 'TestFieldMatcherNativeExecution'],
   'A-SC029-072': ['TestPhrasePackedOutputStorage', 'TestPhrasePositionOverflow', 'TestMatcherStorageCancellation', 'TestFieldMatcherNativeExecution'],
+  'A-SC029-060': ['TestFieldFuzzGateExecution'],
 };
 
 test('codec catalogue contains all ten contracted assertions', async () => {
