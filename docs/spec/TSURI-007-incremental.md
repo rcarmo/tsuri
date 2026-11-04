@@ -74,6 +74,8 @@ Pointer JSON uses compact root tuples `[role, level, entries]` and entry tuples 
 
 `build.Normalise` rejects ambiguous changes and empty source keys, selects the last change for each key, then validates the surviving documents. It returns changes in ascending source-key byte order, with independently owned slices and maps. Winning upserts must have non-empty, distinct URLs. Collisions with unchanged live URLs are checked during Prepare, after removals and URL changes have been applied. A superseded document's payload is not validated. Filter values are sets: sort and deduplicate them without altering the caller's data. Nil and empty metadata collections have the same meaning.
 
+SC-029 measures scalar input ownership through `build.Normalise`: one document with 300 display tokens and anchors and no field maps uses at most 100 allocations per call. Returned changes, document, token and anchor slices are independent of the caller and other normalised results. The check constructs no private pointer or immutable objects.
+
 `build.Fingerprint` validates the canonical stored configuration and document, then hashes this canonical CBOR array with SHA-256:
 
 ```text

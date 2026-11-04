@@ -171,6 +171,7 @@ func assembleTerm(ctx context.Context, profile, field, key string, group *termGr
 			return format.Term{}, nil, err
 		}
 		doc := group.documents[id]
+		observePosting(ctx, profile, field, id)
 		if len(doc.terms) == 1 {
 			term := doc.terms[0]
 			flags, err := termFlags(term)

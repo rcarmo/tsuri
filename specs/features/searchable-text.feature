@@ -30,9 +30,9 @@ Feature: Searchable fields use independent plain-text token coordinates
     And canonical posting assembly preserves all ten thousand occurrences within four MiB
     And document analysis preserves 300 plain-word tokens within 96 KiB
     And canonical posting rows reserve exactly the distinct document count
-    And title-only updates construct postings only for the changed field
-    And exact field membership comparison allocates no temporary maps
-    And private scalar slice cloning uses at most one hundred allocations
+    And title-only preparation assembles changed title postings and retains exact body and metadata postings
+    And exact retained posting comparison allocates no temporary maps
+    And canonical input normalisation owns 300 scalar tokens and anchors within one hundred allocations
     And the active fuzz gate exercises record decoding and plain-text analysis
     And differential, cross-build and asset gates execute their declared checks
     And private field ranking uses at most eleven thousand allocations for ten thousand documents
