@@ -84,7 +84,7 @@ make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/quer
   TEST_RUN='TestFieldSnapshot'
 ```
 
-The remaining field storage and allocation acceptance is separate.
+`TestFieldRankScenario` executes three canonical ranking predicates: two-field single-clause 10,000-document ranking, sparse conjunction and sparse cross-field ranking. Native JSON admission requires each named test to run and pass. Matching fixtures are prepared outside the allocation measurement; canonical intersection, selection, scoring and owned result materialisation stay inside it. Full field acceptance and the remaining native continuations still need review.
 
 The surface driver's seven expectation-mismatch checks require named failures for incorrect URLs, missing empty responses, totals, ordering, highlights and missing highlighted/ranked responses. These and the filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
 

@@ -20,6 +20,19 @@ func InitialiseFieldStorage(ctx *godog.ScenarioContext) {
 	ctx.Step(`^canonical input normalisation owns 300 scalar tokens and anchors within one hundred allocations$`, fieldStorageScalar)
 	ctx.Step(`^lazy title display extraction preserves 300 token coordinates within five hundred allocations$`, fieldStorageDisplay)
 	ctx.Step(`^browser query dependencies exclude HTTP TLS and runtime regular expressions$`, fieldStorageDependencies)
+	ctx.Step(`^canonical two-field single-clause ranking preserves ten thousand exact results within eleven thousand allocations$`, fieldRankDense)
+	ctx.Step(`^canonical sparse conjunction ranking preserves complete frequencies within one hundred allocations$`, fieldRankSparse)
+	ctx.Step(`^canonical sparse cross-field ranking preserves complete frequencies and owned local coordinates within 512 KiB$`, fieldRankCross)
+}
+
+func fieldRankDense() error {
+	return fieldStorageRun("A-SC029-062", "./search", "TestFieldRankSingleClauseBorrowsScratchCost")
+}
+func fieldRankSparse() error {
+	return fieldStorageRun("A-SC029-063", "./search", "TestRankSparseConjunctionStorage")
+}
+func fieldRankCross() error {
+	return fieldStorageRun("A-SC029-064", "./search", "TestFieldSparseCrossClauseStorage")
 }
 func fieldStorageDense() error {
 	return fieldStorageRun("A-SC029-054", "./index", "TestPostingAssemblyStorage")

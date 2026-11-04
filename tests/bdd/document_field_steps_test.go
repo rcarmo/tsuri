@@ -91,33 +91,6 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		return nil
 	})
-	ctx.Step(`^sparse cross-field clause ranking preserves full field frequencies within 512 KiB$`, func() error {
-		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldSparseCrossClauseStorage$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-064 field clause driver: %w\n%s", err, output)
-		}
-		return nil
-	})
-	ctx.Step(`^sparse multi-unit ranking allocates only for the document intersection$`, func() error {
-		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestRankSparseConjunctionStorage$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-063 sparse rank driver: %w\n%s", err, output)
-		}
-		return nil
-	})
-	ctx.Step(`^private field ranking uses at most eleven thousand allocations for ten thousand documents$`, func() error {
-		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldRankSingleClauseBorrowsScratchCost$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-062 field rank allocation driver: %w\n%s", err, output)
-		}
-		return nil
-	})
 	ctx.Step(`^differential, cross-build and asset gates execute their declared checks$`, func() error {
 		for _, target := range []string{"differential", "cross-build", "assets"} {
 			command := exec.Command("make", target)
