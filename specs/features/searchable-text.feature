@@ -42,10 +42,10 @@ Feature: Searchable fields use independent plain-text token coordinates
     And browser query dependencies exclude HTTP TLS and runtime regular expressions
     And canonical two-field candidate ranking preserves all matches within four million bytes
     And canonical single-field candidate ranking preserves exact scores within two and a half million bytes
-    And first-block word-count recording stays within two hundred thousand bytes and rejects conflicting lengths
-    And forward-prefix matching packs ten thousand documents within eleven thousand allocations
-    And prefix surface factors preserve Unicode and variant rules within two hundred and fifty allocations
-    And overlapping phrase output packs ten thousand documents within five hundred allocations
+    And canonical first-block word-count recording stays within two hundred thousand bytes and preserves conflicting lengths
+    And canonical forward-prefix matching preserves ten thousand holders within eleven thousand allocations
+    And canonical prefix surface factors preserve Unicode and variant vectors within two hundred and fifty allocations
+    And canonical overlapping phrase output preserves ten thousand holders within five hundred allocations
     And canonical multi-clause candidate ranking packs ten thousand documents within two hundred and fifty allocations
     And canonical multi-clause single-field candidate ranking stays within one million nine hundred thousand bytes
     And canonical candidate handoff and selection use at most one hundred allocations for ten thousand documents
