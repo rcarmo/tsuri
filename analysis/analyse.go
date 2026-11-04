@@ -47,8 +47,9 @@ type Analysis struct {
 func AnalyseDocument(e Extraction) Analysis {
 	p := ProfileFor(e.Language)
 	out := Analysis{Version: AnalyserVersion, Profile: p.Name, WordCount: uint32(len(e.Tokens)), Terms: make([]Term, 0, len(e.Tokens))}
+	var scratch [4]indexable
 	for _, tok := range e.Tokens {
-		for _, w := range analyseWord(tok.Text, p, tok.Weight) {
+		for _, w := range analyseWordInto(scratch[:0], tok.Text, p, tok.Weight) {
 			out.Terms = append(out.Terms, Term{
 				Key: w.key, Surface: w.surface, Position: tok.Position,
 				Weight: w.weight, Origin: tok.Origin, Kind: w.kind, Variant: w.variant,
@@ -106,8 +107,11 @@ func appendKeys(out []indexable, p Profile, surface, kind string, weight uint8) 
 
 // analyseWord returns the terms for one display token.
 func analyseWord(raw string, p Profile, weight uint8) []indexable {
+	return analyseWordInto(nil, raw, p, weight)
+}
+
+func analyseWordInto(out []indexable, raw string, p Profile, weight uint8) []indexable {
 	raw = norm.NFC.String(raw)
-	var out []indexable
 	surface := lowerTermRunes(raw)
 	if surface != "" {
 		out = appendKeys(out, p, surface, KindWord, weight)

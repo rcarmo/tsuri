@@ -153,16 +153,37 @@ type runKey struct {
 
 func assembleTerm(ctx context.Context, profile, field, key string, group *termGroup) (format.Term, []tree.Object, error) {
 	ids := make([]uint32, 0, len(group.documents))
-	for id := range group.documents {
+	singletons := 0
+	for id, doc := range group.documents {
 		ids = append(ids, id)
+		if len(doc.terms) == 1 {
+			singletons++
+		}
 	}
 	slices.Sort(ids)
 	postings := make([]format.Posting, 0, len(ids))
+	runs := make([]format.Run, singletons)
+	positions := make([]uint32, singletons)
+	surfaces := make([]string, singletons)
+	single := 0
 	for _, id := range ids {
 		if err := ctx.Err(); err != nil {
 			return format.Term{}, nil, err
 		}
-		posting, err := assemblePosting(id, group.documents[id])
+		doc := group.documents[id]
+		if len(doc.terms) == 1 {
+			term := doc.terms[0]
+			flags, err := termFlags(term)
+			if err != nil {
+				return format.Term{}, nil, err
+			}
+			positions[single], surfaces[single] = term.Position, term.Surface
+			runs[single] = format.Run{Weight: term.Weight, Flags: flags, Positions: positions[single : single+1 : single+1]}
+			postings = append(postings, format.Posting{DocDelta: id, WordCount: doc.words, Surfaces: surfaces[single : single+1 : single+1], Runs: runs[single : single+1 : single+1]})
+			single++
+			continue
+		}
+		posting, err := assemblePosting(id, doc)
 		if err != nil {
 			return format.Term{}, nil, err
 		}
@@ -205,6 +226,14 @@ func termFromPostings(ctx context.Context, profile, field, key string, postings 
 }
 
 func assemblePosting(id uint32, doc *termDocument) (format.Posting, error) {
+	if len(doc.terms) == 1 {
+		term := doc.terms[0]
+		flags, err := termFlags(term)
+		if err != nil {
+			return format.Posting{}, err
+		}
+		return format.Posting{DocDelta: id, WordCount: doc.words, Surfaces: []string{term.Surface}, Runs: []format.Run{{Weight: term.Weight, Flags: flags, Surface: 0, Positions: []uint32{term.Position}}}}, nil
+	}
 	surfaces := make([]string, 0, len(doc.terms))
 	for _, term := range doc.terms {
 		surfaces = append(surfaces, term.Surface)
