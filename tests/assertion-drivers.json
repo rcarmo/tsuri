@@ -2093,10 +2093,31 @@
       "id": "A-SC029-016",
       "native": [
         {
-          "path": "publish/fields_test.go",
+          "path": "publish/check_test.go",
           "package": "./publish",
           "tests": [
-            "TestFieldPlanPublicationClosure"
+            "TestCheckPlanValid"
+          ]
+        },
+        {
+          "path": "publish/check_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestCheckPlanRejectsDeltaForgeries"
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicValidTransitions"
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicRejectsCanonicalForgeries"
           ]
         }
       ],
@@ -2107,10 +2128,31 @@
       "id": "A-SC029-017",
       "native": [
         {
-          "path": "publish/fields_test.go",
+          "path": "publish/check_test.go",
           "package": "./publish",
           "tests": [
-            "TestFieldPlanPublicationClosure"
+            "TestCheckPlanValid"
+          ]
+        },
+        {
+          "path": "publish/check_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestCheckPlanRejectsDeltaForgeries"
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicValidTransitions"
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicRejectsCanonicalForgeries"
           ]
         }
       ],

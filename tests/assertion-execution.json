@@ -33856,22 +33856,67 @@
     },
     {
       "id": "A-SC029-016",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed native checks accept complete plans and public transitions including selected description metadata, and reject missing or extra public objects, missing private objects, altered releases, forged totals and cross-field roots. Each named native test requires its own observed pass; source pins do not generate outcomes.",
       "bdd": [],
       "native": [
         {
-          "path": "publish/fields_test.go",
-          "package": "./publish",
-          "tests": [
-            "TestFieldPlanPublicationClosure"
-          ],
-          "source_sha256": "f9a1584f72d90c6b5b85396b99f8abeaef0ac41937dbcea6a9849593d111a6bb",
+          "path": "publish/check_test.go",
+          "source_sha256": "ac2c565d82c49ce212831139ea466354a794a571a58e8387ddff4dfa747eaa59",
           "bodies": [
             {
-              "start": 3262,
-              "end": 4020,
-              "sha256": "5dfd24f03a7f0551921508e728df0c3f908979cab9887970d6624dcc03bf4285"
+              "start": 0,
+              "end": 7052,
+              "sha256": "ac2c565d82c49ce212831139ea466354a794a571a58e8387ddff4dfa747eaa59"
             }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestCheckPlanValid"
+          ]
+        },
+        {
+          "path": "publish/check_test.go",
+          "source_sha256": "ac2c565d82c49ce212831139ea466354a794a571a58e8387ddff4dfa747eaa59",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 7052,
+              "sha256": "ac2c565d82c49ce212831139ea466354a794a571a58e8387ddff4dfa747eaa59"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestCheckPlanRejectsDeltaForgeries"
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "source_sha256": "ada07be88f71fb100c307e47dd6de9fd9d6d0bf1c11c77c8bbcd8ade31b6bc45",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 7436,
+              "sha256": "ada07be88f71fb100c307e47dd6de9fd9d6d0bf1c11c77c8bbcd8ade31b6bc45"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestPublicValidTransitions"
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "source_sha256": "ada07be88f71fb100c307e47dd6de9fd9d6d0bf1c11c77c8bbcd8ade31b6bc45",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 7436,
+              "sha256": "ada07be88f71fb100c307e47dd6de9fd9d6d0bf1c11c77c8bbcd8ade31b6bc45"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestPublicRejectsCanonicalForgeries"
           ]
         }
       ],
@@ -33879,22 +33924,67 @@
     },
     {
       "id": "A-SC029-017",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed native checks accept complete plans and public transitions including selected description metadata, and reject missing or extra public objects, missing private objects, altered releases, forged totals and cross-field roots. Each named native test requires its own observed pass; source pins do not generate outcomes.",
       "bdd": [],
       "native": [
         {
-          "path": "publish/fields_test.go",
-          "package": "./publish",
-          "tests": [
-            "TestFieldPlanPublicationClosure"
-          ],
-          "source_sha256": "f9a1584f72d90c6b5b85396b99f8abeaef0ac41937dbcea6a9849593d111a6bb",
+          "path": "publish/check_test.go",
+          "source_sha256": "ac2c565d82c49ce212831139ea466354a794a571a58e8387ddff4dfa747eaa59",
           "bodies": [
             {
-              "start": 3262,
-              "end": 4020,
-              "sha256": "5dfd24f03a7f0551921508e728df0c3f908979cab9887970d6624dcc03bf4285"
+              "start": 0,
+              "end": 7052,
+              "sha256": "ac2c565d82c49ce212831139ea466354a794a571a58e8387ddff4dfa747eaa59"
             }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestCheckPlanValid"
+          ]
+        },
+        {
+          "path": "publish/check_test.go",
+          "source_sha256": "ac2c565d82c49ce212831139ea466354a794a571a58e8387ddff4dfa747eaa59",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 7052,
+              "sha256": "ac2c565d82c49ce212831139ea466354a794a571a58e8387ddff4dfa747eaa59"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestCheckPlanRejectsDeltaForgeries"
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "source_sha256": "ada07be88f71fb100c307e47dd6de9fd9d6d0bf1c11c77c8bbcd8ade31b6bc45",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 7436,
+              "sha256": "ada07be88f71fb100c307e47dd6de9fd9d6d0bf1c11c77c8bbcd8ade31b6bc45"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestPublicValidTransitions"
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "source_sha256": "ada07be88f71fb100c307e47dd6de9fd9d6d0bf1c11c77c8bbcd8ade31b6bc45",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 7436,
+              "sha256": "ada07be88f71fb100c307e47dd6de9fd9d6d0bf1c11c77c8bbcd8ade31b6bc45"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestPublicRejectsCanonicalForgeries"
           ]
         }
       ],
