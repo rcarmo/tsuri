@@ -18,8 +18,9 @@ Feature: TSURI-006 native index build and query
     direct/staged cache budgets (A-SC026-015), and warmed object lookup
     with zero lookup allocations, two ownership polls and one contextual
     check while preserving cancellation (A-SC026-016).
-    Chunked posting rows preserve sparse IDs, local surfaces, complete
-    occurrences, canonical CDC boundaries and unchanged chunks (A-SC026-017).
+    Chunked posting rows preserve IDs0/7/4294967295, local surfaces, complete
+    origin/kind/variant occurrences, independent DF/word counts, canonical CDC
+    boundaries, exact edit/release sets and unchanged chunks (A-SC026-017).
     Pending/resident posting chunks recheck analyser, profile, field, term,
     descriptor and parent context without I/O (A-SC026-018). Canonical posting
     routes preserve independent interval paths, IDs0/7/4294967295, stable needs,
@@ -27,8 +28,9 @@ Feature: TSURI-006 native index build and query
     preserves exact/prefix/phrase results and rejects a corrupt final posting
     chunk (A-SC026-020). Deep verification visits the complete nested public
     closure, returns no partial paths after a late missing/corrupt posting
-    chunk and completes after repair (A-SC026-021). Shared tree assembly is deterministic and
-    caller-owned (A-SC026-022). Delta verification rejects stale occurrences,
+    chunk and completes after repair (A-SC026-021). Shared tree assembly is deterministic,
+    caller-owned and concurrent; fixed role parameters, exact full-build edit
+    parity and malformed/cancelled input rejection are checked (A-SC026-022). Delta verification rejects stale occurrences,
     wrong-context reused children and missing dependencies (A-SC026-023), and
     enforces exact addition/release sets without orphan plan objects
     (A-SC026-024). Full and incremental generations agree, with retained
