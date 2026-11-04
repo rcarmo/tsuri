@@ -36550,12 +36550,12 @@
             },
             {
               "path": "search/ranking_storage_test.go",
-              "source_sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493",
+              "source_sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 9789,
-                  "sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493"
+                  "end": 9783,
+                  "sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864"
                 }
               ]
             },
@@ -36620,12 +36620,12 @@
       "native": [
         {
           "path": "search/ranking_storage_test.go",
-          "source_sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493",
+          "source_sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864",
           "bodies": [
             {
               "start": 0,
-              "end": 9789,
-              "sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493"
+              "end": 9783,
+              "sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864"
             }
           ],
           "package": "./search",
@@ -36736,12 +36736,12 @@
             },
             {
               "path": "search/ranking_storage_test.go",
-              "source_sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493",
+              "source_sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 9789,
-                  "sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493"
+                  "end": 9783,
+                  "sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864"
                 }
               ]
             },
@@ -36806,12 +36806,12 @@
       "native": [
         {
           "path": "search/ranking_storage_test.go",
-          "source_sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493",
+          "source_sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864",
           "bodies": [
             {
               "start": 0,
-              "end": 9789,
-              "sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493"
+              "end": 9783,
+              "sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864"
             }
           ],
           "package": "./search",
@@ -36922,12 +36922,12 @@
             },
             {
               "path": "search/ranking_storage_test.go",
-              "source_sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493",
+              "source_sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 9789,
-                  "sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493"
+                  "end": 9783,
+                  "sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864"
                 }
               ]
             },
@@ -36992,12 +36992,12 @@
       "native": [
         {
           "path": "search/ranking_storage_test.go",
-          "source_sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493",
+          "source_sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864",
           "bodies": [
             {
               "start": 0,
-              "end": 9789,
-              "sha256": "d47a095d670d62c3382eec997b70a338d87f5869cb4f339f0583a8af0de91493"
+              "end": 9783,
+              "sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864"
             }
           ],
           "package": "./search",
