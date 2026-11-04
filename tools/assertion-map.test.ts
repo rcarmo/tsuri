@@ -8,8 +8,8 @@ const manifest: DriverManifest = await Bun.file(resolve(repo, 'tests/assertion-e
 const required: Record<string, string[]> = {
   'A-SC025-007': ['TestSC025CodecOwnership', 'TestSC025FailedPayloadDiscardsReader'],
   'A-SC010-005': ['TestSnapshotRefreshCheckpoints', 'TestSnapshotRefresh', 'TestObjectRefreshIdentity'],
-  'A-SC026-011': ['TestObjectCacheContextAndLRU', 'TestObjectFailureAtomicity', 'TestFieldMatchingInputsAndLifecycle'],
-  'A-SC026-012': ['TestObjectFailureAtomicity', 'TestObjectCallbacks', 'TestObjectCancellationTokensAndCachedContext', 'TestQueryLifecycle', 'TestDataForeignAndCompletedSupplies', 'TestDataFailureMatrix'],
+  'A-SC026-011': ['TestObjectCacheContextAndLRU', 'TestObjectFailureAtomicity', 'TestFieldMatchingInputsAndLifecycle', 'TestFieldMatchingOwnership', 'TestFieldMatchingRoutedReads', 'TestFieldMatchingChunked'],
+  'A-SC026-012': ['TestObjectRequestTeardown', 'TestObjectFailureAtomicity', 'TestObjectCallbacks', 'TestObjectCancellationTokensAndCachedContext', 'TestQueryLifecycle', 'TestDataForeignAndCompletedSupplies', 'TestDataFailureMatrix'],
   'A-SC026-016': ['TestObjectCachedLookupAllocations'],
   'A-SC026-013': ['TestRouteCharacterizationRanges', 'TestRouteCharacterizationDepth', 'TestRouteCharacterizationSmallCache', 'TestRouteCharacterizationCachedContext', 'TestRouteCharacterizationCorruptLeafRollback', 'TestRouteCharacterizationZeroRoot', 'TestRouteCursorNeedOrderAndCompletion', 'TestRouteCursorCopiesParentAndCloses', 'TestRouteCursorGapAndEndedNext', 'TestRouteCursorCachedContext', 'TestRouteCursorSupplyLifecycle', 'TestRouteCursorCancellationAndObjectErrors', 'TestRouteCursorSharedTokensAndExhaustion'],
   'A-SC026-014': ['TestDataFailurePreservesQueryAdmission', 'TestDataRefreshCheckpoints', 'TestDataOwnership', 'TestDataFailureMatrix', 'TestDataCachedReentrancy', 'TestQuerySnapshotRefresh', 'TestObjectCacheContextAndLRU'],
