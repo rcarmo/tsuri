@@ -22,6 +22,8 @@ func TestNativeExecutionAdmission(t *testing.T) {
 		"skipped":          strings.Replace(good, event("pass", "TestBeta"), event("skip", "TestBeta"), 1),
 		"failed child":     strings.Replace(good, event("pass", "TestAlpha/child"), event("fail", "TestAlpha/child"), 1),
 		"unfinished child": strings.Replace(good, event("pass", "TestAlpha/child"), "", 1),
+		"missing parent":   strings.Replace(good, event("run", "TestAlpha/child"), event("run", "TestAlpha/child/grandchild"), 1),
+		"late output":      strings.Replace(good, event("pass", "TestAlpha"), event("pass", "TestAlpha")+event("output", "TestAlpha"), 1),
 		"duplicate":        strings.Replace(good, event("pass", "TestAlpha"), event("pass", "TestAlpha")+event("pass", "TestAlpha"), 1),
 		"package missing":  strings.TrimSuffix(good, event("pass", "")),
 		"early package":    event("pass", "") + good,
