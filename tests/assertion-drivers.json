@@ -1930,32 +1930,114 @@
       "id": "A-SC026-025",
       "native": [
         {
-          "file": "publish/retained_chunked_continuation_test.go",
-          "test": "TestChunkedPublicationRetainedClosure"
+          "path": "publish/retained_chunked_continuation_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestChunkedPublicationRetainedClosure"
+          ],
+          "source_sha256": "39c8b151edc74ca7f022dfaaa7e12e0401dc253a88a01c7c9c1b7940caa5253e",
+          "bodies": [
+            {
+              "start": 2297,
+              "end": 12385,
+              "sha256": "0b7376a3536d8dccf99565f082ee339864226e2342a011a8aecbf7d538c0e842"
+            },
+            {
+              "start": 616,
+              "end": 2296,
+              "sha256": "6edaf3379aa1ee514ec110a0e5987976b41eddda01830a1a9c8f8217e8b0e369"
+            }
+          ]
         },
         {
-          "file": "cmd/tsuri/hot_export_test.go",
-          "test": "TestHotFullExportClosure"
+          "path": "cmd/tsuri/hot_export_test.go",
+          "package": "./cmd/tsuri",
+          "tests": [
+            "TestHotFullExportClosure"
+          ],
+          "source_sha256": "583925140aa14f26704e0e50f260d67bb8ec83b81e07f9a1c71b6b6e572b376e",
+          "bodies": [
+            {
+              "start": 343,
+              "end": 3731,
+              "sha256": "b2affb7e362b79c55ea73c2729644e82d7ef713dc99f0a9d7f0c7f2a563fdd53"
+            }
+          ]
         },
         {
-          "file": "build/prepare_test.go",
-          "test": "TestPrepareNoopLeavesFilesUnchanged"
+          "path": "build/prepare_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareNoopLeavesFilesUnchanged"
+          ],
+          "source_sha256": "8a20178686afca66b84f443f14d874fb9a877fd491bd3c839d244fbeda327afd",
+          "bodies": [
+            {
+              "start": 6123,
+              "end": 6678,
+              "sha256": "295deef233921616aac5ad47dbe63624137da6569eaecc0e36ebd77d60ea036a"
+            }
+          ]
         },
         {
-          "file": "build/prepare_test.go",
-          "test": "TestPrepareSwapsCompleteAndEquivalentRoots"
+          "path": "build/prepare_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareSwapsCompleteAndEquivalentRoots"
+          ],
+          "source_sha256": "8a20178686afca66b84f443f14d874fb9a877fd491bd3c839d244fbeda327afd",
+          "bodies": [
+            {
+              "start": 6679,
+              "end": 7398,
+              "sha256": "0b358a5a388c3c644d6560ae35e75123d761a65bf4085b1ef088ba7d465dc901"
+            }
+          ]
         },
         {
-          "file": "build/prepare_edges_test.go",
-          "test": "TestPrepareConfigurationRebuild"
+          "path": "build/prepare_edges_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareConfigurationRebuild"
+          ],
+          "source_sha256": "a96b6787a96d0df52d28ccb26db4c82af75ab24573580a27cb0f699ec81fa5b2",
+          "bodies": [
+            {
+              "start": 4623,
+              "end": 5497,
+              "sha256": "e61581ba2b03c5d7863db624c6d2e9200290bb2d7955d3825167f9b817c68331"
+            }
+          ]
         },
         {
-          "file": "publish/native_edges_test.go",
-          "test": "TestNativeValidTransitions"
+          "path": "publish/native_edges_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestNativeValidTransitions"
+          ],
+          "source_sha256": "1add0d1f9730adf1da385c0f5c9743a67d0c4471226026866aa56153fc4d0c9d",
+          "bodies": [
+            {
+              "start": 6754,
+              "end": 8560,
+              "sha256": "c44d34916ad8e0526df6b6aa2cdbb7ee0d249d0c4da134c2e8b06bb9fa6068ae"
+            }
+          ]
         },
         {
-          "file": "publish/native_edges_test.go",
-          "test": "TestNativeProfileMoveReusesFragment"
+          "path": "publish/native_edges_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestNativeProfileMoveReusesFragment"
+          ],
+          "source_sha256": "1add0d1f9730adf1da385c0f5c9743a67d0c4471226026866aa56153fc4d0c9d",
+          "bodies": [
+            {
+              "start": 14302,
+              "end": 15398,
+              "sha256": "c5c6fa09f07ff3331afd0997e2b374d6ea8ae681f76624091fa7dab985afac9a"
+            }
+          ]
         }
       ],
       "bdd": [],
