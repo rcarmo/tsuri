@@ -2269,6 +2269,31 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-049",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_reuse.go",
+          "function": "fieldReuse"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_reuse_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldReuseReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_reuse_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldReuseFixture"
+          ]
+        }
+      ]
     }
   ]
 }
