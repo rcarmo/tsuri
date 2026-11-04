@@ -143,6 +143,8 @@ Plain-text tokenisation keeps literal markup and local coordinates. Displays own
 
 ## Acceptance
 
+SC-029 executes the declared fuzz, differential, cross-build and asset gates. Fuzz logs must show active record-decoder and plain-text analyser executions. Differential checks require the native ranking oracle, analysed-language/phrase/isolated-field matching, typed sorts and independent codec goldens, plus real-WASM native parity and handwritten vectors in Chromium, Firefox and WebKit. Each required native or browser test must run and pass without a skipped child. Cross-build requires all five declared CLI targets with race instrumentation disabled in CGO-free children; it does not establish platform execution. Asset checks require current source provenance, exact embedded bytes, bootstrap/preview checks and the WASI dependency exclusion test. A successful command with no required test execution cannot satisfy these gates.
+
 | Scenario | Check |
 |---|---|
 | SC-027 | A reviewed corpus with metadata, filters and number and string sorts gives the reviewed results for any/all/none filters with and without words, filter-only and negation-only requests, sorts in both directions with missing values, facet and whole-profile counts, and loads only the descriptor routes for the named filter keys. A separate locality fixture has at least three filter leaves and checks the exact fetched route, including the absence of statistics, values and fragment reads. After an update that edits one page's filters and sorts and removes another, results, counts and order equal the reviewed post-update expectations and those of a full rebuild. A second sort type for a live field fails with `sort_type_conflict`. |

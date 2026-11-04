@@ -33,8 +33,8 @@ Feature: Searchable fields use independent plain-text token coordinates
     And title-only preparation assembles changed title postings and retains exact body and metadata postings
     And exact retained posting comparison allocates no temporary maps
     And canonical input normalisation owns 300 scalar tokens and anchors within one hundred allocations
-    And the active fuzz gate exercises record decoding and plain-text analysis
-    And differential, cross-build and asset gates execute their declared checks
+    And the active fuzz gate observes record decoding and plain-text analysis executions
+    And differential cross-build and asset gates observe every required execution and current assets
     And canonical two-field single-clause ranking preserves ten thousand exact results within eleven thousand allocations
     And canonical sparse conjunction ranking preserves complete frequencies within one hundred allocations
     And canonical sparse cross-field ranking preserves complete frequencies and owned local coordinates within 512 KiB
