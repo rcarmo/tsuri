@@ -25,8 +25,8 @@ Feature: Searchable fields use independent plain-text token coordinates
     And canonical field term edits preserve distant posting chunks and exact full-build bytes
     And durable field preparation preserves distant canonical posting chunks and exact full-build bytes
     And durable lexical preparation preserves at least two unchanged leaves among three canonical leaves
-    And private field state clones own nested document and checkpoint storage
-    And streamed private snapshots preserve state and canonical JSON
+    And independently read private snapshots and decoded field plans own every mutable component
+    And private pointer and preparation handoff JSON preserve exact canonical bytes without stored mutation
     And dense posting construction uses at most four MiB for ten thousand occurrences
     And document analysis uses at most 96 KiB for 300 plain-word tokens
     And posting document storage reserves distinct documents rather than occurrences

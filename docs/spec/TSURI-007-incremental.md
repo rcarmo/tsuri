@@ -114,6 +114,12 @@ SC-029 exercises a prepared generation with body, title and selected description
 
 Selected metadata is explicit stored configuration. A first publication includes its selected fields. Repeated identical input preserves the head and private bytes with zero analysis and writes. Changed input under the same configuration preserves selection and assigned IDs. Changing selection without complete input fails with `config_change_requires_complete`; complete input rebuilds the generation. Publication verifies the complete field generation before a separate private Commit.
 
+### Private snapshot ownership and JSON acceptance
+
+SC-029 reads published and candidate pointers, private document records and two independently decoded preparation plans. These values own their mutable storage. Mutating configuration, registry quarantine, retained roots, live-root entries, document field keys, filters, sorts, changed extraction tokens, anchors, metadata, client bytes, object bytes or counter maps in one result leaves the other result, the original plan and every stored byte unchanged. A fixture with two verified publications, one removal and a changed candidate supplies actual retained roots and a quarantined ID; empty mutation targets fail the check.
+
+Pointer snapshots use compact role-typed JSON. Encoding preserves the input value; decoding and re-encoding preserve the exact canonical bytes for both published and candidate pointers. The JSON names the current schema, selected metadata, root roles, registry and retained generations. A fresh read returns the same pointer and digest. Preparation handoff JSON preserves the exact canonical bytes after decoding through a reopened store, including changed input and counters, without embedding immutable object bodies. Neither encoding nor read-only reconstruction changes private or hosted files. No whole-corpus clone or compressed JSON snapshot is required.
+
 ## Host operations
 
 `publish.Host` supplies bounded `Read(ctx, path, limit)`, immutable `Put(ctx, path, bytes)`, `Head(ctx)` and conditional `SwapHead(ctx, expectedETag, bytes)`. A missing head has nil bytes and an empty ETag. A nil replacement removes the head conditionally; other replacements are canonical head JSON. A failed precondition returns `ErrPrecondition`. A head mutation followed by a failed durability step returns `ErrUncertain`, preserving its cause. Other errors do not imply that the switch succeeded. Callers resolve uncertainty by reading the head.
