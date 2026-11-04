@@ -23,8 +23,8 @@ Feature: Searchable fields use independent plain-text token coordinates
     And a title-only edit preserves body term roots without installing body terms or postings
     And sparse profile statistics change only the edited title length and match an independent tree
     And canonical field term edits preserve distant posting chunks and exact full-build bytes
-    And public field preparation reuses untouched hot posting blocks
-    And ordinary lexical posting leaves reuse unchanged canonical ranges
+    And durable field preparation preserves distant canonical posting chunks and exact full-build bytes
+    And durable lexical preparation preserves at least two unchanged leaves among three canonical leaves
     And private field state clones own nested document and checkpoint storage
     And streamed private snapshots preserve state and canonical JSON
     And dense posting construction uses at most four MiB for ten thousand occurrences

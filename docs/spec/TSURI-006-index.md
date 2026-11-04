@@ -117,6 +117,14 @@ For an inline/chunk transition, a bounded ordered probe may inspect a candidate 
 
 SC-029 checks `index.EditTerms` against default CDC boundaries, exact full-build bytes and independently specified posting rows. Its fixture has 4096 holders of `heron`, local word count 3 and weight 24 at position 0. Changing DocID 0 to position 1 preserves all other rows, keeps at least two unchanged posting chunks and emits only the exact new closure delta. Released descriptors are exactly the parent closure absent from the complete candidate. The chunked term retains DF 4096; each posting has the surface `heron`, one primary run and the independently expected position. Caller analyses and parent stored bytes remain unchanged.
 
+### Durable field preparation reuse acceptance
+
+SC-029 also checks `build.Prepare` after a verified publication and private-store commit, using ordinary CDC parameters. Its posting fixture has 4096 English documents with body `heron marsh` and title `title`. Only DocID 0 changes its body to `marsh heron`. Both terms retain DF 4096, body word count 2 and primary weight 24. Their positions swap only for DocID 0; each term preserves at least two distant posting chunks.
+
+The lexical fixture has DocID 0 with body `heron marsh` and DocID 1 with 4096 distinct words. Word *i* is `kingzz` followed by four little-endian base-26 lower-case letters for *i*, then `q`. Its position is *i*, word count 4096 and weight 24. Swapping DocID 0's two words changes their positions without changing any padding posting. The body term tree has at least three actual leaves and preserves at least two unchanged leaves.
+
+Each candidate analyses one document, preserves every unchanged private holder and matches the complete generation with the same assigned IDs. Manifest bytes, the full public object closure, newly installed objects and public released descriptors agree exactly with independent complete-build differences. Applying the actual delta over the parent, excluding releases, passes canonical tree and generation verification. Preparation preserves the committed private pointer, hosted bytes, original stored public objects and caller input. Transient encoding counters are not installed-object counts.
+
 ## Incremental filters and members
 
 `index.EditFilters` accepts a filters root and `index.FilterChange` rows containing assigned IDs and previous/replacement field-value sets. Values have set semantics, including repeated or reordered input values; empty sets contribute no membership. Invalid context names, values or duplicate changed IDs fail before a delta is returned. Each claimed previous membership must exist, and an unclaimed membership for a changed ID must not already exist in an affected field-value pair.
