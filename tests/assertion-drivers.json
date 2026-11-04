@@ -2254,10 +2254,20 @@
       "id": "A-SC029-021",
       "native": [
         {
-          "path": "search/field_rank_test.go",
+          "path": "search/query_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldRankCrossClauseLocations"
+            "TestQueryRankingOracle",
+            "TestQueryLocations",
+            "TestQueryResultOwnership"
+          ]
+        },
+        {
+          "path": "search/ranking_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldSparseCrossClauseStorage",
+            "TestRankingStorageOwnership"
           ]
         }
       ],

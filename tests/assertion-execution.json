@@ -34311,22 +34311,40 @@
     },
     {
       "id": "A-SC029-021",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Native tests check independent BM25 ranking vectors and exact local coordinates, sparse cross-field conjunction with independent score and word counts, and ownership of returned locations and matching inputs. Each named native test requires its own observed pass; pins generate no outcomes.",
       "bdd": [],
       "native": [
         {
-          "path": "search/field_rank_test.go",
-          "package": "./search",
-          "tests": [
-            "TestFieldRankCrossClauseLocations"
-          ],
-          "source_sha256": "39404bdaef91515f561df06daf89d91f1b056262b4789e60970fe300eeaf9108",
+          "path": "search/query_test.go",
+          "source_sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a",
           "bodies": [
             {
-              "start": 3776,
-              "end": 5116,
-              "sha256": "e2a4be52cbef9846c6941a5997c55bc4163175f6b0232c8c050482dafdeec173"
+              "start": 0,
+              "end": 15334,
+              "sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a"
             }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestQueryRankingOracle",
+            "TestQueryLocations",
+            "TestQueryResultOwnership"
+          ]
+        },
+        {
+          "path": "search/ranking_storage_test.go",
+          "source_sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 9783,
+              "sha256": "61c79f7f17c528545bd33819242795e6d02c10c65febce453f8c3b2472ca3864"
+            }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestFieldSparseCrossClauseStorage",
+            "TestRankingStorageOwnership"
           ]
         }
       ],
