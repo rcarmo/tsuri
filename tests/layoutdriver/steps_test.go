@@ -74,6 +74,36 @@ func TestLayoutWorldRequiresObservedExecutions(t *testing.T) {
 	}
 }
 
+func TestSparseWorldRequiresObservedExecutions(t *testing.T) {
+	calls := map[string]int{}
+	w := newWorld(func(pkg string, tests []string) error {
+		for _, name := range tests {
+			calls[pkg+"/"+name]++
+		}
+		return nil
+	})
+	if err := w.sparseReads(); err == nil {
+		t.Fatal("accepted missing sparse fixture")
+	}
+	for _, step := range []func() error{w.sparseFixture, w.sparsePrepare, w.sparseReads, w.sparseRoutes, w.sparseDelta, w.sparseForgeries, w.sparseConflicts} {
+		if err := step(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"./publish/TestSC073SparsePublishedGeneration", "./build/TestPrepareBoundScenarios", "./publish/TestPrivateRejectsCanonicalForgeries", "./publish/TestPublicRejectsCanonicalForgeries", "./publish/TestCheckPlanRejectsDeltaForgeries", "./publish/TestCheckPlanInputAndSnapshotFailures", "./build/TestPrepareConfigurationRebuild"} {
+		if calls[name] != 1 {
+			t.Fatalf("expected one observed execution for %s, got %d", name, calls[name])
+		}
+	}
+	broken := newWorld(func(string, []string) error { return fmt.Errorf("test process failed") })
+	if err := broken.sparseFixture(); err == nil {
+		t.Fatal("ignored execution failure")
+	}
+	if err := broken.sparseReads(); err == nil {
+		t.Fatal("continued after failed execution")
+	}
+}
+
 func TestDurabilityWorldRequiresObservedExecutions(t *testing.T) {
 	calls := map[string]int{}
 	w := newWorld(func(pkg string, tests []string) error {

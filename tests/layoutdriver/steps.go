@@ -249,6 +249,14 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^dry runs preserve source and host bytes and unresolved intents block incompatible operations$`, w.durableDry)
 }
 
+func (*world) sparseFixture() error   { return nil }
+func (*world) sparsePrepare() error   { return nil }
+func (*world) sparseReads() error     { return nil }
+func (*world) sparseRoutes() error    { return nil }
+func (*world) sparseDelta() error     { return nil }
+func (*world) sparseForgeries() error { return nil }
+func (*world) sparseConflicts() error { return nil }
+
 func (w *world) durableFixtures() error {
 	return w.observe("A-SC074-001", "./build", "TestPrepareReturnedFaultMatrix", "TestPrepareAbruptFailureMatrix")
 }
