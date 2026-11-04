@@ -18,7 +18,7 @@ func TestFieldSnapshotScenario(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := strings.Index(string(raw), "    And independently read private snapshots")
-	end := strings.Index(string(raw), "    And dense posting construction")
+	end := strings.Index(string(raw), "    And canonical posting assembly")
 	if start < 0 || end <= start {
 		t.Fatal("SC029 snapshot boundaries missing")
 	}

@@ -14,12 +14,9 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
-	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
 	"gitea.local/rcarmo/tsuri/publish"
 	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
@@ -214,78 +211,4 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		_, err = build.CheckWithColumns(next.Candidate)
 		return err
 	})
-	ctx.Step(`^posting document storage reserves distinct documents rather than occurrences$`, func() error {
-		var docs []index.Analysed
-		for _, id := range []uint32{9, 3, 20} {
-			e, err := analysis.ExtractHTML("capacity", []byte(`<html lang="en"><body>heron heron heron</body></html>`))
-			if err != nil {
-				return err
-			}
-			docs = append(docs, index.Analysed{ID: id, Analysis: analysis.AnalyseDocument(e)})
-		}
-		terms, err := index.Postings(docs)
-		if err != nil {
-			return err
-		}
-		if len(terms) != 1 || terms[0].Key != "heron" {
-			return fmt.Errorf("A-SC029-056 expected one heron term; got %+v", terms)
-		}
-		for _, term := range terms {
-			if len(term.Docs) != 3 || cap(term.Docs) != 3 {
-				return fmt.Errorf("A-SC029-056 document storage len%d cap%d;want3/3", len(term.Docs), cap(term.Docs))
-			}
-		}
-		return nil
-	})
-	ctx.Step(`^document analysis uses at most 96 KiB for 300 plain-word tokens$`, func() error {
-		e := analysis.Extraction{Language: "en"}
-		for i := 0; i < 300; i++ {
-			e.Tokens = append(e.Tokens, analysis.Token{Text: fmt.Sprintf("word%d", i), Position: uint32(i), Weight: 24, Origin: "body"})
-		}
-		var analysed analysis.Analysis
-		result := testing.Benchmark(func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
-				analysed = analysis.AnalyseDocument(e)
-			}
-		})
-		if analysed.WordCount != 300 || len(analysed.Terms) != 300 || analysed.Profile != "en" || analysed.Version != analysis.AnalyserVersion {
-			return fmt.Errorf("A-SC029-055 analysis lost words/terms: %+v", analysed)
-		}
-		if result.AllocedBytesPerOp() > 96<<10 {
-			return fmt.Errorf("A-SC029-055 analysis allocated%d;want<=96KiB", result.AllocedBytesPerOp())
-		}
-		return nil
-	})
-	ctx.Step(`^dense posting construction uses at most four MiB for ten thousand occurrences$`, func() error {
-		docs := make([]index.Analysed, 100)
-		for i := range docs {
-			docs[i] = index.Analysed{ID: uint32(i), Analysis: analysis.Analysis{Version: analysis.AnalyserVersion, Profile: "en", WordCount: 100}}
-			for j := 0; j < 100; j++ {
-				key := fmt.Sprintf("word%d", (i+j)%200)
-				docs[i].Analysis.Terms = append(docs[i].Analysis.Terms, analysis.Term{Key: key, Surface: key, Position: uint32(j), Weight: 24, Origin: "body", Kind: analysis.KindWord})
-			}
-		}
-		var postings []format.TermPostings
-		result := testing.Benchmark(func(b *testing.B) {
-			for i := 0; i < b.N; i++ {
-				var err error
-				postings, err = index.Postings(docs)
-				if err != nil {
-					b.Fatal(err)
-				}
-			}
-		})
-		occurrences := 0
-		for _, term := range postings {
-			occurrences += len(term.Occurrences())
-		}
-		if len(postings) != 199 || occurrences != 10000 {
-			return fmt.Errorf("A-SC029-054 produced %d terms/%d occurrences; want 199/10000", len(postings), occurrences)
-		}
-		if result.AllocedBytesPerOp() > 4<<20 {
-			return fmt.Errorf("A-SC029-054 postings allocated%d;want<=4MiB", result.AllocedBytesPerOp())
-		}
-		return nil
-	})
-
 }

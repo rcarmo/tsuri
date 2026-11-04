@@ -1,6 +1,89 @@
 package querydriver
 
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os/exec"
+	"strings"
+
+	"github.com/cucumber/godog"
+)
+
+func InitialiseFieldStorage(ctx *godog.ScenarioContext) {
+	ctx.Step(`^canonical posting assembly preserves all ten thousand occurrences within four MiB$`, fieldStorageDense)
+	ctx.Step(`^document analysis preserves 300 plain-word tokens within 96 KiB$`, fieldStorageAnalysis)
+	ctx.Step(`^canonical posting rows reserve exactly the distinct document count$`, fieldStorageDistinct)
+}
+func fieldStorageDense() error {
+	return fieldStorageRun("A-SC029-054", "./index", "TestPostingAssemblyStorage")
+}
+func fieldStorageAnalysis() error {
+	return fieldStorageRun("A-SC029-055", "./analysis", "TestDocumentAnalysisAllocation")
+}
+func fieldStorageDistinct() error {
+	return fieldStorageRun("A-SC029-056", "./index", "TestPostingDistinctDocumentStorage")
+}
+
+func fieldStorageRun(id, pkg, name string) error {
+	cmd := exec.Command("go", "test", pkg, "-count=1", "-json", "-run", "^"+name+"$")
+	cmd.Dir = "../.."
+	raw, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("%s native storage check: %w\n%s", id, err, raw)
+	}
+	return checkFieldStorageRun(id, pkg, name, raw)
+}
+
 // checkFieldStorageRun admits the required native test's complete event stream.
 func checkFieldStorageRun(id, pkg, name string, output []byte) error {
+	invalid := func() error {
+		return fmt.Errorf("%s missing, skipped, failed or unordered native storage execution %s/%s", id, pkg, name)
+	}
+	path := "gitea.local/rcarmo/tsuri/" + strings.TrimPrefix(pkg, "./")
+	started, passed, done := false, false, false
+	scanner := bufio.NewScanner(bytes.NewReader(output))
+	scanner.Buffer(make([]byte, 4096), 1<<20)
+	for scanner.Scan() {
+		var event struct{ Action, Package, Test string }
+		if json.Unmarshal(scanner.Bytes(), &event) != nil || event.Package != path || done {
+			return invalid()
+		}
+		if event.Test != "" {
+			if event.Test != name {
+				return invalid()
+			}
+			switch event.Action {
+			case "run":
+				if started {
+					return invalid()
+				}
+				started = true
+			case "pass":
+				if !started || passed {
+					return invalid()
+				}
+				passed = true
+			case "output":
+			default:
+				return invalid()
+			}
+		} else {
+			switch event.Action {
+			case "start", "output":
+			case "pass":
+				if !started || !passed {
+					return invalid()
+				}
+				done = true
+			default:
+				return invalid()
+			}
+		}
+	}
+	if scanner.Err() != nil || !done {
+		return invalid()
+	}
 	return nil
 }
