@@ -8,9 +8,11 @@ Feature: TSURI-006 native index build and query
     Native continuations cover streamed prefix failure (A-SC026-010), staged
     descriptor identity and progress (A-SC026-011), interleaved request ownership
     and teardown (A-SC026-012), contextual tree routes and bounded depth
-    (A-SC026-013), lazy data commits and refresh checkpoints (A-SC026-014),
+    (A-SC026-013), query admission preserved across fragment failure and
+    atomic data refresh checkpoints (A-SC026-014),
     variants, phrases and sparse IDs (A-SC026-015), and warmed object lookup
-    without error-path strings while preserving cancellation (A-SC026-016).
+    with zero lookup allocations, two ownership polls and one contextual
+    check while preserving cancellation (A-SC026-016).
     Chunked posting rows preserve sparse IDs, local surfaces, complete
     occurrences, canonical CDC boundaries and unchanged chunks (A-SC026-017).
     Context validation binds profile, field, term and numeric ranges
