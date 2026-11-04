@@ -27,33 +27,6 @@ import (
 )
 
 func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
-	ctx.Step(`^hot posting assembly encodes only changed canonical blocks$`, func() error {
-		term := format.TermPostings{Key: "heron", Surfaces: []string{"heron"}, Docs: []format.DocPosting{{DocDelta: 0, WordCount: 3, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}, {DocDelta: 1, WordCount: 3, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}
-		opt := index.Options{LeafBytes: 64, DocsPerLeaf: 1, Fanout: 2}
-		first, err := index.AssemblePostingsIncremental("analysis-v1", "en", term, opt, nil)
-		if err != nil {
-			return err
-		}
-		term.Docs[0].Runs[0].Positions = []uint32{1}
-		next, err := index.AssemblePostingsIncremental("analysis-v1", "en", term, opt, &first)
-		if err != nil {
-			return err
-		}
-		if next.BlocksEncoded != 1 || next.Blocks[1].Descriptor != first.Blocks[1].Descriptor {
-			return fmt.Errorf("A-SC029-049 hot blocks encoded %d", next.BlocksEncoded)
-		}
-		if _, ok := next.Tree.Files[first.Blocks[1].Descriptor.Path()]; ok {
-			return fmt.Errorf("A-SC029-049 untouched block emitted")
-		}
-		full, err := index.AssemblePostingsIncremental("analysis-v1", "en", term, opt, nil)
-		if err != nil {
-			return err
-		}
-		if full.Tree.Root != next.Tree.Root {
-			return fmt.Errorf("A-SC029-049 full root differs")
-		}
-		return nil
-	})
 	ctx.Step(`^public field preparation reuses untouched hot posting blocks$`, func() error {
 		ctx := context.Background()
 		sink := build.MemorySink{}

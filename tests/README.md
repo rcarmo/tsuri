@@ -63,7 +63,14 @@ make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/quer
   TEST_RUN='TestFieldUpdate'
 ```
 
-The remaining field posting-reuse, storage and allocation acceptance is separate.
+The direct posting-reuse callback uses `InitialiseFieldReuse` and `index.EditTerms` on 4096 independently specified `heron` holders. It checks every local posting, exact added/released objects against a full build, preserved distant chunks and unchanged caller/parent bytes. Its native fixture and 15 synthetic sensitivity checks run untagged; `TestFieldReuseScenario` executes this one root step:
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver \
+  TEST_RUN='TestFieldReuse'
+```
+
+The remaining field preparation/lexical reuse, storage and allocation acceptance is separate.
 
 The surface driver's seven expectation-mismatch checks require named failures for incorrect URLs, missing empty responses, totals, ordering, highlights and missing highlighted/ranked responses. These and the filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
 
