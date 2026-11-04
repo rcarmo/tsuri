@@ -21,16 +21,104 @@
       "id": "A-SC010-005",
       "native": [
         {
-          "path": "search/snapshot_characterization_test.go",
+          "path": "search/request_continuations_test.go",
           "package": "./search",
           "tests": [
-            "TestSnapshotCharacterizationRefreshTiming",
-            "TestSnapshotCharacterizationChangedRefresh"
+            "TestSnapshotRefreshCheckpoints"
+          ],
+          "source_sha256": "ea45cbeb22ec9a881e14ee92ef1299685a3bbe41947203a3e592502b584438f3",
+          "bodies": [
+            {
+              "start": 4016,
+              "end": 7424,
+              "sha256": "df9e095bd17a6c0d922ee78a708e6762475d168f8788c31645c69ef5c2839830"
+            },
+            {
+              "start": 243,
+              "end": 357,
+              "sha256": "001e47ff357613898118f952e656b3d79daacdeceedf418397538e9e47bac525"
+            }
+          ]
+        },
+        {
+          "path": "search/snapshot_test.go",
+          "package": "./search",
+          "tests": [
+            "TestSnapshotRefresh"
+          ],
+          "source_sha256": "66a5143d306783f66c049c9e32ceeae3bd1c2369b9e5cf82c9ff5a21f0e099ec",
+          "bodies": [
+            {
+              "start": 3707,
+              "end": 5546,
+              "sha256": "3d672d9101f130ea5e42e0985feaf13a0f480f6de0897473375fd1bca85fa2c7"
+            },
+            {
+              "start": 269,
+              "end": 684,
+              "sha256": "28ce1cd4ebaa5a8dca4765fe354236827af46a1e0148aa5b0f1ded0ac02a88f3"
+            },
+            {
+              "start": 685,
+              "end": 1316,
+              "sha256": "04d8ccc2b263e70827eb2dc3c60c8751d16085bfaf57bdc0293796e97175bdcf"
+            },
+            {
+              "start": 1317,
+              "end": 1491,
+              "sha256": "63184e90bd5c6b8755a39d2d631b5e28599b66eac057d3a4e4f12df4f6b88654"
+            },
+            {
+              "start": 1492,
+              "end": 1699,
+              "sha256": "f8e8c169292bc20f41cc1c85e0c9b70c1186b0c6d6bfe8c8b78db0bd48521b0c"
+            },
+            {
+              "start": 1700,
+              "end": 1888,
+              "sha256": "5649c1822f2a1ec6c51f9b580f88335c67e4f8a9e625bf4bb44d7efd5c5617ca"
+            }
+          ]
+        },
+        {
+          "path": "search/objects_test.go",
+          "package": "./search",
+          "tests": [
+            "TestObjectRefreshIdentity"
+          ],
+          "source_sha256": "5c7ebb5fd6fe81195bfdc47ff6c4bf1e5a9bdf488981d40232bb6b5a310e2715",
+          "bodies": [
+            {
+              "start": 5708,
+              "end": 7289,
+              "sha256": "c9a964a669ad02154a62d8640091619bb18e359c81562a73b9046703f04719fa"
+            },
+            {
+              "start": 151,
+              "end": 630,
+              "sha256": "ea5b588f0d8bd13e0e4351d22b7620c812230d41471f31a43b90c33a128d6bb0"
+            },
+            {
+              "start": 631,
+              "end": 852,
+              "sha256": "70017e36e538d05243d78e1c0baece7057e615e83f9460144050a974e7911eb2"
+            },
+            {
+              "start": 853,
+              "end": 1060,
+              "sha256": "922530ed151c1f4b950bc7ca4d0baae9cc783a6706049bd255ff7280c96cb349"
+            },
+            {
+              "start": 1061,
+              "end": 1279,
+              "sha256": "8136bb98132e3965b11b95cb50e0168a1513b3e6d54d3fc611df391a7b98301d"
+            }
           ]
         }
       ],
       "bdd": [],
-      "review": "Failed refresh preserves metadata, maps and requests; a successful changed-head retry clears request/cache state and preserves nextToken."
+      "review": "Canonical snapshot refresh at the exact expiry boundary; non-vacuous resident/pending objects, descriptor/cursor identity and LRU accounting survive failed metadata. Changed-head retry binds sampled time and exact head/manifest order, releases old request/cache state and never reuses supply tokens. Native-only continuation; no inferred runtime outcomes.",
+      "suites": []
     },
     {
       "id": "A-SC025-006",
@@ -139,30 +227,261 @@
       "id": "A-SC026-011",
       "native": [
         {
-          "path": "search/record_load_test.go",
+          "path": "search/objects_test.go",
           "package": "./search",
           "tests": [
-            "TestRequestDescriptorsSurviveEviction"
+            "TestObjectCacheContextAndLRU",
+            "TestObjectFailureAtomicity"
+          ],
+          "source_sha256": "5c7ebb5fd6fe81195bfdc47ff6c4bf1e5a9bdf488981d40232bb6b5a310e2715",
+          "bodies": [
+            {
+              "start": 7290,
+              "end": 9308,
+              "sha256": "90a8a8e6a5814df6acd13f21f2268c182dec2f6ca518cfb147b30d75c82b71d9"
+            },
+            {
+              "start": 2921,
+              "end": 5707,
+              "sha256": "04b3955162fb9fc26ab233e6fc90916f09d592f3e60ddac4c67a2430033c2500"
+            },
+            {
+              "start": 151,
+              "end": 630,
+              "sha256": "ea5b588f0d8bd13e0e4351d22b7620c812230d41471f31a43b90c33a128d6bb0"
+            },
+            {
+              "start": 631,
+              "end": 852,
+              "sha256": "70017e36e538d05243d78e1c0baece7057e615e83f9460144050a974e7911eb2"
+            },
+            {
+              "start": 853,
+              "end": 1060,
+              "sha256": "922530ed151c1f4b950bc7ca4d0baae9cc783a6706049bd255ff7280c96cb349"
+            },
+            {
+              "start": 1061,
+              "end": 1279,
+              "sha256": "8136bb98132e3965b11b95cb50e0168a1513b3e6d54d3fc611df391a7b98301d"
+            }
+          ]
+        },
+        {
+          "path": "search/matching_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingOwnership",
+            "TestFieldMatchingChunked"
+          ],
+          "source_sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93",
+          "bodies": [
+            {
+              "start": 10365,
+              "end": 12709,
+              "sha256": "6c98bc224fbe9089501b121ef826b1bd2425e72eb4ecb56f02ecfa836942fb9f"
+            },
+            {
+              "start": 9228,
+              "end": 10364,
+              "sha256": "f768a09fe5b42062820536920ace5eedd91e6fbf801a3299f069b6140b4342df"
+            },
+            {
+              "start": 592,
+              "end": 754,
+              "sha256": "3e7f6da156b94943001926cc5282628edf68813a400cd73120ebfd5cbe4e68b6"
+            },
+            {
+              "start": 358,
+              "end": 591,
+              "sha256": "acdef12b339379c03045839f3242ba7cdb7c04e1ffb24a42f90902c513e41006"
+            },
+            {
+              "start": 755,
+              "end": 1422,
+              "sha256": "56203df201b846c4366f721e3a4b3712cfae4e096dc1f42d88ad81d767e79e79"
+            },
+            {
+              "start": 1423,
+              "end": 3198,
+              "sha256": "54d836e0e8b307022838713f8c19ebffec10211f2a8e40393681dc55a9503d4b"
+            },
+            {
+              "start": 3199,
+              "end": 4050,
+              "sha256": "8f47e24759d4ef3714f7170be901898323dff55bf3d3440cb363024314687709"
+            }
+          ]
+        },
+        {
+          "path": "search/matching_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingInputsAndLifecycle",
+            "TestFieldMatchingRoutedReads"
+          ],
+          "source_sha256": "ab92a699b989d3feb8fc40f9dc61cdb04361e0891e8615ff3aa6066e27472139",
+          "bodies": [
+            {
+              "start": 2835,
+              "end": 4770,
+              "sha256": "acd933f42f287e2106ae4b9658855d988a9e04cea6620c8e9abecd89910dfa78"
+            },
+            {
+              "start": 411,
+              "end": 1794,
+              "sha256": "390f6f0a6bdb1c9aa5052bb448c8cfe813f20f6722ea54ae52d7611a99e58c43"
+            },
+            {
+              "start": 4771,
+              "end": 5188,
+              "sha256": "f51351134405ddcb8b2ee1cbfe0df1b0d3e3d9840a53d1925ee83fdab1801861"
+            }
           ]
         }
       ],
-      "bdd": []
+      "bdd": [],
+      "review": "Canonical request descriptor identity survives LRU eviction and rejects conflicting descriptors before fetch. Shared matcher tests exercise stable repeated needs, ownership/supply failures, chunk progress and independent exact routed prefix reads without compatibility cursors.",
+      "suites": []
     },
     {
       "id": "A-SC026-012",
       "native": [
         {
-          "path": "search/staged_ownership_test.go",
+          "path": "search/request_continuations_test.go",
           "package": "./search",
           "tests": [
-            "TestStagedCrossRequestSupply",
-            "TestStagedOverlappingSupply",
-            "TestStagedRequestTeardown",
-            "TestStagedOverlappingSlotValidation"
+            "TestObjectRequestTeardown"
+          ],
+          "source_sha256": "ea45cbeb22ec9a881e14ee92ef1299685a3bbe41947203a3e592502b584438f3",
+          "bodies": [
+            {
+              "start": 1934,
+              "end": 4015,
+              "sha256": "01fefd04f0230fbe108e32b84a89976c4163b66e8d884cee317ddf1e668c37d1"
+            },
+            {
+              "start": 243,
+              "end": 357,
+              "sha256": "001e47ff357613898118f952e656b3d79daacdeceedf418397538e9e47bac525"
+            }
+          ]
+        },
+        {
+          "path": "search/objects_test.go",
+          "package": "./search",
+          "tests": [
+            "TestObjectFailureAtomicity",
+            "TestObjectCallbacks"
+          ],
+          "source_sha256": "5c7ebb5fd6fe81195bfdc47ff6c4bf1e5a9bdf488981d40232bb6b5a310e2715",
+          "bodies": [
+            {
+              "start": 2921,
+              "end": 5707,
+              "sha256": "04b3955162fb9fc26ab233e6fc90916f09d592f3e60ddac4c67a2430033c2500"
+            },
+            {
+              "start": 9309,
+              "end": 10709,
+              "sha256": "12d3f3ca96a18f3a7f1c3fe33d6291474a01b55a66a6d072e315c668bfabb8b2"
+            },
+            {
+              "start": 151,
+              "end": 630,
+              "sha256": "ea5b588f0d8bd13e0e4351d22b7620c812230d41471f31a43b90c33a128d6bb0"
+            },
+            {
+              "start": 631,
+              "end": 852,
+              "sha256": "70017e36e538d05243d78e1c0baece7057e615e83f9460144050a974e7911eb2"
+            },
+            {
+              "start": 853,
+              "end": 1060,
+              "sha256": "922530ed151c1f4b950bc7ca4d0baae9cc783a6706049bd255ff7280c96cb349"
+            },
+            {
+              "start": 1061,
+              "end": 1279,
+              "sha256": "8136bb98132e3965b11b95cb50e0168a1513b3e6d54d3fc611df391a7b98301d"
+            }
+          ]
+        },
+        {
+          "path": "search/objects_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestObjectCancellationTokensAndCachedContext"
+          ],
+          "source_sha256": "31050f5170d5a649b82c24fbc183d7b7dc5e655b736ccdc6a92e5babc139f4f6",
+          "bodies": [
+            {
+              "start": 1763,
+              "end": 5009,
+              "sha256": "602deb4df27441b4fb5565a10be79b1bf38e07a657efef655ffb6a9487b2e78a"
+            }
+          ]
+        },
+        {
+          "path": "search/query_lifecycle_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQueryLifecycle"
+          ],
+          "source_sha256": "565ef53977ed03245415fc3a6c7bc5ad2f1d8a7a85a52879e1472439d16636de",
+          "bodies": [
+            {
+              "start": 713,
+              "end": 3163,
+              "sha256": "5379002f863861d841822407ec79200cf78a351f492a6039aaa4631fe3524a21"
+            },
+            {
+              "start": 149,
+              "end": 712,
+              "sha256": "51368792b696083412cad97014e355cd5210337cb790afee76b9edc03891723b"
+            }
+          ]
+        },
+        {
+          "path": "search/data_lifecycle_test.go",
+          "package": "./search",
+          "tests": [
+            "TestDataForeignAndCompletedSupplies"
+          ],
+          "source_sha256": "0c1d45739b03f4a9513d265e037fc7406262c746fcdc9f2fc05c133cded396c4",
+          "bodies": [
+            {
+              "start": 1082,
+              "end": 2093,
+              "sha256": "12e62da9ddd68b7c314ad53cb95d1df18fcbb5b5cdff2e85244b77d03f4b8ffa"
+            }
+          ]
+        },
+        {
+          "path": "search/data_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestDataFailureMatrix"
+          ],
+          "source_sha256": "cca83688971df4baef17b70415a6df3f4775cfc1f5d4982c9596ebcbaf4edade",
+          "bodies": [
+            {
+              "start": 419,
+              "end": 3241,
+              "sha256": "038c7aab0c6ed3eb75a59f0072ab9ed5080626b06936413a0834c88a87e8b1e2"
+            },
+            {
+              "start": 190,
+              "end": 418,
+              "sha256": "e28a85da43a26f6eb14ff91927fb039bd793680f1b95e2260f180a72c6fa55b3"
+            }
           ]
         }
       ],
-      "bdd": []
+      "bdd": [],
+      "review": "Canonical object, query and data cursor ownership rejects wrong/foreign/duplicate/stale/reentrant supplies. Explicit teardown inspects cleared descriptor maps, route stack, records, matcher buffers and successor token progress. Actual lifecycle matrices prove failed old work does not damage successors.",
+      "suites": []
     },
     {
       "id": "A-SC026-013",
@@ -190,30 +509,136 @@
       "id": "A-SC026-014",
       "native": [
         {
-          "path": "search/cache_test.go",
+          "path": "search/request_continuations_test.go",
           "package": "./search",
           "tests": [
-            "TestDecodedCacheFailureAndDescriptor"
+            "TestDataFailurePreservesQueryAdmission",
+            "TestDataRefreshCheckpoints"
+          ],
+          "source_sha256": "ea45cbeb22ec9a881e14ee92ef1299685a3bbe41947203a3e592502b584438f3",
+          "bodies": [
+            {
+              "start": 7425,
+              "end": 9168,
+              "sha256": "d14469bcca0418ea63223ea2e0337273489f802352eff342d484665d876051cd"
+            },
+            {
+              "start": 9169,
+              "end": 11260,
+              "sha256": "3ff78c87a5cf430c43f658b520dad90f8ecebba1dd017b1f2ed5fe0d53fdbc4a"
+            },
+            {
+              "start": 243,
+              "end": 357,
+              "sha256": "001e47ff357613898118f952e656b3d79daacdeceedf418397538e9e47bac525"
+            }
           ]
         },
         {
-          "path": "search/record_load_test.go",
+          "path": "search/data_test.go",
           "package": "./search",
           "tests": [
-            "TestRequestDescriptorsSurviveEviction"
+            "TestDataOwnership"
+          ],
+          "source_sha256": "fd75240acfdb6e5780bad089461063baf8df4dbac0b8a6d5ce8125bcb0288804",
+          "bodies": [
+            {
+              "start": 4611,
+              "end": 5240,
+              "sha256": "0fbab41befbe32f93809194678770a797846387c009ff839dcb5cc5cc30017c8"
+            },
+            {
+              "start": 134,
+              "end": 686,
+              "sha256": "a29f76edf510ae1eac6ebd7355a5e58ade54e355a256c43208cea2b0f232aa02"
+            }
           ]
         },
         {
-          "path": "search/staged_ownership_test.go",
+          "path": "search/data_edges_test.go",
           "package": "./search",
           "tests": [
-            "TestStagedRequestTeardown",
-            "TestStagedOverlappingSlotValidation"
+            "TestDataFailureMatrix",
+            "TestDataCachedReentrancy"
+          ],
+          "source_sha256": "cca83688971df4baef17b70415a6df3f4775cfc1f5d4982c9596ebcbaf4edade",
+          "bodies": [
+            {
+              "start": 419,
+              "end": 3241,
+              "sha256": "038c7aab0c6ed3eb75a59f0072ab9ed5080626b06936413a0834c88a87e8b1e2"
+            },
+            {
+              "start": 3242,
+              "end": 4279,
+              "sha256": "28e1051238a36d84873e8af3d56e9e71dc3d64cae071748a99b2ca6912b05e9b"
+            },
+            {
+              "start": 190,
+              "end": 418,
+              "sha256": "e28a85da43a26f6eb14ff91927fb039bd793680f1b95e2260f180a72c6fa55b3"
+            }
+          ]
+        },
+        {
+          "path": "search/query_lifecycle_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQuerySnapshotRefresh"
+          ],
+          "source_sha256": "565ef53977ed03245415fc3a6c7bc5ad2f1d8a7a85a52879e1472439d16636de",
+          "bodies": [
+            {
+              "start": 3164,
+              "end": 4872,
+              "sha256": "e4318178baea9c903de86da442fb097e1e6daa9af7f88d00e529a71bfe0a2050"
+            },
+            {
+              "start": 149,
+              "end": 712,
+              "sha256": "51368792b696083412cad97014e355cd5210337cb790afee76b9edc03891723b"
+            }
+          ]
+        },
+        {
+          "path": "search/objects_test.go",
+          "package": "./search",
+          "tests": [
+            "TestObjectCacheContextAndLRU"
+          ],
+          "source_sha256": "5c7ebb5fd6fe81195bfdc47ff6c4bf1e5a9bdf488981d40232bb6b5a310e2715",
+          "bodies": [
+            {
+              "start": 7290,
+              "end": 9308,
+              "sha256": "90a8a8e6a5814df6acd13f21f2268c182dec2f6ca518cfb147b30d75c82b71d9"
+            },
+            {
+              "start": 151,
+              "end": 630,
+              "sha256": "ea5b588f0d8bd13e0e4351d22b7620c812230d41471f31a43b90c33a128d6bb0"
+            },
+            {
+              "start": 631,
+              "end": 852,
+              "sha256": "70017e36e538d05243d78e1c0baece7057e615e83f9460144050a974e7911eb2"
+            },
+            {
+              "start": 853,
+              "end": 1060,
+              "sha256": "922530ed151c1f4b950bc7ca4d0baae9cc783a6706049bd255ff7280c96cb349"
+            },
+            {
+              "start": 1061,
+              "end": 1279,
+              "sha256": "8136bb98132e3965b11b95cb50e0168a1513b3e6d54d3fc611df391a7b98301d"
+            }
           ]
         }
       ],
       "bdd": [],
-      "review": "Descriptor conflicts before fetch, resident/pending validation, failed-object refetch, request history reset, and pending/resident rollback ownership."
+      "review": "Canonical lazy data admission keeps earlier successful query objects when a later fragment fetch fails; repaired dependencies are refetched and owned results complete. Exact failed/same-head/changed-head data refresh checkpoints, copied input, cache context, lifecycle and reentrant matrices remain mandatory.",
+      "suites": []
     },
     {
       "id": "A-SC026-015",
@@ -233,14 +658,29 @@
       "id": "A-SC026-016",
       "native": [
         {
-          "path": "search/record_load_alloc_test.go",
+          "path": "search/request_continuations_test.go",
           "package": "./search",
           "tests": [
-            "TestCachedLookupAllocations"
+            "TestObjectCachedLookupAllocations"
+          ],
+          "source_sha256": "ea45cbeb22ec9a881e14ee92ef1299685a3bbe41947203a3e592502b584438f3",
+          "bodies": [
+            {
+              "start": 358,
+              "end": 1933,
+              "sha256": "12d128206e1eadb991d2a61dd1f59c3f2293084db56508a27d15c7511e555a32"
+            },
+            {
+              "start": 243,
+              "end": 357,
+              "sha256": "001e47ff357613898118f952e656b3d79daacdeceedf418397538e9e47bac525"
+            }
           ]
         }
       ],
-      "bdd": []
+      "bdd": [],
+      "review": "Successful warmed canonical recordCursor.Next lookup only: zero allocations in three 25-iteration measurements, identical cached record, two context/ownership polls and one parent check per call, no extra fetch. Cancelled cached lookup fails atomically while retaining earlier committed objects. Setup, cursor allocation and user callback allocation are outside measurement.",
+      "suites": []
     },
     {
       "id": "A-SC026-017",
