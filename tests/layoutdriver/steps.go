@@ -190,6 +190,10 @@ func checkNativeExecution(pkg string, names []string, raw []byte) error {
 			if state != 1 {
 				return invalid()
 			}
+			parent := e.Test[:strings.LastIndex(e.Test, "/")]
+			if parent != root && children[parent] != 1 {
+				return invalid()
+			}
 			target = children
 		}
 		switch e.Action {
@@ -209,6 +213,9 @@ func checkNativeExecution(pkg string, names []string, raw []byte) error {
 			}
 			target[e.Test] = 2
 		case "output":
+			if target[e.Test] != 1 {
+				return invalid()
+			}
 		default:
 			return invalid()
 		}
