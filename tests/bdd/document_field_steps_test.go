@@ -27,56 +27,6 @@ import (
 )
 
 func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
-	ctx.Step(`^private field state clones own nested document and checkpoint storage$`, func() error {
-		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
-		if err != nil {
-			return err
-		}
-		p, err := build.Prepare(context.Background(), state.New("clone-bdd", state.Options{}), []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "heron", Extraction: e}}}, build.MemorySink{}, build.WithSearchableFields(nil))
-		if err != nil {
-			return err
-		}
-		before, err := json.Marshal(p.Candidate)
-		if err != nil {
-			return err
-		}
-		copy := p.Candidate.Clone()
-		documents, fields := 0, 0
-		for _, doc := range copy.Docs {
-			if len(doc.Extraction.Tokens) == 0 || len(doc.Analysis.Terms) == 0 {
-				return fmt.Errorf("A-SC029-052 missing document mutation targets")
-			}
-			doc.Extraction.Tokens[0].Text = "altered"
-			doc.Analysis.Terms[0].Key = "altered"
-			documents++
-		}
-		if copy.FieldTrees == nil {
-			return fmt.Errorf("A-SC029-052 missing field mutation targets")
-		}
-		for id, record := range copy.FieldTrees.Documents {
-			for i := range record.Fields {
-				if len(record.Fields[i].Analysis.Terms) == 0 {
-					return fmt.Errorf("A-SC029-052 missing field terms")
-				}
-				record.Fields[i].Analysis.Terms[0].Key = "altered"
-				fields++
-			}
-			copy.FieldTrees.Documents[id] = record
-		}
-		mutated, err := json.Marshal(copy)
-		if err != nil {
-			return err
-		}
-		if documents != 1 || fields != 2 || bytes.Equal(mutated, before) {
-			return fmt.Errorf("A-SC029-052 mutated %d documents/%d fields; want 1/2", documents, fields)
-		}
-		after, err := json.Marshal(p.Candidate)
-		if err != nil || !bytes.Equal(before, after) {
-			return fmt.Errorf("A-SC029-052 clone aliases parent: %v", err)
-		}
-		_, err = build.CheckWithColumns(p.Candidate)
-		return err
-	})
 	ctx.Step(`^browser query dependencies exclude runtime regular expressions$`, func() error {
 		command := exec.Command("go", "test", "./client", "-count=1", "-run", "^TestCoreHasNoHTTP$")
 		command.Dir = "../.."
@@ -337,44 +287,5 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		}
 		return nil
 	})
-	ctx.Step(`^streamed private snapshots preserve state and canonical JSON$`, func() error {
-		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
-		if err != nil {
-			return err
-		}
-		p, err := build.Prepare(context.Background(), state.New("snapshot-bdd", state.Options{}), []build.Change{{Upsert: &build.Upsert{SourceKey: "a", URL: "/a", Title: "heron", Extraction: e}}}, build.MemorySink{}, build.WithSearchableFields(nil))
-		if err != nil {
-			return err
-		}
-		expectedJSON, err := json.Marshal(p.Candidate)
-		if err != nil {
-			return err
-		}
-		stored, err := state.Marshal(p.Candidate)
-		if err != nil {
-			return err
-		}
-		afterJSON, err := json.Marshal(p.Candidate)
-		if err != nil || !bytes.Equal(afterJSON, expectedJSON) {
-			return fmt.Errorf("A-SC029-053 encoding mutated input: %v", err)
-		}
-		zr, err := gzip.NewReader(bytes.NewReader(stored))
-		if err != nil {
-			return err
-		}
-		actualJSON, readErr := io.ReadAll(zr)
-		closeErr := zr.Close()
-		if readErr != nil || closeErr != nil || !bytes.Equal(actualJSON, expectedJSON) {
-			return fmt.Errorf("A-SC029-053 canonical JSON differs: read %v, close %v", readErr, closeErr)
-		}
-		decoded, err := state.Unmarshal(stored)
-		if err != nil {
-			return err
-		}
-		if !reflect.DeepEqual(decoded, p.Candidate) {
-			return fmt.Errorf("A-SC029-053 snapshot differs")
-		}
-		_, err = build.CheckWithColumns(decoded)
-		return err
-	})
+
 }

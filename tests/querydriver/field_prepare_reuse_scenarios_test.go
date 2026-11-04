@@ -18,7 +18,7 @@ func TestFieldPrepareReuseScenario(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := strings.Index(string(raw), "    And durable field preparation")
-	end := strings.Index(string(raw), "    And private field state clones")
+	end := strings.Index(string(raw), "    And independently read private snapshots")
 	if start < 0 || end <= start {
 		t.Fatal("SC029 durable reuse boundaries missing")
 	}

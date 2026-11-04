@@ -16,8 +16,8 @@ const required: Record<string, string[]> = {
   'A-SC029-003': ['TestFieldPostingsLocalIdentity'],
   'A-SC029-004': ['TestFieldPostingsInvalid'],
   'A-SC029-030': ['TestQueryPages', 'TestQueryResultOwnership'],
-  'A-SC029-052': ['TestFieldStateCloneAllocationAndOwnership', 'TestCloneOwnsEveryMutableComponent'],
-  'A-SC029-053': ['TestFieldSnapshotStreamingCost', 'TestStreamingSnapshotPreservesJSONBytes'],
+  'A-SC029-052': ['TestFieldSnapshotOwnershipFixture', 'TestFieldSnapshotReviewedMismatches', 'TestSavedPlanRoundTrip'],
+  'A-SC029-053': ['TestFieldSnapshotJSONFixture', 'TestFieldSnapshotReviewedMismatches', 'TestSavedPlanRoundTrip', 'TestStateModels'],
   'A-SC029-055': ['TestDocumentAnalysisStorage'],
 };
 
