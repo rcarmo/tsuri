@@ -19,6 +19,9 @@ const required: Record<string, string[]> = {
   'A-SC029-052': ['TestFieldSnapshotOwnershipFixture', 'TestFieldSnapshotReviewedMismatches', 'TestSavedPlanRoundTrip'],
   'A-SC029-053': ['TestFieldSnapshotJSONFixture', 'TestFieldSnapshotReviewedMismatches', 'TestSavedPlanRoundTrip', 'TestStateModels'],
   'A-SC029-055': ['TestDocumentAnalysisStorage'],
+  'A-SC029-062': ['TestFieldRankSingleClauseBorrowsScratchCost', 'TestRankingStorageOwnership', 'TestRankingStorageReviewedMismatches', 'TestRankingStorageInvalidStatistics', 'TestFieldRankNativeExecution'],
+  'A-SC029-063': ['TestRankSparseConjunctionStorage', 'TestRankingStorageOwnership', 'TestRankingStorageReviewedMismatches', 'TestRankingStorageInvalidStatistics', 'TestFieldRankNativeExecution'],
+  'A-SC029-064': ['TestFieldSparseCrossClauseStorage', 'TestRankingStorageOwnership', 'TestRankingStorageReviewedMismatches', 'TestRankingStorageInvalidStatistics', 'TestFieldRankNativeExecution'],
 };
 
 test('codec catalogue contains all ten contracted assertions', async () => {

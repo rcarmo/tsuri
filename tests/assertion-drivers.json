@@ -2676,6 +2676,111 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-062",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldRankDense"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/ranking_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldRankSingleClauseBorrowsScratchCost",
+            "TestRankingStorageOwnership",
+            "TestRankingStorageReviewedMismatches",
+            "TestRankingStorageInvalidStatistics"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_rank_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldRankNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-063",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldRankSparse"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/ranking_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestRankSparseConjunctionStorage",
+            "TestRankingStorageOwnership",
+            "TestRankingStorageReviewedMismatches",
+            "TestRankingStorageInvalidStatistics"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_rank_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldRankNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-064",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldRankCross"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/ranking_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldSparseCrossClauseStorage",
+            "TestRankingStorageOwnership",
+            "TestRankingStorageReviewedMismatches",
+            "TestRankingStorageInvalidStatistics"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_rank_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldRankNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
     }
   ]
 }
