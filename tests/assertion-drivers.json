@@ -2203,10 +2203,18 @@
       "id": "A-SC029-019",
       "native": [
         {
-          "path": "search/field_matcher_cursor_test.go",
+          "path": "search/matching_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldClauseMatcherPrefixAndFailure"
+            "TestFieldMatchingReviewed",
+            "TestFieldMatchingOwnership"
+          ]
+        },
+        {
+          "path": "search/matching_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingRoutedReads"
           ]
         }
       ],
@@ -2217,11 +2225,25 @@
       "id": "A-SC029-020",
       "native": [
         {
-          "path": "search/field_matcher_cursor_test.go",
+          "path": "search/matching_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldClauseMatcherLateFailureNoPartial",
-            "TestFieldClauseMatcherPrefixAndFailure"
+            "TestFieldMatchingOwnership"
+          ]
+        },
+        {
+          "path": "search/matching_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingPartialFailure",
+            "TestFieldMatchingCrossClauseLengths"
+          ]
+        },
+        {
+          "path": "search/query_lifecycle_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQueryLifecycle"
           ]
         }
       ],

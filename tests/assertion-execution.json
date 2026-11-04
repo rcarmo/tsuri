@@ -34218,22 +34218,38 @@
     },
     {
       "id": "A-SC029-019",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed prefix fixtures cover exact, forward, inverse, Unicode and variant results, independently routed reads, and matcher terminal failure/ownership. Each named native test requires its own observed pass; pins generate no outcomes.",
       "bdd": [],
       "native": [
         {
-          "path": "search/field_matcher_cursor_test.go",
-          "package": "./search",
-          "tests": [
-            "TestFieldClauseMatcherPrefixAndFailure"
-          ],
-          "source_sha256": "2a240624be8e669a85c2673434965071c65247636a035f3f5080aa902855391b",
+          "path": "search/matching_test.go",
+          "source_sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93",
           "bodies": [
             {
-              "start": 1877,
-              "end": 3795,
-              "sha256": "9fd7e2f3e8cde33a86655f63efeb01e787a7a8f091bc62c5da3951cc45e57ab0"
+              "start": 0,
+              "end": 16095,
+              "sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93"
             }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingReviewed",
+            "TestFieldMatchingOwnership"
+          ]
+        },
+        {
+          "path": "search/matching_edges_test.go",
+          "source_sha256": "ab92a699b989d3feb8fc40f9dc61cdb04361e0891e8615ff3aa6066e27472139",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 12828,
+              "sha256": "ab92a699b989d3feb8fc40f9dc61cdb04361e0891e8615ff3aa6066e27472139"
+            }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingRoutedReads"
           ]
         }
       ],
@@ -34241,28 +34257,53 @@
     },
     {
       "id": "A-SC029-020",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed native tests cover staged and late matcher failures, no partial units, pending-object cleanup, cross-clause length conflicts, and valid successor queries after replacement and reentrant failure. Each named native test requires its own observed pass; pins generate no outcomes.",
       "bdd": [],
       "native": [
         {
-          "path": "search/field_matcher_cursor_test.go",
-          "package": "./search",
-          "tests": [
-            "TestFieldClauseMatcherLateFailureNoPartial",
-            "TestFieldClauseMatcherPrefixAndFailure"
-          ],
-          "source_sha256": "2a240624be8e669a85c2673434965071c65247636a035f3f5080aa902855391b",
+          "path": "search/matching_test.go",
+          "source_sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93",
           "bodies": [
             {
-              "start": 3859,
-              "end": 4944,
-              "sha256": "1b7b8f1c6f982953d34e6ec1cebe14a28cd6ad776eadf24666a981f66ba0486d"
-            },
-            {
-              "start": 1877,
-              "end": 3795,
-              "sha256": "9fd7e2f3e8cde33a86655f63efeb01e787a7a8f091bc62c5da3951cc45e57ab0"
+              "start": 0,
+              "end": 16095,
+              "sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93"
             }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingOwnership"
+          ]
+        },
+        {
+          "path": "search/matching_edges_test.go",
+          "source_sha256": "ab92a699b989d3feb8fc40f9dc61cdb04361e0891e8615ff3aa6066e27472139",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 12828,
+              "sha256": "ab92a699b989d3feb8fc40f9dc61cdb04361e0891e8615ff3aa6066e27472139"
+            }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingPartialFailure",
+            "TestFieldMatchingCrossClauseLengths"
+          ]
+        },
+        {
+          "path": "search/query_lifecycle_test.go",
+          "source_sha256": "565ef53977ed03245415fc3a6c7bc5ad2f1d8a7a85a52879e1472439d16636de",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 6403,
+              "sha256": "565ef53977ed03245415fc3a6c7bc5ad2f1d8a7a85a52879e1472439d16636de"
+            }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestQueryLifecycle"
           ]
         }
       ],
