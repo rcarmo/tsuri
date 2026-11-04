@@ -18,6 +18,7 @@ const required: Record<string, string[]> = {
   'A-SC007-007': ['TestReusedPostingPlanRejection', 'TestReusedPostingExactDelta', 'TestPublicRejectsCanonicalForgeries'],
   'A-SC026-023': ['TestReusedPostingPlanRejection', 'TestPrivateRejectsCanonicalForgeries', 'TestPublicRejectsCanonicalForgeries', 'TestNativeRejectsContextualForgeries'],
   'A-SC026-024': ['TestReusedPostingExactDelta', 'TestCheckPlanRejectsDeltaForgeries', 'TestCheckPlanInputAndSnapshotFailures'],
+  'A-SC026-025': ['TestChunkedPublicationRetainedClosure', 'TestHotFullExportClosure', 'TestPrepareNoopLeavesFilesUnchanged', 'TestPrepareEditsAndCompleteReplacement', 'TestPrepareCompleteConfigRebuild', 'TestNativeValidTransitions', 'TestNativeProfileMoveReusesFragment'],
   'A-SC026-017': ['TestPostingAssemblySparseOracle', 'TestBuildTermsRuns', 'TestBuildTermsChunked', 'TestBuildTermsInlineBoundary', 'TestEditTermsInlineTransitions', 'TestBuildTermsSurfaceLocality'],
   'A-SC026-022': ['TestPostingAssemblySparseOracle', 'TestBuildTermsConcurrent', 'TestBuildTermsInvalidAndEmpty', 'TestEditTermsBoundedCommonKey', 'TestEditTermsRebuildAndReleases', 'TestEditTermsIdentityAndValidation', 'TestInlinePostingProbeBounded'],
   'A-SC026-018': ['TestPostingCachedContext', 'TestStagedRouteForgeries', 'TestObjectIndependentCodecGoldens', 'TestObjectCacheContextAndLRU', 'TestObjectCancellationTokensAndCachedContext'],

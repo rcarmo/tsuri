@@ -36,8 +36,12 @@ Feature: TSURI-006 native index build and query
     canonical trees after envelope/private checks, and missing reachable
     reused posting chunks before host I/O (A-SC026-023). Exact additions and
     releases reject orphan posting objects and absent delta entries while
-    preserving private bytes and returning no receipt (A-SC026-024). Full and incremental generations agree, with retained
-    publication and interval-based collection of nested objects (A-SC026-025).
+    preserving private bytes and returning no receipt (A-SC026-024).
+    Verified Publish/Commit of two chunked generations retains stable IDs,
+    exact complete-build bytes and exported public closure. Old queries/data
+    work inside retention; interval collection removes the exact old-only
+    public closure including obsolete posting chunks, preserves reused chunks
+    and permits expired-reader refresh (A-SC026-025).
 
     Given the index fixture corpus "testdata/fixtures/index/corpus.json"
     When I build it twice with canonical chunking and reversed document input order
