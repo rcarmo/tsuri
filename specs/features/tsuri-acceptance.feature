@@ -79,6 +79,10 @@ Feature: Tsuri generates and serves a live content-addressed static search index
 
   @TSURI-007 @SC-007 @incremental
   Scenario: An edit removes old terms and reuses unaffected segments
+    Native continuation A-SC007-007 checks title-only reuse of canonical
+    chunked body postings, stale-weight/wrong-field rejection, missing
+    reachable posting dependencies and exact inventories before host I/O.
+
     Given a published fixture with stable document IDs and persisted lexical partitions
     And document "a" contains "obsolete" but not "replacement"
     And a routed unchanged body-term leaf among at least three leaves is owned only by document "b" and absent from both versions of "a"

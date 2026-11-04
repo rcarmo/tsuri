@@ -86,6 +86,10 @@ SC-029 measures scalar input ownership through `build.Normalise`: one document w
 
 Tokens are `[text, start, end, position, weight, origin]`; anchors are `[id, element, text, start_position, end_position]`. Metadata rows are `[key, value]`, filter rows `[key, sorted_unique_values]`, and sort rows `[key, type, value]`. These rows are ordered by key bytes, and absent collections encode as empty arrays, never null. Extraction text, coordinates, weights, origins, anchors and all metadata participate, including metadata not selected for search. Source keys identify the document and do not participate in its search fingerprint. This operation does not analyse terms or read the store. Both functions return `invalid_plan` for malformed inputs.
 
+## Reused posting and delta acceptance
+
+SC-026 and SC-007 native continuations prepare a canonically chunked body tree, commit its parent and then change one title. The candidate retains the exact body root and reachable posting chunks without uploading or releasing them. Verification derives the candidate from submitted extraction, rejects a canonical stale-weight body or wrong-field tree after envelope/private checks, and rejects a missing reachable reused posting chunk before any host operation. Repair permits verification on the same store. An unrelated valid posting object, a missing addition or an erased release cannot satisfy the exact global delta. Rejected verification preserves private bytes and returns no receipt.
+
 ## Field update acceptance
 
 SC-029 applies real durable updates with default content-defined tree boundaries. An English body edit (`heron` to `heron marsh`) analyses only the changed document, preserves the complete Portuguese profile (`garça`) and leaves the committed parent and host bytes unchanged until publication. A title edit (`heron` to `heron title`) in a two-document English profile analyses one document and leaves the other holder's ID and fingerprint unchanged. Both candidates equal an independent complete generation with the same assigned IDs.

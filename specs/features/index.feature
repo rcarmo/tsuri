@@ -30,10 +30,13 @@ Feature: TSURI-006 native index build and query
     closure, returns no partial paths after a late missing/corrupt posting
     chunk and completes after repair (A-SC026-021). Shared tree assembly is deterministic,
     caller-owned and concurrent; fixed role parameters, exact full-build edit
-    parity and malformed/cancelled input rejection are checked (A-SC026-022). Delta verification rejects stale occurrences,
-    wrong-context reused children and missing dependencies (A-SC026-023), and
-    enforces exact addition/release sets without orphan plan objects
-    (A-SC026-024). Full and incremental generations agree, with retained
+    parity and malformed/cancelled input rejection are checked (A-SC026-022).
+    A title-only edit reuses a canonically chunked body tree without body
+    upload/release. Delta verification rejects stale-weight and wrong-field
+    canonical trees after envelope/private checks, and missing reachable
+    reused posting chunks before host I/O (A-SC026-023). Exact additions and
+    releases reject orphan posting objects and absent delta entries while
+    preserving private bytes and returning no receipt (A-SC026-024). Full and incremental generations agree, with retained
     publication and interval-based collection of nested objects (A-SC026-025).
 
     Given the index fixture corpus "testdata/fixtures/index/corpus.json"
