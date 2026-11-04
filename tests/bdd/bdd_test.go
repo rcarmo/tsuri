@@ -9,6 +9,7 @@ import (
 	"gitea.local/rcarmo/tsuri/tests/publishdriver"
 	"gitea.local/rcarmo/tsuri/tests/querydriver"
 	"gitea.local/rcarmo/tsuri/tests/releasedriver"
+	"gitea.local/rcarmo/tsuri/tests/retentiondriver"
 	"github.com/cucumber/godog"
 	"os"
 	"path/filepath"
@@ -41,6 +42,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	querydriver.InitialiseDeletion(ctx, w.root)
 	querydriver.InitialiseDifferential(ctx, w.root)
 	querydriver.InitialiseRetention(ctx, w.root)
+	retentiondriver.Initialise(ctx)
 	clidriver.Initialise(ctx, w.root)
 	initializeBrowserSteps(ctx, w.root)
 	initializeHotBrowserSteps(ctx)
