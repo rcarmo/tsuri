@@ -4730,6 +4730,145 @@
       "native": []
     },
     {
+      "id": "A-SC075-001",
+      "bdd": [
+        {
+          "path": "tests/retentiondriver/steps.go",
+          "function": "protection"
+        }
+      ],
+      "native": [
+        {
+          "path": "state/ids_test.go",
+          "package": "./state",
+          "tests": [
+            "TestSC075RetentionAndRestoration"
+          ]
+        },
+        {
+          "path": "state/ids_property_test.go",
+          "package": "./state",
+          "tests": [
+            "TestSC075RegistrySequences"
+          ]
+        },
+        {
+          "path": "tests/retentiondriver/steps_test.go",
+          "package": "./tests/retentiondriver",
+          "tests": [
+            "TestRetentionScenario",
+            "TestRetentionScenarioRejectsWrongObservations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC075-002",
+      "bdd": [
+        {
+          "path": "tests/retentiondriver/steps.go",
+          "function": "restoration"
+        }
+      ],
+      "native": [
+        {
+          "path": "state/ids_test.go",
+          "package": "./state",
+          "tests": [
+            "TestSC075RetentionAndRestoration"
+          ]
+        },
+        {
+          "path": "state/ids_test.go",
+          "package": "./state",
+          "tests": [
+            "TestSC075LowestFreeAndByteOrder"
+          ]
+        },
+        {
+          "path": "build/prepare_edges_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareEmptyRemovalAndRestoration"
+          ]
+        },
+        {
+          "path": "tests/retentiondriver/steps_test.go",
+          "package": "./tests/retentiondriver",
+          "tests": [
+            "TestRetentionScenario",
+            "TestRetentionScenarioRejectsWrongObservations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC075-003",
+      "bdd": [
+        {
+          "path": "tests/retentiondriver/steps.go",
+          "function": "order"
+        }
+      ],
+      "native": [
+        {
+          "path": "state/ids_test.go",
+          "package": "./state",
+          "tests": [
+            "TestSC075LowestFreeAndByteOrder"
+          ]
+        },
+        {
+          "path": "state/ids_property_test.go",
+          "package": "./state",
+          "tests": [
+            "TestSC075RegistrySequences"
+          ]
+        },
+        {
+          "path": "build/prepare_bound_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareBoundScenarios"
+          ]
+        },
+        {
+          "path": "tests/retentiondriver/steps_test.go",
+          "package": "./tests/retentiondriver",
+          "tests": [
+            "TestRetentionScenario",
+            "TestRetentionScenarioRejectsWrongObservations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC075-004",
+      "bdd": [
+        {
+          "path": "tests/retentiondriver/steps.go",
+          "function": "exhaustion"
+        }
+      ],
+      "native": [
+        {
+          "path": "state/ids_test.go",
+          "package": "./state",
+          "tests": [
+            "TestSC075ExhaustionAtomicity"
+          ]
+        },
+        {
+          "path": "tests/retentiondriver/steps_test.go",
+          "package": "./tests/retentiondriver",
+          "tests": [
+            "TestRetentionScenario",
+            "TestRetentionScenarioRejectsWrongObservations"
+          ]
+        }
+      ]
+    },
+    {
       "id": "A-SC070-001",
       "bdd": [
         {
@@ -4983,140 +5122,161 @@
       ]
     },
     {
-      "id": "A-SC075-001",
+      "id": "A-SC074-001",
       "bdd": [
         {
-          "path": "tests/retentiondriver/steps.go",
-          "function": "protection"
+          "path": "tests/layoutdriver/steps.go",
+          "function": "durableInterrupt"
         }
       ],
       "native": [
         {
-          "path": "state/ids_test.go",
-          "package": "./state",
-          "tests": [
-            "TestSC075RetentionAndRestoration"
-          ]
-        },
-        {
-          "path": "state/ids_property_test.go",
-          "package": "./state",
-          "tests": [
-            "TestSC075RegistrySequences"
-          ]
-        },
-        {
-          "path": "tests/retentiondriver/steps_test.go",
-          "package": "./tests/retentiondriver",
-          "tests": [
-            "TestRetentionScenario",
-            "TestRetentionScenarioRejectsWrongObservations"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "A-SC075-002",
-      "bdd": [
-        {
-          "path": "tests/retentiondriver/steps.go",
-          "function": "restoration"
-        }
-      ],
-      "native": [
-        {
-          "path": "state/ids_test.go",
-          "package": "./state",
-          "tests": [
-            "TestSC075RetentionAndRestoration"
-          ]
-        },
-        {
-          "path": "state/ids_test.go",
-          "package": "./state",
-          "tests": [
-            "TestSC075LowestFreeAndByteOrder"
-          ]
-        },
-        {
-          "path": "build/prepare_edges_test.go",
+          "path": "build/prepare_failures_test.go",
           "package": "./build",
           "tests": [
-            "TestPrepareEmptyRemovalAndRestoration"
+            "TestPrepareReturnedFaultMatrix"
           ]
         },
         {
-          "path": "tests/retentiondriver/steps_test.go",
-          "package": "./tests/retentiondriver",
+          "path": "state/fault_test.go",
+          "package": "./state",
           "tests": [
-            "TestRetentionScenario",
-            "TestRetentionScenarioRejectsWrongObservations"
+            "TestStoreDurableFaultMatrix"
+          ]
+        },
+        {
+          "path": "publish/protocol_edges_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicationDurableFailureMatrix"
           ]
         }
       ]
     },
     {
-      "id": "A-SC075-003",
+      "id": "A-SC074-002",
       "bdd": [
         {
-          "path": "tests/retentiondriver/steps.go",
-          "function": "order"
+          "path": "tests/layoutdriver/steps.go",
+          "function": "durableResolve"
         }
       ],
       "native": [
         {
-          "path": "state/ids_test.go",
-          "package": "./state",
-          "tests": [
-            "TestSC075LowestFreeAndByteOrder"
-          ]
-        },
-        {
-          "path": "state/ids_property_test.go",
-          "package": "./state",
-          "tests": [
-            "TestSC075RegistrySequences"
-          ]
-        },
-        {
-          "path": "build/prepare_bound_test.go",
+          "path": "build/prepare_crash_test.go",
           "package": "./build",
           "tests": [
-            "TestPrepareBoundScenarios"
+            "TestPrepareAbruptFailureMatrix"
           ]
         },
         {
-          "path": "tests/retentiondriver/steps_test.go",
-          "package": "./tests/retentiondriver",
+          "path": "state/crash_test.go",
+          "package": "./state",
           "tests": [
-            "TestRetentionScenario",
-            "TestRetentionScenarioRejectsWrongObservations"
+            "TestStoreAbruptCommitCrashMatrix"
+          ]
+        },
+        {
+          "path": "publish/protocol_crash_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicationAbruptFailureMatrix"
           ]
         }
       ]
     },
     {
-      "id": "A-SC075-004",
+      "id": "A-SC074-003",
       "bdd": [
         {
-          "path": "tests/retentiondriver/steps.go",
-          "function": "exhaustion"
+          "path": "tests/layoutdriver/steps.go",
+          "function": "durableVisible"
         }
       ],
       "native": [
         {
-          "path": "state/ids_test.go",
-          "package": "./state",
+          "path": "publish/native_edges_test.go",
+          "package": "./publish",
           "tests": [
-            "TestSC075ExhaustionAtomicity"
+            "TestNativeVisibleFailureAndRollback"
           ]
         },
         {
-          "path": "tests/retentiondriver/steps_test.go",
-          "package": "./tests/retentiondriver",
+          "path": "publish/protocol_edges_test.go",
+          "package": "./publish",
           "tests": [
-            "TestRetentionScenario",
-            "TestRetentionScenarioRejectsWrongObservations"
+            "TestPublicationRollbackRevokesVerifiedReceipt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC074-004",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "durableGC"
+        }
+      ],
+      "native": [
+        {
+          "path": "publish/gc_failures_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestGCDurableFailureMatrix"
+          ]
+        },
+        {
+          "path": "publish/gc_crash_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestGCAbruptFailureMatrix"
+          ]
+        },
+        {
+          "path": "publish/gc_failures_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestGCOwnsValidatedWorklists"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC074-005",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "durableDry"
+        }
+      ],
+      "native": [
+        {
+          "path": "build/prepare_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareDryRunSourceUnchanged"
+          ]
+        },
+        {
+          "path": "build/prepare_failures_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareDryRunReadOnlyHooksAndSymlinks"
+          ]
+        },
+        {
+          "path": "publish/protocol_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicationRejectsMissingVerifierAndDryRun"
+          ]
+        },
+        {
+          "path": "publish/gc_failures_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestGCHostFailuresAndActiveBlocking"
           ]
         }
       ]

@@ -41405,1824 +41405,6 @@
       "review": "Reviewed against TSURI-005 canonical assertion meanings: all 95 unchanged independent fixtures/13 kinds, exact CBOR digests, handwritten posting provenance, context/failure/encoder boundaries, sequential and concurrent caller ownership, other-major precedence, private/public rejection and digest widths. Mandatory native expectation or boundary checks accompany shared root callbacks. Source/input pins are not execution outcomes."
     },
     {
-      "id": "A-SC070-001",
-      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
-      "bdd": [
-        {
-          "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
-          "bodies": [
-            {
-              "start": 323,
-              "end": 416,
-              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
-            },
-            {
-              "start": 418,
-              "end": 635,
-              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
-            },
-            {
-              "start": 637,
-              "end": 1047,
-              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
-            },
-            {
-              "start": 1049,
-              "end": 1198,
-              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
-            },
-            {
-              "start": 1199,
-              "end": 1320,
-              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
-            },
-            {
-              "start": 1321,
-              "end": 1440,
-              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
-            },
-            {
-              "start": 1441,
-              "end": 1558,
-              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
-            },
-            {
-              "start": 1559,
-              "end": 1678,
-              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
-            },
-            {
-              "start": 1679,
-              "end": 2036,
-              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
-            },
-            {
-              "start": 2037,
-              "end": 2278,
-              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
-            },
-            {
-              "start": 2279,
-              "end": 2505,
-              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
-            },
-            {
-              "start": 2506,
-              "end": 2869,
-              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
-            },
-            {
-              "start": 2870,
-              "end": 3008,
-              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
-            },
-            {
-              "start": 3009,
-              "end": 3184,
-              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
-            },
-            {
-              "start": 3185,
-              "end": 3287,
-              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
-            },
-            {
-              "start": 3288,
-              "end": 3445,
-              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
-            },
-            {
-              "start": 3446,
-              "end": 3659,
-              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
-            },
-            {
-              "start": 3819,
-              "end": 4356,
-              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
-            },
-            {
-              "start": 4358,
-              "end": 6586,
-              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
-            },
-            {
-              "start": 6659,
-              "end": 8314,
-              "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
-            }
-          ],
-          "expression": "^incremental roots and reachable object bytes equal a full rebuild after every generation$",
-          "registration_line": 232,
-          "checks": [
-            {
-              "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 2797,
-                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/tree-cdc.json",
-              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 188374,
-                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
-                }
-              ]
-            },
-            {
-              "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 3666,
-                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tree/layout_acceptance_test.go",
-          "source_sha256": "a12ade97ab2062b4c0f9b4acd504216919bbf2369c6781e278298cd030c09752",
-          "bodies": [
-            {
-              "start": 300,
-              "end": 1219,
-              "sha256": "5f4397e4963abac740149a72d5ea813b0115868d4c68436a627035ae08a0549a"
-            },
-            {
-              "start": 1221,
-              "end": 2490,
-              "sha256": "57522fa950e0fa61bee50ddc6fcd77e8f6ce9ac584f261d2f7dfb22a685c6097"
-            },
-            {
-              "start": 2492,
-              "end": 2869,
-              "sha256": "ea9fe0b64474eb6cb7b5e33d95d878f5755bb3550a9388bd14462fa2d2915178"
-            },
-            {
-              "start": 2871,
-              "end": 3671,
-              "sha256": "40469c8843d8ef74cd9ca889adf6cfaddb329c74d2a496938f0a6017cf730e83"
-            },
-            {
-              "start": 3673,
-              "end": 5597,
-              "sha256": "7382de2bda172d92475017b740ecdb7425fa923ca064bc212d2c11f6a10f5a17"
-            },
-            {
-              "start": 5599,
-              "end": 9282,
-              "sha256": "a243719a5b4329768b6b9f1317b49baac6a78483aa1de3b522f987af83e7b32e"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC070AllRoleClosureTransitions"
-          ]
-        },
-        {
-          "path": "tree/chunker_test.go",
-          "source_sha256": "7357f0222a394338a19561610f4a7170bea543c69f008be84bd8befae7b8ae6d",
-          "bodies": [
-            {
-              "start": 114,
-              "end": 2739,
-              "sha256": "893d6302869664da0dea35f8857b4c114f4204589e8daecc2b68e733909fe3be"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC070IndependentCuts"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC070-002",
-      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
-      "bdd": [
-        {
-          "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
-          "bodies": [
-            {
-              "start": 323,
-              "end": 416,
-              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
-            },
-            {
-              "start": 418,
-              "end": 635,
-              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
-            },
-            {
-              "start": 637,
-              "end": 1047,
-              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
-            },
-            {
-              "start": 1049,
-              "end": 1198,
-              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
-            },
-            {
-              "start": 1199,
-              "end": 1320,
-              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
-            },
-            {
-              "start": 1321,
-              "end": 1440,
-              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
-            },
-            {
-              "start": 1441,
-              "end": 1558,
-              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
-            },
-            {
-              "start": 1559,
-              "end": 1678,
-              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
-            },
-            {
-              "start": 1679,
-              "end": 2036,
-              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
-            },
-            {
-              "start": 2037,
-              "end": 2278,
-              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
-            },
-            {
-              "start": 2279,
-              "end": 2505,
-              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
-            },
-            {
-              "start": 2506,
-              "end": 2869,
-              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
-            },
-            {
-              "start": 2870,
-              "end": 3008,
-              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
-            },
-            {
-              "start": 3009,
-              "end": 3184,
-              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
-            },
-            {
-              "start": 3185,
-              "end": 3287,
-              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
-            },
-            {
-              "start": 3288,
-              "end": 3445,
-              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
-            },
-            {
-              "start": 3446,
-              "end": 3659,
-              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
-            },
-            {
-              "start": 3819,
-              "end": 4356,
-              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
-            },
-            {
-              "start": 4358,
-              "end": 6586,
-              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
-            },
-            {
-              "start": 6659,
-              "end": 8314,
-              "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
-            }
-          ],
-          "expression": "^earlier roots remain readable and unchanged after edits and complete removal$",
-          "registration_line": 234,
-          "checks": [
-            {
-              "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 2797,
-                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/tree-cdc.json",
-              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 188374,
-                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
-                }
-              ]
-            },
-            {
-              "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 3666,
-                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tree/layout_acceptance_test.go",
-          "source_sha256": "a12ade97ab2062b4c0f9b4acd504216919bbf2369c6781e278298cd030c09752",
-          "bodies": [
-            {
-              "start": 300,
-              "end": 1219,
-              "sha256": "5f4397e4963abac740149a72d5ea813b0115868d4c68436a627035ae08a0549a"
-            },
-            {
-              "start": 1221,
-              "end": 2490,
-              "sha256": "57522fa950e0fa61bee50ddc6fcd77e8f6ce9ac584f261d2f7dfb22a685c6097"
-            },
-            {
-              "start": 2492,
-              "end": 2869,
-              "sha256": "ea9fe0b64474eb6cb7b5e33d95d878f5755bb3550a9388bd14462fa2d2915178"
-            },
-            {
-              "start": 2871,
-              "end": 3671,
-              "sha256": "40469c8843d8ef74cd9ca889adf6cfaddb329c74d2a496938f0a6017cf730e83"
-            },
-            {
-              "start": 3673,
-              "end": 5597,
-              "sha256": "7382de2bda172d92475017b740ecdb7425fa923ca064bc212d2c11f6a10f5a17"
-            },
-            {
-              "start": 5599,
-              "end": 9282,
-              "sha256": "a243719a5b4329768b6b9f1317b49baac6a78483aa1de3b522f987af83e7b32e"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC070AllRoleClosureTransitions"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC070-003",
-      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
-      "bdd": [
-        {
-          "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
-          "bodies": [
-            {
-              "start": 323,
-              "end": 416,
-              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
-            },
-            {
-              "start": 418,
-              "end": 635,
-              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
-            },
-            {
-              "start": 637,
-              "end": 1047,
-              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
-            },
-            {
-              "start": 1049,
-              "end": 1198,
-              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
-            },
-            {
-              "start": 1199,
-              "end": 1320,
-              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
-            },
-            {
-              "start": 1321,
-              "end": 1440,
-              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
-            },
-            {
-              "start": 1441,
-              "end": 1558,
-              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
-            },
-            {
-              "start": 1559,
-              "end": 1678,
-              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
-            },
-            {
-              "start": 1679,
-              "end": 2036,
-              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
-            },
-            {
-              "start": 2037,
-              "end": 2278,
-              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
-            },
-            {
-              "start": 2279,
-              "end": 2505,
-              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
-            },
-            {
-              "start": 2506,
-              "end": 2869,
-              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
-            },
-            {
-              "start": 2870,
-              "end": 3008,
-              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
-            },
-            {
-              "start": 3009,
-              "end": 3184,
-              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
-            },
-            {
-              "start": 3185,
-              "end": 3287,
-              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
-            },
-            {
-              "start": 3288,
-              "end": 3445,
-              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
-            },
-            {
-              "start": 3446,
-              "end": 3659,
-              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
-            },
-            {
-              "start": 3819,
-              "end": 4356,
-              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
-            },
-            {
-              "start": 4358,
-              "end": 6586,
-              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
-            },
-            {
-              "start": 6659,
-              "end": 8314,
-              "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
-            }
-          ],
-          "expression": "^unchanged effective documents emit no object or release delta and retain the head$",
-          "registration_line": 235,
-          "checks": [
-            {
-              "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 2797,
-                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/tree-cdc.json",
-              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 188374,
-                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
-                }
-              ]
-            },
-            {
-              "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 3666,
-                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tree/layout_acceptance_test.go",
-          "source_sha256": "a12ade97ab2062b4c0f9b4acd504216919bbf2369c6781e278298cd030c09752",
-          "bodies": [
-            {
-              "start": 300,
-              "end": 1219,
-              "sha256": "5f4397e4963abac740149a72d5ea813b0115868d4c68436a627035ae08a0549a"
-            },
-            {
-              "start": 1221,
-              "end": 2490,
-              "sha256": "57522fa950e0fa61bee50ddc6fcd77e8f6ce9ac584f261d2f7dfb22a685c6097"
-            },
-            {
-              "start": 2492,
-              "end": 2869,
-              "sha256": "ea9fe0b64474eb6cb7b5e33d95d878f5755bb3550a9388bd14462fa2d2915178"
-            },
-            {
-              "start": 2871,
-              "end": 3671,
-              "sha256": "40469c8843d8ef74cd9ca889adf6cfaddb329c74d2a496938f0a6017cf730e83"
-            },
-            {
-              "start": 3673,
-              "end": 5597,
-              "sha256": "7382de2bda172d92475017b740ecdb7425fa923ca064bc212d2c11f6a10f5a17"
-            },
-            {
-              "start": 5599,
-              "end": 9282,
-              "sha256": "a243719a5b4329768b6b9f1317b49baac6a78483aa1de3b522f987af83e7b32e"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC070AllRoleClosureTransitions"
-          ]
-        },
-        {
-          "path": "build/prepare_test.go",
-          "source_sha256": "8a20178686afca66b84f443f14d874fb9a877fd491bd3c839d244fbeda327afd",
-          "bodies": [
-            {
-              "start": 6123,
-              "end": 6678,
-              "sha256": "295deef233921616aac5ad47dbe63624137da6569eaecc0e36ebd77d60ea036a"
-            }
-          ],
-          "package": "./build",
-          "tests": [
-            "TestPrepareNoopLeavesFilesUnchanged"
-          ]
-        },
-        {
-          "path": "publish/protocol_edges_test.go",
-          "source_sha256": "e4a24198f6d012d6d2d902590b76d8eb611d1047e0c30ca02209d86bc765a7bf",
-          "bodies": [
-            {
-              "start": 5071,
-              "end": 6180,
-              "sha256": "39592225bc318e09efd721a280187839c35428bfa875e8ae2d28387ded1dd792"
-            }
-          ],
-          "package": "./publish",
-          "tests": [
-            "TestPublicationNoOpAndStoredCandidateBinding"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC070-004",
-      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
-      "bdd": [
-        {
-          "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
-          "bodies": [
-            {
-              "start": 323,
-              "end": 416,
-              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
-            },
-            {
-              "start": 418,
-              "end": 635,
-              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
-            },
-            {
-              "start": 637,
-              "end": 1047,
-              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
-            },
-            {
-              "start": 1049,
-              "end": 1198,
-              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
-            },
-            {
-              "start": 1199,
-              "end": 1320,
-              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
-            },
-            {
-              "start": 1321,
-              "end": 1440,
-              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
-            },
-            {
-              "start": 1441,
-              "end": 1558,
-              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
-            },
-            {
-              "start": 1559,
-              "end": 1678,
-              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
-            },
-            {
-              "start": 1679,
-              "end": 2036,
-              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
-            },
-            {
-              "start": 2037,
-              "end": 2278,
-              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
-            },
-            {
-              "start": 2279,
-              "end": 2505,
-              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
-            },
-            {
-              "start": 2506,
-              "end": 2869,
-              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
-            },
-            {
-              "start": 2870,
-              "end": 3008,
-              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
-            },
-            {
-              "start": 3009,
-              "end": 3184,
-              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
-            },
-            {
-              "start": 3185,
-              "end": 3287,
-              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
-            },
-            {
-              "start": 3288,
-              "end": 3445,
-              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
-            },
-            {
-              "start": 3446,
-              "end": 3659,
-              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
-            },
-            {
-              "start": 3819,
-              "end": 4356,
-              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
-            },
-            {
-              "start": 4358,
-              "end": 6586,
-              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
-            },
-            {
-              "start": 6659,
-              "end": 8314,
-              "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
-            }
-          ],
-          "expression": "^full verification accepts each incremental generation and its rebuild$",
-          "registration_line": 236,
-          "checks": [
-            {
-              "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 2797,
-                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/tree-cdc.json",
-              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 188374,
-                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
-                }
-              ]
-            },
-            {
-              "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 3666,
-                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tree/layout_acceptance_test.go",
-          "source_sha256": "a12ade97ab2062b4c0f9b4acd504216919bbf2369c6781e278298cd030c09752",
-          "bodies": [
-            {
-              "start": 300,
-              "end": 1219,
-              "sha256": "5f4397e4963abac740149a72d5ea813b0115868d4c68436a627035ae08a0549a"
-            },
-            {
-              "start": 1221,
-              "end": 2490,
-              "sha256": "57522fa950e0fa61bee50ddc6fcd77e8f6ce9ac584f261d2f7dfb22a685c6097"
-            },
-            {
-              "start": 2492,
-              "end": 2869,
-              "sha256": "ea9fe0b64474eb6cb7b5e33d95d878f5755bb3550a9388bd14462fa2d2915178"
-            },
-            {
-              "start": 2871,
-              "end": 3671,
-              "sha256": "40469c8843d8ef74cd9ca889adf6cfaddb329c74d2a496938f0a6017cf730e83"
-            },
-            {
-              "start": 3673,
-              "end": 5597,
-              "sha256": "7382de2bda172d92475017b740ecdb7425fa923ca064bc212d2c11f6a10f5a17"
-            },
-            {
-              "start": 5599,
-              "end": 9282,
-              "sha256": "a243719a5b4329768b6b9f1317b49baac6a78483aa1de3b522f987af83e7b32e"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC070AllRoleClosureTransitions"
-          ]
-        },
-        {
-          "path": "publish/native_edges_test.go",
-          "source_sha256": "1add0d1f9730adf1da385c0f5c9743a67d0c4471226026866aa56153fc4d0c9d",
-          "bodies": [
-            {
-              "start": 6754,
-              "end": 8559,
-              "sha256": "2d51a7489fa6e19a40bca2c788bf7b86c94da323b50bba241c075d155e4b0cbd"
-            }
-          ],
-          "package": "./publish",
-          "tests": [
-            "TestNativeValidTransitions"
-          ]
-        },
-        {
-          "path": "publish/retained_chunked_continuation_test.go",
-          "source_sha256": "39c8b151edc74ca7f022dfaaa7e12e0401dc253a88a01c7c9c1b7940caa5253e",
-          "bodies": [
-            {
-              "start": 616,
-              "end": 2295,
-              "sha256": "30e3a1dc50c52d89550f56659b64eb31bb41d3bc942af0a2d463a53cdda5e4ad"
-            },
-            {
-              "start": 2297,
-              "end": 12384,
-              "sha256": "cb24346e06e710a0af0dc05c2e317bf8e348c2ebbf2c702ae916d33ee0e5380e"
-            }
-          ],
-          "package": "./publish",
-          "tests": [
-            "TestChunkedPublicationRetainedClosure"
-          ]
-        },
-        {
-          "path": "publish/layout_generation_test.go",
-          "source_sha256": "3353b6487b0065f04a43d19d977dbf6a14666afea09b37e1935ab594105b920b",
-          "bodies": [
-            {
-              "start": 449,
-              "end": 4833,
-              "sha256": "c6e0d6ce4c0932d9837a5b38b5e8994d9bf5a0789062e7da052be43fdb156aad"
-            }
-          ],
-          "package": "./publish",
-          "tests": [
-            "TestSC070FullGenerationTransitions"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC071-001",
-      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
-      "bdd": [
-        {
-          "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
-          "bodies": [
-            {
-              "start": 323,
-              "end": 416,
-              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
-            },
-            {
-              "start": 418,
-              "end": 635,
-              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
-            },
-            {
-              "start": 637,
-              "end": 1047,
-              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
-            },
-            {
-              "start": 1049,
-              "end": 1198,
-              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
-            },
-            {
-              "start": 1199,
-              "end": 1320,
-              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
-            },
-            {
-              "start": 1321,
-              "end": 1440,
-              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
-            },
-            {
-              "start": 1441,
-              "end": 1558,
-              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
-            },
-            {
-              "start": 1559,
-              "end": 1678,
-              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
-            },
-            {
-              "start": 1679,
-              "end": 2036,
-              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
-            },
-            {
-              "start": 2037,
-              "end": 2278,
-              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
-            },
-            {
-              "start": 2279,
-              "end": 2505,
-              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
-            },
-            {
-              "start": 2506,
-              "end": 2869,
-              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
-            },
-            {
-              "start": 2870,
-              "end": 3008,
-              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
-            },
-            {
-              "start": 3009,
-              "end": 3184,
-              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
-            },
-            {
-              "start": 3185,
-              "end": 3287,
-              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
-            },
-            {
-              "start": 3288,
-              "end": 3445,
-              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
-            },
-            {
-              "start": 3446,
-              "end": 3659,
-              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
-            },
-            {
-              "start": 3819,
-              "end": 4356,
-              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
-            },
-            {
-              "start": 4358,
-              "end": 6586,
-              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
-            },
-            {
-              "start": 6659,
-              "end": 8314,
-              "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
-            }
-          ],
-          "expression": "^cuts match the reviewed role level keys and canonical row bytes$",
-          "registration_line": 239,
-          "checks": [
-            {
-              "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 2797,
-                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/tree-cdc.json",
-              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 188374,
-                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
-                }
-              ]
-            },
-            {
-              "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 3666,
-                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tree/chunker_test.go",
-          "source_sha256": "7357f0222a394338a19561610f4a7170bea543c69f008be84bd8befae7b8ae6d",
-          "bodies": [
-            {
-              "start": 114,
-              "end": 2739,
-              "sha256": "893d6302869664da0dea35f8857b4c114f4204589e8daecc2b68e733909fe3be"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC070IndependentCuts"
-          ]
-        },
-        {
-          "path": "tree/chunker_test.go",
-          "source_sha256": "7357f0222a394338a19561610f4a7170bea543c69f008be84bd8befae7b8ae6d",
-          "bodies": [
-            {
-              "start": 2740,
-              "end": 4011,
-              "sha256": "3cc8b23aeec69a233bfeb53e8f1b4c2e225fe7c6559f14fb59c049dc7c922c80"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC070ChunkEdges"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC071-002",
-      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
-      "bdd": [
-        {
-          "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
-          "bodies": [
-            {
-              "start": 323,
-              "end": 416,
-              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
-            },
-            {
-              "start": 418,
-              "end": 635,
-              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
-            },
-            {
-              "start": 637,
-              "end": 1047,
-              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
-            },
-            {
-              "start": 1049,
-              "end": 1198,
-              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
-            },
-            {
-              "start": 1199,
-              "end": 1320,
-              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
-            },
-            {
-              "start": 1321,
-              "end": 1440,
-              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
-            },
-            {
-              "start": 1441,
-              "end": 1558,
-              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
-            },
-            {
-              "start": 1559,
-              "end": 1678,
-              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
-            },
-            {
-              "start": 1679,
-              "end": 2036,
-              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
-            },
-            {
-              "start": 2037,
-              "end": 2278,
-              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
-            },
-            {
-              "start": 2279,
-              "end": 2505,
-              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
-            },
-            {
-              "start": 2506,
-              "end": 2869,
-              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
-            },
-            {
-              "start": 2870,
-              "end": 3008,
-              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
-            },
-            {
-              "start": 3009,
-              "end": 3184,
-              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
-            },
-            {
-              "start": 3185,
-              "end": 3287,
-              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
-            },
-            {
-              "start": 3288,
-              "end": 3445,
-              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
-            },
-            {
-              "start": 3446,
-              "end": 3659,
-              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
-            },
-            {
-              "start": 3819,
-              "end": 4356,
-              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
-            },
-            {
-              "start": 4358,
-              "end": 6586,
-              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
-            },
-            {
-              "start": 6659,
-              "end": 8314,
-              "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
-            }
-          ],
-          "expression": "^chunk limits root size depth ranges counts and aggregates obey the format rules$",
-          "registration_line": 240,
-          "checks": [
-            {
-              "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 2797,
-                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/tree-cdc.json",
-              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 188374,
-                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
-                }
-              ]
-            },
-            {
-              "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 3666,
-                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tree/tree_test.go",
-          "source_sha256": "db25cff831ac6303934fc8e5618243aff019902476e4cc93d163b3caac5b6e62",
-          "bodies": [
-            {
-              "start": 979,
-              "end": 2535,
-              "sha256": "c593ce64432eece45db955168bafef768a18079ac1f14b529a811780fdcd35a4"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC070BuildRouteVerify"
-          ]
-        },
-        {
-          "path": "tree/adversarial_test.go",
-          "source_sha256": "6ec146172442daf6519c2f4aeae8f1e4a1a915acd2c990cbf108d0048832bd08",
-          "bodies": [
-            {
-              "start": 2796,
-              "end": 4370,
-              "sha256": "9b613ba367ce54493ca5414e532a0b91db8b5c4a8f976a5e789c891099595257"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC070ContextAndShape"
-          ]
-        },
-        {
-          "path": "tree/edit_test.go",
-          "source_sha256": "f83b2c634af6fb363a998b2baed633f591648ad9496a23c5f432cba5c4b41f91",
-          "bodies": [
-            {
-              "start": 6973,
-              "end": 8138,
-              "sha256": "7cb59a39d86de57c7f73fdd95509000479d033f391c2cc233f034ac462f3ecfe"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC071StatsAggregateEdit"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC071-003",
-      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
-      "bdd": [
-        {
-          "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
-          "bodies": [
-            {
-              "start": 323,
-              "end": 416,
-              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
-            },
-            {
-              "start": 418,
-              "end": 635,
-              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
-            },
-            {
-              "start": 637,
-              "end": 1047,
-              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
-            },
-            {
-              "start": 1049,
-              "end": 1198,
-              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
-            },
-            {
-              "start": 1199,
-              "end": 1320,
-              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
-            },
-            {
-              "start": 1321,
-              "end": 1440,
-              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
-            },
-            {
-              "start": 1441,
-              "end": 1558,
-              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
-            },
-            {
-              "start": 1559,
-              "end": 1678,
-              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
-            },
-            {
-              "start": 1679,
-              "end": 2036,
-              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
-            },
-            {
-              "start": 2037,
-              "end": 2278,
-              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
-            },
-            {
-              "start": 2279,
-              "end": 2505,
-              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
-            },
-            {
-              "start": 2506,
-              "end": 2869,
-              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
-            },
-            {
-              "start": 2870,
-              "end": 3008,
-              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
-            },
-            {
-              "start": 3009,
-              "end": 3184,
-              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
-            },
-            {
-              "start": 3185,
-              "end": 3287,
-              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
-            },
-            {
-              "start": 3288,
-              "end": 3445,
-              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
-            },
-            {
-              "start": 3446,
-              "end": 3659,
-              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
-            },
-            {
-              "start": 3819,
-              "end": 4356,
-              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
-            },
-            {
-              "start": 4358,
-              "end": 6586,
-              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
-            },
-            {
-              "start": 6659,
-              "end": 8314,
-              "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
-            }
-          ],
-          "expression": "^additions and removals each average at most three chunks per level across all 1000 edits$",
-          "registration_line": 241,
-          "checks": [
-            {
-              "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 2797,
-                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/tree-cdc.json",
-              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 188374,
-                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
-                }
-              ]
-            },
-            {
-              "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 3666,
-                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tree/layout_acceptance_test.go",
-          "source_sha256": "a12ade97ab2062b4c0f9b4acd504216919bbf2369c6781e278298cd030c09752",
-          "bodies": [
-            {
-              "start": 300,
-              "end": 1219,
-              "sha256": "5f4397e4963abac740149a72d5ea813b0115868d4c68436a627035ae08a0549a"
-            },
-            {
-              "start": 1221,
-              "end": 2490,
-              "sha256": "57522fa950e0fa61bee50ddc6fcd77e8f6ce9ac584f261d2f7dfb22a685c6097"
-            },
-            {
-              "start": 2492,
-              "end": 2869,
-              "sha256": "ea9fe0b64474eb6cb7b5e33d95d878f5755bb3550a9388bd14462fa2d2915178"
-            },
-            {
-              "start": 9284,
-              "end": 11497,
-              "sha256": "e2c09050da21520012e23bf6c37c3417e18b46e5fb9e0e1c4128ba402a3c42a2"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC071ThousandEdits"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC071-004",
-      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
-      "bdd": [
-        {
-          "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
-          "bodies": [
-            {
-              "start": 323,
-              "end": 416,
-              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
-            },
-            {
-              "start": 418,
-              "end": 635,
-              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
-            },
-            {
-              "start": 637,
-              "end": 1047,
-              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
-            },
-            {
-              "start": 1049,
-              "end": 1198,
-              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
-            },
-            {
-              "start": 1199,
-              "end": 1320,
-              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
-            },
-            {
-              "start": 1321,
-              "end": 1440,
-              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
-            },
-            {
-              "start": 1441,
-              "end": 1558,
-              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
-            },
-            {
-              "start": 1559,
-              "end": 1678,
-              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
-            },
-            {
-              "start": 1679,
-              "end": 2036,
-              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
-            },
-            {
-              "start": 2037,
-              "end": 2278,
-              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
-            },
-            {
-              "start": 2279,
-              "end": 2505,
-              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
-            },
-            {
-              "start": 2506,
-              "end": 2869,
-              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
-            },
-            {
-              "start": 2870,
-              "end": 3008,
-              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
-            },
-            {
-              "start": 3009,
-              "end": 3184,
-              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
-            },
-            {
-              "start": 3185,
-              "end": 3287,
-              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
-            },
-            {
-              "start": 3288,
-              "end": 3445,
-              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
-            },
-            {
-              "start": 3446,
-              "end": 3659,
-              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
-            },
-            {
-              "start": 3819,
-              "end": 4356,
-              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
-            },
-            {
-              "start": 4358,
-              "end": 6586,
-              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
-            },
-            {
-              "start": 6659,
-              "end": 8314,
-              "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
-            }
-          ],
-          "expression": "^intervening unchanged payloads are neither read nor rewritten$",
-          "registration_line": 242,
-          "checks": [
-            {
-              "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 2797,
-                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/tree-cdc.json",
-              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 188374,
-                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
-                }
-              ]
-            },
-            {
-              "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 3666,
-                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tree/edit_test.go",
-          "source_sha256": "f83b2c634af6fb363a998b2baed633f591648ad9496a23c5f432cba5c4b41f91",
-          "bodies": [
-            {
-              "start": 3603,
-              "end": 5923,
-              "sha256": "a275982d7929c833312a4715e6310ec44356f1849b92f5101790ede226fbbdbb"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC071NoOpAndDiffLocality"
-          ]
-        },
-        {
-          "path": "tree/layout_locality_test.go",
-          "source_sha256": "cfcec87c307e7a41b50e709a9bd234340efb39d6d5d1c9236e01a0bc44e0cf74",
-          "bodies": [
-            {
-              "start": 320,
-              "end": 2879,
-              "sha256": "e54c71ee203fc3c373f609ed07ca9306f27ead889bd75ea88e978946871f025d"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC071SeparateWindowsSkipMiddle"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
-      "id": "A-SC071-005",
-      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
-      "bdd": [
-        {
-          "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
-          "bodies": [
-            {
-              "start": 323,
-              "end": 416,
-              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
-            },
-            {
-              "start": 418,
-              "end": 635,
-              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
-            },
-            {
-              "start": 637,
-              "end": 1047,
-              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
-            },
-            {
-              "start": 1049,
-              "end": 1198,
-              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
-            },
-            {
-              "start": 1199,
-              "end": 1320,
-              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
-            },
-            {
-              "start": 1321,
-              "end": 1440,
-              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
-            },
-            {
-              "start": 1441,
-              "end": 1558,
-              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
-            },
-            {
-              "start": 1559,
-              "end": 1678,
-              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
-            },
-            {
-              "start": 1679,
-              "end": 2036,
-              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
-            },
-            {
-              "start": 2037,
-              "end": 2278,
-              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
-            },
-            {
-              "start": 2279,
-              "end": 2505,
-              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
-            },
-            {
-              "start": 2506,
-              "end": 2869,
-              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
-            },
-            {
-              "start": 2870,
-              "end": 3008,
-              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
-            },
-            {
-              "start": 3009,
-              "end": 3184,
-              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
-            },
-            {
-              "start": 3185,
-              "end": 3287,
-              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
-            },
-            {
-              "start": 3288,
-              "end": 3445,
-              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
-            },
-            {
-              "start": 3446,
-              "end": 3659,
-              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
-            },
-            {
-              "start": 3819,
-              "end": 4356,
-              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
-            },
-            {
-              "start": 4358,
-              "end": 6586,
-              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
-            },
-            {
-              "start": 6659,
-              "end": 8314,
-              "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
-            }
-          ],
-          "expression": "^root growth collapse and descriptor-only diff preserve the exact live collection$",
-          "registration_line": 243,
-          "checks": [
-            {
-              "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 2797,
-                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
-                }
-              ]
-            },
-            {
-              "path": "testdata/fixtures/tree-cdc.json",
-              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 188374,
-                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
-                }
-              ]
-            },
-            {
-              "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
-              "bodies": [
-                {
-                  "start": 0,
-                  "end": 3666,
-                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      "native": [
-        {
-          "path": "tree/edit_test.go",
-          "source_sha256": "f83b2c634af6fb363a998b2baed633f591648ad9496a23c5f432cba5c4b41f91",
-          "bodies": [
-            {
-              "start": 5924,
-              "end": 6972,
-              "sha256": "18adf16981bbcdd2e1f283aa6efcbe1778bd73eef0812d8ca34167223f758dc5"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC071DeleteAllAndGrow"
-          ]
-        },
-        {
-          "path": "tree/adversarial_test.go",
-          "source_sha256": "6ec146172442daf6519c2f4aeae8f1e4a1a915acd2c990cbf108d0048832bd08",
-          "bodies": [
-            {
-              "start": 1957,
-              "end": 2795,
-              "sha256": "6a5cf7e7d403afc45c457197b4e830c559f6cb7b41169d4f418675fd5d9d76c9"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC071RootCollapse"
-          ]
-        },
-        {
-          "path": "tree/adversarial_test.go",
-          "source_sha256": "6ec146172442daf6519c2f4aeae8f1e4a1a915acd2c990cbf108d0048832bd08",
-          "bodies": [
-            {
-              "start": 129,
-              "end": 1956,
-              "sha256": "687d632faa5450536bbb7dc0bfdbbf86a6e8edee1a83eb186c1e016ae1402a29"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC071VariableSizedRows"
-          ]
-        },
-        {
-          "path": "tree/edit_test.go",
-          "source_sha256": "f83b2c634af6fb363a998b2baed633f591648ad9496a23c5f432cba5c4b41f91",
-          "bodies": [
-            {
-              "start": 3603,
-              "end": 5923,
-              "sha256": "a275982d7929c833312a4715e6310ec44356f1849b92f5101790ede226fbbdbb"
-            }
-          ],
-          "package": "./tree",
-          "tests": [
-            "TestSC071NoOpAndDiffLocality"
-          ]
-        }
-      ],
-      "suites": []
-    },
-    {
       "id": "A-SC075-001",
       "review": "The root scenario calls the actual registry with protected and eligible releases, simultaneous returning and new keys, and uint32 exhaustion; literal IDs, ledger and atomic outcomes are checked. The independent 2000-revision registry oracle and canonical durable Prepare restoration cover repeated allocations; the 10000-document sparse Prepare witness checks changed-holder reads and fragment reads, while source inspection pins changed-key routing and registry allocation. The latter is evidence for bounded routing, not a direct measurement of a free-ID allocation. Clean root, mismatch and named native executions are separately required; bindings create no outcomes.",
       "bdd": [
@@ -43833,6 +42015,2279 @@
           "tests": [
             "TestRetentionScenario",
             "TestRetentionScenarioRejectsWrongObservations"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC070-001",
+      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 323,
+              "end": 416,
+              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
+            },
+            {
+              "start": 418,
+              "end": 635,
+              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
+            },
+            {
+              "start": 637,
+              "end": 1047,
+              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
+            },
+            {
+              "start": 1049,
+              "end": 1198,
+              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
+            },
+            {
+              "start": 1199,
+              "end": 1320,
+              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
+            },
+            {
+              "start": 1321,
+              "end": 1440,
+              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
+            },
+            {
+              "start": 1441,
+              "end": 1558,
+              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
+            },
+            {
+              "start": 1559,
+              "end": 1678,
+              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
+            },
+            {
+              "start": 1679,
+              "end": 2036,
+              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
+            },
+            {
+              "start": 2037,
+              "end": 2278,
+              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
+            },
+            {
+              "start": 2279,
+              "end": 2505,
+              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
+            },
+            {
+              "start": 2506,
+              "end": 2869,
+              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
+            },
+            {
+              "start": 2870,
+              "end": 3008,
+              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
+            },
+            {
+              "start": 3009,
+              "end": 3184,
+              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
+            },
+            {
+              "start": 3185,
+              "end": 3287,
+              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
+            },
+            {
+              "start": 3288,
+              "end": 3445,
+              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
+            },
+            {
+              "start": 3446,
+              "end": 3659,
+              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
+            },
+            {
+              "start": 3819,
+              "end": 4356,
+              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
+            },
+            {
+              "start": 4358,
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
+            },
+            {
+              "start": 6659,
+              "end": 9007,
+              "sha256": "876b807b9e7915511f9776875c3167153e592a208d9a9c5d2faa939781f0d476"
+            }
+          ],
+          "expression": "^incremental roots and reachable object bytes equal a full rebuild after every generation$",
+          "registration_line": 232,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/tree-cdc.json",
+              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 188374,
+                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/layout_acceptance_test.go",
+          "source_sha256": "a12ade97ab2062b4c0f9b4acd504216919bbf2369c6781e278298cd030c09752",
+          "bodies": [
+            {
+              "start": 300,
+              "end": 1219,
+              "sha256": "5f4397e4963abac740149a72d5ea813b0115868d4c68436a627035ae08a0549a"
+            },
+            {
+              "start": 1221,
+              "end": 2490,
+              "sha256": "57522fa950e0fa61bee50ddc6fcd77e8f6ce9ac584f261d2f7dfb22a685c6097"
+            },
+            {
+              "start": 2492,
+              "end": 2869,
+              "sha256": "ea9fe0b64474eb6cb7b5e33d95d878f5755bb3550a9388bd14462fa2d2915178"
+            },
+            {
+              "start": 2871,
+              "end": 3671,
+              "sha256": "40469c8843d8ef74cd9ca889adf6cfaddb329c74d2a496938f0a6017cf730e83"
+            },
+            {
+              "start": 3673,
+              "end": 5597,
+              "sha256": "7382de2bda172d92475017b740ecdb7425fa923ca064bc212d2c11f6a10f5a17"
+            },
+            {
+              "start": 5599,
+              "end": 9282,
+              "sha256": "a243719a5b4329768b6b9f1317b49baac6a78483aa1de3b522f987af83e7b32e"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC070AllRoleClosureTransitions"
+          ]
+        },
+        {
+          "path": "tree/chunker_test.go",
+          "source_sha256": "7357f0222a394338a19561610f4a7170bea543c69f008be84bd8befae7b8ae6d",
+          "bodies": [
+            {
+              "start": 114,
+              "end": 2739,
+              "sha256": "893d6302869664da0dea35f8857b4c114f4204589e8daecc2b68e733909fe3be"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC070IndependentCuts"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC070-002",
+      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 323,
+              "end": 416,
+              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
+            },
+            {
+              "start": 418,
+              "end": 635,
+              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
+            },
+            {
+              "start": 637,
+              "end": 1047,
+              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
+            },
+            {
+              "start": 1049,
+              "end": 1198,
+              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
+            },
+            {
+              "start": 1199,
+              "end": 1320,
+              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
+            },
+            {
+              "start": 1321,
+              "end": 1440,
+              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
+            },
+            {
+              "start": 1441,
+              "end": 1558,
+              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
+            },
+            {
+              "start": 1559,
+              "end": 1678,
+              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
+            },
+            {
+              "start": 1679,
+              "end": 2036,
+              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
+            },
+            {
+              "start": 2037,
+              "end": 2278,
+              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
+            },
+            {
+              "start": 2279,
+              "end": 2505,
+              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
+            },
+            {
+              "start": 2506,
+              "end": 2869,
+              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
+            },
+            {
+              "start": 2870,
+              "end": 3008,
+              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
+            },
+            {
+              "start": 3009,
+              "end": 3184,
+              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
+            },
+            {
+              "start": 3185,
+              "end": 3287,
+              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
+            },
+            {
+              "start": 3288,
+              "end": 3445,
+              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
+            },
+            {
+              "start": 3446,
+              "end": 3659,
+              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
+            },
+            {
+              "start": 3819,
+              "end": 4356,
+              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
+            },
+            {
+              "start": 4358,
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
+            },
+            {
+              "start": 6659,
+              "end": 9007,
+              "sha256": "876b807b9e7915511f9776875c3167153e592a208d9a9c5d2faa939781f0d476"
+            }
+          ],
+          "expression": "^earlier roots remain readable and unchanged after edits and complete removal$",
+          "registration_line": 234,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/tree-cdc.json",
+              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 188374,
+                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/layout_acceptance_test.go",
+          "source_sha256": "a12ade97ab2062b4c0f9b4acd504216919bbf2369c6781e278298cd030c09752",
+          "bodies": [
+            {
+              "start": 300,
+              "end": 1219,
+              "sha256": "5f4397e4963abac740149a72d5ea813b0115868d4c68436a627035ae08a0549a"
+            },
+            {
+              "start": 1221,
+              "end": 2490,
+              "sha256": "57522fa950e0fa61bee50ddc6fcd77e8f6ce9ac584f261d2f7dfb22a685c6097"
+            },
+            {
+              "start": 2492,
+              "end": 2869,
+              "sha256": "ea9fe0b64474eb6cb7b5e33d95d878f5755bb3550a9388bd14462fa2d2915178"
+            },
+            {
+              "start": 2871,
+              "end": 3671,
+              "sha256": "40469c8843d8ef74cd9ca889adf6cfaddb329c74d2a496938f0a6017cf730e83"
+            },
+            {
+              "start": 3673,
+              "end": 5597,
+              "sha256": "7382de2bda172d92475017b740ecdb7425fa923ca064bc212d2c11f6a10f5a17"
+            },
+            {
+              "start": 5599,
+              "end": 9282,
+              "sha256": "a243719a5b4329768b6b9f1317b49baac6a78483aa1de3b522f987af83e7b32e"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC070AllRoleClosureTransitions"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC070-003",
+      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 323,
+              "end": 416,
+              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
+            },
+            {
+              "start": 418,
+              "end": 635,
+              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
+            },
+            {
+              "start": 637,
+              "end": 1047,
+              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
+            },
+            {
+              "start": 1049,
+              "end": 1198,
+              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
+            },
+            {
+              "start": 1199,
+              "end": 1320,
+              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
+            },
+            {
+              "start": 1321,
+              "end": 1440,
+              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
+            },
+            {
+              "start": 1441,
+              "end": 1558,
+              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
+            },
+            {
+              "start": 1559,
+              "end": 1678,
+              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
+            },
+            {
+              "start": 1679,
+              "end": 2036,
+              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
+            },
+            {
+              "start": 2037,
+              "end": 2278,
+              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
+            },
+            {
+              "start": 2279,
+              "end": 2505,
+              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
+            },
+            {
+              "start": 2506,
+              "end": 2869,
+              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
+            },
+            {
+              "start": 2870,
+              "end": 3008,
+              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
+            },
+            {
+              "start": 3009,
+              "end": 3184,
+              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
+            },
+            {
+              "start": 3185,
+              "end": 3287,
+              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
+            },
+            {
+              "start": 3288,
+              "end": 3445,
+              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
+            },
+            {
+              "start": 3446,
+              "end": 3659,
+              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
+            },
+            {
+              "start": 3819,
+              "end": 4356,
+              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
+            },
+            {
+              "start": 4358,
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
+            },
+            {
+              "start": 6659,
+              "end": 9007,
+              "sha256": "876b807b9e7915511f9776875c3167153e592a208d9a9c5d2faa939781f0d476"
+            }
+          ],
+          "expression": "^unchanged effective documents emit no object or release delta and retain the head$",
+          "registration_line": 235,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/tree-cdc.json",
+              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 188374,
+                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/layout_acceptance_test.go",
+          "source_sha256": "a12ade97ab2062b4c0f9b4acd504216919bbf2369c6781e278298cd030c09752",
+          "bodies": [
+            {
+              "start": 300,
+              "end": 1219,
+              "sha256": "5f4397e4963abac740149a72d5ea813b0115868d4c68436a627035ae08a0549a"
+            },
+            {
+              "start": 1221,
+              "end": 2490,
+              "sha256": "57522fa950e0fa61bee50ddc6fcd77e8f6ce9ac584f261d2f7dfb22a685c6097"
+            },
+            {
+              "start": 2492,
+              "end": 2869,
+              "sha256": "ea9fe0b64474eb6cb7b5e33d95d878f5755bb3550a9388bd14462fa2d2915178"
+            },
+            {
+              "start": 2871,
+              "end": 3671,
+              "sha256": "40469c8843d8ef74cd9ca889adf6cfaddb329c74d2a496938f0a6017cf730e83"
+            },
+            {
+              "start": 3673,
+              "end": 5597,
+              "sha256": "7382de2bda172d92475017b740ecdb7425fa923ca064bc212d2c11f6a10f5a17"
+            },
+            {
+              "start": 5599,
+              "end": 9282,
+              "sha256": "a243719a5b4329768b6b9f1317b49baac6a78483aa1de3b522f987af83e7b32e"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC070AllRoleClosureTransitions"
+          ]
+        },
+        {
+          "path": "build/prepare_test.go",
+          "source_sha256": "8a20178686afca66b84f443f14d874fb9a877fd491bd3c839d244fbeda327afd",
+          "bodies": [
+            {
+              "start": 6123,
+              "end": 6678,
+              "sha256": "295deef233921616aac5ad47dbe63624137da6569eaecc0e36ebd77d60ea036a"
+            }
+          ],
+          "package": "./build",
+          "tests": [
+            "TestPrepareNoopLeavesFilesUnchanged"
+          ]
+        },
+        {
+          "path": "publish/protocol_edges_test.go",
+          "source_sha256": "e4a24198f6d012d6d2d902590b76d8eb611d1047e0c30ca02209d86bc765a7bf",
+          "bodies": [
+            {
+              "start": 5071,
+              "end": 6180,
+              "sha256": "39592225bc318e09efd721a280187839c35428bfa875e8ae2d28387ded1dd792"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestPublicationNoOpAndStoredCandidateBinding"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC070-004",
+      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 323,
+              "end": 416,
+              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
+            },
+            {
+              "start": 418,
+              "end": 635,
+              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
+            },
+            {
+              "start": 637,
+              "end": 1047,
+              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
+            },
+            {
+              "start": 1049,
+              "end": 1198,
+              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
+            },
+            {
+              "start": 1199,
+              "end": 1320,
+              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
+            },
+            {
+              "start": 1321,
+              "end": 1440,
+              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
+            },
+            {
+              "start": 1441,
+              "end": 1558,
+              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
+            },
+            {
+              "start": 1559,
+              "end": 1678,
+              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
+            },
+            {
+              "start": 1679,
+              "end": 2036,
+              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
+            },
+            {
+              "start": 2037,
+              "end": 2278,
+              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
+            },
+            {
+              "start": 2279,
+              "end": 2505,
+              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
+            },
+            {
+              "start": 2506,
+              "end": 2869,
+              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
+            },
+            {
+              "start": 2870,
+              "end": 3008,
+              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
+            },
+            {
+              "start": 3009,
+              "end": 3184,
+              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
+            },
+            {
+              "start": 3185,
+              "end": 3287,
+              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
+            },
+            {
+              "start": 3288,
+              "end": 3445,
+              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
+            },
+            {
+              "start": 3446,
+              "end": 3659,
+              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
+            },
+            {
+              "start": 3819,
+              "end": 4356,
+              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
+            },
+            {
+              "start": 4358,
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
+            },
+            {
+              "start": 6659,
+              "end": 9007,
+              "sha256": "876b807b9e7915511f9776875c3167153e592a208d9a9c5d2faa939781f0d476"
+            }
+          ],
+          "expression": "^full verification accepts each incremental generation and its rebuild$",
+          "registration_line": 236,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/tree-cdc.json",
+              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 188374,
+                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/layout_acceptance_test.go",
+          "source_sha256": "a12ade97ab2062b4c0f9b4acd504216919bbf2369c6781e278298cd030c09752",
+          "bodies": [
+            {
+              "start": 300,
+              "end": 1219,
+              "sha256": "5f4397e4963abac740149a72d5ea813b0115868d4c68436a627035ae08a0549a"
+            },
+            {
+              "start": 1221,
+              "end": 2490,
+              "sha256": "57522fa950e0fa61bee50ddc6fcd77e8f6ce9ac584f261d2f7dfb22a685c6097"
+            },
+            {
+              "start": 2492,
+              "end": 2869,
+              "sha256": "ea9fe0b64474eb6cb7b5e33d95d878f5755bb3550a9388bd14462fa2d2915178"
+            },
+            {
+              "start": 2871,
+              "end": 3671,
+              "sha256": "40469c8843d8ef74cd9ca889adf6cfaddb329c74d2a496938f0a6017cf730e83"
+            },
+            {
+              "start": 3673,
+              "end": 5597,
+              "sha256": "7382de2bda172d92475017b740ecdb7425fa923ca064bc212d2c11f6a10f5a17"
+            },
+            {
+              "start": 5599,
+              "end": 9282,
+              "sha256": "a243719a5b4329768b6b9f1317b49baac6a78483aa1de3b522f987af83e7b32e"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC070AllRoleClosureTransitions"
+          ]
+        },
+        {
+          "path": "publish/native_edges_test.go",
+          "source_sha256": "1add0d1f9730adf1da385c0f5c9743a67d0c4471226026866aa56153fc4d0c9d",
+          "bodies": [
+            {
+              "start": 6754,
+              "end": 8559,
+              "sha256": "2d51a7489fa6e19a40bca2c788bf7b86c94da323b50bba241c075d155e4b0cbd"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestNativeValidTransitions"
+          ]
+        },
+        {
+          "path": "publish/retained_chunked_continuation_test.go",
+          "source_sha256": "39c8b151edc74ca7f022dfaaa7e12e0401dc253a88a01c7c9c1b7940caa5253e",
+          "bodies": [
+            {
+              "start": 616,
+              "end": 2295,
+              "sha256": "30e3a1dc50c52d89550f56659b64eb31bb41d3bc942af0a2d463a53cdda5e4ad"
+            },
+            {
+              "start": 2297,
+              "end": 12384,
+              "sha256": "cb24346e06e710a0af0dc05c2e317bf8e348c2ebbf2c702ae916d33ee0e5380e"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestChunkedPublicationRetainedClosure"
+          ]
+        },
+        {
+          "path": "publish/layout_generation_test.go",
+          "source_sha256": "3353b6487b0065f04a43d19d977dbf6a14666afea09b37e1935ab594105b920b",
+          "bodies": [
+            {
+              "start": 449,
+              "end": 4833,
+              "sha256": "c6e0d6ce4c0932d9837a5b38b5e8994d9bf5a0789062e7da052be43fdb156aad"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestSC070FullGenerationTransitions"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC071-001",
+      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 323,
+              "end": 416,
+              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
+            },
+            {
+              "start": 418,
+              "end": 635,
+              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
+            },
+            {
+              "start": 637,
+              "end": 1047,
+              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
+            },
+            {
+              "start": 1049,
+              "end": 1198,
+              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
+            },
+            {
+              "start": 1199,
+              "end": 1320,
+              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
+            },
+            {
+              "start": 1321,
+              "end": 1440,
+              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
+            },
+            {
+              "start": 1441,
+              "end": 1558,
+              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
+            },
+            {
+              "start": 1559,
+              "end": 1678,
+              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
+            },
+            {
+              "start": 1679,
+              "end": 2036,
+              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
+            },
+            {
+              "start": 2037,
+              "end": 2278,
+              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
+            },
+            {
+              "start": 2279,
+              "end": 2505,
+              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
+            },
+            {
+              "start": 2506,
+              "end": 2869,
+              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
+            },
+            {
+              "start": 2870,
+              "end": 3008,
+              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
+            },
+            {
+              "start": 3009,
+              "end": 3184,
+              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
+            },
+            {
+              "start": 3185,
+              "end": 3287,
+              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
+            },
+            {
+              "start": 3288,
+              "end": 3445,
+              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
+            },
+            {
+              "start": 3446,
+              "end": 3659,
+              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
+            },
+            {
+              "start": 3819,
+              "end": 4356,
+              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
+            },
+            {
+              "start": 4358,
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
+            },
+            {
+              "start": 6659,
+              "end": 9007,
+              "sha256": "876b807b9e7915511f9776875c3167153e592a208d9a9c5d2faa939781f0d476"
+            }
+          ],
+          "expression": "^cuts match the reviewed role level keys and canonical row bytes$",
+          "registration_line": 239,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/tree-cdc.json",
+              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 188374,
+                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/chunker_test.go",
+          "source_sha256": "7357f0222a394338a19561610f4a7170bea543c69f008be84bd8befae7b8ae6d",
+          "bodies": [
+            {
+              "start": 114,
+              "end": 2739,
+              "sha256": "893d6302869664da0dea35f8857b4c114f4204589e8daecc2b68e733909fe3be"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC070IndependentCuts"
+          ]
+        },
+        {
+          "path": "tree/chunker_test.go",
+          "source_sha256": "7357f0222a394338a19561610f4a7170bea543c69f008be84bd8befae7b8ae6d",
+          "bodies": [
+            {
+              "start": 2740,
+              "end": 4011,
+              "sha256": "3cc8b23aeec69a233bfeb53e8f1b4c2e225fe7c6559f14fb59c049dc7c922c80"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC070ChunkEdges"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC071-002",
+      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 323,
+              "end": 416,
+              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
+            },
+            {
+              "start": 418,
+              "end": 635,
+              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
+            },
+            {
+              "start": 637,
+              "end": 1047,
+              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
+            },
+            {
+              "start": 1049,
+              "end": 1198,
+              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
+            },
+            {
+              "start": 1199,
+              "end": 1320,
+              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
+            },
+            {
+              "start": 1321,
+              "end": 1440,
+              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
+            },
+            {
+              "start": 1441,
+              "end": 1558,
+              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
+            },
+            {
+              "start": 1559,
+              "end": 1678,
+              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
+            },
+            {
+              "start": 1679,
+              "end": 2036,
+              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
+            },
+            {
+              "start": 2037,
+              "end": 2278,
+              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
+            },
+            {
+              "start": 2279,
+              "end": 2505,
+              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
+            },
+            {
+              "start": 2506,
+              "end": 2869,
+              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
+            },
+            {
+              "start": 2870,
+              "end": 3008,
+              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
+            },
+            {
+              "start": 3009,
+              "end": 3184,
+              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
+            },
+            {
+              "start": 3185,
+              "end": 3287,
+              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
+            },
+            {
+              "start": 3288,
+              "end": 3445,
+              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
+            },
+            {
+              "start": 3446,
+              "end": 3659,
+              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
+            },
+            {
+              "start": 3819,
+              "end": 4356,
+              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
+            },
+            {
+              "start": 4358,
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
+            },
+            {
+              "start": 6659,
+              "end": 9007,
+              "sha256": "876b807b9e7915511f9776875c3167153e592a208d9a9c5d2faa939781f0d476"
+            }
+          ],
+          "expression": "^chunk limits root size depth ranges counts and aggregates obey the format rules$",
+          "registration_line": 240,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/tree-cdc.json",
+              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 188374,
+                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/tree_test.go",
+          "source_sha256": "db25cff831ac6303934fc8e5618243aff019902476e4cc93d163b3caac5b6e62",
+          "bodies": [
+            {
+              "start": 979,
+              "end": 2535,
+              "sha256": "c593ce64432eece45db955168bafef768a18079ac1f14b529a811780fdcd35a4"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC070BuildRouteVerify"
+          ]
+        },
+        {
+          "path": "tree/adversarial_test.go",
+          "source_sha256": "6ec146172442daf6519c2f4aeae8f1e4a1a915acd2c990cbf108d0048832bd08",
+          "bodies": [
+            {
+              "start": 2796,
+              "end": 4370,
+              "sha256": "9b613ba367ce54493ca5414e532a0b91db8b5c4a8f976a5e789c891099595257"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC070ContextAndShape"
+          ]
+        },
+        {
+          "path": "tree/edit_test.go",
+          "source_sha256": "f83b2c634af6fb363a998b2baed633f591648ad9496a23c5f432cba5c4b41f91",
+          "bodies": [
+            {
+              "start": 6973,
+              "end": 8138,
+              "sha256": "7cb59a39d86de57c7f73fdd95509000479d033f391c2cc233f034ac462f3ecfe"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC071StatsAggregateEdit"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC071-003",
+      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 323,
+              "end": 416,
+              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
+            },
+            {
+              "start": 418,
+              "end": 635,
+              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
+            },
+            {
+              "start": 637,
+              "end": 1047,
+              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
+            },
+            {
+              "start": 1049,
+              "end": 1198,
+              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
+            },
+            {
+              "start": 1199,
+              "end": 1320,
+              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
+            },
+            {
+              "start": 1321,
+              "end": 1440,
+              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
+            },
+            {
+              "start": 1441,
+              "end": 1558,
+              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
+            },
+            {
+              "start": 1559,
+              "end": 1678,
+              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
+            },
+            {
+              "start": 1679,
+              "end": 2036,
+              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
+            },
+            {
+              "start": 2037,
+              "end": 2278,
+              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
+            },
+            {
+              "start": 2279,
+              "end": 2505,
+              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
+            },
+            {
+              "start": 2506,
+              "end": 2869,
+              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
+            },
+            {
+              "start": 2870,
+              "end": 3008,
+              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
+            },
+            {
+              "start": 3009,
+              "end": 3184,
+              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
+            },
+            {
+              "start": 3185,
+              "end": 3287,
+              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
+            },
+            {
+              "start": 3288,
+              "end": 3445,
+              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
+            },
+            {
+              "start": 3446,
+              "end": 3659,
+              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
+            },
+            {
+              "start": 3819,
+              "end": 4356,
+              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
+            },
+            {
+              "start": 4358,
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
+            },
+            {
+              "start": 6659,
+              "end": 9007,
+              "sha256": "876b807b9e7915511f9776875c3167153e592a208d9a9c5d2faa939781f0d476"
+            }
+          ],
+          "expression": "^additions and removals each average at most three chunks per level across all 1000 edits$",
+          "registration_line": 241,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/tree-cdc.json",
+              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 188374,
+                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/layout_acceptance_test.go",
+          "source_sha256": "a12ade97ab2062b4c0f9b4acd504216919bbf2369c6781e278298cd030c09752",
+          "bodies": [
+            {
+              "start": 300,
+              "end": 1219,
+              "sha256": "5f4397e4963abac740149a72d5ea813b0115868d4c68436a627035ae08a0549a"
+            },
+            {
+              "start": 1221,
+              "end": 2490,
+              "sha256": "57522fa950e0fa61bee50ddc6fcd77e8f6ce9ac584f261d2f7dfb22a685c6097"
+            },
+            {
+              "start": 2492,
+              "end": 2869,
+              "sha256": "ea9fe0b64474eb6cb7b5e33d95d878f5755bb3550a9388bd14462fa2d2915178"
+            },
+            {
+              "start": 9284,
+              "end": 11497,
+              "sha256": "e2c09050da21520012e23bf6c37c3417e18b46e5fb9e0e1c4128ba402a3c42a2"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC071ThousandEdits"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC071-004",
+      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 323,
+              "end": 416,
+              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
+            },
+            {
+              "start": 418,
+              "end": 635,
+              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
+            },
+            {
+              "start": 637,
+              "end": 1047,
+              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
+            },
+            {
+              "start": 1049,
+              "end": 1198,
+              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
+            },
+            {
+              "start": 1199,
+              "end": 1320,
+              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
+            },
+            {
+              "start": 1321,
+              "end": 1440,
+              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
+            },
+            {
+              "start": 1441,
+              "end": 1558,
+              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
+            },
+            {
+              "start": 1559,
+              "end": 1678,
+              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
+            },
+            {
+              "start": 1679,
+              "end": 2036,
+              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
+            },
+            {
+              "start": 2037,
+              "end": 2278,
+              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
+            },
+            {
+              "start": 2279,
+              "end": 2505,
+              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
+            },
+            {
+              "start": 2506,
+              "end": 2869,
+              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
+            },
+            {
+              "start": 2870,
+              "end": 3008,
+              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
+            },
+            {
+              "start": 3009,
+              "end": 3184,
+              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
+            },
+            {
+              "start": 3185,
+              "end": 3287,
+              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
+            },
+            {
+              "start": 3288,
+              "end": 3445,
+              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
+            },
+            {
+              "start": 3446,
+              "end": 3659,
+              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
+            },
+            {
+              "start": 3819,
+              "end": 4356,
+              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
+            },
+            {
+              "start": 4358,
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
+            },
+            {
+              "start": 6659,
+              "end": 9007,
+              "sha256": "876b807b9e7915511f9776875c3167153e592a208d9a9c5d2faa939781f0d476"
+            }
+          ],
+          "expression": "^intervening unchanged payloads are neither read nor rewritten$",
+          "registration_line": 242,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/tree-cdc.json",
+              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 188374,
+                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/edit_test.go",
+          "source_sha256": "f83b2c634af6fb363a998b2baed633f591648ad9496a23c5f432cba5c4b41f91",
+          "bodies": [
+            {
+              "start": 3603,
+              "end": 5923,
+              "sha256": "a275982d7929c833312a4715e6310ec44356f1849b92f5101790ede226fbbdbb"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC071NoOpAndDiffLocality"
+          ]
+        },
+        {
+          "path": "tree/layout_locality_test.go",
+          "source_sha256": "cfcec87c307e7a41b50e709a9bd234340efb39d6d5d1c9236e01a0bc44e0cf74",
+          "bodies": [
+            {
+              "start": 320,
+              "end": 2879,
+              "sha256": "e54c71ee203fc3c373f609ed07ca9306f27ead889bd75ea88e978946871f025d"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC071SeparateWindowsSkipMiddle"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC071-005",
+      "review": "SC070/071 shared root callbacks execute the named native tests, admit complete run/pass events and successful packages, and reject skipped, failed or missing children. All-role random transitions compare exact roots, stored bytes, deltas and retained roots; independently reviewed CDC vectors, 1000 edits on 10000 rows, separate unread windows, shape and diff tests cover the specified bounds. No-op preparation and publication are distinct checks; a 13-generation fixture separately verifies incremental and full-rebuild outputs after each transition. Clean native race witnesses and root scenario execution are separately required; source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 323,
+              "end": 416,
+              "sha256": "498e879933b610c8a5b87e30e25571866b4b29224e8f90fe851abd1c9f67e6a8"
+            },
+            {
+              "start": 418,
+              "end": 635,
+              "sha256": "b28e159bee89eb1546dd4d36487f77ac152919a93194964b6c92c14450f95362"
+            },
+            {
+              "start": 637,
+              "end": 1047,
+              "sha256": "2b50d122e24cef3c30f6cd4dd39721b79e83cd02217b42341a87a21b3468f019"
+            },
+            {
+              "start": 1049,
+              "end": 1198,
+              "sha256": "269fbf520a2ba75ce1b39fafc9fdce7db843bb93724b48baf1c36e4fb07082f0"
+            },
+            {
+              "start": 1199,
+              "end": 1320,
+              "sha256": "f73e84fd7ac800b6d1471b06c285e6033e99f88a88983ce340a01e94e60fc321"
+            },
+            {
+              "start": 1321,
+              "end": 1440,
+              "sha256": "58e28d2674597423e3b9ea5701bdc214e7087e7c188ac22945d15a33610ff7e0"
+            },
+            {
+              "start": 1441,
+              "end": 1558,
+              "sha256": "58cf3e3a34df67f6d28c6a495992f5c81e300e1c48cde6062439d771b74b06a5"
+            },
+            {
+              "start": 1559,
+              "end": 1678,
+              "sha256": "75e2d8381a63521ad1aafa297058bfc946b06ed5bf8d81046f4c35d67aabffa1"
+            },
+            {
+              "start": 1679,
+              "end": 2036,
+              "sha256": "44785dff1973442cca1f54ded2a44a6ce8d6d2319706d131cda149dba0342913"
+            },
+            {
+              "start": 2037,
+              "end": 2278,
+              "sha256": "1feda6b1ea39fca896d535f6b07845053e452831eca4d8ceb17d39f92772b09e"
+            },
+            {
+              "start": 2279,
+              "end": 2505,
+              "sha256": "bb7004a0964ab7dd2939043ed2f7cae388af09ba629f16c4fe54622a1f673f8b"
+            },
+            {
+              "start": 2506,
+              "end": 2869,
+              "sha256": "2e49a2dea1452aa015faf3d80c665a4c6d6a3bf548537081cc0aa14519611a66"
+            },
+            {
+              "start": 2870,
+              "end": 3008,
+              "sha256": "3f8d6b53f7a35b26d6dc6468d1ead05eab3d5374f163417f0ddd5cbebcd82a88"
+            },
+            {
+              "start": 3009,
+              "end": 3184,
+              "sha256": "74ccc9a03172140b569792a0cb35a114389695a17d005a967298447f5f616e9d"
+            },
+            {
+              "start": 3185,
+              "end": 3287,
+              "sha256": "60996bab33d7a08ef4fbca5cda83861ce9ac565e10393234bd627d1d1a70e889"
+            },
+            {
+              "start": 3288,
+              "end": 3445,
+              "sha256": "513002c0f71225ed7302ad14fd6f0b11bdf72305bf5427126c3050428e9b5f3f"
+            },
+            {
+              "start": 3446,
+              "end": 3659,
+              "sha256": "9b68681d1536b39c4f87e45d0099b35812130ebf976d014285b0aed1dd57a1e9"
+            },
+            {
+              "start": 3819,
+              "end": 4356,
+              "sha256": "ec3c79777a33683bd53e7d66e5c967a216c512f8d6529f4aff05e1130958552f"
+            },
+            {
+              "start": 4358,
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
+            },
+            {
+              "start": 6659,
+              "end": 9007,
+              "sha256": "876b807b9e7915511f9776875c3167153e592a208d9a9c5d2faa939781f0d476"
+            }
+          ],
+          "expression": "^root growth collapse and descriptor-only diff preserve the exact live collection$",
+          "registration_line": 243,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "testdata/fixtures/tree-cdc.json",
+              "source_sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 188374,
+                  "sha256": "818eb3319a52dece8708fbc6cc04047f7e7b8a9e8f4339d8656346fc8dc4e1ac"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/edit_test.go",
+          "source_sha256": "f83b2c634af6fb363a998b2baed633f591648ad9496a23c5f432cba5c4b41f91",
+          "bodies": [
+            {
+              "start": 5924,
+              "end": 6972,
+              "sha256": "18adf16981bbcdd2e1f283aa6efcbe1778bd73eef0812d8ca34167223f758dc5"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC071DeleteAllAndGrow"
+          ]
+        },
+        {
+          "path": "tree/adversarial_test.go",
+          "source_sha256": "6ec146172442daf6519c2f4aeae8f1e4a1a915acd2c990cbf108d0048832bd08",
+          "bodies": [
+            {
+              "start": 1957,
+              "end": 2795,
+              "sha256": "6a5cf7e7d403afc45c457197b4e830c559f6cb7b41169d4f418675fd5d9d76c9"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC071RootCollapse"
+          ]
+        },
+        {
+          "path": "tree/adversarial_test.go",
+          "source_sha256": "6ec146172442daf6519c2f4aeae8f1e4a1a915acd2c990cbf108d0048832bd08",
+          "bodies": [
+            {
+              "start": 129,
+              "end": 1956,
+              "sha256": "687d632faa5450536bbb7dc0bfdbbf86a6e8edee1a83eb186c1e016ae1402a29"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC071VariableSizedRows"
+          ]
+        },
+        {
+          "path": "tree/edit_test.go",
+          "source_sha256": "f83b2c634af6fb363a998b2baed633f591648ad9496a23c5f432cba5c4b41f91",
+          "bodies": [
+            {
+              "start": 3603,
+              "end": 5923,
+              "sha256": "a275982d7929c833312a4715e6310ec44356f1849b92f5101790ede226fbbdbb"
+            }
+          ],
+          "package": "./tree",
+          "tests": [
+            "TestSC071NoOpAndDiffLocality"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC074-001",
+      "review": "SC074 root callback admits observed named native test and package passes, including all started children. Returned errors and abrupt exits test separate preparation, store commit, publication and GC durable boundaries; visible failure, receipt revocation, exact GC ownership, dry-run isolation and blocked work are independently exercised. Clean test outcomes are required separately; these source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 10872,
+              "sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81"
+            }
+          ],
+          "expression": "^preparation publication commit and collection are interrupted and reopened$",
+          "registration_line": 245,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "build/prepare_failures_test.go",
+          "source_sha256": "a2cf7aee841b8065dd82dfcb092b51de0ba3a5e4cd320f8a0ea1bde0891a17d2",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 9445,
+              "sha256": "a2cf7aee841b8065dd82dfcb092b51de0ba3a5e4cd320f8a0ea1bde0891a17d2"
+            }
+          ],
+          "package": "./build",
+          "tests": [
+            "TestPrepareReturnedFaultMatrix"
+          ]
+        },
+        {
+          "path": "state/fault_test.go",
+          "source_sha256": "cbe8759fcba19212604365943ecf44646dacf840b733d4b4442293f3b3fe9873",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 6275,
+              "sha256": "cbe8759fcba19212604365943ecf44646dacf840b733d4b4442293f3b3fe9873"
+            }
+          ],
+          "package": "./state",
+          "tests": [
+            "TestStoreDurableFaultMatrix"
+          ]
+        },
+        {
+          "path": "publish/protocol_edges_test.go",
+          "source_sha256": "e4a24198f6d012d6d2d902590b76d8eb611d1047e0c30ca02209d86bc765a7bf",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 14186,
+              "sha256": "e4a24198f6d012d6d2d902590b76d8eb611d1047e0c30ca02209d86bc765a7bf"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestPublicationDurableFailureMatrix"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC074-002",
+      "review": "SC074 root callback admits observed named native test and package passes, including all started children. Returned errors and abrupt exits test separate preparation, store commit, publication and GC durable boundaries; visible failure, receipt revocation, exact GC ownership, dry-run isolation and blocked work are independently exercised. Clean test outcomes are required separately; these source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 10872,
+              "sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81"
+            }
+          ],
+          "expression": "^Settle Recover or Rollback resolves exactly the parent or candidate generation$",
+          "registration_line": 246,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "build/prepare_crash_test.go",
+          "source_sha256": "cac3de2b925b9a1e672b79414f64876af6254f4602aa2213b7305e825b9b0b9b",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 3342,
+              "sha256": "cac3de2b925b9a1e672b79414f64876af6254f4602aa2213b7305e825b9b0b9b"
+            }
+          ],
+          "package": "./build",
+          "tests": [
+            "TestPrepareAbruptFailureMatrix"
+          ]
+        },
+        {
+          "path": "state/crash_test.go",
+          "source_sha256": "4ec2af7346171c8cd565dd07e8fca29936d6f4bc770f363dc739f45f44925efa",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 4251,
+              "sha256": "4ec2af7346171c8cd565dd07e8fca29936d6f4bc770f363dc739f45f44925efa"
+            }
+          ],
+          "package": "./state",
+          "tests": [
+            "TestStoreAbruptCommitCrashMatrix"
+          ]
+        },
+        {
+          "path": "publish/protocol_crash_test.go",
+          "source_sha256": "b1bc65e6aabf0e623dad77e6d69d4d1f5b7f6deae064e4c5ab82e40478e76ec7",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 4339,
+              "sha256": "b1bc65e6aabf0e623dad77e6d69d4d1f5b7f6deae064e4c5ab82e40478e76ec7"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestPublicationAbruptFailureMatrix"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC074-003",
+      "review": "SC074 root callback admits observed named native test and package passes, including all started children. Returned errors and abrupt exits test separate preparation, store commit, publication and GC durable boundaries; visible failure, receipt revocation, exact GC ownership, dry-run isolation and blocked work are independently exercised. Clean test outcomes are required separately; these source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 10872,
+              "sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81"
+            }
+          ],
+          "expression": "^a visible unverified candidate blocks publication and rollback revokes its receipt first$",
+          "registration_line": 247,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "publish/native_edges_test.go",
+          "source_sha256": "1add0d1f9730adf1da385c0f5c9743a67d0c4471226026866aa56153fc4d0c9d",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 15401,
+              "sha256": "1add0d1f9730adf1da385c0f5c9743a67d0c4471226026866aa56153fc4d0c9d"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestNativeVisibleFailureAndRollback"
+          ]
+        },
+        {
+          "path": "publish/protocol_edges_test.go",
+          "source_sha256": "e4a24198f6d012d6d2d902590b76d8eb611d1047e0c30ca02209d86bc765a7bf",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 14186,
+              "sha256": "e4a24198f6d012d6d2d902590b76d8eb611d1047e0c30ca02209d86bc765a7bf"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestPublicationRollbackRevokesVerifiedReceipt"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC074-004",
+      "review": "SC074 root callback admits observed named native test and package passes, including all started children. Returned errors and abrupt exits test separate preparation, store commit, publication and GC durable boundaries; visible failure, receipt revocation, exact GC ownership, dry-run isolation and blocked work are independently exercised. Clean test outcomes are required separately; these source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 10872,
+              "sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81"
+            }
+          ],
+          "expression": "^collection resumes its exact durable intent and deletes only owned unreferenced objects$",
+          "registration_line": 248,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "publish/gc_failures_test.go",
+          "source_sha256": "f5e7c3f5f068dc9c7cea1927350a4556bf5fded64f20f8793ac10e945911f3f5",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 4669,
+              "sha256": "f5e7c3f5f068dc9c7cea1927350a4556bf5fded64f20f8793ac10e945911f3f5"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestGCDurableFailureMatrix"
+          ]
+        },
+        {
+          "path": "publish/gc_crash_test.go",
+          "source_sha256": "3b3d23307a37172fc6276c47157917eb0818fa7fc37d1fe9e9d557158a3d035a",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 3402,
+              "sha256": "3b3d23307a37172fc6276c47157917eb0818fa7fc37d1fe9e9d557158a3d035a"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestGCAbruptFailureMatrix"
+          ]
+        },
+        {
+          "path": "publish/gc_failures_test.go",
+          "source_sha256": "f5e7c3f5f068dc9c7cea1927350a4556bf5fded64f20f8793ac10e945911f3f5",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 4669,
+              "sha256": "f5e7c3f5f068dc9c7cea1927350a4556bf5fded64f20f8793ac10e945911f3f5"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestGCOwnsValidatedWorklists"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC074-005",
+      "review": "SC074 root callback admits observed named native test and package passes, including all started children. Returned errors and abrupt exits test separate preparation, store commit, publication and GC durable boundaries; visible failure, receipt revocation, exact GC ownership, dry-run isolation and blocked work are independently exercised. Clean test outcomes are required separately; these source pins do not generate outcomes.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 10872,
+              "sha256": "ac6b66accf9812f98967cd080af1e4cef7a502d0618bc9d015bf35769d82da81"
+            }
+          ],
+          "expression": "^dry runs preserve source and host bytes and unresolved intents block incompatible operations$",
+          "registration_line": 249,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/steps_test.go",
+              "source_sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4838,
+                  "sha256": "196c5074cb4ceb1b2f0a6e0f70f8989982f66413df5fe0cf44d5a8d4b531ea0e"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "build/prepare_test.go",
+          "source_sha256": "8a20178686afca66b84f443f14d874fb9a877fd491bd3c839d244fbeda327afd",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 8201,
+              "sha256": "8a20178686afca66b84f443f14d874fb9a877fd491bd3c839d244fbeda327afd"
+            }
+          ],
+          "package": "./build",
+          "tests": [
+            "TestPrepareDryRunSourceUnchanged"
+          ]
+        },
+        {
+          "path": "build/prepare_failures_test.go",
+          "source_sha256": "a2cf7aee841b8065dd82dfcb092b51de0ba3a5e4cd320f8a0ea1bde0891a17d2",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 9445,
+              "sha256": "a2cf7aee841b8065dd82dfcb092b51de0ba3a5e4cd320f8a0ea1bde0891a17d2"
+            }
+          ],
+          "package": "./build",
+          "tests": [
+            "TestPrepareDryRunReadOnlyHooksAndSymlinks"
+          ]
+        },
+        {
+          "path": "publish/protocol_test.go",
+          "source_sha256": "11d3e5d9ca06512329584f99bd302b6b619cfd39ad19852951340714e61846bc",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 10849,
+              "sha256": "11d3e5d9ca06512329584f99bd302b6b619cfd39ad19852951340714e61846bc"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestPublicationRejectsMissingVerifierAndDryRun"
+          ]
+        },
+        {
+          "path": "publish/gc_failures_test.go",
+          "source_sha256": "f5e7c3f5f068dc9c7cea1927350a4556bf5fded64f20f8793ac10e945911f3f5",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 4669,
+              "sha256": "f5e7c3f5f068dc9c7cea1927350a4556bf5fded64f20f8793ac10e945911f3f5"
+            }
+          ],
+          "package": "./publish",
+          "tests": [
+            "TestGCHostFailuresAndActiveBlocking"
           ]
         }
       ],
