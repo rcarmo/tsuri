@@ -56,7 +56,14 @@ make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/quer
   TEST_RUN='TestFieldDelivery|TestFieldPageFixture|TestFieldHostFixture'
 ```
 
-The remaining field incremental, storage and allocation acceptance is separate.
+The field-update slice shares four callbacks through `InitialiseFieldUpdate`. Real durable candidates preserve the committed parent, public bytes and caller input. They check Portuguese profile reuse, one-document analysis, unchanged holder fingerprints, title-only body term-root reuse with no installed body terms/postings, independent sparse statistics and exact complete-generation manifest bytes. Four native fixtures and 35 synthetic sensitivity cases run untagged; `CheckPlan` validates every candidate. `TestFieldUpdateScenario` executes only these four root steps:
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver \
+  TEST_RUN='TestFieldUpdate'
+```
+
+The remaining field posting-reuse, storage and allocation acceptance is separate.
 
 The surface driver's seven expectation-mismatch checks require named failures for incorrect URLs, missing empty responses, totals, ordering, highlights and missing highlighted/ranked responses. These and the filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
 
