@@ -7,15 +7,70 @@
       "id": "A-SC007-007",
       "native": [
         {
-          "path": "publish/reused_postings_test.go",
+          "path": "publish/reused_posting_continuation_test.go",
           "package": "./publish",
           "tests": [
-            "TestPlanRejectsStaleReusedPostings",
-            "TestPlanRejectsMissingReusedPostingInventory"
+            "TestReusedPostingPlanRejection",
+            "TestReusedPostingExactDelta"
+          ],
+          "source_sha256": "d485c37a0bf501506f8cd5e7af588a4972519a169c02e056326f7fc51d315e9b",
+          "bodies": [
+            {
+              "start": 4549,
+              "end": 7801,
+              "sha256": "d3ede5b632f7d0e287ccec4bfa3f0ec9283c546819bd87ee87d152bbe716d60d"
+            },
+            {
+              "start": 7802,
+              "end": 9925,
+              "sha256": "35e5c6df81f5bfb40dfe5e26e717b2c779d66a728e7f2ff5f74893667ce5276f"
+            },
+            {
+              "start": 945,
+              "end": 4163,
+              "sha256": "28f94e9248c5ff69717290a5d0dee8ddb55f072966b429cd165a6ab28defeaf1"
+            },
+            {
+              "start": 4164,
+              "end": 4548,
+              "sha256": "004788e7f294f56e22f8ee0330877806dafc43a1b5ff74ebbaece9bbd283a78b"
+            },
+            {
+              "start": 338,
+              "end": 944,
+              "sha256": "cfa722d6bdbdb2b96ecc6c56c082f6eb3cbd021f2bc910507e8dd22124681432"
+            }
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicRejectsCanonicalForgeries"
+          ],
+          "source_sha256": "ada07be88f71fb100c307e47dd6de9fd9d6d0bf1c11c77c8bbcd8ade31b6bc45",
+          "bodies": [
+            {
+              "start": 2660,
+              "end": 4498,
+              "sha256": "0c61a377c51d402d0e8999fb46297f96f91b001a8c362944708265c0b941f6ba"
+            },
+            {
+              "start": 261,
+              "end": 662,
+              "sha256": "b98ecacfe2a286d3596c0d2de61dbadccc9657ddcd949e66439fb01391d36a52"
+            },
+            {
+              "start": 2003,
+              "end": 2659,
+              "sha256": "4cb27578dfb50b69a68cf7e517596d93e642694649b0877be65510d230137303"
+            }
           ]
         }
       ],
-      "bdd": []
+      "bdd": [],
+      "review": "Canonical 400-document chunked body, verified private parent fixture and title-only edit. Exact body root/chunks are reused without upload/release. Envelope/private-valid stale-weight/wrong-field trees and missing reachable reused posting chunk reject public proof/CheckPlan/Publish with exact typed codes, nil receipt and zero observed host calls. Independent orphan/missing-addition/erased-release attacks reject exact global delta, source bytes/counters/model remain unchanged, missing-chunk repair completes on the same store. Canonical public-forgery matrix remains required. Fixture journal commit is test setup; no successful host publication is inferred.",
+      "suites": []
     },
     {
       "id": "A-SC010-005",
@@ -1708,40 +1763,168 @@
       "id": "A-SC026-023",
       "native": [
         {
-          "path": "build/hot_validation_test.go",
-          "package": "./build",
+          "path": "publish/reused_posting_continuation_test.go",
+          "package": "./publish",
           "tests": [
-            "TestUndeclaredHotStateRejected",
-            "TestCheckPostingsAlwaysChecksLexicalIdentity",
-            "TestDeclaredHotStateValidation",
-            "TestPrivateHotStateFixtureOwnership"
+            "TestReusedPostingPlanRejection"
+          ],
+          "source_sha256": "d485c37a0bf501506f8cd5e7af588a4972519a169c02e056326f7fc51d315e9b",
+          "bodies": [
+            {
+              "start": 4549,
+              "end": 7801,
+              "sha256": "d3ede5b632f7d0e287ccec4bfa3f0ec9283c546819bd87ee87d152bbe716d60d"
+            },
+            {
+              "start": 945,
+              "end": 4163,
+              "sha256": "28f94e9248c5ff69717290a5d0dee8ddb55f072966b429cd165a6ab28defeaf1"
+            },
+            {
+              "start": 4164,
+              "end": 4548,
+              "sha256": "004788e7f294f56e22f8ee0330877806dafc43a1b5ff74ebbaece9bbd283a78b"
+            },
+            {
+              "start": 338,
+              "end": 944,
+              "sha256": "cfa722d6bdbdb2b96ecc6c56c082f6eb3cbd021f2bc910507e8dd22124681432"
+            }
+          ]
+        },
+        {
+          "path": "publish/transitions_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPrivateRejectsCanonicalForgeries"
+          ],
+          "source_sha256": "93dd29abfeab40692a2796832991cc2db33e951c06f69f00b90706094fb7d367",
+          "bodies": [
+            {
+              "start": 4082,
+              "end": 5612,
+              "sha256": "1f2defc9be27ef79b48069ff652e03038bf86e7b7e5d34000d0c48b58b6049ae"
+            },
+            {
+              "start": 252,
+              "end": 545,
+              "sha256": "9bce33e26c6f557ddbca31d37d5f91802c701e1d09c709c68e25c7d1eedbba27"
+            },
+            {
+              "start": 546,
+              "end": 769,
+              "sha256": "580eeeef1eb7d169ddc642d2f1af2d25ab3a1844315f699a69a2ee99ce40ba4b"
+            },
+            {
+              "start": 3249,
+              "end": 4081,
+              "sha256": "bfbbcbed07b5a267d372fb203d987da34e3db45cfe738c8083b6fce262587cc8"
+            }
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicRejectsCanonicalForgeries"
+          ],
+          "source_sha256": "ada07be88f71fb100c307e47dd6de9fd9d6d0bf1c11c77c8bbcd8ade31b6bc45",
+          "bodies": [
+            {
+              "start": 2660,
+              "end": 4498,
+              "sha256": "0c61a377c51d402d0e8999fb46297f96f91b001a8c362944708265c0b941f6ba"
+            },
+            {
+              "start": 261,
+              "end": 662,
+              "sha256": "b98ecacfe2a286d3596c0d2de61dbadccc9657ddcd949e66439fb01391d36a52"
+            },
+            {
+              "start": 2003,
+              "end": 2659,
+              "sha256": "4cb27578dfb50b69a68cf7e517596d93e642694649b0877be65510d230137303"
+            }
+          ]
+        },
+        {
+          "path": "publish/native_edges_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestNativeRejectsContextualForgeries"
+          ],
+          "source_sha256": "1add0d1f9730adf1da385c0f5c9743a67d0c4471226026866aa56153fc4d0c9d",
+          "bodies": [
+            {
+              "start": 344,
+              "end": 5370,
+              "sha256": "51d71a9a9161788877a98873e9203ce2d3f1fb6dd2da80e3e45491dbb42d77b0"
+            }
           ]
         }
       ],
-      "bdd": [
-        {
-          "path": "tests/bdd/search_steps_test.go",
-          "function": "privateHotValidation"
-        }
-      ]
+      "bdd": [],
+      "review": "Canonical reused posting proof over 400 documents: title-only edit retains body root and multiple actual posting chunks; forged canonical stale weights or wrong-field tree pass envelope/private proof then fail contextual public derivation with invalid_plan. Missing reachable reused chunk fails corrupt_state before host I/O and repair succeeds. Required independent private/public/native canonical forgery matrices cover changed contributions, reused children, totals, cross-field roots, posting identity/length and nested context. Rejection preserves private bytes and returns no receipt.",
+      "suites": []
     },
     {
       "id": "A-SC026-024",
       "native": [
         {
-          "path": "build/inventory_validation_test.go",
-          "package": "./build",
+          "path": "publish/reused_posting_continuation_test.go",
+          "package": "./publish",
           "tests": [
-            "TestPrivateHotExactInventoryRejectsOrphan"
+            "TestReusedPostingExactDelta"
+          ],
+          "source_sha256": "d485c37a0bf501506f8cd5e7af588a4972519a169c02e056326f7fc51d315e9b",
+          "bodies": [
+            {
+              "start": 7802,
+              "end": 9925,
+              "sha256": "35e5c6df81f5bfb40dfe5e26e717b2c779d66a728e7f2ff5f74893667ce5276f"
+            },
+            {
+              "start": 945,
+              "end": 4163,
+              "sha256": "28f94e9248c5ff69717290a5d0dee8ddb55f072966b429cd165a6ab28defeaf1"
+            },
+            {
+              "start": 4164,
+              "end": 4548,
+              "sha256": "004788e7f294f56e22f8ee0330877806dafc43a1b5ff74ebbaece9bbd283a78b"
+            },
+            {
+              "start": 338,
+              "end": 944,
+              "sha256": "cfa722d6bdbdb2b96ecc6c56c082f6eb3cbd021f2bc910507e8dd22124681432"
+            }
+          ]
+        },
+        {
+          "path": "publish/check_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestCheckPlanRejectsDeltaForgeries",
+            "TestCheckPlanInputAndSnapshotFailures"
+          ],
+          "source_sha256": "ac2c565d82c49ce212831139ea466354a794a571a58e8387ddff4dfa747eaa59",
+          "bodies": [
+            {
+              "start": 1254,
+              "end": 2947,
+              "sha256": "65a757ac9f770f2a925db9b56ce57ac6732f28ee7fc4506617cf51aaaac1f9e9"
+            },
+            {
+              "start": 6179,
+              "end": 6727,
+              "sha256": "8b3daa1ddb02c2b86dc2649ab7553f4296dc6b49ce9fd0de0691256c5e1e0dca"
+            }
           ]
         }
       ],
-      "bdd": [
-        {
-          "path": "tests/bdd/search_steps_test.go",
-          "function": "privateHotValidation"
-        }
-      ]
+      "bdd": [],
+      "review": "Canonical exact global delta rejects a valid unrelated posting object, missing fragment addition and erased releases after envelope/private/public prerequisites pass. CheckDelta and Publish require invalid_plan, nil receipt, zero host methods and byte-identical private store. Existing public/private addition, erased-release and interval-root forgery matrix plus stale-snapshot/cancellation boundaries remain required. No inferred execution outcomes.",
+      "suites": []
     },
     {
       "id": "A-SC026-025",
