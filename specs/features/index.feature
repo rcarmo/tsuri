@@ -5,9 +5,12 @@ Feature: TSURI-006 native index build and query
 
   @TSURI-006 @TSURI-007 @TSURI-009 @SC-026 @index @native
   Scenario: A fixture corpus builds deterministically and answers reviewed queries
-    Native continuations cover streamed prefix failure (A-SC026-010), staged
+    Native continuations cover32 handwritten prefix occurrences at sparse
+    IDs7 and4294967295, zero disabled-cache retention and atomic failure at
+    the last canonical term leaf (A-SC026-010), staged
     descriptor identity and progress (A-SC026-011), interleaved request ownership
-    and teardown (A-SC026-012), contextual tree routes and bounded depth
+    and teardown (A-SC026-012), independent exact/range/Unicode-prefix and
+    sparse numeric tree routes, bounded depth and gap/forgery rejection
     (A-SC026-013), query admission preserved across fragment failure and
     atomic data refresh checkpoints (A-SC026-014),
     variants, phrases and sparse IDs (A-SC026-015), and warmed object lookup
