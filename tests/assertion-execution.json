@@ -41410,7 +41410,7 @@
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "0809df5dff923f277ca26cee368f0c6d1c21aaac12bc9357788adfc5b6b31d10",
+          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
           "bodies": [
             {
               "start": 323,
@@ -41504,17 +41504,17 @@
             },
             {
               "start": 4358,
-              "end": 6570,
-              "sha256": "4f2c16052713fe04d0a8e499d382d81ebbb686ac08be828d5818995eaab38b64"
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
             },
             {
-              "start": 6643,
-              "end": 8298,
+              "start": 6659,
+              "end": 8314,
               "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
             }
           ],
           "expression": "^incremental roots and reachable object bytes equal a full rebuild after every generation$",
-          "registration_line": 234,
+          "registration_line": 232,
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
@@ -41540,12 +41540,12 @@
             },
             {
               "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8",
+              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 3350,
-                  "sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8"
+                  "end": 3666,
+                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
                 }
               ]
             }
@@ -41617,7 +41617,7 @@
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "0809df5dff923f277ca26cee368f0c6d1c21aaac12bc9357788adfc5b6b31d10",
+          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
           "bodies": [
             {
               "start": 323,
@@ -41711,17 +41711,17 @@
             },
             {
               "start": 4358,
-              "end": 6570,
-              "sha256": "4f2c16052713fe04d0a8e499d382d81ebbb686ac08be828d5818995eaab38b64"
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
             },
             {
-              "start": 6643,
-              "end": 8298,
+              "start": 6659,
+              "end": 8314,
               "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
             }
           ],
           "expression": "^earlier roots remain readable and unchanged after edits and complete removal$",
-          "registration_line": 236,
+          "registration_line": 234,
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
@@ -41747,12 +41747,12 @@
             },
             {
               "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8",
+              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 3350,
-                  "sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8"
+                  "end": 3666,
+                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
                 }
               ]
             }
@@ -41809,7 +41809,7 @@
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "0809df5dff923f277ca26cee368f0c6d1c21aaac12bc9357788adfc5b6b31d10",
+          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
           "bodies": [
             {
               "start": 323,
@@ -41903,17 +41903,17 @@
             },
             {
               "start": 4358,
-              "end": 6570,
-              "sha256": "4f2c16052713fe04d0a8e499d382d81ebbb686ac08be828d5818995eaab38b64"
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
             },
             {
-              "start": 6643,
-              "end": 8298,
+              "start": 6659,
+              "end": 8314,
               "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
             }
           ],
           "expression": "^unchanged effective documents emit no object or release delta and retain the head$",
-          "registration_line": 237,
+          "registration_line": 235,
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
@@ -41939,12 +41939,12 @@
             },
             {
               "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8",
+              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 3350,
-                  "sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8"
+                  "end": 3666,
+                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
                 }
               ]
             }
@@ -42031,7 +42031,7 @@
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "0809df5dff923f277ca26cee368f0c6d1c21aaac12bc9357788adfc5b6b31d10",
+          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
           "bodies": [
             {
               "start": 323,
@@ -42125,17 +42125,17 @@
             },
             {
               "start": 4358,
-              "end": 6570,
-              "sha256": "4f2c16052713fe04d0a8e499d382d81ebbb686ac08be828d5818995eaab38b64"
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
             },
             {
-              "start": 6643,
-              "end": 8298,
+              "start": 6659,
+              "end": 8314,
               "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
             }
           ],
           "expression": "^full verification accepts each incremental generation and its rebuild$",
-          "registration_line": 238,
+          "registration_line": 236,
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
@@ -42161,12 +42161,12 @@
             },
             {
               "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8",
+              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 3350,
-                  "sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8"
+                  "end": 3666,
+                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
                 }
               ]
             }
@@ -42273,7 +42273,7 @@
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "0809df5dff923f277ca26cee368f0c6d1c21aaac12bc9357788adfc5b6b31d10",
+          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
           "bodies": [
             {
               "start": 323,
@@ -42367,17 +42367,17 @@
             },
             {
               "start": 4358,
-              "end": 6570,
-              "sha256": "4f2c16052713fe04d0a8e499d382d81ebbb686ac08be828d5818995eaab38b64"
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
             },
             {
-              "start": 6643,
-              "end": 8298,
+              "start": 6659,
+              "end": 8314,
               "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
             }
           ],
           "expression": "^cuts match the reviewed role level keys and canonical row bytes$",
-          "registration_line": 241,
+          "registration_line": 239,
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
@@ -42403,12 +42403,12 @@
             },
             {
               "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8",
+              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 3350,
-                  "sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8"
+                  "end": 3666,
+                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
                 }
               ]
             }
@@ -42455,7 +42455,7 @@
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "0809df5dff923f277ca26cee368f0c6d1c21aaac12bc9357788adfc5b6b31d10",
+          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
           "bodies": [
             {
               "start": 323,
@@ -42549,17 +42549,17 @@
             },
             {
               "start": 4358,
-              "end": 6570,
-              "sha256": "4f2c16052713fe04d0a8e499d382d81ebbb686ac08be828d5818995eaab38b64"
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
             },
             {
-              "start": 6643,
-              "end": 8298,
+              "start": 6659,
+              "end": 8314,
               "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
             }
           ],
           "expression": "^chunk limits root size depth ranges counts and aggregates obey the format rules$",
-          "registration_line": 242,
+          "registration_line": 240,
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
@@ -42585,12 +42585,12 @@
             },
             {
               "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8",
+              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 3350,
-                  "sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8"
+                  "end": 3666,
+                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
                 }
               ]
             }
@@ -42652,7 +42652,7 @@
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "0809df5dff923f277ca26cee368f0c6d1c21aaac12bc9357788adfc5b6b31d10",
+          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
           "bodies": [
             {
               "start": 323,
@@ -42746,17 +42746,17 @@
             },
             {
               "start": 4358,
-              "end": 6570,
-              "sha256": "4f2c16052713fe04d0a8e499d382d81ebbb686ac08be828d5818995eaab38b64"
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
             },
             {
-              "start": 6643,
-              "end": 8298,
+              "start": 6659,
+              "end": 8314,
               "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
             }
           ],
           "expression": "^additions and removals each average at most three chunks per level across all 1000 edits$",
-          "registration_line": 243,
+          "registration_line": 241,
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
@@ -42782,12 +42782,12 @@
             },
             {
               "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8",
+              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 3350,
-                  "sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8"
+                  "end": 3666,
+                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
                 }
               ]
             }
@@ -42834,7 +42834,7 @@
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "0809df5dff923f277ca26cee368f0c6d1c21aaac12bc9357788adfc5b6b31d10",
+          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
           "bodies": [
             {
               "start": 323,
@@ -42928,17 +42928,17 @@
             },
             {
               "start": 4358,
-              "end": 6570,
-              "sha256": "4f2c16052713fe04d0a8e499d382d81ebbb686ac08be828d5818995eaab38b64"
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
             },
             {
-              "start": 6643,
-              "end": 8298,
+              "start": 6659,
+              "end": 8314,
               "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
             }
           ],
           "expression": "^intervening unchanged payloads are neither read nor rewritten$",
-          "registration_line": 244,
+          "registration_line": 242,
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
@@ -42964,12 +42964,12 @@
             },
             {
               "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8",
+              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 3350,
-                  "sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8"
+                  "end": 3666,
+                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
                 }
               ]
             }
@@ -43016,7 +43016,7 @@
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "source_sha256": "0809df5dff923f277ca26cee368f0c6d1c21aaac12bc9357788adfc5b6b31d10",
+          "source_sha256": "3e9263a329e926ea97ebe3dbf6f984e629578be09fd291d44839091e8db8e417",
           "bodies": [
             {
               "start": 323,
@@ -43110,17 +43110,17 @@
             },
             {
               "start": 4358,
-              "end": 6570,
-              "sha256": "4f2c16052713fe04d0a8e499d382d81ebbb686ac08be828d5818995eaab38b64"
+              "end": 6586,
+              "sha256": "63f7a55aa1847152ee88d7a76cf8c261038dea5a949b6d696d7eee8b198a0c2f"
             },
             {
-              "start": 6643,
-              "end": 8298,
+              "start": 6659,
+              "end": 8314,
               "sha256": "522f82a952af822f23b6c9843c70bd113f5eb114e6a7b32286ea5ca4ab51110a"
             }
           ],
           "expression": "^root growth collapse and descriptor-only diff preserve the exact live collection$",
-          "registration_line": 245,
+          "registration_line": 243,
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
@@ -43146,12 +43146,12 @@
             },
             {
               "path": "tests/layoutdriver/steps_test.go",
-              "source_sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8",
+              "source_sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 3350,
-                  "sha256": "edbb764e83812b747a6cc7c92b5c91f986f001f0eb7060ded4901596a3d2d7d8"
+                  "end": 3666,
+                  "sha256": "bfad94cf9523c4b7f5b13af70e03311a1f532166db17415ee6b20839a29f5ced"
                 }
               ]
             }
