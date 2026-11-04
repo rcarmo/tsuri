@@ -18,10 +18,10 @@ Feature: Searchable fields use independent plain-text token coordinates
     And configured field emission preserves selection across no-op and changed batches and requires complete input for a selection change
     And candidate field pages preserve exact totals and all-match facets with owned selected local locations and no eager page reads
     And a disposable host publishes, commits and verifies the exact public field closure with lazy title and metadata results
-    And an English edit reuses Portuguese field roots and rebuilds only the English profile
-    And a title edit within one profile analyses only the changed document
-    And a title-only edit reuses body field roots without encoding the body tree
-    And field length statistics encode only changed document buckets
+    And an English edit preserves Portuguese profile roots and analyses only the changed document
+    And a title edit within one profile preserves unchanged holder fingerprints and matches a complete generation
+    And a title-only edit preserves body term roots without installing body terms or postings
+    And sparse profile statistics change only the edited title length and match an independent tree
     And hot posting assembly encodes only changed canonical blocks
     And public field preparation reuses untouched hot posting blocks
     And ordinary lexical posting leaves reuse unchanged canonical ranges
