@@ -35,9 +35,9 @@ Feature: Searchable fields use independent plain-text token coordinates
     And canonical input normalisation owns 300 scalar tokens and anchors within one hundred allocations
     And the active fuzz gate exercises record decoding and plain-text analysis
     And differential, cross-build and asset gates execute their declared checks
-    And private field ranking uses at most eleven thousand allocations for ten thousand documents
-    And sparse multi-unit ranking allocates only for the document intersection
-    And sparse cross-field clause ranking preserves full field frequencies within 512 KiB
+    And canonical two-field single-clause ranking preserves ten thousand exact results within eleven thousand allocations
+    And canonical sparse conjunction ranking preserves complete frequencies within one hundred allocations
+    And canonical sparse cross-field ranking preserves complete frequencies and owned local coordinates within 512 KiB
     And lazy title display extraction preserves 300 token coordinates within five hundred allocations
     And browser query dependencies exclude HTTP TLS and runtime regular expressions
     And dense field clause tracking stays within four million bytes without losing field matches
