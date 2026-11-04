@@ -70,7 +70,14 @@ make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/quer
   TEST_RUN='TestFieldReuse'
 ```
 
-The remaining field preparation/lexical reuse, storage and allocation acceptance is separate.
+The durable posting/lexical reuse callbacks use `InitialiseFieldPrepareReuse` after native verified publication, receipt commit and store reopening. The 4096-document fixture swaps one body's `heron`/`marsh` positions and preserves at least two posting chunks per key. The lexical fixture has 4096 explicit padding words, at least three actual term leaves and at least two retained leaves. Both compare every posting against independent vectors, match the full-generation manifest and exact public closure delta, verify the actual parent-plus-delta closure, and preserve committed, hosted, parent-object and caller bytes. Two native fixtures and 50 synthetic mismatch cases run untagged. The focused runner executes these two root steps:
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver \
+  TEST_RUN='TestFieldPrepare'
+```
+
+The remaining field storage and allocation acceptance is separate.
 
 The surface driver's seven expectation-mismatch checks require named failures for incorrect URLs, missing empty responses, totals, ordering, highlights and missing highlighted/ranked responses. These and the filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
 
