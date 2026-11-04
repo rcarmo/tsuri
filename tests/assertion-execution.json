@@ -29096,66 +29096,138 @@
     },
     {
       "id": "A-SC026-025",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "The retained chunked generation fixture uses actual verified Publish/Commit, an independent complete generation with retained IDs, exact export bytes and file closure, old-reader query and lazy data, obsolete and reused canonical posting chunks, independently traversed public/private membership and inventory worklists, current closure preservation, expired refresh and no-I/O stale reference rejection. Separate canonical preparation tests retain no-op storage, complete replacement and configuration rebuild checks; native transitions and profile moves retain complete verification and fragment reuse. Clean race execution at e3cf95f observes all seven required tests; source pins and witness validation create no release outcomes.",
       "bdd": [],
       "native": [
         {
-          "path": "build/migration_hot_test.go",
-          "package": "./build",
-          "tests": [
-            "TestColumnStateNoopHotMigration"
-          ],
-          "source_sha256": "84bae344ecdf8b1657b74c67554b65d7f27cceed8d9e7ce09d484b7d9a924483",
-          "bodies": [
-            {
-              "start": 328,
-              "end": 3323,
-              "sha256": "d7fb51a5072399eae3c886782038334e3db52ec402ebfd13013944b38cd60146"
-            }
-          ]
-        },
-        {
-          "path": "build/public_hot_test.go",
-          "package": "./build",
-          "tests": [
-            "TestPublicHotEmissionAndFullParity"
-          ],
-          "source_sha256": "1394b02fe5573e2e81e3ad89bbb32f32e2679d983000f99d414ceb1386b3fbf0",
-          "bodies": [
-            {
-              "start": 408,
-              "end": 2927,
-              "sha256": "9c228412fe2b5347436ede1cda9780c5f8e29ccb209f3d1a0989e9b5d89c4276"
-            }
-          ]
-        },
-        {
-          "path": "cmd/tsuri/hot_export_test.go",
-          "package": "./cmd/tsuri",
-          "tests": [
-            "TestHotFullExportClosure"
-          ],
-          "source_sha256": "666e1cd5c3433527e9ec046e6f8b38773c33d2a904dfab0fed68a75b27b5cfd3",
-          "bodies": [
-            {
-              "start": 347,
-              "end": 2682,
-              "sha256": "2b3b3942ef69c159449d7f5543de267a4c21b8fcf15efe52984dfea35f3f0d2a"
-            }
-          ]
-        },
-        {
-          "path": "publish/hot_publication_test.go",
           "package": "./publish",
-          "tests": [
-            "TestHotPublicationRetainedClosureAndGC"
-          ],
-          "source_sha256": "dc4f3f1adf9eca5932ed734672d520e8a69ddb97898c5278cc8fdfeb685bd2f9",
-          "bodies": [
+          "test": "TestChunkedPublicationRetainedClosure",
+          "source_pins": [
             {
-              "start": 2151,
-              "end": 4322,
-              "sha256": "0024928e033195574150d732a4ca71ec54f3183ea9467b17be9657607e27aefa"
+              "file": "publish/retained_chunked_continuation_test.go",
+              "sha256": "39c8b151edc74ca7f022dfaaa7e12e0401dc253a88a01c7c9c1b7940caa5253e"
+            }
+          ],
+          "body_pins": [
+            {
+              "file": "publish/retained_chunked_continuation_test.go",
+              "start": 2297,
+              "end": 12385,
+              "sha256": "0b7376a3536d8dccf99565f082ee339864226e2342a011a8aecbf7d538c0e842"
+            },
+            {
+              "file": "publish/retained_chunked_continuation_test.go",
+              "start": 616,
+              "end": 2296,
+              "sha256": "6edaf3379aa1ee514ec110a0e5987976b41eddda01830a1a9c8f8217e8b0e369"
+            }
+          ]
+        },
+        {
+          "package": "./cmd/tsuri",
+          "test": "TestHotFullExportClosure",
+          "source_pins": [
+            {
+              "file": "cmd/tsuri/hot_export_test.go",
+              "sha256": "583925140aa14f26704e0e50f260d67bb8ec83b81e07f9a1c71b6b6e572b376e"
+            }
+          ],
+          "body_pins": [
+            {
+              "file": "cmd/tsuri/hot_export_test.go",
+              "start": 343,
+              "end": 3731,
+              "sha256": "b2affb7e362b79c55ea73c2729644e82d7ef713dc99f0a9d7f0c7f2a563fdd53"
+            }
+          ]
+        },
+        {
+          "package": "./build",
+          "test": "TestPrepareNoopLeavesFilesUnchanged",
+          "source_pins": [
+            {
+              "file": "build/prepare_test.go",
+              "sha256": "8a20178686afca66b84f443f14d874fb9a877fd491bd3c839d244fbeda327afd"
+            }
+          ],
+          "body_pins": [
+            {
+              "file": "build/prepare_test.go",
+              "start": 6123,
+              "end": 6678,
+              "sha256": "295deef233921616aac5ad47dbe63624137da6569eaecc0e36ebd77d60ea036a"
+            }
+          ]
+        },
+        {
+          "package": "./build",
+          "test": "TestPrepareSwapsCompleteAndEquivalentRoots",
+          "source_pins": [
+            {
+              "file": "build/prepare_test.go",
+              "sha256": "8a20178686afca66b84f443f14d874fb9a877fd491bd3c839d244fbeda327afd"
+            }
+          ],
+          "body_pins": [
+            {
+              "file": "build/prepare_test.go",
+              "start": 6679,
+              "end": 7398,
+              "sha256": "0b358a5a388c3c644d6560ae35e75123d761a65bf4085b1ef088ba7d465dc901"
+            }
+          ]
+        },
+        {
+          "package": "./build",
+          "test": "TestPrepareConfigurationRebuild",
+          "source_pins": [
+            {
+              "file": "build/prepare_edges_test.go",
+              "sha256": "a96b6787a96d0df52d28ccb26db4c82af75ab24573580a27cb0f699ec81fa5b2"
+            }
+          ],
+          "body_pins": [
+            {
+              "file": "build/prepare_edges_test.go",
+              "start": 4623,
+              "end": 5497,
+              "sha256": "e61581ba2b03c5d7863db624c6d2e9200290bb2d7955d3825167f9b817c68331"
+            }
+          ]
+        },
+        {
+          "package": "./publish",
+          "test": "TestNativeValidTransitions",
+          "source_pins": [
+            {
+              "file": "publish/native_edges_test.go",
+              "sha256": "1add0d1f9730adf1da385c0f5c9743a67d0c4471226026866aa56153fc4d0c9d"
+            }
+          ],
+          "body_pins": [
+            {
+              "file": "publish/native_edges_test.go",
+              "start": 6754,
+              "end": 8560,
+              "sha256": "c44d34916ad8e0526df6b6aa2cdbb7ee0d249d0c4da134c2e8b06bb9fa6068ae"
+            }
+          ]
+        },
+        {
+          "package": "./publish",
+          "test": "TestNativeProfileMoveReusesFragment",
+          "source_pins": [
+            {
+              "file": "publish/native_edges_test.go",
+              "sha256": "1add0d1f9730adf1da385c0f5c9743a67d0c4471226026866aa56153fc4d0c9d"
+            }
+          ],
+          "body_pins": [
+            {
+              "file": "publish/native_edges_test.go",
+              "start": 14302,
+              "end": 15398,
+              "sha256": "c5c6fa09f07ff3331afd0997e2b374d6ea8ae681f76624091fa7dab985afac9a"
             }
           ]
         }

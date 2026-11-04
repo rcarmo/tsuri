@@ -98,6 +98,8 @@ make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/form
 
 Ten native expectation-mismatch cases and boundary/ownership checks also run without the `bdd` tag. Source binding and focused codec checks do not establish complete publication or release acceptance.
 
+The SC-026 retained-generation continuation uses two verified chunked publications, an independent complete generation with retained IDs and exact exported bytes. Its old reader retains query and lazy-data access inside retention. Independent public/private membership closures and private inventory determine exact GC worklists under TSURI-008; collection preserves reused posting chunks and the complete current closure. The expired reader refreshes before querying and rejects its old reference without data I/O. Seven required native tests also retain complete replacement, configuration rebuild, no-op storage and profile-move checks. These focused witnesses do not create release outcomes.
+
 `tests/releasedriver` shares the root SC-017 callbacks. Its synthetic reports exercise the release validator without asserting that this repository has release evidence:
 
 ```sh

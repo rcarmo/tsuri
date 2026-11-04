@@ -1930,40 +1930,37 @@
       "id": "A-SC026-025",
       "native": [
         {
-          "path": "build/migration_hot_test.go",
-          "package": "./build",
-          "tests": [
-            "TestColumnStateNoopHotMigration"
-          ]
+          "file": "publish/retained_chunked_continuation_test.go",
+          "test": "TestChunkedPublicationRetainedClosure"
         },
         {
-          "path": "build/public_hot_test.go",
-          "package": "./build",
-          "tests": [
-            "TestPublicHotEmissionAndFullParity"
-          ]
+          "file": "cmd/tsuri/hot_export_test.go",
+          "test": "TestHotFullExportClosure"
         },
         {
-          "path": "cmd/tsuri/hot_export_test.go",
-          "package": "./cmd/tsuri",
-          "tests": [
-            "TestHotFullExportClosure"
-          ]
+          "file": "build/prepare_test.go",
+          "test": "TestPrepareNoopLeavesFilesUnchanged"
         },
         {
-          "path": "publish/hot_publication_test.go",
-          "package": "./publish",
-          "tests": [
-            "TestHotPublicationRetainedClosureAndGC"
-          ]
+          "file": "build/prepare_test.go",
+          "test": "TestPrepareSwapsCompleteAndEquivalentRoots"
+        },
+        {
+          "file": "build/prepare_edges_test.go",
+          "test": "TestPrepareConfigurationRebuild"
+        },
+        {
+          "file": "publish/native_edges_test.go",
+          "test": "TestNativeValidTransitions"
+        },
+        {
+          "file": "publish/native_edges_test.go",
+          "test": "TestNativeProfileMoveReusesFragment"
         }
       ],
-      "bdd": [
-        {
-          "path": "tests/bdd/search_steps_test.go",
-          "function": "publicHotGeneration"
-        }
-      ]
+      "bdd": [],
+      "review": "The retained chunked generation fixture uses actual verified Publish/Commit, an independent complete generation with retained IDs, exact export bytes and file closure, old-reader query and lazy data, obsolete and reused canonical posting chunks, independently traversed public/private membership and inventory worklists, current closure preservation, expired refresh and no-I/O stale reference rejection. Separate canonical preparation tests retain no-op storage, complete replacement and configuration rebuild checks; native transitions and profile moves retain complete verification and fragment reuse. Clean race execution at e3cf95f observes all seven required tests; source pins and witness validation create no release outcomes.",
+      "suites": []
     },
     {
       "id": "A-SC027-009",
