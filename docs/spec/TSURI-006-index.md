@@ -105,6 +105,10 @@ Building a tree:
 
 An empty collection has the root `[role, 0, []]`.
 
+### Posting assembly storage
+
+SC-029 measures canonical posting assembly before tree construction, envelope encoding or compression. One hundred documents with one hundred occurrences each, using key `word((document+position)%200)`, produce 199 keys and exactly 10,000 occurrences within 4 MiB allocated per assembly. Posting-row capacity equals the distinct document count, including unsorted IDs 9, 3 and 20 with three occurrences each. Observations preserve exact IDs, posting-local word counts, surfaces, weights, flags and positions, and leave the input unchanged.
+
 ### Incremental field terms
 
 `index.EditTerms` accepts the published terms root and changed document IDs. Each `index.FieldChange` supplies the document's previous field retrieval keys and its replacement analysis, or nil for removal. Previous keys are unique and ascending. A claimed previous posting must exist; a posting not claimed by the previous keys must not already exist for that ID. Analyses follow the same validation and canonical assembly as `BuildTerms`.

@@ -27,9 +27,9 @@ Feature: Searchable fields use independent plain-text token coordinates
     And durable lexical preparation preserves at least two unchanged leaves among three canonical leaves
     And independently read private snapshots and decoded field plans own every mutable component
     And private pointer and preparation handoff JSON preserve exact canonical bytes without stored mutation
-    And dense posting construction uses at most four MiB for ten thousand occurrences
-    And document analysis uses at most 96 KiB for 300 plain-word tokens
-    And posting document storage reserves distinct documents rather than occurrences
+    And canonical posting assembly preserves all ten thousand occurrences within four MiB
+    And document analysis preserves 300 plain-word tokens within 96 KiB
+    And canonical posting rows reserve exactly the distinct document count
     And title-only updates construct postings only for the changed field
     And exact field membership comparison allocates no temporary maps
     And private scalar slice cloning uses at most one hundred allocations
