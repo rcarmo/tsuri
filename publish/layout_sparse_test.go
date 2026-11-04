@@ -123,14 +123,48 @@ func TestSC073SparsePublishedGeneration(t *testing.T) {
 	if len(add) != 0 {
 		t.Fatalf("extra public additions: %d", len(add))
 	}
+	// Independently traverse the private roots as well as the rebuilt public
+	// generations: a release may be shared across public and private closure.
+	oldPrivate := gcRootClosure(t, store, candidate.Parent.Pointer.Docs, candidate.Parent.Pointer.Keys, candidate.Parent.Pointer.URLs, candidate.Parent.Pointer.Intervals)
+	newPrivate := gcRootClosure(t, store, candidate.Pointer.Docs, candidate.Pointer.Keys, candidate.Pointer.URLs, candidate.Pointer.Intervals)
+	oldClosure, newClosure := map[format.Digest]format.Descriptor{}, map[format.Digest]format.Descriptor{}
+	for digest, object := range old {
+		oldClosure[digest] = object.Descriptor
+	}
+	for digest, object := range next {
+		newClosure[digest] = object.Descriptor
+	}
+	for digest, descriptor := range oldPrivate {
+		oldClosure[digest] = descriptor
+	}
+	for digest, descriptor := range newPrivate {
+		newClosure[digest] = descriptor
+	}
+	additions := map[format.Digest]bool{}
+	for _, objects := range [][]tree.Object{candidate.Public, candidate.Private} {
+		for _, object := range objects {
+			d := object.Descriptor
+			if additions[d.Digest] || oldClosure[d.Digest].Digest != "" || newClosure[d.Digest] != d {
+				t.Fatalf("duplicate, old or unreachable addition %s", d.Digest)
+			}
+			additions[d.Digest] = true
+		}
+	}
 	released := map[format.Digest]bool{}
 	for _, d := range candidate.Released {
+		if released[d.Digest] || oldClosure[d.Digest] != d || newClosure[d.Digest].Digest != "" {
+			t.Fatalf("duplicate, unknown or still-live release %s", d.Digest)
+		}
 		released[d.Digest] = true
 	}
-	for digest := range old {
-		_, stillLive := next[digest]
-		if released[digest] == stillLive {
-			t.Fatalf("public release differs for %s", digest)
+	for digest := range oldClosure {
+		if _, present := newClosure[digest]; !present && !released[digest] {
+			t.Fatalf("missing release %s", digest)
+		}
+	}
+	for digest := range newClosure {
+		if _, present := oldClosure[digest]; !present && !additions[digest] {
+			t.Fatalf("missing addition %s", digest)
 		}
 	}
 	t.Logf("10k published sparse edit: prepare holder=%d analysed=%d; verification tree reads=%d bound=%d fragments=%d; public additions=%d releases=%d", candidate.Counters.DocumentsRead, candidate.Counters.DocumentsAnalysed, reads, bound, fragments, len(candidate.Public), len(candidate.Released))
