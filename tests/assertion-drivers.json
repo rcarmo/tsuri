@@ -2417,6 +2417,95 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-054",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldStorageDense"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        },
+        {
+          "path": "index/posting_storage_test.go",
+          "package": "./index",
+          "tests": [
+            "TestPostingAssemblyStorage"
+          ]
+        },
+        {
+          "path": "index/posting_singleton_test.go",
+          "package": "./index",
+          "tests": [
+            "TestPostingSingletonOwnership"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-055",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldStorageAnalysis"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        },
+        {
+          "path": "analysis/storage_test.go",
+          "package": "./analysis",
+          "tests": [
+            "TestDocumentAnalysisAllocation"
+          ]
+        },
+        {
+          "path": "analysis/analyse_test.go",
+          "package": "./analysis",
+          "tests": [
+            "TestDocumentAnalysisStorage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-056",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldStorageDistinct"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        },
+        {
+          "path": "index/posting_storage_test.go",
+          "package": "./index",
+          "tests": [
+            "TestPostingDistinctDocumentStorage"
+          ]
+        }
+      ]
     }
   ]
 }
