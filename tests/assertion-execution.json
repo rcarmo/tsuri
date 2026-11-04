@@ -41518,12 +41518,12 @@
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 2714,
-                  "sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f"
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
                 }
               ]
             },
@@ -41725,12 +41725,12 @@
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 2714,
-                  "sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f"
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
                 }
               ]
             },
@@ -41917,12 +41917,12 @@
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 2714,
-                  "sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f"
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
                 }
               ]
             },
@@ -42139,12 +42139,12 @@
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 2714,
-                  "sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f"
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
                 }
               ]
             },
@@ -42381,12 +42381,12 @@
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 2714,
-                  "sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f"
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
                 }
               ]
             },
@@ -42563,12 +42563,12 @@
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 2714,
-                  "sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f"
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
                 }
               ]
             },
@@ -42760,12 +42760,12 @@
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 2714,
-                  "sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f"
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
                 }
               ]
             },
@@ -42942,12 +42942,12 @@
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 2714,
-                  "sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f"
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
                 }
               ]
             },
@@ -43124,12 +43124,12 @@
           "checks": [
             {
               "path": "tests/bdd/bdd_test.go",
-              "source_sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 2714,
-                  "sha256": "dfa06a52785815e3f608898c45a85cfd749635fc88a4f8ff85c6786a2cdff15f"
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
                 }
               ]
             },
@@ -43217,6 +43217,622 @@
           "package": "./tree",
           "tests": [
             "TestSC071NoOpAndDiffLocality"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC075-001",
+      "review": "The root scenario calls the actual registry with protected and eligible releases, simultaneous returning and new keys, and uint32 exhaustion; literal IDs, ledger and atomic outcomes are checked. The independent 2000-revision registry oracle and canonical durable Prepare restoration cover repeated allocations; the 10000-document sparse Prepare witness checks changed-holder reads and fragment reads, while source inspection pins changed-key routing and registry allocation. The latter is evidence for bounded routing, not a direct measurement of a free-ID allocation. Clean root, mismatch and named native executions are separately required; bindings create no outcomes.",
+      "bdd": [
+        {
+          "path": "tests/retentiondriver/steps.go",
+          "source_sha256": "b742459eac084bbfc7ce916d4872afc3754f2ae58d54a41903160820c365ed21",
+          "bodies": [
+            {
+              "start": 466,
+              "end": 735,
+              "sha256": "5bb989142bdfd8115a3cf7bbb22ba5d5d5a34e667cdfacf9bedd4c9b0565820e"
+            },
+            {
+              "start": 736,
+              "end": 1437,
+              "sha256": "e54e9a6a23a6be9f5f5a1b24e97ebc065a20a9ce39f56c934806515dfccadaad"
+            },
+            {
+              "start": 1438,
+              "end": 1846,
+              "sha256": "fa66ac4857e89899f5e7b2f008074821e5dd27181942adac41827ef164e20f10"
+            },
+            {
+              "start": 1847,
+              "end": 2045,
+              "sha256": "c7b0b18583b2e33c6265bd59a1cbb29cf3f7ce910e6fe267c0534110ed73577e"
+            },
+            {
+              "start": 2046,
+              "end": 2346,
+              "sha256": "bb806385166bd8cd538f4667e7066fa45195e0d400be5a6169a5a39e821d08a8"
+            },
+            {
+              "start": 2347,
+              "end": 2712,
+              "sha256": "4d33c028358f1051bac4cb03550478cff3b3593db6a1108e2e7b328662fb02cf"
+            },
+            {
+              "start": 2764,
+              "end": 3446,
+              "sha256": "42a1cb6c279b36c4f5f56577d0377d3cad3004f6342557cf7b2b5b5fe84a1b16"
+            }
+          ],
+          "expression": "^retained generations prevent protected IDs passing to another holder$",
+          "registration_line": 80,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/retentiondriver/steps_test.go",
+              "source_sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1073,
+                  "sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16"
+                }
+              ]
+            },
+            {
+              "path": "state/ids.go",
+              "source_sha256": "4d106052d0d36b71d086250b0cce72b88589b92b6e00db19a4a1324f88107537",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6157,
+                  "sha256": "4d106052d0d36b71d086250b0cce72b88589b92b6e00db19a4a1324f88107537"
+                }
+              ]
+            },
+            {
+              "path": "build/prepare_plan.go",
+              "source_sha256": "3f87fc355c86e3de4c0ee5af547901a46fdce28014e8061ba96a37b9dc828250",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 11284,
+                  "sha256": "3f87fc355c86e3de4c0ee5af547901a46fdce28014e8061ba96a37b9dc828250"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "state/ids_test.go",
+          "source_sha256": "bbfc02d6b23a268764ba42d2334062dcbea3434cc2ec460ae4161f56157705b4",
+          "bodies": [
+            {
+              "start": 74,
+              "end": 1054,
+              "sha256": "1e8cff691cccb946895c1547b3b736b9d6e78792fc10b87bdf3b3a4b46d5c3bb"
+            }
+          ],
+          "package": "./state",
+          "tests": [
+            "TestSC075RetentionAndRestoration"
+          ]
+        },
+        {
+          "path": "state/ids_property_test.go",
+          "source_sha256": "df013350caabad6c5ce8160cb83bdb97d26513a802037a735432a166e82ca82c",
+          "bodies": [
+            {
+              "start": 240,
+              "end": 2924,
+              "sha256": "126a7742dc095cc03fdc7582ee3d594d8db658ebee75cbbc9aa3583fcc5426b0"
+            }
+          ],
+          "package": "./state",
+          "tests": [
+            "TestSC075RegistrySequences"
+          ]
+        },
+        {
+          "path": "tests/retentiondriver/steps_test.go",
+          "source_sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16",
+          "bodies": [
+            {
+              "start": 43,
+              "end": 446,
+              "sha256": "33b0683b3439ab848a5b3f6b42db6532abcc10c4af2e4c442e080cf9db7f18a8"
+            },
+            {
+              "start": 448,
+              "end": 1072,
+              "sha256": "7b7c0f0897531054e16998c364894f167bfe25cdec25abe1974828323d88d171"
+            }
+          ],
+          "package": "./tests/retentiondriver",
+          "tests": [
+            "TestRetentionScenario",
+            "TestRetentionScenarioRejectsWrongObservations"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC075-002",
+      "review": "The root scenario calls the actual registry with protected and eligible releases, simultaneous returning and new keys, and uint32 exhaustion; literal IDs, ledger and atomic outcomes are checked. The independent 2000-revision registry oracle and canonical durable Prepare restoration cover repeated allocations; the 10000-document sparse Prepare witness checks changed-holder reads and fragment reads, while source inspection pins changed-key routing and registry allocation. The latter is evidence for bounded routing, not a direct measurement of a free-ID allocation. Clean root, mismatch and named native executions are separately required; bindings create no outcomes.",
+      "bdd": [
+        {
+          "path": "tests/retentiondriver/steps.go",
+          "source_sha256": "b742459eac084bbfc7ce916d4872afc3754f2ae58d54a41903160820c365ed21",
+          "bodies": [
+            {
+              "start": 466,
+              "end": 735,
+              "sha256": "5bb989142bdfd8115a3cf7bbb22ba5d5d5a34e667cdfacf9bedd4c9b0565820e"
+            },
+            {
+              "start": 736,
+              "end": 1437,
+              "sha256": "e54e9a6a23a6be9f5f5a1b24e97ebc065a20a9ce39f56c934806515dfccadaad"
+            },
+            {
+              "start": 1438,
+              "end": 1846,
+              "sha256": "fa66ac4857e89899f5e7b2f008074821e5dd27181942adac41827ef164e20f10"
+            },
+            {
+              "start": 1847,
+              "end": 2045,
+              "sha256": "c7b0b18583b2e33c6265bd59a1cbb29cf3f7ce910e6fe267c0534110ed73577e"
+            },
+            {
+              "start": 2046,
+              "end": 2346,
+              "sha256": "bb806385166bd8cd538f4667e7066fa45195e0d400be5a6169a5a39e821d08a8"
+            },
+            {
+              "start": 2347,
+              "end": 2712,
+              "sha256": "4d33c028358f1051bac4cb03550478cff3b3593db6a1108e2e7b328662fb02cf"
+            },
+            {
+              "start": 2764,
+              "end": 3446,
+              "sha256": "42a1cb6c279b36c4f5f56577d0377d3cad3004f6342557cf7b2b5b5fe84a1b16"
+            }
+          ],
+          "expression": "^returning protected holders restore their IDs before new-key allocation$",
+          "registration_line": 81,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/retentiondriver/steps_test.go",
+              "source_sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1073,
+                  "sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16"
+                }
+              ]
+            },
+            {
+              "path": "state/ids.go",
+              "source_sha256": "4d106052d0d36b71d086250b0cce72b88589b92b6e00db19a4a1324f88107537",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6157,
+                  "sha256": "4d106052d0d36b71d086250b0cce72b88589b92b6e00db19a4a1324f88107537"
+                }
+              ]
+            },
+            {
+              "path": "build/prepare_plan.go",
+              "source_sha256": "3f87fc355c86e3de4c0ee5af547901a46fdce28014e8061ba96a37b9dc828250",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 11284,
+                  "sha256": "3f87fc355c86e3de4c0ee5af547901a46fdce28014e8061ba96a37b9dc828250"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "state/ids_test.go",
+          "source_sha256": "bbfc02d6b23a268764ba42d2334062dcbea3434cc2ec460ae4161f56157705b4",
+          "bodies": [
+            {
+              "start": 74,
+              "end": 1054,
+              "sha256": "1e8cff691cccb946895c1547b3b736b9d6e78792fc10b87bdf3b3a4b46d5c3bb"
+            }
+          ],
+          "package": "./state",
+          "tests": [
+            "TestSC075RetentionAndRestoration"
+          ]
+        },
+        {
+          "path": "state/ids_test.go",
+          "source_sha256": "bbfc02d6b23a268764ba42d2334062dcbea3434cc2ec460ae4161f56157705b4",
+          "bodies": [
+            {
+              "start": 1055,
+              "end": 2204,
+              "sha256": "4bbec8bc6d923b511e6629dec1d4578ce0c3d5fcef7eb78e78a67b37ece05af5"
+            }
+          ],
+          "package": "./state",
+          "tests": [
+            "TestSC075LowestFreeAndByteOrder"
+          ]
+        },
+        {
+          "path": "build/prepare_edges_test.go",
+          "source_sha256": "a96b6787a96d0df52d28ccb26db4c82af75ab24573580a27cb0f699ec81fa5b2",
+          "bodies": [
+            {
+              "start": 2516,
+              "end": 3742,
+              "sha256": "1ac02b473bdac46dd906c3e64f721323f0341aed6f70bf43342c1cf31f7ae6e1"
+            }
+          ],
+          "package": "./build",
+          "tests": [
+            "TestPrepareEmptyRemovalAndRestoration"
+          ]
+        },
+        {
+          "path": "tests/retentiondriver/steps_test.go",
+          "source_sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16",
+          "bodies": [
+            {
+              "start": 43,
+              "end": 446,
+              "sha256": "33b0683b3439ab848a5b3f6b42db6532abcc10c4af2e4c442e080cf9db7f18a8"
+            },
+            {
+              "start": 448,
+              "end": 1072,
+              "sha256": "7b7c0f0897531054e16998c364894f167bfe25cdec25abe1974828323d88d171"
+            }
+          ],
+          "package": "./tests/retentiondriver",
+          "tests": [
+            "TestRetentionScenario",
+            "TestRetentionScenarioRejectsWrongObservations"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC075-003",
+      "review": "The root scenario calls the actual registry with protected and eligible releases, simultaneous returning and new keys, and uint32 exhaustion; literal IDs, ledger and atomic outcomes are checked. The independent 2000-revision registry oracle and canonical durable Prepare restoration cover repeated allocations; the 10000-document sparse Prepare witness checks changed-holder reads and fragment reads, while source inspection pins changed-key routing and registry allocation. The latter is evidence for bounded routing, not a direct measurement of a free-ID allocation. Clean root, mismatch and named native executions are separately required; bindings create no outcomes.",
+      "bdd": [
+        {
+          "path": "tests/retentiondriver/steps.go",
+          "source_sha256": "b742459eac084bbfc7ce916d4872afc3754f2ae58d54a41903160820c365ed21",
+          "bodies": [
+            {
+              "start": 466,
+              "end": 735,
+              "sha256": "5bb989142bdfd8115a3cf7bbb22ba5d5d5a34e667cdfacf9bedd4c9b0565820e"
+            },
+            {
+              "start": 736,
+              "end": 1437,
+              "sha256": "e54e9a6a23a6be9f5f5a1b24e97ebc065a20a9ce39f56c934806515dfccadaad"
+            },
+            {
+              "start": 1438,
+              "end": 1846,
+              "sha256": "fa66ac4857e89899f5e7b2f008074821e5dd27181942adac41827ef164e20f10"
+            },
+            {
+              "start": 1847,
+              "end": 2045,
+              "sha256": "c7b0b18583b2e33c6265bd59a1cbb29cf3f7ce910e6fe267c0534110ed73577e"
+            },
+            {
+              "start": 2046,
+              "end": 2346,
+              "sha256": "bb806385166bd8cd538f4667e7066fa45195e0d400be5a6169a5a39e821d08a8"
+            },
+            {
+              "start": 2347,
+              "end": 2712,
+              "sha256": "4d33c028358f1051bac4cb03550478cff3b3593db6a1108e2e7b328662fb02cf"
+            },
+            {
+              "start": 2764,
+              "end": 3446,
+              "sha256": "42a1cb6c279b36c4f5f56577d0377d3cad3004f6342557cf7b2b5b5fe84a1b16"
+            }
+          ],
+          "expression": "^eligible IDs are allocated lowest first to new keys in byte order without a record scan$",
+          "registration_line": 82,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/retentiondriver/steps_test.go",
+              "source_sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1073,
+                  "sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16"
+                }
+              ]
+            },
+            {
+              "path": "state/ids.go",
+              "source_sha256": "4d106052d0d36b71d086250b0cce72b88589b92b6e00db19a4a1324f88107537",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6157,
+                  "sha256": "4d106052d0d36b71d086250b0cce72b88589b92b6e00db19a4a1324f88107537"
+                }
+              ]
+            },
+            {
+              "path": "build/prepare_plan.go",
+              "source_sha256": "3f87fc355c86e3de4c0ee5af547901a46fdce28014e8061ba96a37b9dc828250",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 11284,
+                  "sha256": "3f87fc355c86e3de4c0ee5af547901a46fdce28014e8061ba96a37b9dc828250"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "state/ids_test.go",
+          "source_sha256": "bbfc02d6b23a268764ba42d2334062dcbea3434cc2ec460ae4161f56157705b4",
+          "bodies": [
+            {
+              "start": 1055,
+              "end": 2204,
+              "sha256": "4bbec8bc6d923b511e6629dec1d4578ce0c3d5fcef7eb78e78a67b37ece05af5"
+            }
+          ],
+          "package": "./state",
+          "tests": [
+            "TestSC075LowestFreeAndByteOrder"
+          ]
+        },
+        {
+          "path": "state/ids_property_test.go",
+          "source_sha256": "df013350caabad6c5ce8160cb83bdb97d26513a802037a735432a166e82ca82c",
+          "bodies": [
+            {
+              "start": 240,
+              "end": 2924,
+              "sha256": "126a7742dc095cc03fdc7582ee3d594d8db658ebee75cbbc9aa3583fcc5426b0"
+            }
+          ],
+          "package": "./state",
+          "tests": [
+            "TestSC075RegistrySequences"
+          ]
+        },
+        {
+          "path": "build/prepare_bound_test.go",
+          "source_sha256": "2b093b79466caaed1163ada1ec4b8e443c0609f6dd972fe163dcb5ec63d5afec",
+          "bodies": [
+            {
+              "start": 211,
+              "end": 3254,
+              "sha256": "716c9300edac63e01cde7ab5eba0c93a8a7ffe3ba0458eb1a3418a8092adab0d"
+            },
+            {
+              "start": 3255,
+              "end": 4309,
+              "sha256": "3816a8b62a6f9c0b7c8bd55291b3df885c005dd1d60e7385f6d7913acf71a26a"
+            }
+          ],
+          "package": "./build",
+          "tests": [
+            "TestPrepareBoundScenarios"
+          ]
+        },
+        {
+          "path": "tests/retentiondriver/steps_test.go",
+          "source_sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16",
+          "bodies": [
+            {
+              "start": 43,
+              "end": 446,
+              "sha256": "33b0683b3439ab848a5b3f6b42db6532abcc10c4af2e4c442e080cf9db7f18a8"
+            },
+            {
+              "start": 448,
+              "end": 1072,
+              "sha256": "7b7c0f0897531054e16998c364894f167bfe25cdec25abe1974828323d88d171"
+            }
+          ],
+          "package": "./tests/retentiondriver",
+          "tests": [
+            "TestRetentionScenario",
+            "TestRetentionScenarioRejectsWrongObservations"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC075-004",
+      "review": "The root scenario calls the actual registry with protected and eligible releases, simultaneous returning and new keys, and uint32 exhaustion; literal IDs, ledger and atomic outcomes are checked. The independent 2000-revision registry oracle and canonical durable Prepare restoration cover repeated allocations; the 10000-document sparse Prepare witness checks changed-holder reads and fragment reads, while source inspection pins changed-key routing and registry allocation. The latter is evidence for bounded routing, not a direct measurement of a free-ID allocation. Clean root, mismatch and named native executions are separately required; bindings create no outcomes.",
+      "bdd": [
+        {
+          "path": "tests/retentiondriver/steps.go",
+          "source_sha256": "b742459eac084bbfc7ce916d4872afc3754f2ae58d54a41903160820c365ed21",
+          "bodies": [
+            {
+              "start": 466,
+              "end": 735,
+              "sha256": "5bb989142bdfd8115a3cf7bbb22ba5d5d5a34e667cdfacf9bedd4c9b0565820e"
+            },
+            {
+              "start": 736,
+              "end": 1437,
+              "sha256": "e54e9a6a23a6be9f5f5a1b24e97ebc065a20a9ce39f56c934806515dfccadaad"
+            },
+            {
+              "start": 1438,
+              "end": 1846,
+              "sha256": "fa66ac4857e89899f5e7b2f008074821e5dd27181942adac41827ef164e20f10"
+            },
+            {
+              "start": 1847,
+              "end": 2045,
+              "sha256": "c7b0b18583b2e33c6265bd59a1cbb29cf3f7ce910e6fe267c0534110ed73577e"
+            },
+            {
+              "start": 2046,
+              "end": 2346,
+              "sha256": "bb806385166bd8cd538f4667e7066fa45195e0d400be5a6169a5a39e821d08a8"
+            },
+            {
+              "start": 2347,
+              "end": 2712,
+              "sha256": "4d33c028358f1051bac4cb03550478cff3b3593db6a1108e2e7b328662fb02cf"
+            },
+            {
+              "start": 2764,
+              "end": 3446,
+              "sha256": "42a1cb6c279b36c4f5f56577d0377d3cad3004f6342557cf7b2b5b5fe84a1b16"
+            }
+          ],
+          "expression": "^uint32 exhaustion returns id_exhausted without partial assignments or registry changes$",
+          "registration_line": 83,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/retentiondriver/steps_test.go",
+              "source_sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1073,
+                  "sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16"
+                }
+              ]
+            },
+            {
+              "path": "state/ids.go",
+              "source_sha256": "4d106052d0d36b71d086250b0cce72b88589b92b6e00db19a4a1324f88107537",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6157,
+                  "sha256": "4d106052d0d36b71d086250b0cce72b88589b92b6e00db19a4a1324f88107537"
+                }
+              ]
+            },
+            {
+              "path": "build/prepare_plan.go",
+              "source_sha256": "3f87fc355c86e3de4c0ee5af547901a46fdce28014e8061ba96a37b9dc828250",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 11284,
+                  "sha256": "3f87fc355c86e3de4c0ee5af547901a46fdce28014e8061ba96a37b9dc828250"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "state/ids_test.go",
+          "source_sha256": "bbfc02d6b23a268764ba42d2334062dcbea3434cc2ec460ae4161f56157705b4",
+          "bodies": [
+            {
+              "start": 2205,
+              "end": 2986,
+              "sha256": "ce0a2d45711ab518d3086c00b9a9c23f113cf4d01c516dbb73a99ec036da58f0"
+            }
+          ],
+          "package": "./state",
+          "tests": [
+            "TestSC075ExhaustionAtomicity"
+          ]
+        },
+        {
+          "path": "tests/retentiondriver/steps_test.go",
+          "source_sha256": "ad3a223dcef22e64d56cb897a36097d09e763f108571a5d53f52166990f1fb16",
+          "bodies": [
+            {
+              "start": 43,
+              "end": 446,
+              "sha256": "33b0683b3439ab848a5b3f6b42db6532abcc10c4af2e4c442e080cf9db7f18a8"
+            },
+            {
+              "start": 448,
+              "end": 1072,
+              "sha256": "7b7c0f0897531054e16998c364894f167bfe25cdec25abe1974828323d88d171"
+            }
+          ],
+          "package": "./tests/retentiondriver",
+          "tests": [
+            "TestRetentionScenario",
+            "TestRetentionScenarioRejectsWrongObservations"
           ]
         }
       ],
