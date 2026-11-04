@@ -36,7 +36,7 @@ harness-cleanup-test: | temp-dirs
 	@bash tools/run-harness_test.sh
 
 assertion-driver-test: | temp-dirs
-	$(HARNESS) assertion-drivers tests bun test tools/assertion-witness.test.ts tools/assertion-map.test.ts
+	$(HARNESS) assertion-drivers tests bun test tools/assertion-witness.test.ts tools/assertion-map.test.ts tools/gate-execution.test.ts
 
 CAPTURE_TEST ?= .
 capture-input-test: | temp-dirs
@@ -108,15 +108,19 @@ fuzz:
 	$(HARNESS) fuzz-format tests $(GO) test ./format -run '^$$' -fuzz '^FuzzDecodeRecord$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
 	$(HARNESS) fuzz-analysis tests $(GO) test ./analysis -run '^$$' -fuzz '^FuzzAnalyseText$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
 
+# tools/gate-execution.ts requires TestQueryRankingOracle,
+# TestFieldMatchingAnalysedLanguages, TestFieldMatchingPhrases,
+# TestFieldMatchingIsolatedFields, TestSelectionSorts and TestObjectIndependentCodecGoldens;
+# browser tests are TestMultiEngineSearch, TestMultiEngineFieldSearch and TestMultiEngineReviewed.
 differential:
-	$(HARNESS) differential-native build $(GO) test ./search -count=1 -run '^Test(QueryRankingOracle|FieldMatchingFieldsAndPhrases|SelectionSorts|ObjectIndependentCodecGoldens)$$' -v
-	$(HARNESS) differential-browser tests $(GO) test -tags bdd ./tests/bdd -count=1 -run '^TestMultiEngine(Search|FieldSearch)$$' -v
+	GO=$(GO) $(HARNESS) differential-native build bun tools/gate-execution.ts differential-native
+	GO=$(GO) $(HARNESS) differential-browser tests bun tools/gate-execution.ts differential-browser
 
 cross-build:
 	GO=$(GO) $(HARNESS) cross-build build bash tools/cross-build.sh
 
 assets:
-	$(HARNESS) assets tests $(GO) test ./client ./internal/clientsrc -count=1
+	GO=$(GO) $(HARNESS) assets tests bun tools/gate-execution.ts assets
 
 build: | temp-dirs
 	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) cli-build build $(GO) build -trimpath -o '$(TSURI_BUILD_DIR)/tsuri' ./cmd/tsuri
