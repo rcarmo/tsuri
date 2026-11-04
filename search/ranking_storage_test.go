@@ -59,10 +59,10 @@ func rankingStorageRun(c *QueryCursor) (Response, error) {
 		return Response{}, err
 	}
 	selection := newSelection(c, ids)
-	selection.limit = len(ids)
-	if need, err := selection.sorted(ctx); err != nil || need != nil {
+	step, err := selection.Next(ctx)
+	if err != nil || !step.Done || step.Need != nil {
 		if err == nil {
-			err = errors.New("ranking-only fixture requested a sort dependency")
+			err = errors.New("ranking-only fixture requested a selection dependency")
 		}
 		return Response{}, err
 	}
