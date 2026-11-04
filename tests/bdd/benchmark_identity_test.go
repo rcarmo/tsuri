@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/format"
 )
 
 func TestBenchmarkEmbeddedIdentity(t *testing.T) {

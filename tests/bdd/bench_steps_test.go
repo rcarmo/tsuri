@@ -19,7 +19,6 @@ import (
 
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/internal/clientsrc"
-	"gitea.local/rcarmo/tsuri/state"
 	"github.com/cucumber/godog"
 )
 
@@ -362,11 +361,11 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 		return nil, err
 	}
 	defer os.RemoveAll(tmp)
-	var buildOptions []build.Option
+	options := build.Options{}
 	if fields {
-		buildOptions = append(buildOptions, build.WithSearchableFields(nil))
+		options.Config.Metadata = []string{"description"}
 	}
-	site, err := publishClientSiteFiles(tmp, "bench", state.Options{}, changes, files, func(h http.Handler) http.Handler {
+	site, err := publishClientSiteFiles(tmp, "bench", options, changes, files, func(h http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			if isolation {
 				w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
@@ -374,7 +373,7 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 			}
 			h.ServeHTTP(w, req)
 		})
-	}, buildOptions...)
+	})
 	if err != nil {
 		return nil, err
 	}

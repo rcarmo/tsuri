@@ -3,11 +3,8 @@
 package bdd
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -20,11 +17,7 @@ import (
 
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/internal/clientsrc"
-	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/state"
-	"gitea.local/rcarmo/tsuri/web"
 )
 
 // TestRuntimeDiagnostic is opt-in instrumentation, outside benchmark acceptance.
@@ -313,27 +306,7 @@ func TestRuntimeDiagnostic(t *testing.T) {
 
 // Keep release publication untouched; publish and verify a new client closure.
 func publishDiagnosticSite(tmp string, changes []build.Change, files []client.File) (*clientSite, error) {
-	s := &clientSite{store: state.DirStore{Dir: filepath.Join(tmp, "private")}, out: filepath.Join(tmp, "public")}
-	sink := build.MemorySink{}
-	plan, err := build.PrepareStore(context.Background(), s.store, "runtime-diagnostic", state.Options{}, changes, sink, build.WithClient(files))
-	if err != nil {
-		return nil, err
-	}
-	receipt, _, err := publish.Publish(context.Background(), s.store, &publish.LocalHost{Dir: s.out}, plan, sink, publish.Options{})
-	if err != nil {
-		return nil, err
-	}
-	if err = s.store.Commit(receipt); err != nil {
-		return nil, err
-	}
-	mux := http.NewServeMux()
-	mux.HandleFunc(harnessPath, func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = w.Write(harness())
-	})
-	mux.Handle("/", web.Handler(s.out))
-	s.srv = httptest.NewServer(s.log.wrap(mux))
-	return s, nil
+	return publishClientSiteFiles(tmp, "runtime-diagnostic", build.Options{}, changes, files, nil)
 }
 
 func diagnosticAssets(core, shim string, coreExpected, shimExpected client.Asset) ([]client.File, map[string]client.Asset, error) {
