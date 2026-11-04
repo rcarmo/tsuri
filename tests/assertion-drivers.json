@@ -4728,6 +4728,259 @@
         }
       ],
       "native": []
+    },
+    {
+      "id": "A-SC070-001",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "rootsAndBytes"
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/layout_acceptance_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC070AllRoleClosureTransitions"
+          ]
+        },
+        {
+          "path": "tree/chunker_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC070IndependentCuts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC070-002",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "retainedRoots"
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/layout_acceptance_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC070AllRoleClosureTransitions"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC070-003",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "noopHead"
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/layout_acceptance_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC070AllRoleClosureTransitions"
+          ]
+        },
+        {
+          "path": "build/prepare_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareNoopLeavesFilesUnchanged"
+          ]
+        },
+        {
+          "path": "publish/protocol_edges_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicationNoOpAndStoredCandidateBinding"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC070-004",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "generationVerified"
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/layout_acceptance_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC070AllRoleClosureTransitions"
+          ]
+        },
+        {
+          "path": "publish/native_edges_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestNativeValidTransitions"
+          ]
+        },
+        {
+          "path": "publish/retained_chunked_continuation_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestChunkedPublicationRetainedClosure"
+          ]
+        },
+        {
+          "path": "publish/layout_generation_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestSC070FullGenerationTransitions"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC071-001",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "reviewedCuts"
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/chunker_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC070IndependentCuts"
+          ]
+        },
+        {
+          "path": "tree/chunker_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC070ChunkEdges"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC071-002",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "shape"
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/tree_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC070BuildRouteVerify"
+          ]
+        },
+        {
+          "path": "tree/adversarial_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC070ContextAndShape"
+          ]
+        },
+        {
+          "path": "tree/edit_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC071StatsAggregateEdit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC071-003",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "editBound"
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/layout_acceptance_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC071ThousandEdits"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC071-004",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "unreadMiddle"
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/edit_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC071NoOpAndDiffLocality"
+          ]
+        },
+        {
+          "path": "tree/layout_locality_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC071SeparateWindowsSkipMiddle"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC071-005",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "rootDiff"
+        }
+      ],
+      "native": [
+        {
+          "path": "tree/edit_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC071DeleteAllAndGrow"
+          ]
+        },
+        {
+          "path": "tree/adversarial_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC071RootCollapse"
+          ]
+        },
+        {
+          "path": "tree/adversarial_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC071VariableSizedRows"
+          ]
+        },
+        {
+          "path": "tree/edit_test.go",
+          "package": "./tree",
+          "tests": [
+            "TestSC071NoOpAndDiffLocality"
+          ]
+        }
+      ]
     }
   ]
 }
