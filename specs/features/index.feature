@@ -39,9 +39,9 @@ Feature: TSURI-006 native index build and query
     preserving private bytes and returning no receipt (A-SC026-024).
     Verified Publish/Commit of two chunked generations retains stable IDs,
     exact complete-build bytes and exported public closure. Old queries/data
-    work inside retention; interval collection removes the exact old-only
-    public closure including obsolete posting chunks, preserves reused chunks
-    and permits expired-reader refresh (A-SC026-025).
+    work inside retention; interval collection removes obsolete posting chunks
+    using the exact public/private membership worklists of TSURI-008,
+    preserves reused chunks and permits expired-reader refresh (A-SC026-025).
 
     Given the index fixture corpus "testdata/fixtures/index/corpus.json"
     When I build it twice with canonical chunking and reversed document input order
