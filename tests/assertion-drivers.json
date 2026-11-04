@@ -2506,6 +2506,97 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-057",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldStorageTitle"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_retain_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldTitlePostingAssembly"
+          ]
+        },
+        {
+          "path": "index/posting_retain_route_test.go",
+          "package": "./index",
+          "tests": [
+            "TestRetainedPostingRoutes",
+            "TestRetainedPostingCanonicalVariants"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-058",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldStorageComparison"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        },
+        {
+          "path": "index/posting_retain_test.go",
+          "package": "./index",
+          "tests": [
+            "TestRetainedPostingComparison"
+          ]
+        },
+        {
+          "path": "index/posting_retain_route_test.go",
+          "package": "./index",
+          "tests": [
+            "TestRetainedPostingRoutes",
+            "TestRetainedPostingCanonicalVariants"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-059",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldStorageScalar"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        },
+        {
+          "path": "build/scalar_storage_test.go",
+          "package": "./build",
+          "tests": [
+            "TestNormaliseScalarStorage"
+          ]
+        }
+      ]
     }
   ]
 }
