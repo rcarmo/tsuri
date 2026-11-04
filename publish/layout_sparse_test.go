@@ -1,0 +1,137 @@
+package publish
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/build"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/state"
+	"gitea.local/rcarmo/tsuri/tree"
+)
+
+// TestSC073SparsePublishedGeneration verifies one candidate against an actual
+// published parent and independently rebuilt public generations with fixed IDs.
+func TestSC073SparsePublishedGeneration(t *testing.T) {
+	ctx := context.Background()
+	base := t.TempDir()
+	store, err := state.Open(filepath.Join(base, "private"), filepath.Join(base, "public"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	host := openHost(t, store.OutputDir(), LocalHostOptions{})
+	text, err := analysis.ExtractText("alpha beta", "en", 24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const count, changed = 10000, 5013
+	docs := make([]build.Document, count)
+	input := make([]build.Change, count)
+	fullDocs := make([]index.Document, count)
+	for i := range docs {
+		docs[i] = build.Document{SourceKey: fmt.Sprintf("key-%05d", i), URL: fmt.Sprintf("/doc-%05d", i), Title: "Title", Extraction: text}
+		input[i] = build.Change{Upsert: &docs[i]}
+		fullDocs[i] = index.Document{ID: uint32(i), URL: docs[i].URL, Title: docs[i].Title, Extraction: docs[i].Extraction}
+	}
+	opts := build.Options{Lineage: "sc073-sparse"}
+	parent, err := build.Prepare(ctx, store, build.ChangeSet{Changes: input}, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	nativeCommit(t, store, parent, host, time.Date(2026, 11, 4, 12, 0, 0, 0, time.UTC))
+	parentFull, err := index.BuildGeneration(ctx, index.GenerationOptions{Lineage: parent.Pointer.Lineage, Revision: parent.Pointer.Revision, Assets: parent.Manifest.Assets}, fullDocs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if parentFull.ManifestObject.Descriptor != parent.ManifestObject.Descriptor || !bytes.Equal(parentFull.ManifestObject.Stored, parent.ManifestObject.Stored) {
+		t.Fatal("published parent differs from full build with fixed IDs")
+	}
+	docs[changed].Title = "Changed title"
+	fullDocs[changed].Title = docs[changed].Title
+	candidate, err := build.Prepare(ctx, store, build.ChangeSet{Changes: []build.Change{{Upsert: &docs[changed]}}}, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if candidate.Unchanged || candidate.Counters.DocumentsAnalysed != 1 || candidate.Counters.DocumentsRead != 1 || candidate.Counters.ObjectsRead["fragment"] != 0 {
+		t.Fatalf("sparse preparation read or analysis counts: %+v", candidate.Counters)
+	}
+
+	// Meter the complete CheckPlan path, then inspect its private proof's counts.
+	reads, fragments := 0, 0
+	observed := tree.Observe(ctx, tree.Observer{Read: func(_ format.Role, d format.Descriptor) {
+		reads++
+		if d.Kind == format.KindFragment {
+			fragments++
+		}
+	}})
+	if err := CheckPlan(observed, store, candidate); err != nil {
+		t.Fatalf("CheckPlan: %v", err)
+	}
+	e, err := checkEnvelope(ctx, store, candidate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	proof, err := checkPrivate(ctx, store.Fetch, candidate, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if proof.HoldersRead != 1 || proof.Analysed != 1 || fragments != 0 || reads == 0 {
+		t.Fatalf("delta verification counts: holders=%d analysed=%d tree reads=%d fragments=%d", proof.HoldersRead, proof.Analysed, reads, fragments)
+	}
+	height := max(2, candidate.Parent.Pointer.Docs.Level, candidate.Parent.Pointer.Keys.Level, candidate.Parent.Pointer.URLs.Level, candidate.Parent.Pointer.Intervals.Level)
+	bound := 8 * (len(candidate.Public) + len(candidate.Private) + len(candidate.Released) + 6) * int(height+1)
+	if reads > bound {
+		t.Fatalf("verification tree reads %d exceed delta route bound %d", reads, bound)
+	}
+
+	full, err := index.BuildGeneration(ctx, index.GenerationOptions{Lineage: candidate.Pointer.Lineage, Revision: candidate.Pointer.Revision, Assets: candidate.Manifest.Assets}, fullDocs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if full.ManifestObject.Descriptor != candidate.ManifestObject.Descriptor || !bytes.Equal(full.ManifestObject.Stored, candidate.ManifestObject.Stored) {
+		t.Fatal("candidate manifest differs from full build with fixed IDs")
+	}
+	old, next := map[format.Digest]tree.Object{}, map[format.Digest]tree.Object{}
+	for _, obj := range parentFull.Objects {
+		old[obj.Descriptor.Digest] = obj
+	}
+	for _, obj := range full.Objects {
+		next[obj.Descriptor.Digest] = obj
+		got, err := candidate.Reader()(ctx, obj.Descriptor)
+		if err != nil || !bytes.Equal(got, obj.Stored) {
+			t.Fatalf("candidate object %s differs from full build: %v", obj.Descriptor.Digest, err)
+		}
+	}
+	add := map[format.Digest]tree.Object{}
+	for _, obj := range candidate.Public {
+		add[obj.Descriptor.Digest] = obj
+	}
+	for digest, obj := range next {
+		if _, present := old[digest]; !present {
+			if actual, ok := add[digest]; !ok || actual.Descriptor != obj.Descriptor || !bytes.Equal(actual.Stored, obj.Stored) {
+				t.Fatalf("missing public addition %s", digest)
+			}
+			delete(add, digest)
+		}
+	}
+	if len(add) != 0 {
+		t.Fatalf("extra public additions: %d", len(add))
+	}
+	released := map[format.Digest]bool{}
+	for _, d := range candidate.Released {
+		released[d.Digest] = true
+	}
+	for digest := range old {
+		_, stillLive := next[digest]
+		if released[digest] == stillLive {
+			t.Fatalf("public release differs for %s", digest)
+		}
+	}
+	t.Logf("10k published sparse edit: prepare holder=%d analysed=%d; verification tree reads=%d bound=%d fragments=%d; public additions=%d releases=%d", candidate.Counters.DocumentsRead, candidate.Counters.DocumentsAnalysed, reads, bound, fragments, len(candidate.Public), len(candidate.Released))
+}
