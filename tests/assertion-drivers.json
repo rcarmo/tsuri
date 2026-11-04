@@ -2058,10 +2058,31 @@
       "id": "A-SC029-011",
       "native": [
         {
-          "path": "index/field_trees_test.go",
+          "path": "index/terms_test.go",
           "package": "./index",
           "tests": [
-            "TestFieldTreesEmptyAndInvalid"
+            "TestBuildTermsInvalidAndEmpty"
+          ]
+        },
+        {
+          "path": "index/profile_property_test.go",
+          "package": "./index",
+          "tests": [
+            "TestBuildProfileBoundaryAndHTML"
+          ]
+        },
+        {
+          "path": "index/profile_test.go",
+          "package": "./index",
+          "tests": [
+            "TestBuildProfileRejectsInvalidSources"
+          ]
+        },
+        {
+          "path": "index/generation_test.go",
+          "package": "./index",
+          "tests": [
+            "TestBuildGenerationEmptyAndInvalid"
           ]
         }
       ],

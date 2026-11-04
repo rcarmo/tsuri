@@ -33040,22 +33040,67 @@
     },
     {
       "id": "A-SC029-011",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Reviewed native boundaries cover empty field-term output and duplicate IDs, zero-length body/title document membership, invalid source/selection rejection without partial profile output, and empty-generation/invalid-configuration output. Each named test requires a separately observed pass; source pins do not generate outcomes.",
       "bdd": [],
       "native": [
         {
-          "path": "index/field_trees_test.go",
-          "package": "./index",
-          "tests": [
-            "TestFieldTreesEmptyAndInvalid"
-          ],
-          "source_sha256": "42b5a8aa30c2dae098ea680ef10871c7d117cfac23655b05cb0bb37bb20c43b9",
+          "path": "index/terms_test.go",
+          "source_sha256": "cc08fcbbb78cfebcec40f55ab0dc5554d909ea56f31ab30b8c2b5bc3e2be3a31",
           "bodies": [
             {
-              "start": 2570,
-              "end": 3657,
-              "sha256": "790111e09590416a2f9342b29ddf551f8ba6815c06eb588e002b225efabbbed4"
+              "start": 0,
+              "end": 13094,
+              "sha256": "cc08fcbbb78cfebcec40f55ab0dc5554d909ea56f31ab30b8c2b5bc3e2be3a31"
             }
+          ],
+          "package": "./index",
+          "tests": [
+            "TestBuildTermsInvalidAndEmpty"
+          ]
+        },
+        {
+          "path": "index/profile_property_test.go",
+          "source_sha256": "81e5949a872926fee951cfb0360846bf4d67cddb33dcfbb0da91869f1026f41e",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 4637,
+              "sha256": "81e5949a872926fee951cfb0360846bf4d67cddb33dcfbb0da91869f1026f41e"
+            }
+          ],
+          "package": "./index",
+          "tests": [
+            "TestBuildProfileBoundaryAndHTML"
+          ]
+        },
+        {
+          "path": "index/profile_test.go",
+          "source_sha256": "63b97154d22154064e6069369ae2308963b110da774b95a45bfa3b526ce3354d",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 10088,
+              "sha256": "63b97154d22154064e6069369ae2308963b110da774b95a45bfa3b526ce3354d"
+            }
+          ],
+          "package": "./index",
+          "tests": [
+            "TestBuildProfileRejectsInvalidSources"
+          ]
+        },
+        {
+          "path": "index/generation_test.go",
+          "source_sha256": "ae159149ac662d12cd43214216446e48d5b6927f9fd501ab79064575dafaaa30",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 9088,
+              "sha256": "ae159149ac662d12cd43214216446e48d5b6927f9fd501ab79064575dafaaa30"
+            }
+          ],
+          "package": "./index",
+          "tests": [
+            "TestBuildGenerationEmptyAndInvalid"
           ]
         }
       ],
