@@ -1,23 +1,239 @@
 // Package layoutdriver shares the root layout acceptance callbacks.
 package layoutdriver
 
-import "fmt"
+import (
+	"bufio"
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os/exec"
+	"regexp"
+	"strings"
 
-type world struct{}
+	"github.com/cucumber/godog"
+)
 
-func newWorld(_ func(string, []string) error) *world            { return &world{} }
-func checkNativeExecution(_ string, _ []string, _ []byte) error { return nil }
-func (*world) roleFixtures() error                              { return nil }
-func (*world) transitionEdits() error                           { return nil }
-func (*world) rootsAndBytes() error                             { return nil }
-func (*world) exactDeltas() error                               { return nil }
-func (*world) retainedRoots() error                             { return nil }
-func (*world) noopHead() error                                  { return nil }
-func (*world) generationVerified() error                        { return fmt.Errorf("not implemented") }
-func (*world) boundaryFixtures() error                          { return nil }
-func (*world) editWindows() error                               { return nil }
-func (*world) reviewedCuts() error                              { return nil }
-func (*world) shape() error                                     { return nil }
-func (*world) editBound() error                                 { return nil }
-func (*world) unreadMiddle() error                              { return nil }
-func (*world) rootDiff() error                                  { return nil }
+type nativeRunner func(string, []string) error
+
+type world struct {
+	run    nativeRunner
+	passed map[string]bool
+}
+
+func newWorld(run nativeRunner) *world { return &world{run: run, passed: map[string]bool{}} }
+
+func (w *world) require(id string, prerequisites ...string) error {
+	for _, key := range prerequisites {
+		if !w.passed[key] {
+			return fmt.Errorf("%s: missing observed prerequisite %s", id, key)
+		}
+	}
+	return nil
+}
+
+func (w *world) observe(id, pkg string, names ...string) error {
+	missing := make([]string, 0, len(names))
+	for _, name := range names {
+		if !w.passed[pkg+"/"+name] {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) != 0 {
+		if err := w.run(pkg, missing); err != nil {
+			return fmt.Errorf("%s: %w", id, err)
+		}
+		for _, name := range missing {
+			w.passed[pkg+"/"+name] = true
+		}
+	}
+	return nil
+}
+
+func (w *world) roleFixtures() error {
+	return w.observe("A-SC070-001", "./tree", "TestSC070AllRoleClosureTransitions", "TestSC070IndependentCuts")
+}
+func (w *world) transitionEdits() error {
+	return w.require("A-SC070-001", "./tree/TestSC070AllRoleClosureTransitions")
+}
+func (w *world) rootsAndBytes() error {
+	return w.require("A-SC070-001", "./tree/TestSC070AllRoleClosureTransitions")
+}
+func (w *world) exactDeltas() error {
+	return w.require("A-SC070-001", "./tree/TestSC070AllRoleClosureTransitions")
+}
+func (w *world) retainedRoots() error {
+	return w.require("A-SC070-002", "./tree/TestSC070AllRoleClosureTransitions")
+}
+func (w *world) noopHead() error {
+	if err := w.require("A-SC070-003", "./tree/TestSC070AllRoleClosureTransitions"); err != nil {
+		return err
+	}
+	if err := w.observe("A-SC070-003", "./build", "TestPrepareNoopLeavesFilesUnchanged"); err != nil {
+		return err
+	}
+	return w.observe("A-SC070-003", "./publish", "TestPublicationNoOpAndStoredCandidateBinding")
+}
+func (w *world) generationVerified() error {
+	if err := w.require("A-SC070-004", "./tree/TestSC070AllRoleClosureTransitions"); err != nil {
+		return err
+	}
+	return w.observe("A-SC070-004", "./publish", "TestSC070FullGenerationTransitions")
+}
+func (w *world) boundaryFixtures() error {
+	return w.observe("A-SC071-001", "./tree", "TestSC070IndependentCuts", "TestSC070ChunkEdges", "TestSC070BuildRouteVerify", "TestSC070ContextAndShape", "TestSC071StatsAggregateEdit")
+}
+func (w *world) editWindows() error {
+	if err := w.require("A-SC071-003", "./tree/TestSC070IndependentCuts"); err != nil {
+		return err
+	}
+	return w.observe("A-SC071-003", "./tree", "TestSC071ThousandEdits", "TestSC071SeparateWindowsSkipMiddle", "TestSC071NoOpAndDiffLocality", "TestSC071DeleteAllAndGrow", "TestSC071RootCollapse", "TestSC071VariableSizedRows")
+}
+func (w *world) reviewedCuts() error {
+	return w.require("A-SC071-001", "./tree/TestSC070IndependentCuts", "./tree/TestSC070ChunkEdges")
+}
+func (w *world) shape() error {
+	return w.require("A-SC071-002", "./tree/TestSC070BuildRouteVerify", "./tree/TestSC070ContextAndShape", "./tree/TestSC071StatsAggregateEdit")
+}
+func (w *world) editBound() error { return w.require("A-SC071-003", "./tree/TestSC071ThousandEdits") }
+func (w *world) unreadMiddle() error {
+	return w.require("A-SC071-004", "./tree/TestSC071SeparateWindowsSkipMiddle", "./tree/TestSC071NoOpAndDiffLocality")
+}
+func (w *world) rootDiff() error {
+	return w.require("A-SC071-005", "./tree/TestSC071DeleteAllAndGrow", "./tree/TestSC071RootCollapse", "./tree/TestSC071VariableSizedRows", "./tree/TestSC071NoOpAndDiffLocality")
+}
+
+// runNative executes only the specified tests and rejects a successful process
+// unless each named test, every started child and the package actually pass.
+func runNative(root, pkg string, names []string) error {
+	if len(names) == 0 {
+		return fmt.Errorf("empty native selection")
+	}
+	patterns := make([]string, len(names))
+	for i, name := range names {
+		patterns[i] = regexp.QuoteMeta(name)
+	}
+	cmd := exec.Command("go", "test", pkg, "-count=1", "-timeout=30m", "-json", "-run", "^("+strings.Join(patterns, "|")+")$")
+	cmd.Dir = root
+	raw, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("native %s: %w\n%s", pkg, err, raw)
+	}
+	return checkNativeExecution(pkg, names, raw)
+}
+
+func checkNativeExecution(pkg string, names []string, raw []byte) error {
+	invalid := func() error { return fmt.Errorf("native %s: missing, failed, skipped or unordered execution", pkg) }
+	path := "gitea.local/rcarmo/tsuri/" + strings.TrimPrefix(pkg, "./")
+	tests := map[string]int{}
+	for _, name := range names {
+		if name == "" {
+			return invalid()
+		}
+		if _, ok := tests[name]; ok {
+			return invalid()
+		}
+		tests[name] = 0
+	}
+	if len(tests) == 0 {
+		return invalid()
+	}
+	children := map[string]int{}
+	started, done := false, false
+	scanner := bufio.NewScanner(bytes.NewReader(raw))
+	scanner.Buffer(make([]byte, 4096), 1<<20)
+	for scanner.Scan() {
+		var e struct{ Action, Package, Test string }
+		if json.Unmarshal(scanner.Bytes(), &e) != nil || e.Package != path || done {
+			return invalid()
+		}
+		if e.Test == "" {
+			switch e.Action {
+			case "start":
+				if started {
+					return invalid()
+				}
+				started = true
+			case "output":
+				if !started {
+					return invalid()
+				}
+			case "pass":
+				if !started {
+					return invalid()
+				}
+				for _, state := range tests {
+					if state != 2 {
+						return invalid()
+					}
+				}
+				for _, state := range children {
+					if state != 2 {
+						return invalid()
+					}
+				}
+				done = true
+			default:
+				return invalid()
+			}
+			continue
+		}
+		if !started {
+			return invalid()
+		}
+		root := strings.SplitN(e.Test, "/", 2)[0]
+		state, ok := tests[root]
+		if !ok {
+			return invalid()
+		}
+		target := tests
+		if e.Test != root {
+			if state != 1 {
+				return invalid()
+			}
+			target = children
+		}
+		switch e.Action {
+		case "run":
+			if target[e.Test] != 0 {
+				return invalid()
+			}
+			target[e.Test] = 1
+		case "pass":
+			if target[e.Test] != 1 {
+				return invalid()
+			}
+			for name, childState := range children {
+				if strings.HasPrefix(name, e.Test+"/") && childState != 2 {
+					return invalid()
+				}
+			}
+			target[e.Test] = 2
+		case "output":
+		default:
+			return invalid()
+		}
+	}
+	if scanner.Err() != nil || !done {
+		return invalid()
+	}
+	return nil
+}
+
+// Initialise registers the same callbacks in the root feature runner.
+func Initialise(ctx *godog.ScenarioContext, root string) {
+	w := newWorld(func(pkg string, tests []string) error { return runNative(root, pkg, tests) })
+	ctx.Step(`^reviewed fixtures for all ten ordered collection roles$`, w.roleFixtures)
+	ctx.Step(`^random upserts and removals retain the same document ID assignment$`, w.transitionEdits)
+	ctx.Step(`^incremental roots and reachable object bytes equal a full rebuild after every generation$`, w.rootsAndBytes)
+	ctx.Step(`^applying only exact additions and releases yields the complete reachable closure for every role$`, w.exactDeltas)
+	ctx.Step(`^earlier roots remain readable and unchanged after edits and complete removal$`, w.retainedRoots)
+	ctx.Step(`^unchanged effective documents emit no object or release delta and retain the head$`, w.noopHead)
+	ctx.Step(`^full verification accepts each incremental generation and its rebuild$`, w.generationVerified)
+	ctx.Step(`^independent role-specific chunk boundary vectors and a tree of at least 10000 rows$`, w.boundaryFixtures)
+	ctx.Step(`^I apply 1000 deterministic random single-row edits and separate edit windows$`, w.editWindows)
+	ctx.Step(`^cuts match the reviewed role level keys and canonical row bytes$`, w.reviewedCuts)
+	ctx.Step(`^chunk limits root size depth ranges counts and aggregates obey the format rules$`, w.shape)
+	ctx.Step(`^additions and removals each average at most three chunks per level across all 1000 edits$`, w.editBound)
+	ctx.Step(`^intervening unchanged payloads are neither read nor rewritten$`, w.unreadMiddle)
+	ctx.Step(`^root growth collapse and descriptor-only diff preserve the exact live collection$`, w.rootDiff)
+}

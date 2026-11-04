@@ -5,6 +5,7 @@ package bdd
 import (
 	"gitea.local/rcarmo/tsuri/tests/clidriver"
 	"gitea.local/rcarmo/tsuri/tests/formatdriver"
+	"gitea.local/rcarmo/tsuri/tests/layoutdriver"
 	"gitea.local/rcarmo/tsuri/tests/publishdriver"
 	"gitea.local/rcarmo/tsuri/tests/querydriver"
 	"gitea.local/rcarmo/tsuri/tests/releasedriver"
@@ -29,6 +30,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	initializeExtractionProfileSteps(ctx, w)
 	initializeAnalysisSteps(ctx, w)
 	formatdriver.Initialise(ctx, w.root)
+	layoutdriver.Initialise(ctx, w.root)
 	querydriver.InitialiseDefects(ctx, w.root)
 	querydriver.InitialiseIndex(ctx, w.root)
 	publishdriver.InitialiseProtocol(ctx, w.root)
