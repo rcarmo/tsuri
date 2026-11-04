@@ -4876,6 +4876,166 @@
       ]
     },
     {
+      "id": "A-SC074-001",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "durableInterrupt"
+        }
+      ],
+      "native": [
+        {
+          "path": "build/prepare_failures_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareReturnedFaultMatrix"
+          ]
+        },
+        {
+          "path": "state/fault_test.go",
+          "package": "./state",
+          "tests": [
+            "TestStoreDurableFaultMatrix"
+          ]
+        },
+        {
+          "path": "publish/protocol_edges_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicationDurableFailureMatrix"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC074-002",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "durableResolve"
+        }
+      ],
+      "native": [
+        {
+          "path": "build/prepare_crash_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareAbruptFailureMatrix"
+          ]
+        },
+        {
+          "path": "state/crash_test.go",
+          "package": "./state",
+          "tests": [
+            "TestStoreAbruptCommitCrashMatrix"
+          ]
+        },
+        {
+          "path": "publish/protocol_crash_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicationAbruptFailureMatrix"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC074-003",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "durableVisible"
+        }
+      ],
+      "native": [
+        {
+          "path": "publish/native_edges_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestNativeVisibleFailureAndRollback"
+          ]
+        },
+        {
+          "path": "publish/protocol_edges_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicationRollbackRevokesVerifiedReceipt"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC074-004",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "durableGC"
+        }
+      ],
+      "native": [
+        {
+          "path": "publish/gc_failures_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestGCDurableFailureMatrix"
+          ]
+        },
+        {
+          "path": "publish/gc_crash_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestGCAbruptFailureMatrix"
+          ]
+        },
+        {
+          "path": "publish/gc_failures_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestGCOwnsValidatedWorklists"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC074-005",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "function": "durableDry"
+        }
+      ],
+      "native": [
+        {
+          "path": "build/prepare_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareDryRunSourceUnchanged"
+          ]
+        },
+        {
+          "path": "build/prepare_failures_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareDryRunReadOnlyHooksAndSymlinks"
+          ]
+        },
+        {
+          "path": "publish/protocol_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicationRejectsMissingVerifierAndDryRun"
+          ]
+        },
+        {
+          "path": "publish/gc_failures_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestGCHostFailuresAndActiveBlocking"
+          ]
+        }
+      ]
+    },
+    {
       "id": "A-SC070-001",
       "bdd": [
         {
@@ -5129,161 +5289,140 @@
       ]
     },
     {
-      "id": "A-SC074-001",
+      "id": "A-SC073-001",
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "function": "durableInterrupt"
+          "function": "sparseReads"
         }
       ],
       "native": [
         {
-          "path": "build/prepare_failures_test.go",
-          "package": "./build",
-          "tests": [
-            "TestPrepareReturnedFaultMatrix"
-          ]
-        },
-        {
-          "path": "state/fault_test.go",
-          "package": "./state",
-          "tests": [
-            "TestStoreDurableFaultMatrix"
-          ]
-        },
-        {
-          "path": "publish/protocol_edges_test.go",
+          "path": "publish/layout_sparse_test.go",
           "package": "./publish",
           "tests": [
-            "TestPublicationDurableFailureMatrix"
+            "TestSC073SparsePublishedGeneration"
+          ]
+        },
+        {
+          "path": "build/prepare_bound_test.go",
+          "package": "./build",
+          "tests": [
+            "TestPrepareBoundScenarios"
           ]
         }
       ]
     },
     {
-      "id": "A-SC074-002",
+      "id": "A-SC073-002",
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "function": "durableResolve"
+          "function": "sparseRoutes"
         }
       ],
       "native": [
         {
-          "path": "build/prepare_crash_test.go",
-          "package": "./build",
-          "tests": [
-            "TestPrepareAbruptFailureMatrix"
-          ]
-        },
-        {
-          "path": "state/crash_test.go",
-          "package": "./state",
-          "tests": [
-            "TestStoreAbruptCommitCrashMatrix"
-          ]
-        },
-        {
-          "path": "publish/protocol_crash_test.go",
+          "path": "publish/layout_sparse_test.go",
           "package": "./publish",
           "tests": [
-            "TestPublicationAbruptFailureMatrix"
+            "TestSC073SparsePublishedGeneration"
+          ]
+        },
+        {
+          "path": "publish/transitions_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPrivateSparseBound"
+          ]
+        },
+        {
+          "path": "publish/public_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicSparseBound"
           ]
         }
       ]
     },
     {
-      "id": "A-SC074-003",
+      "id": "A-SC073-003",
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "function": "durableVisible"
+          "function": "sparseDelta"
         }
       ],
       "native": [
         {
-          "path": "publish/native_edges_test.go",
+          "path": "publish/layout_sparse_test.go",
           "package": "./publish",
           "tests": [
-            "TestNativeVisibleFailureAndRollback"
+            "TestSC073SparsePublishedGeneration"
           ]
         },
         {
-          "path": "publish/protocol_edges_test.go",
+          "path": "publish/layout_generation_test.go",
           "package": "./publish",
           "tests": [
-            "TestPublicationRollbackRevokesVerifiedReceipt"
+            "TestSC070FullGenerationTransitions"
           ]
         }
       ]
     },
     {
-      "id": "A-SC074-004",
+      "id": "A-SC073-004",
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "function": "durableGC"
+          "function": "sparseForgeries"
         }
       ],
       "native": [
         {
-          "path": "publish/gc_failures_test.go",
+          "path": "publish/transitions_test.go",
           "package": "./publish",
           "tests": [
-            "TestGCDurableFailureMatrix"
+            "TestPrivateRejectsCanonicalForgeries"
           ]
         },
         {
-          "path": "publish/gc_crash_test.go",
+          "path": "publish/public_test.go",
           "package": "./publish",
           "tests": [
-            "TestGCAbruptFailureMatrix"
+            "TestPublicRejectsCanonicalForgeries"
           ]
         },
         {
-          "path": "publish/gc_failures_test.go",
+          "path": "publish/check_test.go",
           "package": "./publish",
           "tests": [
-            "TestGCOwnsValidatedWorklists"
+            "TestCheckPlanRejectsDeltaForgeries"
           ]
         }
       ]
     },
     {
-      "id": "A-SC074-005",
+      "id": "A-SC073-005",
       "bdd": [
         {
           "path": "tests/layoutdriver/steps.go",
-          "function": "durableDry"
+          "function": "sparseConflicts"
         }
       ],
       "native": [
         {
-          "path": "build/prepare_test.go",
-          "package": "./build",
-          "tests": [
-            "TestPrepareDryRunSourceUnchanged"
-          ]
-        },
-        {
-          "path": "build/prepare_failures_test.go",
-          "package": "./build",
-          "tests": [
-            "TestPrepareDryRunReadOnlyHooksAndSymlinks"
-          ]
-        },
-        {
-          "path": "publish/protocol_test.go",
+          "path": "publish/check_test.go",
           "package": "./publish",
           "tests": [
-            "TestPublicationRejectsMissingVerifierAndDryRun"
+            "TestCheckPlanInputAndSnapshotFailures"
           ]
         },
         {
-          "path": "publish/gc_failures_test.go",
-          "package": "./publish",
+          "path": "build/prepare_edges_test.go",
+          "package": "./build",
           "tests": [
-            "TestGCHostFailuresAndActiveBlocking"
+            "TestPrepareConfigurationRebuild"
           ]
         }
       ]
