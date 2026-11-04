@@ -249,7 +249,7 @@ func TestFieldMatchingCrossClauseLengths(t *testing.T) {
 	q := f.e.beginRequest()
 	words := map[uint32]uint32{}
 	for i, key := range []string{"blue", "red"} {
-		c, e := newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord(key)}}, words)
+		c, e := newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord(key)}}, &words)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -276,7 +276,7 @@ func TestFieldMatchingInverseLengths(t *testing.T) {
 	f := reviewedMatchFixture(t)
 	q := f.e.beginRequest()
 	// The ru/rust posting cannot match rush*, but its consumed length still counts.
-	c, err := newFieldMatcher(context.Background(), q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("rush")}, prefix: "rush"}, map[uint32]uint32{7: 9})
+	c, err := newFieldMatcher(context.Background(), q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("rush")}, prefix: "rush"}, &map[uint32]uint32{7: 9})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +299,7 @@ func TestFieldMatchingIsolatedFields(t *testing.T) {
 	q := f.e.beginRequest()
 	for _, field := range []format.Field{f.field, title.field} {
 		words := map[uint32]uint32{}
-		c, err := newFieldMatcher(ctx, q, "en", field, matchClause{words: []analysis.QueryWord{matchWord("red"), matchWord("blue")}}, words)
+		c, err := newFieldMatcher(ctx, q, "en", field, matchClause{words: []analysis.QueryWord{matchWord("red"), matchWord("blue")}}, &words)
 		if err != nil {
 			t.Fatal(err)
 		}

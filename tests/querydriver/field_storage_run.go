@@ -28,6 +28,28 @@ func InitialiseFieldStorage(ctx *godog.ScenarioContext) {
 	ctx.Step(`^canonical multi-clause candidate ranking packs ten thousand documents within two hundred and fifty allocations$`, fieldCandidateMultiAlloc)
 	ctx.Step(`^canonical multi-clause single-field candidate ranking stays within one million nine hundred thousand bytes$`, fieldCandidateMultiBytes)
 	ctx.Step(`^canonical candidate handoff and selection use at most one hundred allocations for ten thousand documents$`, fieldCandidateHandoff)
+	ctx.Step(`^canonical first-block word-count recording stays within two hundred thousand bytes and preserves conflicting lengths$`, fieldMatcherLengths)
+	ctx.Step(`^canonical forward-prefix matching preserves ten thousand holders within eleven thousand allocations$`, fieldMatcherForward)
+	ctx.Step(`^canonical prefix surface factors preserve Unicode and variant vectors within two hundred and fifty allocations$`, fieldMatcherFactors)
+	ctx.Step(`^canonical overlapping phrase output preserves ten thousand holders within five hundred allocations$`, fieldMatcherPhrase)
+}
+
+func fieldMatcherLengths() error {
+	return fieldStorageRun("A-SC029-069", "./search", "TestMatcherWordCountReservation")
+}
+func fieldMatcherForward() error {
+	return fieldStorageRun("A-SC029-070", "./search", "TestForwardPrefixPackedStorage")
+}
+func fieldMatcherFactors() error {
+	return fieldStorageRun("A-SC029-071", "./search", "TestPrefixSurfaceFactorReuse")
+}
+func fieldMatcherPhrase() error {
+	for _, name := range []string{"TestPhrasePackedOutputStorage", "TestPhrasePositionOverflow"} {
+		if err := fieldStorageRun("A-SC029-072", "./search", name); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func fieldCandidateDense() error {

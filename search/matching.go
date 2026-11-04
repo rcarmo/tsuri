@@ -39,7 +39,7 @@ type fieldMatcher struct {
 	profile         string
 	field           format.Field
 	clause          matchClause
-	words           map[uint32]uint32
+	words           *map[uint32]uint32
 	word, job, row  int
 	jobs            []routeSpan
 	exact           map[string]bool // key -> query variant; primary keys take precedence
@@ -53,7 +53,7 @@ type fieldMatcher struct {
 	path            string
 }
 
-func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, field format.Field, cl matchClause, words map[uint32]uint32) (*fieldMatcher, error) {
+func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, field format.Field, cl matchClause, words *map[uint32]uint32) (*fieldMatcher, error) {
 	fail := func(err error) (*fieldMatcher, error) { q.abort(); return nil, wrap(q.e.head.Manifest.Path, err) }
 	if err := q.guard(ctx); err != nil {
 		return fail(err)
@@ -87,7 +87,7 @@ func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, fiel
 		field.Terms.Entries[i] = cloneRouteEntry(e)
 	}
 	if words == nil {
-		words = map[uint32]uint32{}
+		words = new(map[uint32]uint32)
 	}
 	c := &fieldMatcher{q: q, profile: profile, field: field, clause: owned, words: words, units: make([]matchUnit, len(cl.words)), path: q.e.head.Manifest.Path}
 	if q.matchers == nil {
@@ -282,31 +282,36 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 }
 func (c *fieldMatcher) consume(ctx context.Context, key string, rows []format.Posting) error {
 	queryVariant, exact := c.exact[key]
-	if exact {
-		count := 0
-		for _, row := range rows {
-			if err := c.q.guard(ctx); err != nil {
-				return wrap(c.path, err)
-			}
-			for _, run := range row.Runs {
-				count += len(run.Positions)
-			}
+	count := 0
+	for _, row := range rows {
+		if err := c.q.guard(ctx); err != nil {
+			return wrap(c.path, err)
 		}
-		c.units[c.word].occurrences = slices.Grow(c.units[c.word].occurrences, count)
+		for _, run := range row.Runs {
+			count += len(run.Positions)
+		}
 	}
+	c.units[c.word].occurrences = slices.Grow(c.units[c.word].occurrences, count)
+	// Keep the first block's reservation in the shared field state so later
+	// matchers retain its lengths. Sparse IDs never determine capacity.
+	if len(*c.words) == 0 {
+		*c.words = make(map[uint32]uint32, len(rows))
+	}
+	var previousSurfaces []string
+	var factors []float64
 	var id uint32
 	for _, row := range rows {
 		if err := c.q.guard(ctx); err != nil {
 			return wrap(c.path, err)
 		}
 		id += row.DocDelta
-		if n, ok := c.words[id]; ok && n != row.WordCount {
+		if n, ok := (*c.words)[id]; ok && n != row.WordCount {
 			return failure(c.path, CodeInconsistent, "posting word counts disagree within field")
 		}
-		c.words[id] = row.WordCount
-		var factors []float64
-		if !exact {
-			factors = make([]float64, len(row.Surfaces))
+		(*c.words)[id] = row.WordCount
+		if !exact && (factors == nil || !slices.Equal(previousSurfaces, row.Surfaces)) {
+			factors = slices.Grow(factors[:0], len(row.Surfaces))[:len(row.Surfaces)]
+			previousSurfaces = row.Surfaces
 			p := c.clause.prefix
 			for i, surface := range row.Surfaces {
 				folded := analysis.Fold(surface)

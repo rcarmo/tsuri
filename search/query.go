@@ -251,7 +251,7 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 		}
 		if c.matcher == nil {
 			state := &c.fields[c.field]
-			matcher, err := newFieldMatcher(ctx, c.q, c.profile.Name, state.field, c.clauses[c.clause], state.words)
+			matcher, err := newFieldMatcher(ctx, c.q, c.profile.Name, state.field, c.clauses[c.clause], &state.words)
 			if err != nil {
 				return c.fail(err)
 			}

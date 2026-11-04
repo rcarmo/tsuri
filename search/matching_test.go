@@ -111,7 +111,7 @@ func matching(t testing.TB, f *matchFixture, cl matchClause, staged bool) ([]mat
 	f.f.requests = nil
 	q := f.e.beginRequest()
 	words := map[uint32]uint32{}
-	c, err := newFieldMatcher(context.Background(), q, f.profile, f.field, cl, words)
+	c, err := newFieldMatcher(context.Background(), q, f.profile, f.field, cl, &words)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +266,7 @@ func TestFieldMatchingOwnership(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			f := reviewedMatchFixture(t)
 			q := f.e.beginRequest()
-			c, err := newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, map[uint32]uint32{})
+			c, err := newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -304,7 +304,7 @@ func TestFieldMatchingOwnership(t *testing.T) {
 			case "foreign":
 				other := reviewedMatchFixture(t)
 				oq := other.e.beginRequest()
-				oc, e := newFieldMatcher(ctx, oq, other.profile, other.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, map[uint32]uint32{})
+				oc, e := newFieldMatcher(ctx, oq, other.profile, other.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
 				if e != nil {
 					t.Fatal(e)
 				}
@@ -347,7 +347,7 @@ func TestFieldMatchingLengths(t *testing.T) {
 	ctx := context.Background()
 	q := f.e.beginRequest()
 	words := map[uint32]uint32{0: 9}
-	c, err := newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, words)
+	c, err := newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &words)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -361,7 +361,7 @@ func TestFieldMatchingLengths(t *testing.T) {
 	matching(t, f, matchClause{words: []analysis.QueryWord{matchWord("run")}}, true)
 	f.field.Documents = 1
 	q = f.e.beginRequest()
-	c, err = newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, map[uint32]uint32{})
+	c, err = newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
 	if err != nil {
 		t.Fatal(err)
 	}
