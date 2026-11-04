@@ -247,15 +247,48 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^a visible unverified candidate blocks publication and rollback revokes its receipt first$`, w.durableVisible)
 	ctx.Step(`^collection resumes its exact durable intent and deletes only owned unreferenced objects$`, w.durableGC)
 	ctx.Step(`^dry runs preserve source and host bytes and unresolved intents block incompatible operations$`, w.durableDry)
+	ctx.Step(`^a published 10000-page generation and one changed page$`, w.sparseFixture)
+	ctx.Step(`^I prepare and independently verify its candidate delta$`, w.sparsePrepare)
+	ctx.Step(`^one document is analysed and no unchanged document record or fragment is read$`, w.sparseReads)
+	ctx.Step(`^only changed routes edit windows and permitted transition probes are read$`, w.sparseRoutes)
+	ctx.Step(`^roots and exact object and release sets equal the independently rebuilt result$`, w.sparseDelta)
+	ctx.Step(`^forged rows copied children stale totals and incorrect deltas fail before publication$`, w.sparseForgeries)
+	ctx.Step(`^snapshot conflicts and incomplete configuration changes fail without mutation$`, w.sparseConflicts)
 }
 
-func (*world) sparseFixture() error   { return nil }
-func (*world) sparsePrepare() error   { return nil }
-func (*world) sparseReads() error     { return nil }
-func (*world) sparseRoutes() error    { return nil }
-func (*world) sparseDelta() error     { return nil }
-func (*world) sparseForgeries() error { return nil }
-func (*world) sparseConflicts() error { return nil }
+func (w *world) sparseFixture() error {
+	return w.observe("A-SC073-001", "./publish", "TestSC073SparsePublishedGeneration")
+}
+func (w *world) sparsePrepare() error {
+	return w.require("A-SC073-001", "./publish/TestSC073SparsePublishedGeneration")
+}
+func (w *world) sparseReads() error {
+	if err := w.require("A-SC073-001", "./publish/TestSC073SparsePublishedGeneration"); err != nil {
+		return err
+	}
+	return w.observe("A-SC073-001", "./build", "TestPrepareBoundScenarios")
+}
+func (w *world) sparseRoutes() error {
+	if err := w.require("A-SC073-002", "./publish/TestSC073SparsePublishedGeneration"); err != nil {
+		return err
+	}
+	return w.observe("A-SC073-002", "./publish", "TestPrivateSparseBound", "TestPublicSparseBound")
+}
+func (w *world) sparseDelta() error {
+	if err := w.require("A-SC073-003", "./publish/TestSC073SparsePublishedGeneration"); err != nil {
+		return err
+	}
+	return w.observe("A-SC073-003", "./publish", "TestSC070FullGenerationTransitions")
+}
+func (w *world) sparseForgeries() error {
+	return w.observe("A-SC073-004", "./publish", "TestPrivateRejectsCanonicalForgeries", "TestPublicRejectsCanonicalForgeries", "TestCheckPlanRejectsDeltaForgeries")
+}
+func (w *world) sparseConflicts() error {
+	if err := w.observe("A-SC073-005", "./publish", "TestCheckPlanInputAndSnapshotFailures"); err != nil {
+		return err
+	}
+	return w.observe("A-SC073-005", "./build", "TestPrepareConfigurationRebuild")
+}
 
 func (w *world) durableFixtures() error {
 	return w.observe("A-SC074-001", "./build", "TestPrepareReturnedFaultMatrix", "TestPrepareAbruptFailureMatrix")
