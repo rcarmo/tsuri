@@ -40,12 +40,12 @@ Feature: Searchable fields use independent plain-text token coordinates
     And canonical sparse cross-field ranking preserves complete frequencies and owned local coordinates within 512 KiB
     And lazy title display extraction preserves 300 token coordinates within five hundred allocations
     And browser query dependencies exclude HTTP TLS and runtime regular expressions
-    And dense field clause tracking stays within four million bytes without losing field matches
-    And single-unit field ranking stays within two and a half million bytes
+    And canonical two-field candidate ranking preserves all matches within four million bytes
+    And canonical single-field candidate ranking preserves exact scores within two and a half million bytes
     And first-block word-count recording stays within two hundred thousand bytes and rejects conflicting lengths
     And forward-prefix matching packs ten thousand documents within eleven thousand allocations
     And prefix surface factors preserve Unicode and variant rules within two hundred and fifty allocations
     And overlapping phrase output packs ten thousand documents within five hundred allocations
-    And multi-unit ranking packs ten thousand documents within two hundred and fifty allocations
-    And multi-unit field ranking stays within one million nine hundred thousand bytes
-    And field candidate handoff uses at most one hundred allocations for ten thousand documents
+    And canonical multi-clause candidate ranking packs ten thousand documents within two hundred and fifty allocations
+    And canonical multi-clause single-field candidate ranking stays within one million nine hundred thousand bytes
+    And canonical candidate handoff and selection use at most one hundred allocations for ten thousand documents
