@@ -27395,21 +27395,101 @@
     },
     {
       "id": "A-SC026-010",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Independent handwritten 32-key prefix fixture over IDs7/4294967295: canonical tree-selected term leaves, exact recursive dependency paths, weight18 at all32 local positions, disabled-cache no retention and released borrowed objects. Direct/staged last-leaf corruption must yield digest/path failure after earlier word counts were observed, with no partial units. Existing handwritten Unicode, inverse/variant rules and routed prefix path oracles remain mandatory. No inferred execution outcomes.",
       "bdd": [],
       "native": [
         {
-          "path": "search/prefix_stream_test.go",
+          "path": "search/prefix_stream_continuation_test.go",
           "package": "./search",
           "tests": [
-            "TestPrefixConsumesLeaves"
+            "TestPrefixStreamConsumption"
           ],
-          "source_sha256": "8aa88aa3fc43785882f021aeedac5f8724cf8fe7bc1b783f23041d458de65361",
+          "source_sha256": "f05f6c77e0a6a165bcce09441d7ba7510aa3938d2704629029fae534559a45b5",
           "bodies": [
             {
-              "start": 1788,
-              "end": 3258,
-              "sha256": "655bd9d8883b8bc3546727945d02d931c0960f376fc3feb70c4ac1ca9e3d4c49"
+              "start": 2332,
+              "end": 4506,
+              "sha256": "287d5b90db91e1c6e4255d8fd6aa2e2a65af88220d161b439e7968f83318fb93"
+            },
+            {
+              "start": 195,
+              "end": 2331,
+              "sha256": "afd262c9d28cbaae88c474cd7be02c2bde3ec0b7879ea40a51f15edc75bffaf8"
+            }
+          ]
+        },
+        {
+          "path": "search/matching_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingReviewed"
+          ],
+          "source_sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93",
+          "bodies": [
+            {
+              "start": 5482,
+              "end": 7817,
+              "sha256": "4b8d257e79c4c004723a52621960cc8339cba6e400cb2f1f74f9d00d5c97e087"
+            },
+            {
+              "start": 358,
+              "end": 591,
+              "sha256": "acdef12b339379c03045839f3242ba7cdb7c04e1ffb24a42f90902c513e41006"
+            },
+            {
+              "start": 592,
+              "end": 754,
+              "sha256": "3e7f6da156b94943001926cc5282628edf68813a400cd73120ebfd5cbe4e68b6"
+            },
+            {
+              "start": 755,
+              "end": 1422,
+              "sha256": "56203df201b846c4366f721e3a4b3712cfae4e096dc1f42d88ad81d767e79e79"
+            },
+            {
+              "start": 1423,
+              "end": 3198,
+              "sha256": "54d836e0e8b307022838713f8c19ebffec10211f2a8e40393681dc55a9503d4b"
+            },
+            {
+              "start": 3199,
+              "end": 4050,
+              "sha256": "8f47e24759d4ef3714f7170be901898323dff55bf3d3440cb363024314687709"
+            },
+            {
+              "start": 4051,
+              "end": 4715,
+              "sha256": "d417d383cac27c3492bda2855fcff14347a4244dc95f55238c451d444006c97e"
+            },
+            {
+              "start": 4716,
+              "end": 5345,
+              "sha256": "88cab96175081e5dece75aa8848b251c87d628faf254a8db3cf45eda0a9a9722"
+            },
+            {
+              "start": 5346,
+              "end": 5481,
+              "sha256": "9b6f76431340ef5b0440a8c56709d3abec640c3e7de756782ee99eaada5a930b"
+            }
+          ]
+        },
+        {
+          "path": "search/matching_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingRoutedReads"
+          ],
+          "source_sha256": "ab92a699b989d3feb8fc40f9dc61cdb04361e0891e8615ff3aa6066e27472139",
+          "bodies": [
+            {
+              "start": 411,
+              "end": 1794,
+              "sha256": "390f6f0a6bdb1c9aa5052bb448c8cfe813f20f6722ea54ae52d7611a99e58c43"
+            },
+            {
+              "start": 4771,
+              "end": 5188,
+              "sha256": "f51351134405ddcb8b2ee1cbfe0df1b0d3e3d9840a53d1925ee83fdab1801861"
             }
           ]
         }
@@ -27678,138 +27758,117 @@
     },
     {
       "id": "A-SC026-013",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Canonical shared public route cursor: independent exact/range/Unicode-prefix path/key oracle, disabled/tiny/default caches and direct/staged progress. All public roles, sparse numeric maximum IDs, maximum depth/range gaps, wrong parent counts/ranges/context, copied aggregate metadata, empty roots, nested-close ownership and atomic late-leaf/supply failures. Not a values-window compatibility binding.",
       "bdd": [],
       "native": [
         {
-          "path": "search/query_values_window_test.go",
+          "path": "search/routes_test.go",
           "package": "./search",
           "tests": [
-            "TestQueryValuesWindowSparseRows",
-            "TestQueryWindowCacheModes"
+            "TestStagedRouteOracle",
+            "TestStagedRouteForgeries",
+            "TestStagedRouteOwnership",
+            "TestStagedNestedRoutes"
           ],
-          "source_sha256": "549f92c44eceba045eb68375d74c9d07357057e11f1f31c9eb2f551a840745e6",
+          "source_sha256": "eca3d368d99bce49e9ded18dc94cd7f034bc600a9329579cd8b309e5a953ac17",
           "bodies": [
             {
-              "start": 159,
-              "end": 910,
-              "sha256": "2fd8a9cd14959b476c8e2f2d2f0c4769098e677d6c7c13510ff471de2047044e"
+              "start": 3980,
+              "end": 5732,
+              "sha256": "c20d3acfacb852ef94440900b7779a19ac3b234ad35e734cb53a7d6b761777f5"
             },
             {
-              "start": 957,
-              "end": 1737,
-              "sha256": "060782806b22baf668329e2f3b4b603fa7b462a789323f741420ecfe03a5aef2"
+              "start": 5733,
+              "end": 9165,
+              "sha256": "9d810fabc3023de7ce494682f27c1f1c1f257d832d2d439fd1bf585a04d20b7e"
+            },
+            {
+              "start": 9166,
+              "end": 11662,
+              "sha256": "284fbe88f1ed59954cc6030baa8526ca0687bfc905ec88ff2c3fbfaf15385c5f"
+            },
+            {
+              "start": 11663,
+              "end": 12449,
+              "sha256": "762b1824f203c9b42305dd5b1f7deb58dc8b7c7595ac625eb54b5e8afc2efadb"
+            },
+            {
+              "start": 373,
+              "end": 1759,
+              "sha256": "f0a05ff8165a80498cbd898edf9088617b0e1e34d5ba96dd4621254af2d253f1"
+            },
+            {
+              "start": 1760,
+              "end": 1832,
+              "sha256": "8cb107a6fd1a2ef4571e6ade78b65ee448ab1f07d3614ab67ba20a77e7f3d04d"
+            },
+            {
+              "start": 1833,
+              "end": 2395,
+              "sha256": "6028b6b107f5b4783ff7637628ce3252537780e671953e63d8e3da6470a1d041"
+            },
+            {
+              "start": 2396,
+              "end": 2862,
+              "sha256": "7ddb695b6bd908f355f8c883973bed2ae55cab413d7a3b17d470db4efb34a805"
+            },
+            {
+              "start": 2863,
+              "end": 3050,
+              "sha256": "a45af807fd6b00caae12ea4d518a11ae8fbf385623e502b9c90dcdbadf259e0e"
+            },
+            {
+              "start": 3051,
+              "end": 3979,
+              "sha256": "483fea54b2cfccb9a983e449dbe8a1b51eb4be5eb79eeeafc78d79fd93b7a708"
             }
           ]
         },
         {
-          "path": "search/query_values_window_callbacks_test.go",
+          "path": "search/routes_edges_test.go",
           "package": "./search",
           "tests": [
-            "TestQueryWindowCallbackCleanup"
+            "TestRouteAllPublicRoles",
+            "TestRouteMaximumDepthAndRangeGap",
+            "TestRoutePartialFailureAndSupplyAfterLeaf"
           ],
-          "source_sha256": "648d740563d1e6fdf938d57d36fb450af3f1a2478f6646353100904bf409288a",
+          "source_sha256": "a6a970af599d1186b62b521b49c3ff4f72caf957e39bb578810170298da73aaa",
           "bodies": [
             {
-              "start": 443,
-              "end": 1199,
-              "sha256": "766ac15d30bf0f9ee117853269180ec5c8acca608a036715673ccac8c68d26dd"
+              "start": 126,
+              "end": 2835,
+              "sha256": "a98af8ce8ce7f246bd71db6037b3602f66cddb2d175fcdb9f97d399faef34d0f"
+            },
+            {
+              "start": 2836,
+              "end": 4934,
+              "sha256": "492d016f1cb637d807de85eed9d917ac26f8038e9b00e24eac0b78630e1fdcf0"
+            },
+            {
+              "start": 4935,
+              "end": 6259,
+              "sha256": "1b5502e80268af607cdd6d11128d002d8fc866092896be08a7c28adde7b92bc8"
             }
           ]
         },
         {
-          "path": "search/route_characterization_test.go",
+          "path": "search/routes_metadata_test.go",
           "package": "./search",
           "tests": [
-            "TestRouteCharacterizationRanges",
-            "TestRouteCharacterizationDepth",
-            "TestRouteCharacterizationSmallCache",
-            "TestRouteCharacterizationCachedContext",
-            "TestRouteCharacterizationCorruptLeafRollback",
-            "TestRouteCharacterizationZeroRoot"
+            "TestRouteInvalidPrefixesAndPrivateRoles",
+            "TestRouteCopiesAggregateMetadata"
           ],
-          "source_sha256": "2fb1253861f0dbacbdd8f3d3e636737d39645f6b29f7a8e538f64ad53ef8361b",
+          "source_sha256": "af4be54a0d70d7afe0998191ecab2acd85891696712c2e921e44ca5046658834",
           "bodies": [
             {
-              "start": 699,
-              "end": 2981,
-              "sha256": "f82706a42a61b14448264d6f32f31fd9b5e0db36e1913d37043891177530b98d"
+              "start": 119,
+              "end": 1453,
+              "sha256": "4ea5871512f54c48bcc74d2aebc59d8575cbb78db31c57d45941d4e6297e26e8"
             },
             {
-              "start": 3033,
-              "end": 4193,
-              "sha256": "103ce545e3d70ef2aec0eb09b28e8ea56c7d1256bc3017453271bf7e796e1a94"
-            },
-            {
-              "start": 4250,
-              "end": 5242,
-              "sha256": "f6561a534134438a0643fb8a3a6652f8f761a054dfb0de68a0a1e8bd44c0622b"
-            },
-            {
-              "start": 5302,
-              "end": 7213,
-              "sha256": "78fd4c23ab4a4bc5a6d406a3121bf18b1c33b1caef683cbb96d65dc27f3fe780"
-            },
-            {
-              "start": 7279,
-              "end": 8698,
-              "sha256": "d1f4f875825a941cc001fdf0b267d1d9ce56bdfbc8d879a2e17a935639157e96"
-            },
-            {
-              "start": 8999,
-              "end": 10295,
-              "sha256": "0afe97631363c08c8b301d8e6b64cafcd948c2e25582c7419433701d4454b259"
-            }
-          ]
-        },
-        {
-          "path": "search/route_cursor_test.go",
-          "package": "./search",
-          "tests": [
-            "TestRouteCursorNeedOrderAndCompletion",
-            "TestRouteCursorCopiesParentAndCloses",
-            "TestRouteCursorGapAndEndedNext",
-            "TestRouteCursorCachedContext",
-            "TestRouteCursorSupplyLifecycle",
-            "TestRouteCursorCancellationAndObjectErrors",
-            "TestRouteCursorSharedTokensAndExhaustion"
-          ],
-          "source_sha256": "3129e857954ce3fc3d3a7fd04e84fd21a61bf416b032d7a74f1072fd8f68aaa7",
-          "bodies": [
-            {
-              "start": 1717,
-              "end": 3793,
-              "sha256": "ec585e498239224298fb363fc073a4136569553c0db0aaf338e792d3a3c1a0fc"
-            },
-            {
-              "start": 3851,
-              "end": 4600,
-              "sha256": "ffce7186a47b31271bb6db51808848e96ec6bc9c6916d2009e8a94c41796df8f"
-            },
-            {
-              "start": 4652,
-              "end": 5519,
-              "sha256": "fc2eba800f203c2ae4909a69d015f7a60e254822b1c0bd5cf193f97868a052a1"
-            },
-            {
-              "start": 5569,
-              "end": 7207,
-              "sha256": "6194d5493f5eea0d1ae597c093b14866e7707aea0a7e84323a1c723bad5ec60c"
-            },
-            {
-              "start": 7259,
-              "end": 8932,
-              "sha256": "94e2f5a91d376ffa4da150bc35a62d1a16c57641f1ddd038a4571bc3fad6b0d5"
-            },
-            {
-              "start": 8996,
-              "end": 10658,
-              "sha256": "5340118d53f3781fe4c9aa0692ce76bd56e42d19c591407d572d78d9111c9178"
-            },
-            {
-              "start": 10720,
-              "end": 12349,
-              "sha256": "0279b510ba59bd6171deba9b70a3ea1c7d033789d2a7a2d3922f6673545eb8e3"
+              "start": 1454,
+              "end": 2455,
+              "sha256": "a225fbb1b076d84d1e254f038226492d0bb8a11aaffa681c26f2a7ac1a62d0cc"
             }
           ]
         }
