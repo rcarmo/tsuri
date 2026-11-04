@@ -2781,6 +2781,176 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-067",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldCandidateDense"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/candidate_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldClauseTrackingStorage",
+            "TestCandidateStorageOwnership",
+            "TestCandidateStorageReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_candidate_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCandidateNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-068",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldCandidateSingle"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/candidate_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldSingleUnitDirectStorage",
+            "TestCandidateStorageOwnership",
+            "TestCandidateStorageReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_candidate_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCandidateNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-073",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldCandidateMultiAlloc"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/candidate_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestRankPackedMultiUnitStorage",
+            "TestCandidateStorageOwnership",
+            "TestCandidateStorageReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_candidate_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCandidateNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-074",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldCandidateMultiBytes"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/candidate_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldMultiUnitDirectStorage",
+            "TestCandidateStorageOwnership",
+            "TestCandidateStorageReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_candidate_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCandidateNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-075",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldCandidateHandoff"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/candidate_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldCandidateRecordStorage",
+            "TestCandidateStorageOwnership",
+            "TestCandidateStorageReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_candidate_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldCandidateNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
     }
   ]
 }

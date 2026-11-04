@@ -22,6 +22,11 @@ const required: Record<string, string[]> = {
   'A-SC029-062': ['TestFieldRankSingleClauseBorrowsScratchCost', 'TestRankingStorageOwnership', 'TestRankingStorageReviewedMismatches', 'TestRankingStorageInvalidStatistics', 'TestFieldRankNativeExecution'],
   'A-SC029-063': ['TestRankSparseConjunctionStorage', 'TestRankingStorageOwnership', 'TestRankingStorageReviewedMismatches', 'TestRankingStorageInvalidStatistics', 'TestFieldRankNativeExecution'],
   'A-SC029-064': ['TestFieldSparseCrossClauseStorage', 'TestRankingStorageOwnership', 'TestRankingStorageReviewedMismatches', 'TestRankingStorageInvalidStatistics', 'TestFieldRankNativeExecution'],
+  'A-SC029-067': ['TestFieldClauseTrackingStorage', 'TestCandidateStorageOwnership', 'TestCandidateStorageReviewedMismatches', 'TestFieldCandidateNativeExecution'],
+  'A-SC029-068': ['TestFieldSingleUnitDirectStorage', 'TestCandidateStorageOwnership', 'TestCandidateStorageReviewedMismatches', 'TestFieldCandidateNativeExecution'],
+  'A-SC029-073': ['TestRankPackedMultiUnitStorage', 'TestCandidateStorageOwnership', 'TestCandidateStorageReviewedMismatches', 'TestFieldCandidateNativeExecution'],
+  'A-SC029-074': ['TestFieldMultiUnitDirectStorage', 'TestCandidateStorageOwnership', 'TestCandidateStorageReviewedMismatches', 'TestFieldCandidateNativeExecution'],
+  'A-SC029-075': ['TestFieldCandidateRecordStorage', 'TestCandidateStorageOwnership', 'TestCandidateStorageReviewedMismatches', 'TestFieldCandidateNativeExecution'],
 };
 
 test('codec catalogue contains all ten contracted assertions', async () => {
