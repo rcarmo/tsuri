@@ -190,10 +190,8 @@ func checkNativeExecution(pkg string, names []string, raw []byte) error {
 			if state != 1 {
 				return invalid()
 			}
-			parent := e.Test[:strings.LastIndex(e.Test, "/")]
-			if parent != root && children[parent] != 1 {
-				return invalid()
-			}
+			// Go subtest names can contain literal slashes without corresponding
+			// intermediate run events. The selected top-level test is active.
 			target = children
 		}
 		switch e.Action {
