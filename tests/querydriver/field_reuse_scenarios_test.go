@@ -18,7 +18,7 @@ func TestFieldReuseScenario(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := strings.Index(string(raw), "    And canonical field term edits")
-	end := strings.Index(string(raw), "    And public field preparation")
+	end := strings.Index(string(raw), "    And durable field preparation")
 	if start < 0 || end <= start {
 		t.Fatal("SC029 posting reuse boundaries missing")
 	}

@@ -47,6 +47,7 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	querydriver.InitialiseFieldDelivery(ctx)
 	querydriver.InitialiseFieldUpdate(ctx)
 	querydriver.InitialiseFieldReuse(ctx)
+	querydriver.InitialiseFieldPrepareReuse(ctx)
 	initializeDocumentFieldSteps(ctx)
 	initializeStandaloneSteps(ctx, w.root)
 	initializeBenchSteps(ctx, w.root)
