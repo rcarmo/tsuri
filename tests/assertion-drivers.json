@@ -2951,6 +2951,147 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-069",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldMatcherLengths"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/matcher_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestMatcherWordCountReservation",
+            "TestPrefixStorageReviewedRules",
+            "TestMatcherStorageSharedLengthsAndSurfaceChanges",
+            "TestMatcherStorageCancellation"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_matcher_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldMatcherNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-070",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldMatcherForward"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/matcher_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestForwardPrefixPackedStorage",
+            "TestPrefixStorageReviewedRules",
+            "TestMatcherStorageSharedLengthsAndSurfaceChanges",
+            "TestMatcherStorageCancellation"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_matcher_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldMatcherNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-071",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldMatcherFactors"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/matcher_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestPrefixSurfaceFactorReuse",
+            "TestPrefixStorageReviewedRules",
+            "TestMatcherStorageSharedLengthsAndSurfaceChanges",
+            "TestMatcherStorageCancellation"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_matcher_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldMatcherNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-072",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldMatcherPhrase"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/matcher_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestPhrasePackedOutputStorage",
+            "TestPrefixStorageReviewedRules",
+            "TestMatcherStorageSharedLengthsAndSurfaceChanges",
+            "TestMatcherStorageCancellation",
+            "TestPhrasePositionOverflow"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_matcher_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldMatcherNativeExecution"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        }
+      ]
     }
   ]
 }
