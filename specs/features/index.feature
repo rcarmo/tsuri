@@ -13,15 +13,21 @@ Feature: TSURI-006 native index build and query
     sparse numeric tree routes, bounded depth and gap/forgery rejection
     (A-SC026-013), query admission preserved across fragment failure and
     atomic data refresh checkpoints (A-SC026-014),
-    variants, phrases and sparse IDs (A-SC026-015), and warmed object lookup
+    mixed inline/chunked exact, prefix and phrase clauses with independent
+    sparse IDs, positions, weights and complete-DF BM25 scores across
+    direct/staged cache budgets (A-SC026-015), and warmed object lookup
     with zero lookup allocations, two ownership polls and one contextual
     check while preserving cancellation (A-SC026-016).
     Chunked posting rows preserve sparse IDs, local surfaces, complete
     occurrences, canonical CDC boundaries and unchanged chunks (A-SC026-017).
-    Context validation binds profile, field, term and numeric ranges
-    (A-SC026-018); staged chunk traversal preserves progress and late failure
-    atomicity (A-SC026-019/020). Deep verification visits the complete nested
-    public closure (A-SC026-021). Shared tree assembly is deterministic and
+    Pending/resident posting chunks recheck analyser, profile, field, term,
+    descriptor and parent context without I/O (A-SC026-018). Canonical posting
+    routes preserve independent interval paths, IDs0/7/4294967295, stable needs,
+    increasing tokens and atomic late failures (A-SC026-019). Field matching
+    preserves exact/prefix/phrase results and rejects a corrupt final posting
+    chunk (A-SC026-020). Deep verification visits the complete nested public
+    closure, returns no partial paths after a late missing/corrupt posting
+    chunk and completes after repair (A-SC026-021). Shared tree assembly is deterministic and
     caller-owned (A-SC026-022). Delta verification rejects stale occurrences,
     wrong-context reused children and missing dependencies (A-SC026-023), and
     enforces exact addition/release sets without orphan plan objects
