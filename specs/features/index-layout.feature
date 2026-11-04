@@ -4,6 +4,7 @@ Feature: One content-defined layout supports updates and reads
     Given reviewed fixtures for all ten ordered collection roles
     When random upserts and removals retain the same document ID assignment
     Then incremental roots and reachable object bytes equal a full rebuild after every generation
+    And applying only exact additions and releases yields the complete reachable closure for every role
     And earlier roots remain readable and unchanged after edits and complete removal
     And unchanged effective documents emit no object or release delta and retain the head
     And full verification accepts each incremental generation and its rebuild
@@ -14,7 +15,7 @@ Feature: One content-defined layout supports updates and reads
     When I apply 1000 deterministic random single-row edits and separate edit windows
     Then cuts match the reviewed role level keys and canonical row bytes
     And chunk limits root size depth ranges counts and aggregates obey the format rules
-    And replacements average at most three chunks per level
+    And additions and removals each average at most three chunks per level across all 1000 edits
     And intervening unchanged payloads are neither read nor rewritten
     And root growth collapse and descriptor-only diff preserve the exact live collection
 

@@ -6,6 +6,15 @@ import type { DriverManifest, SourcePin } from './assertion-witness';
 const repo = resolve(import.meta.dir, '..');
 const manifest: DriverManifest = await Bun.file(resolve(repo, 'tests/assertion-execution.json')).json();
 const required: Record<string, string[]> = {
+  'A-SC070-001': ['TestSC070AllRoleClosureTransitions', 'TestSC070IndependentCuts'],
+  'A-SC070-002': ['TestSC070AllRoleClosureTransitions'],
+  'A-SC070-003': ['TestSC070AllRoleClosureTransitions', 'TestPrepareNoopLeavesFilesUnchanged'],
+  'A-SC070-004': ['TestSC070AllRoleClosureTransitions'],
+  'A-SC071-001': ['TestSC070IndependentCuts', 'TestSC070ChunkEdges'],
+  'A-SC071-002': ['TestSC070BuildRouteVerify', 'TestSC070ContextAndShape', 'TestSC071StatsAggregateEdit'],
+  'A-SC071-003': ['TestSC071ThousandEdits'],
+  'A-SC071-004': ['TestSC071NoOpAndDiffLocality'],
+  'A-SC071-005': ['TestSC071DeleteAllAndGrow', 'TestSC071RootCollapse', 'TestSC071VariableSizedRows', 'TestSC071NoOpAndDiffLocality'],
   'A-SC025-007': ['TestSC025CodecOwnership', 'TestSC025FailedPayloadDiscardsReader'],
   'A-SC010-005': ['TestSnapshotRefreshCheckpoints', 'TestSnapshotRefresh', 'TestObjectRefreshIdentity'],
   'A-SC026-010': ['TestPrefixStreamConsumption', 'TestFieldMatchingReviewed', 'TestFieldMatchingRoutedReads'],
@@ -79,7 +88,7 @@ test('reviewed manifest covers the catalogue and current source bytes', async ()
 for (const [id, names] of Object.entries(required)) {
   test(`${id} requires the reviewed native witnesses`, () => {
     const row = manifest.assertions.find(a => a.id === id)!;
-    const bound = new Set(row.native.flatMap(d => d.tests));
+    const bound = new Set(row?.native.flatMap(d => d.tests) ?? []);
     for (const name of names) expect(bound.has(name)).toBe(true);
   });
 }

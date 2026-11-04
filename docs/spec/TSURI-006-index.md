@@ -159,6 +159,10 @@ The edit returns:
 
 Diffing two roots descends only into entries whose descriptors differ. Publication planning, delta verification and GC use this diff (TSURI-007, TSURI-008).
 
+SC-070 checks all ten roles through deterministic row upserts, removals and complete removal. After every edit, applying only the returned additions and releases to the previous closure yields exactly the complete-build descriptors and stored bytes. Both generations pass canonical verification; independently retained earlier roots still return their original rows and bytes. Reapplying equivalent rows emits no additions or releases and retains the root. This tree-level check does not replace the publication no-op head check.
+
+SC-071 applies 1000 deterministic random single-row edits to 10000 initial key rows with ordinary CDC parameters. Every edit is compared with a complete rebuild, including the exact added and removed descriptor sets and all reachable stored bytes. Added chunks and removed chunks are counted separately at each stored level; each count averages at most three per edit. Separate distant-window, variable-size-row and root-growth/collapse tests remain required. Independent role/level CDC vectors determine cuts; the builder is not its own boundary oracle.
+
 `tree.HasReference` checks one known object reference at its stored level by routing its high key. It compares the complete entry metadata when the digest matches and reads only route nodes, never leaf payloads. An absent range, height or digest returns false; conflicting metadata is an error. This supports global object deltas when the private source-key and URL-owner trees share immutable objects: a descriptor replaced in one root is not released while another candidate root still references it. Such presence checks follow affected reference ranges; they never scan either complete tree.
 
 ## Manifest
