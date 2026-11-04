@@ -50,4 +50,21 @@ func TestFieldStorageExecutionMismatches(t *testing.T) {
 	if err := checkFieldStorageRun("A-SC029-054", "./index", "TestPostingAssemblyStorage", storageTestEvents("run", "output", "pass", "package-pass")); err != nil {
 		t.Fatal(err)
 	}
+	for _, actions := range [][]string{{"run", "skip"}, {"run", "fail"}, {"run"}, {"pass"}, {"run", "run", "pass"}, {"run", "pass", "pass"}} {
+		raw := storageTestEvents("run")
+		for _, action := range actions {
+			child := strings.ReplaceAll(string(storageTestEvents(action)), `"Test":"TestPostingAssemblyStorage"`, `"Test":"TestPostingAssemblyStorage/child"`)
+			raw = append(raw, child...)
+		}
+		raw = append(raw, storageTestEvents("pass", "package-pass")...)
+		if err := checkFieldStorageRun("A-SC029-054", "./index", "TestPostingAssemblyStorage", raw); err == nil {
+			t.Fatalf("accepted invalid child execution%v", actions)
+		}
+	}
+	child := strings.ReplaceAll(string(storageTestEvents("run", "pass")), `"Test":"TestPostingAssemblyStorage"`, `"Test":"TestPostingAssemblyStorage/child"`)
+	raw := append(storageTestEvents("run"), []byte(child)...)
+	raw = append(raw, storageTestEvents("pass", "package-pass")...)
+	if err := checkFieldStorageRun("A-SC029-054", "./index", "TestPostingAssemblyStorage", raw); err != nil {
+		t.Fatal(err)
+	}
 }

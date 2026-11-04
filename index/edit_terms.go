@@ -164,6 +164,9 @@ func editFieldTerm(ctx context.Context, fetch tree.Fetch, profile, field string,
 				return nil, nil, nil, invalid(format.CodeInvalid, "previous posting membership differs")
 			}
 			if doc := change.after[id]; doc != nil {
+				if present && postingMatches(id, rows[id], doc) {
+					continue
+				}
 				observePosting(ctx, profile, field, id)
 				posting, err := assemblePosting(id, doc)
 				if err != nil {
@@ -198,7 +201,7 @@ func editFieldTerm(ctx context.Context, fetch tree.Fetch, profile, field string,
 		if err := ctx.Err(); err != nil {
 			return nil, nil, nil, err
 		}
-		_, present, err := tree.Lookup(ctx, fetch, collection, old.Body.Root, format.IDKey(id))
+		previous, present, err := tree.Lookup(ctx, fetch, collection, old.Body.Root, format.IDKey(id))
 		if err != nil {
 			return nil, nil, nil, err
 		}
@@ -207,6 +210,15 @@ func editFieldTerm(ctx context.Context, fetch tree.Fetch, profile, field string,
 		}
 		mutation := tree.Mutation{Key: format.IDKey(id)}
 		if doc := change.after[id]; doc != nil {
+			if present {
+				value, err := collection.Value(previous)
+				if err != nil {
+					return nil, nil, nil, err
+				}
+				if postingMatches(id, value.(format.Posting), doc) {
+					continue
+				}
+			}
 			observePosting(ctx, profile, field, id)
 			posting, err := assemblePosting(id, doc)
 			if err != nil {

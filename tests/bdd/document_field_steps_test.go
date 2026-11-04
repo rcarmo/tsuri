@@ -3,23 +3,9 @@
 package bdd
 
 import (
-	"bytes"
-	"compress/gzip"
-	"context"
-	"encoding/json"
 	"fmt"
-	"io"
-	"os"
 	"os/exec"
-	"path/filepath"
-	"reflect"
-	"strings"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/state"
 	"github.com/cucumber/godog"
 )
 
@@ -169,46 +155,5 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 			return fmt.Errorf("A-SC029-060 active fuzz gate: %w\n%s", err, output)
 		}
 		return nil
-	})
-	ctx.Step(`^private scalar slice cloning uses at most one hundred allocations$`, func() error {
-		command := exec.Command("go", "test", "./state", "-count=1", "-run", "^TestCloneScalarSliceCost$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-059 scalar clone driver: %w\n%s", err, output)
-		}
-		return nil
-	})
-	ctx.Step(`^exact field membership comparison allocates no temporary maps$`, func() error {
-		command := exec.Command("go", "test", "./build", "-count=1", "-run", "^TestFieldMembershipComparison$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-058 membership driver: %w\n%s", err, output)
-		}
-		return nil
-	})
-	ctx.Step(`^title-only updates construct postings only for the changed field$`, func() error {
-		e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
-		if err != nil {
-			return err
-		}
-		u := build.Upsert{SourceKey: "a", URL: "/a", Title: "old title", Extraction: e}
-		sink := build.MemorySink{}
-		p, err := build.Prepare(context.Background(), state.New("posting-routing-bdd", state.Options{}), []build.Change{{Upsert: &u}}, sink, build.WithSearchableFields(nil))
-		if err != nil {
-			return err
-		}
-		before := p.Candidate.Clone()
-		u.Title = "new title"
-		next, err := build.Prepare(context.Background(), p.Candidate, []build.Change{{Upsert: &u}}, sink)
-		if err != nil {
-			return err
-		}
-		if next.Counters.FieldPostingsConstructed != 1 || !reflect.DeepEqual(before, p.Candidate) {
-			return fmt.Errorf("A-SC029-057 postings constructed%d;want1", next.Counters.FieldPostingsConstructed)
-		}
-		_, err = build.CheckWithColumns(next.Candidate)
-		return err
 	})
 }

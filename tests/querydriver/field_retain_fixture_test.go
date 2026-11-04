@@ -11,6 +11,7 @@ import (
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
+	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
 	"gitea.local/rcarmo/tsuri/publish"
 	"gitea.local/rcarmo/tsuri/state"
@@ -95,7 +96,6 @@ func fieldTitlePostingAssembly() error {
 			return fmt.Errorf("A-SC029-057 unchanged field root%d changed", i)
 		}
 	}
-	docs[0] = a
 	full, err := index.BuildGeneration(ctx, index.GenerationOptions{Lineage: next.Manifest.Lineage, Revision: next.Manifest.Revision, Metadata: config.Config.Metadata}, []index.Document{{ID: 0, URL: a.URL, Title: a.Title, Extraction: a.Extraction}, {ID: 1, URL: b.URL, Title: b.Title, Extraction: b.Extraction}})
 	if err != nil {
 		return err
@@ -107,19 +107,41 @@ func fieldTitlePostingAssembly() error {
 	if err != nil {
 		return err
 	}
+	wantObjects, err := fieldReuseObjects(full.Objects)
+	if err != nil {
+		return err
+	}
+	wantAdded, wantRemoved := map[format.Digest]bool{}, map[format.Digest]bool{}
+	for digest := range wantObjects {
+		if _, ok := overlay[digest]; !ok {
+			wantAdded[digest] = true
+		}
+	}
+	for digest := range overlay {
+		if _, ok := wantObjects[digest]; !ok {
+			wantRemoved[digest] = true
+		}
+	}
 	for _, d := range next.Released {
 		if d.Kind < 64 {
+			if !wantRemoved[d.Digest] || overlay[d.Digest].Descriptor != d {
+				return fmt.Errorf("A-SC029-057 unexpected public release")
+			}
+			delete(wantRemoved, d.Digest)
 			delete(overlay, d.Digest)
 		}
 	}
 	for _, o := range next.Public {
+		if !wantAdded[o.Descriptor.Digest] {
+			return fmt.Errorf("A-SC029-057 unexpected installed public object")
+		}
+		delete(wantAdded, o.Descriptor.Digest)
 		overlay[o.Descriptor.Digest] = o
 	}
-	want, err := fieldReuseObjects(full.Objects)
-	if err != nil {
-		return err
+	if len(wantAdded) != 0 || len(wantRemoved) != 0 {
+		return fmt.Errorf("A-SC029-057 incomplete exact public delta")
 	}
-	if !reflect.DeepEqual(overlay, want) {
+	if !reflect.DeepEqual(overlay, wantObjects) {
 		return fmt.Errorf("A-SC029-057 full closure bytes differ")
 	}
 	for _, o := range parent.Public {

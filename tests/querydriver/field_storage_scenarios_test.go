@@ -20,7 +20,7 @@ func TestFieldStorageScenario(t *testing.T) {
 	}
 	text := string(raw)
 	start := strings.Index(text, "    And canonical posting assembly")
-	end := strings.Index(text, "    And title-only updates construct postings")
+	end := strings.Index(text, "    And title-only preparation assembles")
 	if start < 0 || end <= start {
 		t.Fatal("SC029 canonical storage slice absent")
 	}

@@ -15,6 +15,9 @@ func InitialiseFieldStorage(ctx *godog.ScenarioContext) {
 	ctx.Step(`^canonical posting assembly preserves all ten thousand occurrences within four MiB$`, fieldStorageDense)
 	ctx.Step(`^document analysis preserves 300 plain-word tokens within 96 KiB$`, fieldStorageAnalysis)
 	ctx.Step(`^canonical posting rows reserve exactly the distinct document count$`, fieldStorageDistinct)
+	ctx.Step(`^title-only preparation assembles changed title postings and retains exact body and metadata postings$`, fieldStorageTitle)
+	ctx.Step(`^exact retained posting comparison allocates no temporary maps$`, fieldStorageComparison)
+	ctx.Step(`^canonical input normalisation owns 300 scalar tokens and anchors within one hundred allocations$`, fieldStorageScalar)
 }
 func fieldStorageDense() error {
 	return fieldStorageRun("A-SC029-054", "./index", "TestPostingAssemblyStorage")
@@ -24,6 +27,16 @@ func fieldStorageAnalysis() error {
 }
 func fieldStorageDistinct() error {
 	return fieldStorageRun("A-SC029-056", "./index", "TestPostingDistinctDocumentStorage")
+}
+
+func fieldStorageTitle() error {
+	return fieldStorageRun("A-SC029-057", "./tests/querydriver", "TestFieldTitlePostingAssembly")
+}
+func fieldStorageComparison() error {
+	return fieldStorageRun("A-SC029-058", "./index", "TestRetainedPostingComparison")
+}
+func fieldStorageScalar() error {
+	return fieldStorageRun("A-SC029-059", "./build", "TestNormaliseScalarStorage")
 }
 
 func fieldStorageRun(id, pkg, name string) error {
@@ -43,12 +56,35 @@ func checkFieldStorageRun(id, pkg, name string, output []byte) error {
 	}
 	path := "gitea.local/rcarmo/tsuri/" + strings.TrimPrefix(pkg, "./")
 	started, passed, done := false, false, false
+	children := map[string]bool{}
 	scanner := bufio.NewScanner(bytes.NewReader(output))
 	scanner.Buffer(make([]byte, 4096), 1<<20)
 	for scanner.Scan() {
 		var event struct{ Action, Package, Test string }
 		if json.Unmarshal(scanner.Bytes(), &event) != nil || event.Package != path || done {
 			return invalid()
+		}
+		if strings.HasPrefix(event.Test, name+"/") {
+			if !started || passed {
+				return invalid()
+			}
+			complete, exists := children[event.Test]
+			switch event.Action {
+			case "run":
+				if exists {
+					return invalid()
+				}
+				children[event.Test] = false
+			case "pass":
+				if !exists || complete {
+					return invalid()
+				}
+				children[event.Test] = true
+			case "output":
+			default:
+				return invalid()
+			}
+			continue
 		}
 		if event.Test != "" {
 			if event.Test != name {
@@ -63,6 +99,11 @@ func checkFieldStorageRun(id, pkg, name string, output []byte) error {
 			case "pass":
 				if !started || passed {
 					return invalid()
+				}
+				for _, complete := range children {
+					if !complete {
+						return invalid()
+					}
 				}
 				passed = true
 			case "output":
