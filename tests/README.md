@@ -77,6 +77,13 @@ make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/quer
   TEST_RUN='TestFieldPrepare'
 ```
 
+The private snapshot callbacks use `InitialiseFieldSnapshot` after two verified publications and a third prepared generation. They check independently read pointer snapshots, decoded plans and private documents against 13 mutation categories, retained roots and a quarantined ID. Pointer and handoff JSON retain their exact canonical bytes; original plans and all private/public files remain unchanged. Two native fixtures and 39 synthetic mismatch cases run untagged. `TestSavedPlanRoundTrip` and `TestStateModels` supply additional native witnesses.
+
+```sh
+make test-focused CGO_ENABLED=1 GOFLAGS='-race -tags=bdd' TEST_PKGS=./tests/querydriver \
+  TEST_RUN='TestFieldSnapshot'
+```
+
 The remaining field storage and allocation acceptance is separate.
 
 The surface driver's seven expectation-mismatch checks require named failures for incorrect URLs, missing empty responses, totals, ordering, highlights and missing highlighted/ranked responses. These and the filter driver's seven expectation-mismatch checks also run without the `bdd` tag during `make test`. They require named failures for altered field records, URLs, totals, facets, whole-profile counts, post-update counts and complete-build roots.
