@@ -28012,87 +28012,138 @@
     },
     {
       "id": "A-SC026-015",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Canonical mixed inline/chunked exact, prefix and phrase Query/BeginQuery over 2400 input documents, IDs7/4294967295 and independent local positions/effective weights/BM25 complete-unit DF. Disabled/tiny/default caches, no compact stats/values/fragments. Existing handwritten variant/Unicode/phrase/repeated-word vectors, inverse and cross-clause length conflicts and sparse allocation bound remain required. No inferred execution outcomes.",
       "bdd": [],
       "native": [
         {
-          "path": "search/mixed_hot_query_test.go",
+          "path": "search/posting_continuations_test.go",
           "package": "./search",
           "tests": [
-            "TestMixedHotQuery"
+            "TestMixedPostingQuery"
           ],
-          "source_sha256": "113e99257f73bcce5463f4d8095c407906d1f92a51ab377cb344ff67625bc1e3",
+          "source_sha256": "cee2215c90c422bd2af73dfb64e1f35e5bdbcbb42250caaad47e9e0b91cf44b5",
           "bodies": [
             {
-              "start": 2359,
-              "end": 6713,
-              "sha256": "6a1e49fb43dce46a612807384cd2c62bb2e432e37de6db6a0f2fcc75711b1613"
+              "start": 1076,
+              "end": 3723,
+              "sha256": "cf98b2cd4384c98c420bc6d3936e5fde3b8a5fa8bbaba790f94e176a9138863c"
+            },
+            {
+              "start": 234,
+              "end": 1075,
+              "sha256": "63db3e2fbe5a322e9e4fe4d39f48e661d9829cd143ff05bb1dc25c1010267bae"
+            },
+            {
+              "start": 3724,
+              "end": 5395,
+              "sha256": "b0c8c93c4180281d4881d8254c8af58307527276c6348cd346b0816ea56d95f8"
+            },
+            {
+              "start": 5396,
+              "end": 5835,
+              "sha256": "21208a4da5aaa9e38f5b9ed8ca2391a59003b8ff294e84df5a2fc12baf4d20f9"
             }
           ]
         },
         {
-          "path": "search/matcher_characterization_test.go",
+          "path": "search/matching_test.go",
           "package": "./search",
           "tests": [
-            "TestMatcherCharacterizationExact",
-            "TestMatcherCharacterizationPrefix",
-            "TestMatcherCharacterizationLatePrefixWordCount",
-            "TestMatcherCharacterizationRepeatedWords"
+            "TestFieldMatchingReviewed",
+            "TestFieldMatchingPhrases"
           ],
-          "source_sha256": "791fc18608205071620050251a89bb5258e89585594c8b0f5416c7687b4700b4",
+          "source_sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93",
           "bodies": [
             {
-              "start": 1716,
-              "end": 3185,
-              "sha256": "5e9aa9c67550629c496f8c730aff85ba33773cc68e10bee3502e17a17d18c5e5"
+              "start": 5482,
+              "end": 7817,
+              "sha256": "4b8d257e79c4c004723a52621960cc8339cba6e400cb2f1f74f9d00d5c97e087"
             },
             {
-              "start": 3240,
-              "end": 4929,
-              "sha256": "626258b084db4e7e19963064cc7bfa6e4c51117e0f06ecd0f977d19a5c20ecf4"
+              "start": 7818,
+              "end": 9227,
+              "sha256": "a5e6ffef39e24304756b2ea709730d3616556ddf1698c175f11d79e36633bfe1"
             },
             {
-              "start": 4997,
-              "end": 5896,
-              "sha256": "3d523232221bbb563bc21a29fcb91bca11e60c5dfc1bce08344c3b27b35db10e"
+              "start": 358,
+              "end": 591,
+              "sha256": "acdef12b339379c03045839f3242ba7cdb7c04e1ffb24a42f90902c513e41006"
             },
             {
-              "start": 5958,
-              "end": 7055,
-              "sha256": "ddb65ec746227595fb3f04b4dae0104cc0ea07e233eb942e967a2a344e6791d2"
+              "start": 592,
+              "end": 754,
+              "sha256": "3e7f6da156b94943001926cc5282628edf68813a400cd73120ebfd5cbe4e68b6"
+            },
+            {
+              "start": 755,
+              "end": 1422,
+              "sha256": "56203df201b846c4366f721e3a4b3712cfae4e096dc1f42d88ad81d767e79e79"
+            },
+            {
+              "start": 1423,
+              "end": 3198,
+              "sha256": "54d836e0e8b307022838713f8c19ebffec10211f2a8e40393681dc55a9503d4b"
+            },
+            {
+              "start": 3199,
+              "end": 4050,
+              "sha256": "8f47e24759d4ef3714f7170be901898323dff55bf3d3440cb363024314687709"
+            },
+            {
+              "start": 4051,
+              "end": 4715,
+              "sha256": "d417d383cac27c3492bda2855fcff14347a4244dc95f55238c451d444006c97e"
+            },
+            {
+              "start": 4716,
+              "end": 5345,
+              "sha256": "88cab96175081e5dece75aa8848b251c87d628faf254a8db3cf45eda0a9a9722"
+            },
+            {
+              "start": 5346,
+              "end": 5481,
+              "sha256": "9b6f76431340ef5b0440a8c56709d3abec640c3e7de756782ee99eaada5a930b"
             }
           ]
         },
         {
-          "path": "search/matcher_cursor_test.go",
+          "path": "search/matching_edges_test.go",
           "package": "./search",
           "tests": [
-            "TestMatcherCursorExactAndPhrase",
-            "TestMatcherCursorPrefix",
-            "TestMatcherCursorReplacement",
-            "TestMatcherCursorPrefixFailures"
+            "TestFieldMatchingCrossClauseLengths",
+            "TestFieldMatchingInverseLengths"
           ],
-          "source_sha256": "f78a472edd9737b5e2eff6b81e1a7c486645b8027f05a831205d1a67b8696164",
+          "source_sha256": "ab92a699b989d3feb8fc40f9dc61cdb04361e0891e8615ff3aa6066e27472139",
           "bodies": [
             {
-              "start": 2769,
-              "end": 4239,
-              "sha256": "ad6f6813d28851b20827c85b7a4f0043a98b932e37f30cfbaaa7fde8ce3f8c70"
+              "start": 7378,
+              "end": 8990,
+              "sha256": "0d69a55fba99f9d8e83c0fa6a2d70d83d4d4c4cb351ef2cdabae10e683e61954"
             },
             {
-              "start": 4284,
-              "end": 4999,
-              "sha256": "e5e06d461148bccd4cec506dd1e226d6f0e49948255670b2338b8083959065eb"
+              "start": 8991,
+              "end": 9592,
+              "sha256": "157b684c825e103af6e4fc986787280e6b2a6331da87a1c773b557bb5a39c10e"
             },
             {
-              "start": 6365,
-              "end": 7513,
-              "sha256": "ade5fa6a65ece647503fff01a45b7044885bb46bed37874636580510d65a0bd1"
-            },
+              "start": 4771,
+              "end": 5188,
+              "sha256": "f51351134405ddcb8b2ee1cbfe0df1b0d3e3d9840a53d1925ee83fdab1801861"
+            }
+          ]
+        },
+        {
+          "path": "search/query_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQuerySparseAllocationBound"
+          ],
+          "source_sha256": "e8757ad2c929fc1de1cf8bd43b9e5802ed86babe41d8cb78cdc43bcc5a4cacbc",
+          "bodies": [
             {
-              "start": 7566,
-              "end": 9730,
-              "sha256": "a3d1b9ed6cfa3441ac05f34fd62e253d32c26b78904e56497b319f448e717546"
+              "start": 2842,
+              "end": 3548,
+              "sha256": "948ed80c2861663feffe5d91656b068828f26a18a36e7be16f3b978a8c04edc9"
             }
           ]
         }
@@ -28200,69 +28251,137 @@
     },
     {
       "id": "A-SC026-018",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Pending and resident canonical posting chunks independently reject wrong analyser/profile/field/term key, descriptor, parent counts/ranges/levels without another fetch or a returned record. Failed work drops pending chunks while preserving earlier admitted objects. Canonical route forgery matrix, unchanged independent codec goldens, contextual cache/LRU and foreign/cancellation/token tests remain mandatory.",
       "bdd": [],
       "native": [
         {
-          "path": "search/hot_context_test.go",
+          "path": "search/posting_continuations_test.go",
           "package": "./search",
           "tests": [
-            "TestHotContextSparseBlock",
-            "TestHotContextBlockEndpointIDs",
-            "TestHotContextBlockFailures",
-            "TestHotContextDirectoryBoundsAndRole",
-            "TestHotContextDirectoryParentAndWrongRole",
-            "TestHotContextWrapper",
-            "TestHotContextRootSchemaGate",
-            "TestHotContextCachedReferenceValidation",
-            "TestHotContextBlockNoAllocations"
+            "TestPostingCachedContext"
           ],
-          "source_sha256": "c3d9d3937a1c7f92f0d40d26ffde988b5e0974efc98112f0e492dd867ed0dea9",
+          "source_sha256": "cee2215c90c422bd2af73dfb64e1f35e5bdbcbb42250caaad47e9e0b91cf44b5",
           "bodies": [
             {
-              "start": 1280,
-              "end": 1878,
-              "sha256": "3bd914525dc87db1897fdf7302e42796e41c1afc52c37b2a0ca5376ab4de7940"
+              "start": 8896,
+              "end": 11338,
+              "sha256": "b62a078d858be780cb4a6e73a2a0c49a648240c922e59256d7e014a65a2d074c"
             },
             {
-              "start": 1930,
-              "end": 2837,
-              "sha256": "20ce5d1632cad9f9e30d833d21d5ca40bc598c9eaa6f78938d704ae163bee9fa"
+              "start": 234,
+              "end": 1075,
+              "sha256": "63db3e2fbe5a322e9e4fe4d39f48e661d9829cd143ff05bb1dc25c1010267bae"
             },
             {
-              "start": 2886,
-              "end": 4607,
-              "sha256": "526e122c76efbeac9a46db8eb76d899b6e74b10cf3d20ba1b8ace6d84319926a"
+              "start": 3724,
+              "end": 5395,
+              "sha256": "b0c8c93c4180281d4881d8254c8af58307527276c6348cd346b0816ea56d95f8"
             },
             {
-              "start": 4665,
-              "end": 5921,
-              "sha256": "75d10f3d47b15bc454a5ae88089b3754f1c572f215fd5a432748647a08c00f2a"
+              "start": 5396,
+              "end": 5835,
+              "sha256": "21208a4da5aaa9e38f5b9ed8ca2391a59003b8ff294e84df5a2fc12baf4d20f9"
+            }
+          ]
+        },
+        {
+          "path": "search/routes_test.go",
+          "package": "./search",
+          "tests": [
+            "TestStagedRouteForgeries"
+          ],
+          "source_sha256": "eca3d368d99bce49e9ded18dc94cd7f034bc600a9329579cd8b309e5a953ac17",
+          "bodies": [
+            {
+              "start": 5733,
+              "end": 9165,
+              "sha256": "9d810fabc3023de7ce494682f27c1f1c1f257d832d2d439fd1bf585a04d20b7e"
             },
             {
-              "start": 5984,
-              "end": 6598,
-              "sha256": "ff0ba82b6d8b2c65a05a80d90108ce9ec99bc9cc583ebe18f82c4b22905ea78b"
+              "start": 373,
+              "end": 1759,
+              "sha256": "f0a05ff8165a80498cbd898edf9088617b0e1e34d5ba96dd4621254af2d253f1"
             },
             {
-              "start": 6641,
-              "end": 8520,
-              "sha256": "fa89c56f9ddf27eab955cc46ed7f728e5c77570780d90ae6ca05969e275e23eb"
+              "start": 1760,
+              "end": 1832,
+              "sha256": "8cb107a6fd1a2ef4571e6ade78b65ee448ab1f07d3614ab67ba20a77e7f3d04d"
             },
             {
-              "start": 8570,
-              "end": 8886,
-              "sha256": "4071b759c61b3170a94e7a4f75817b05c766fd2166c15b38b6dde3938c3824ba"
+              "start": 1833,
+              "end": 2395,
+              "sha256": "6028b6b107f5b4783ff7637628ce3252537780e671953e63d8e3da6470a1d041"
             },
             {
-              "start": 8947,
-              "end": 10709,
-              "sha256": "92d13a9b3263522c6f8ae0cd492d6936d35fadca7f14e1b9e1e1a9eaf630cf99"
+              "start": 2396,
+              "end": 2862,
+              "sha256": "7ddb695b6bd908f355f8c883973bed2ae55cab413d7a3b17d470db4efb34a805"
             },
             {
-              "start": 10763,
-              "end": 11235,
-              "sha256": "f372ff4e86f6dc5a943a18f1045f9c87895226238c6877ac5f05a1b03e2596da"
+              "start": 2863,
+              "end": 3050,
+              "sha256": "a45af807fd6b00caae12ea4d518a11ae8fbf385623e502b9c90dcdbadf259e0e"
+            },
+            {
+              "start": 3051,
+              "end": 3979,
+              "sha256": "483fea54b2cfccb9a983e449dbe8a1b51eb4be5eb79eeeafc78d79fd93b7a708"
+            }
+          ]
+        },
+        {
+          "path": "search/objects_test.go",
+          "package": "./search",
+          "tests": [
+            "TestObjectCacheContextAndLRU"
+          ],
+          "source_sha256": "5c7ebb5fd6fe81195bfdc47ff6c4bf1e5a9bdf488981d40232bb6b5a310e2715",
+          "bodies": [
+            {
+              "start": 7290,
+              "end": 9308,
+              "sha256": "90a8a8e6a5814df6acd13f21f2268c182dec2f6ca518cfb147b30d75c82b71d9"
+            },
+            {
+              "start": 151,
+              "end": 630,
+              "sha256": "ea5b588f0d8bd13e0e4351d22b7620c812230d41471f31a43b90c33a128d6bb0"
+            },
+            {
+              "start": 1061,
+              "end": 1279,
+              "sha256": "8136bb98132e3965b11b95cb50e0168a1513b3e6d54d3fc611df391a7b98301d"
+            },
+            {
+              "start": 853,
+              "end": 1060,
+              "sha256": "922530ed151c1f4b950bc7ca4d0baae9cc783a6706049bd255ff7280c96cb349"
+            },
+            {
+              "start": 631,
+              "end": 852,
+              "sha256": "70017e36e538d05243d78e1c0baece7057e615e83f9460144050a974e7911eb2"
+            }
+          ]
+        },
+        {
+          "path": "search/objects_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestObjectIndependentCodecGoldens",
+            "TestObjectCancellationTokensAndCachedContext"
+          ],
+          "source_sha256": "31050f5170d5a649b82c24fbc183d7b7dc5e655b736ccdc6a92e5babc139f4f6",
+          "bodies": [
+            {
+              "start": 161,
+              "end": 1762,
+              "sha256": "7623e0013e64d5f1bfb206523026093f9b34b509b1db20e02db3d770d1fa9909"
+            },
+            {
+              "start": 1763,
+              "end": 5009,
+              "sha256": "602deb4df27441b4fb5565a10be79b1bf38e07a657efef655ffb6a9487b2e78a"
             }
           ]
         }
@@ -28271,39 +28390,102 @@
     },
     {
       "id": "A-SC026-019",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Canonical posting tree selects at least three chunks; independent numeric interval path oracle and handwritten absolute rows cover IDs0/7/4294967295, full/exact/gap/range traversal under disabled/tiny/default caches and direct/staged progress. Needs stable, tokens increasing, completed route scratch released. Shared maximum-depth/gap, late failure/supply and ownership matrices remain mandatory.",
       "bdd": [],
       "native": [
         {
-          "path": "search/block_cursor_test.go",
+          "path": "search/posting_continuations_test.go",
           "package": "./search",
           "tests": [
-            "TestBlockCursorSparseProgress",
-            "TestBlockCursorDFFailure",
-            "TestBlockCursorDepthBoundary",
-            "TestBlockCursorSupplyAndLateFailure"
+            "TestPostingRouteContinuation"
           ],
-          "source_sha256": "096d6bab992d198d99662f5b292356308488e46e47d04910a5c5948b4640fb30",
+          "source_sha256": "cee2215c90c422bd2af73dfb64e1f35e5bdbcbb42250caaad47e9e0b91cf44b5",
           "bodies": [
             {
-              "start": 1456,
-              "end": 2883,
-              "sha256": "ea5d9690f0f28bc21da71e7877a6990cdbb4aec16ab691a3f3bf9052c633d8e5"
+              "start": 5836,
+              "end": 8895,
+              "sha256": "5191fab325c79891eed3194e7a80a0de3df5a134a592c23d53576fd44ddc1e54"
             },
             {
-              "start": 2929,
-              "end": 3825,
-              "sha256": "5b5fa188d664bffbafcb5554da655ab561ebc98112ff6f9c7f7c2824147838e7"
+              "start": 234,
+              "end": 1075,
+              "sha256": "63db3e2fbe5a322e9e4fe4d39f48e661d9829cd143ff05bb1dc25c1010267bae"
             },
             {
-              "start": 3875,
-              "end": 5464,
-              "sha256": "57163976d0b1b9c27c445dcd5008cb0db8906d70d8349e005668f73a2b52cf60"
+              "start": 3724,
+              "end": 5395,
+              "sha256": "b0c8c93c4180281d4881d8254c8af58307527276c6348cd346b0816ea56d95f8"
             },
             {
-              "start": 5521,
-              "end": 7004,
-              "sha256": "2025ee2aa3bd48c822ccf7c71f3ae779a0b41e58eaf942f1f90e22dfd622baaa"
+              "start": 5396,
+              "end": 5835,
+              "sha256": "21208a4da5aaa9e38f5b9ed8ca2391a59003b8ff294e84df5a2fc12baf4d20f9"
+            }
+          ]
+        },
+        {
+          "path": "search/routes_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestRouteMaximumDepthAndRangeGap",
+            "TestRoutePartialFailureAndSupplyAfterLeaf"
+          ],
+          "source_sha256": "a6a970af599d1186b62b521b49c3ff4f72caf957e39bb578810170298da73aaa",
+          "bodies": [
+            {
+              "start": 2836,
+              "end": 4934,
+              "sha256": "492d016f1cb637d807de85eed9d917ac26f8038e9b00e24eac0b78630e1fdcf0"
+            },
+            {
+              "start": 4935,
+              "end": 6259,
+              "sha256": "1b5502e80268af607cdd6d11128d002d8fc866092896be08a7c28adde7b92bc8"
+            }
+          ]
+        },
+        {
+          "path": "search/routes_test.go",
+          "package": "./search",
+          "tests": [
+            "TestStagedRouteOwnership"
+          ],
+          "source_sha256": "eca3d368d99bce49e9ded18dc94cd7f034bc600a9329579cd8b309e5a953ac17",
+          "bodies": [
+            {
+              "start": 9166,
+              "end": 11662,
+              "sha256": "284fbe88f1ed59954cc6030baa8526ca0687bfc905ec88ff2c3fbfaf15385c5f"
+            },
+            {
+              "start": 373,
+              "end": 1759,
+              "sha256": "f0a05ff8165a80498cbd898edf9088617b0e1e34d5ba96dd4621254af2d253f1"
+            },
+            {
+              "start": 1760,
+              "end": 1832,
+              "sha256": "8cb107a6fd1a2ef4571e6ade78b65ee448ab1f07d3614ab67ba20a77e7f3d04d"
+            },
+            {
+              "start": 1833,
+              "end": 2395,
+              "sha256": "6028b6b107f5b4783ff7637628ce3252537780e671953e63d8e3da6470a1d041"
+            },
+            {
+              "start": 2396,
+              "end": 2862,
+              "sha256": "7ddb695b6bd908f355f8c883973bed2ae55cab413d7a3b17d470db4efb34a805"
+            },
+            {
+              "start": 2863,
+              "end": 3050,
+              "sha256": "a45af807fd6b00caae12ea4d518a11ae8fbf385623e502b9c90dcdbadf259e0e"
+            },
+            {
+              "start": 3051,
+              "end": 3979,
+              "sha256": "483fea54b2cfccb9a983e449dbe8a1b51eb4be5eb79eeeafc78d79fd93b7a708"
             }
           ]
         }
@@ -28312,51 +28494,141 @@
     },
     {
       "id": "A-SC026-020",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Shared field matcher consumes canonical chunked posting dependencies; corrupt final posting chunk follows earlier contributions and fails with exact digest/path, no partial units, descriptors, pending objects or borrowed work. Existing independent exact/prefix/phrase/repeated-word weights, actual chunked phrases, contextual DF, wrong lengths, stale/foreign supplies, cancellation/replacement and reentrant late failures remain mandatory.",
       "bdd": [],
       "native": [
         {
-          "path": "search/hot_matcher_test.go",
+          "path": "search/posting_continuations_test.go",
           "package": "./search",
           "tests": [
-            "TestHotMatcherExactAndPrefix",
-            "TestHotMatcherPhraseAndSchemaGate",
-            "TestHotMatcherWrongDF",
-            "TestHotMatcherLateCorruption",
-            "TestHotMatcherWaitingBlockLifecycle",
-            "TestHotMatcherStagedProgress"
+            "TestPostingMatcherLateFailure"
           ],
-          "source_sha256": "472838831286065a3f2015198a26a5c53f24f976fdb7d2b1a5ebd3d313877465",
+          "source_sha256": "cee2215c90c422bd2af73dfb64e1f35e5bdbcbb42250caaad47e9e0b91cf44b5",
           "bodies": [
             {
-              "start": 3172,
-              "end": 4688,
-              "sha256": "3a39594ccf84e5ccca82ac3679c372dbb37e600890a410b940481e613bc02ebf"
+              "start": 11339,
+              "end": 13297,
+              "sha256": "eb48e2c9199c49d7fe2d94b9a30da6085443736d6613907efd8d92d5981d9ef8"
             },
             {
-              "start": 4743,
-              "end": 6245,
-              "sha256": "8274cf01e3d61fe0f9de82d6494e690a0461fc3f6160dff9ad50671f7e0d2bef"
+              "start": 234,
+              "end": 1075,
+              "sha256": "63db3e2fbe5a322e9e4fe4d39f48e661d9829cd143ff05bb1dc25c1010267bae"
             },
             {
-              "start": 6288,
-              "end": 7104,
-              "sha256": "e158e1018c20fd01ef6a63adc281f0cd50fd3e847995306bf587bc052d40e495"
+              "start": 3724,
+              "end": 5395,
+              "sha256": "b0c8c93c4180281d4881d8254c8af58307527276c6348cd346b0816ea56d95f8"
             },
             {
-              "start": 7154,
-              "end": 7569,
-              "sha256": "50a601dd12381766cb2853e19b2c8395a91a711f614e495ed08771b9549ae008"
+              "start": 5396,
+              "end": 5835,
+              "sha256": "21208a4da5aaa9e38f5b9ed8ca2391a59003b8ff294e84df5a2fc12baf4d20f9"
+            }
+          ]
+        },
+        {
+          "path": "search/matching_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingReviewed",
+            "TestFieldMatchingPhrases",
+            "TestFieldMatchingChunked",
+            "TestFieldMatchingLengths",
+            "TestFieldMatchingOwnership"
+          ],
+          "source_sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93",
+          "bodies": [
+            {
+              "start": 5482,
+              "end": 7817,
+              "sha256": "4b8d257e79c4c004723a52621960cc8339cba6e400cb2f1f74f9d00d5c97e087"
             },
             {
-              "start": 7626,
-              "end": 9063,
-              "sha256": "87bc360cd436c603d303c7642f8ef56455540a413627ff9718a24aa495974276"
+              "start": 7818,
+              "end": 9227,
+              "sha256": "a5e6ffef39e24304756b2ea709730d3616556ddf1698c175f11d79e36633bfe1"
             },
             {
-              "start": 10256,
-              "end": 11181,
-              "sha256": "a590e979b73589b96f11f6790c8b8e82b33c308f545d0ede16fc81cb7cdac9be"
+              "start": 9228,
+              "end": 10364,
+              "sha256": "f768a09fe5b42062820536920ace5eedd91e6fbf801a3299f069b6140b4342df"
+            },
+            {
+              "start": 12710,
+              "end": 13789,
+              "sha256": "d5b8fb4182dce2e66f5a43324d3e0c4430ac95138d25342a9839a2027db254de"
+            },
+            {
+              "start": 10365,
+              "end": 12709,
+              "sha256": "6c98bc224fbe9089501b121ef826b1bd2425e72eb4ecb56f02ecfa836942fb9f"
+            },
+            {
+              "start": 358,
+              "end": 591,
+              "sha256": "acdef12b339379c03045839f3242ba7cdb7c04e1ffb24a42f90902c513e41006"
+            },
+            {
+              "start": 592,
+              "end": 754,
+              "sha256": "3e7f6da156b94943001926cc5282628edf68813a400cd73120ebfd5cbe4e68b6"
+            },
+            {
+              "start": 755,
+              "end": 1422,
+              "sha256": "56203df201b846c4366f721e3a4b3712cfae4e096dc1f42d88ad81d767e79e79"
+            },
+            {
+              "start": 1423,
+              "end": 3198,
+              "sha256": "54d836e0e8b307022838713f8c19ebffec10211f2a8e40393681dc55a9503d4b"
+            },
+            {
+              "start": 3199,
+              "end": 4050,
+              "sha256": "8f47e24759d4ef3714f7170be901898323dff55bf3d3440cb363024314687709"
+            },
+            {
+              "start": 4051,
+              "end": 4715,
+              "sha256": "d417d383cac27c3492bda2855fcff14347a4244dc95f55238c451d444006c97e"
+            },
+            {
+              "start": 4716,
+              "end": 5345,
+              "sha256": "88cab96175081e5dece75aa8848b251c87d628faf254a8db3cf45eda0a9a9722"
+            },
+            {
+              "start": 5346,
+              "end": 5481,
+              "sha256": "9b6f76431340ef5b0440a8c56709d3abec640c3e7de756782ee99eaada5a930b"
+            }
+          ]
+        },
+        {
+          "path": "search/matching_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingPartialFailure",
+            "TestFieldMatchingInputsAndLifecycle"
+          ],
+          "source_sha256": "ab92a699b989d3feb8fc40f9dc61cdb04361e0891e8615ff3aa6066e27472139",
+          "bodies": [
+            {
+              "start": 5189,
+              "end": 7377,
+              "sha256": "e97118b984c6a6addd9399868fc25257f55fcbed19dd532b759370a57472e13e"
+            },
+            {
+              "start": 2835,
+              "end": 4770,
+              "sha256": "acd933f42f287e2106ae4b9658855d988a9e04cea6620c8e9abecd89910dfa78"
+            },
+            {
+              "start": 4771,
+              "end": 5188,
+              "sha256": "f51351134405ddcb8b2ee1cbfe0df1b0d3e3d9840a53d1925ee83fdab1801861"
             }
           ]
         }
@@ -28365,27 +28637,94 @@
     },
     {
       "id": "A-SC026-021",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
+      "review": "Whole-generation Verify visits complete canonical nested public closure. Mixed inline/chunked fixture observes the final posting dependency then removes/corrupts it after earlier posting reads; typed exact-path failure returns no partial paths and repaired retry returns full closure. Canonical full closure, cross-collection forgeries, chunked member/node closure, inline boundaries and cancelled audit retry remain mandatory.",
       "bdd": [],
       "native": [
         {
-          "path": "search/hot_verify_test.go",
+          "path": "search/posting_continuations_test.go",
           "package": "./search",
           "tests": [
-            "TestHotVerifyCompleteClosure",
-            "TestHotVerifyLateBlockFailures"
+            "TestVerifyPostingLateFailure"
           ],
-          "source_sha256": "af4310d77fdba9f19df8d105e7b21d1fbddb804bde689ac9df43896221975d1a",
+          "source_sha256": "cee2215c90c422bd2af73dfb64e1f35e5bdbcbb42250caaad47e9e0b91cf44b5",
           "bodies": [
             {
-              "start": 1562,
-              "end": 1939,
-              "sha256": "3063bad7446e0f77cccaddcffe338f883c7d27e267410c5755301aa0a3259890"
+              "start": 13298,
+              "end": 15080,
+              "sha256": "2eb32bbb53692a6c9e5737439c96b65ff50359d70e2c564d4baacf443edd7ac7"
             },
             {
-              "start": 1991,
-              "end": 4284,
-              "sha256": "8967c97d6217d1c20f2951e897ce6bcfd4b880a1da754a729d9bb880ac2bac92"
+              "start": 234,
+              "end": 1075,
+              "sha256": "63db3e2fbe5a322e9e4fe4d39f48e661d9829cd143ff05bb1dc25c1010267bae"
+            },
+            {
+              "start": 3724,
+              "end": 5395,
+              "sha256": "b0c8c93c4180281d4881d8254c8af58307527276c6348cd346b0816ea56d95f8"
+            },
+            {
+              "start": 5396,
+              "end": 5835,
+              "sha256": "21208a4da5aaa9e38f5b9ed8ca2391a59003b8ff294e84df5a2fc12baf4d20f9"
+            }
+          ]
+        },
+        {
+          "path": "search/verify_test.go",
+          "package": "./search",
+          "tests": [
+            "TestVerifyClosure",
+            "TestVerifyCrossCollection"
+          ],
+          "source_sha256": "064996203166cf72644339c9f2fde61c5f044802f1c8aee901f3cba11a278820",
+          "bodies": [
+            {
+              "start": 557,
+              "end": 1322,
+              "sha256": "21d0766fd7f3996fc7ee6b844e623f56a17e0e4cce737c9d7996547ce8a07e3e"
+            },
+            {
+              "start": 1772,
+              "end": 5757,
+              "sha256": "fd70720d5c124248700a28d674a1d9074fbc756c60a233f4d441090ad0898896"
+            },
+            {
+              "start": 167,
+              "end": 556,
+              "sha256": "3e52fdd0082b371c55d26fbd7b2535a533b45ab4d38f85e0a22eb6e6ab9a88cf"
+            },
+            {
+              "start": 1323,
+              "end": 1771,
+              "sha256": "66773a284a6ac1d2d605bc5e17afb12055d4dd0f7b08cf9214f26bf21c571ebb"
+            }
+          ]
+        },
+        {
+          "path": "search/verify_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestVerifyChunkedClosure",
+            "TestVerifyInlineBoundaries",
+            "TestVerifyCancellationAndRetry"
+          ],
+          "source_sha256": "5d79788b8ba3900064cdf7761997a1d591134ed06472dc2e57c3e37868d86569",
+          "bodies": [
+            {
+              "start": 254,
+              "end": 1729,
+              "sha256": "7e324036cb0c00088999fa54a2739fc1c451e5e50220fadb4a60d6651f7c80a6"
+            },
+            {
+              "start": 3234,
+              "end": 4716,
+              "sha256": "7de95f53caa997da40da03ac11602ac105b9d55724d001cfe5acaf3d513de6af"
+            },
+            {
+              "start": 2742,
+              "end": 3233,
+              "sha256": "ee96530c421451e48d5542e12e690b7dcc7f0fb8f1bc96581b6e7656ec416078"
             }
           ]
         }
