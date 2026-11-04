@@ -41719,7 +41719,7 @@
     },
     {
       "id": "A-SC075-003",
-      "review": "The root scenario calls the actual registry with protected and eligible releases, simultaneous returning and new keys, and uint32 exhaustion; literal IDs, ledger and atomic outcomes are checked. The independent 2000-revision registry oracle and canonical durable Prepare restoration cover repeated allocations; the 10000-document sparse Prepare witness checks changed-holder reads and fragment reads, while source inspection pins changed-key routing and registry allocation. The latter is evidence for bounded routing, not a direct measurement of a free-ID allocation. Clean root, mismatch and named native executions are separately required; bindings create no outcomes.",
+      "review": "The root scenario checks retained IDs, returning holders, byte-ordered allocation and atomic exhaustion. The independent 2000-revision registry oracle covers repeated allocations. A separate verified publication/removal/GC fixture allocates two eligible IDs among 4094 unchanged holders and measures actual document-tree reads against a full traversal: 13 reads versus 149 leaves; exact new-holder IDs and zero unchanged holder or fragment reads are checked. Clean root, mismatch and named native executions are separately required; source pins generate no outcomes.",
       "bdd": [
         {
           "path": "tests/retentiondriver/steps.go",
@@ -41881,6 +41881,21 @@
           "tests": [
             "TestRetentionScenario",
             "TestRetentionScenarioRejectsWrongObservations"
+          ]
+        },
+        {
+          "path": "publish/layout_free_ids_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestSC075FreeIDAllocationWithoutScan"
+          ],
+          "source_sha256": "dca7cd9cc222359177b29b05610f8221def722133996f1d675cbe17687d72c3f",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 4595,
+              "sha256": "dca7cd9cc222359177b29b05610f8221def722133996f1d675cbe17687d72c3f"
+            }
           ]
         }
       ],

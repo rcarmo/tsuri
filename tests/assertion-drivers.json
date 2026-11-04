@@ -4839,6 +4839,13 @@
             "TestRetentionScenario",
             "TestRetentionScenarioRejectsWrongObservations"
           ]
+        },
+        {
+          "path": "publish/layout_free_ids_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestSC075FreeIDAllocationWithoutScan"
+          ]
         }
       ]
     },
