@@ -2597,6 +2597,85 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-065",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldStorageDisplay"
+        }
+      ],
+      "native": [
+        {
+          "path": "search/display_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldDisplaySkipsTermAnalysis"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        },
+        {
+          "path": "tests/bdd/field_display_execution_test.go",
+          "package": "./tests/bdd",
+          "tests": [
+            "TestFieldDisplayRejectsMissingNativeExecution"
+          ]
+        },
+        {
+          "path": "search/display_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldDisplayReviewedVectors"
+          ]
+        },
+        {
+          "path": "search/displays_test.go",
+          "package": "./search",
+          "tests": [
+            "TestDataFieldDisplays",
+            "TestDataExcerpts"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-066",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_storage_run.go",
+          "function": "fieldStorageDependencies"
+        }
+      ],
+      "native": [
+        {
+          "path": "client/client_test.go",
+          "package": "./client",
+          "tests": [
+            "TestCoreHasNoHTTP"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_storage_run_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldStorageExecutionMismatches"
+          ]
+        },
+        {
+          "path": "tests/bdd/field_display_execution_test.go",
+          "package": "./tests/bdd",
+          "tests": [
+            "TestFieldDisplayRejectsMissingNativeExecution"
+          ]
+        }
+      ]
     }
   ]
 }
