@@ -999,27 +999,107 @@
       "id": "A-SC026-017",
       "native": [
         {
-          "path": "index/posting_blocks_test.go",
+          "path": "index/posting_assembly_continuation_test.go",
           "package": "./index",
           "tests": [
-            "TestPartitionPostingsSparseLocalRecords",
-            "TestPartitionPostingsSoftTargetSingletons",
-            "TestPartitionPostingsNumericBisection",
-            "TestPartitionPostingsBucketReuseAndDeterminism",
-            "TestPartitionPostingsBoundaryAndWholeBucketReuse",
-            "TestPartitionPostingsCallerOwnership",
-            "TestPartitionPostingsInvalidOptions",
-            "TestPartitionPostingsInvalidRecordsNoPartialOutput",
-            "TestPartitionPostingsHardLimitSingleton"
+            "TestPostingAssemblySparseOracle"
+          ],
+          "source_sha256": "de6cf85b79d95e6484a3d822bb8f3c993410b7eccafda05baf86656f0d58f85b",
+          "bodies": [
+            {
+              "start": 1148,
+              "end": 4622,
+              "sha256": "db5dc96f7130cc7ccaf96f7d1a316dce764e2cf0892037de1ac4236620fef420"
+            },
+            {
+              "start": 191,
+              "end": 1147,
+              "sha256": "fb7411eb58e6fc7c4e868438137b6581267e738ccef4b474ddd9ff062bb8d137"
+            }
+          ]
+        },
+        {
+          "path": "index/terms_test.go",
+          "package": "./index",
+          "tests": [
+            "TestBuildTermsRuns",
+            "TestBuildTermsChunked",
+            "TestBuildTermsInlineBoundary",
+            "TestBuildTermsSurfaceLocality"
+          ],
+          "source_sha256": "cc08fcbbb78cfebcec40f55ab0dc5554d909ea56f31ab30b8c2b5bc3e2be3a31",
+          "bodies": [
+            {
+              "start": 2403,
+              "end": 4031,
+              "sha256": "def7cbf38241f55e81349732d0315c133eabdb746a7aecd5a2a13d0cd1c3cc5f"
+            },
+            {
+              "start": 4409,
+              "end": 5745,
+              "sha256": "3fa5013f723bf79b09985e5898798ac8034c7bc11dcfe4699ddb1a314171479d"
+            },
+            {
+              "start": 8609,
+              "end": 9421,
+              "sha256": "44e073d91deb44d9bf4565445d803b4be9c43e8966e01241a34b44b67c5fd48b"
+            },
+            {
+              "start": 5746,
+              "end": 8608,
+              "sha256": "9d8a026736d876617533737009d1e74901afe2252cb71aa7723884a4e2c4056d"
+            },
+            {
+              "start": 202,
+              "end": 1194,
+              "sha256": "abfafcdb0c7c0070f08b48069558e160ad0c2e9f5bc5216724cd913933b93396"
+            },
+            {
+              "start": 1195,
+              "end": 1728,
+              "sha256": "2ef1a0b0aba319b6857a15106b727e4d4715d5c31c4619f01f5bd436055fb3a4"
+            },
+            {
+              "start": 1729,
+              "end": 2402,
+              "sha256": "7eddbe12e1fb0f1a38ec1f53d571f963a175bcc6b9c7adbedafedc3895b834ce"
+            },
+            {
+              "start": 4032,
+              "end": 4408,
+              "sha256": "271ce0cb2334f211e257996e0b183f81e1aa390a464890b79b94727218a0ab59"
+            }
+          ]
+        },
+        {
+          "path": "index/edit_terms_test.go",
+          "package": "./index",
+          "tests": [
+            "TestEditTermsInlineTransitions"
+          ],
+          "source_sha256": "a8179b36ca8b24e3027ffdbf2b7623ff0460787a35fe77aee267a4f2b1cb95b7",
+          "bodies": [
+            {
+              "start": 2770,
+              "end": 3949,
+              "sha256": "85810e933c472113b2b2cb23a9e47e5f84daedd3c365f59fbef8032d9fe2c7ce"
+            },
+            {
+              "start": 190,
+              "end": 416,
+              "sha256": "294a40ffac33bebeaa9e92de2c28cb29b6d507aee9eecf9518b628297a0df885"
+            },
+            {
+              "start": 417,
+              "end": 1013,
+              "sha256": "05ea21fab2bf38a542b0f69f31c2c373c8da12b3c42a6e1cde2c3f746b25932e"
+            }
           ]
         }
       ],
-      "bdd": [
-        {
-          "path": "tests/bdd/search_steps_test.go",
-          "function": "hotPostingsPartition"
-        }
-      ]
+      "bdd": [],
+      "review": "Canonical terms/postings assembly over 2400 documents, sparse IDs0/7/4294967295, three row-local surfaces and duplicate occurrences with all origin/kind/variant flags. Independent occurrence oracle checks exact positions/weights/surfaces/lengths/DF; mixed inline/chunked closure verifies canonical CDC cuts. Exact full-build edit/new/released set oracle retains distant chunks; independent 4096/4097-byte transitions and row-local surface reuse remain required. Fixed role parameters; no configurable partition API.",
+      "suites": []
     },
     {
       "id": "A-SC026-018",
@@ -1507,22 +1587,122 @@
       "id": "A-SC026-022",
       "native": [
         {
-          "path": "index/hot_tree_test.go",
+          "path": "index/posting_assembly_continuation_test.go",
           "package": "./index",
           "tests": [
-            "TestAssemblePostingsSparseClosure",
-            "TestAssemblePostingsUnrelatedBucketReuse",
-            "TestAssemblePostingsAllocationCeiling",
-            "TestAssemblePostingsInvalidOptions"
+            "TestPostingAssemblySparseOracle"
+          ],
+          "source_sha256": "de6cf85b79d95e6484a3d822bb8f3c993410b7eccafda05baf86656f0d58f85b",
+          "bodies": [
+            {
+              "start": 1148,
+              "end": 4622,
+              "sha256": "db5dc96f7130cc7ccaf96f7d1a316dce764e2cf0892037de1ac4236620fef420"
+            },
+            {
+              "start": 191,
+              "end": 1147,
+              "sha256": "fb7411eb58e6fc7c4e868438137b6581267e738ccef4b474ddd9ff062bb8d137"
+            }
+          ]
+        },
+        {
+          "path": "index/terms_test.go",
+          "package": "./index",
+          "tests": [
+            "TestBuildTermsConcurrent",
+            "TestBuildTermsInvalidAndEmpty"
+          ],
+          "source_sha256": "cc08fcbbb78cfebcec40f55ab0dc5554d909ea56f31ab30b8c2b5bc3e2be3a31",
+          "bodies": [
+            {
+              "start": 10271,
+              "end": 10953,
+              "sha256": "6e91f26a69d315b01d0d8eebc74133673e8dfe14e7fb7bc184a7ca5b24be027a"
+            },
+            {
+              "start": 10954,
+              "end": 13094,
+              "sha256": "c53dcaac3700a317c9ec449271f9f92a03b2a2ce459b84c81dc025c5842638ba"
+            },
+            {
+              "start": 202,
+              "end": 1194,
+              "sha256": "abfafcdb0c7c0070f08b48069558e160ad0c2e9f5bc5216724cd913933b93396"
+            },
+            {
+              "start": 1195,
+              "end": 1728,
+              "sha256": "2ef1a0b0aba319b6857a15106b727e4d4715d5c31c4619f01f5bd436055fb3a4"
+            },
+            {
+              "start": 1729,
+              "end": 2402,
+              "sha256": "7eddbe12e1fb0f1a38ec1f53d571f963a175bcc6b9c7adbedafedc3895b834ce"
+            },
+            {
+              "start": 4032,
+              "end": 4408,
+              "sha256": "271ce0cb2334f211e257996e0b183f81e1aa390a464890b79b94727218a0ab59"
+            }
+          ]
+        },
+        {
+          "path": "index/edit_terms_test.go",
+          "package": "./index",
+          "tests": [
+            "TestEditTermsBoundedCommonKey",
+            "TestEditTermsRebuildAndReleases",
+            "TestEditTermsIdentityAndValidation"
+          ],
+          "source_sha256": "a8179b36ca8b24e3027ffdbf2b7623ff0460787a35fe77aee267a4f2b1cb95b7",
+          "bodies": [
+            {
+              "start": 3950,
+              "end": 5233,
+              "sha256": "4f1e4f023c8760234b71ef7fb3e85481c2183b22281f5a731e0aa45d3aea290c"
+            },
+            {
+              "start": 1014,
+              "end": 2769,
+              "sha256": "9ea704c49d93b5c7ddc667de05e29f71f56476b031129e282629f1907fd1c879"
+            },
+            {
+              "start": 5234,
+              "end": 7346,
+              "sha256": "329aa45e2a8c9af9ee82158836c7b3976dcee8aa6702b69458c739d0613664bc"
+            },
+            {
+              "start": 190,
+              "end": 416,
+              "sha256": "294a40ffac33bebeaa9e92de2c28cb29b6d507aee9eecf9518b628297a0df885"
+            },
+            {
+              "start": 417,
+              "end": 1013,
+              "sha256": "05ea21fab2bf38a542b0f69f31c2c373c8da12b3c42a6e1cde2c3f746b25932e"
+            }
+          ]
+        },
+        {
+          "path": "index/edit_terms_property_test.go",
+          "package": "./index",
+          "tests": [
+            "TestInlinePostingProbeBounded"
+          ],
+          "source_sha256": "80eeff7acd10f0bd3d89fae6b57e50cf7b2be2a68be3dd363928d0313f81e099",
+          "bodies": [
+            {
+              "start": 208,
+              "end": 1664,
+              "sha256": "ae511d0970dab7bfb9bb1526646147abba82cfefd7273858d3c5a3f8a1145e2b"
+            }
           ]
         }
       ],
-      "bdd": [
-        {
-          "path": "tests/bdd/search_steps_test.go",
-          "function": "hotPostingsPartition"
-        }
-      ]
+      "bdd": [],
+      "review": "Canonical shared tree assembly validates sparse complete occurrence closure, reversed input exact root/object bytes, concurrent results and caller ownership. Full-build edit parity and exact additions/releases, 10k bounded common-key edit, zero/identical changes, malformed IDs/context/analysis, cancellation/read errors and bounded inline probe are required. Fixed collection-role parameters; no obsolete tree options. No inferred execution outcomes.",
+      "suites": []
     },
     {
       "id": "A-SC026-023",
