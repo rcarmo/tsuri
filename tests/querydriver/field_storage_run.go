@@ -18,6 +18,8 @@ func InitialiseFieldStorage(ctx *godog.ScenarioContext) {
 	ctx.Step(`^title-only preparation assembles changed title postings and retains exact body and metadata postings$`, fieldStorageTitle)
 	ctx.Step(`^exact retained posting comparison allocates no temporary maps$`, fieldStorageComparison)
 	ctx.Step(`^canonical input normalisation owns 300 scalar tokens and anchors within one hundred allocations$`, fieldStorageScalar)
+	ctx.Step(`^lazy title display extraction preserves 300 token coordinates within five hundred allocations$`, fieldStorageDisplay)
+	ctx.Step(`^browser query dependencies exclude HTTP TLS and runtime regular expressions$`, fieldStorageDependencies)
 }
 func fieldStorageDense() error {
 	return fieldStorageRun("A-SC029-054", "./index", "TestPostingAssemblyStorage")
@@ -37,6 +39,13 @@ func fieldStorageComparison() error {
 }
 func fieldStorageScalar() error {
 	return fieldStorageRun("A-SC029-059", "./build", "TestNormaliseScalarStorage")
+}
+
+func fieldStorageDisplay() error {
+	return fieldStorageRun("A-SC029-065", "./search", "TestFieldDisplaySkipsTermAnalysis")
+}
+func fieldStorageDependencies() error {
+	return fieldStorageRun("A-SC029-066", "./client", "TestCoreHasNoHTTP")
 }
 
 func fieldStorageRun(id, pkg, name string) error {

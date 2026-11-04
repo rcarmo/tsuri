@@ -10,15 +10,6 @@ import (
 )
 
 func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
-	ctx.Step(`^browser query dependencies exclude runtime regular expressions$`, func() error {
-		command := exec.Command("go", "test", "./client", "-count=1", "-run", "^TestCoreHasNoHTTP$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-066 core dependency driver: %w\n%s", err, output)
-		}
-		return nil
-	})
 	ctx.Step(`^dense field clause tracking stays within four million bytes without losing field matches$`, func() error {
 		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldClauseTrackingStorage$")
 		command.Dir = "../.."
@@ -97,15 +88,6 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		output, err := command.CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("A-SC029-075 candidate handoff driver: %w\n%s", err, output)
-		}
-		return nil
-	})
-	ctx.Step(`^lazy title display extraction skips term analysis$`, func() error {
-		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldDisplaySkipsTermAnalysis$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-065 lazy display driver: %w\n%s", err, output)
 		}
 		return nil
 	})
