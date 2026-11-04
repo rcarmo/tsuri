@@ -2163,21 +2163,40 @@
       "id": "A-SC029-018",
       "native": [
         {
-          "path": "publish/fields_test.go",
-          "package": "./publish",
+          "path": "tests/querydriver/field_delivery_fixture_test.go",
+          "package": "./tests/querydriver",
           "tests": [
-            "TestFieldPublishVerifiedReader"
+            "TestFieldHostFixture"
           ]
         },
         {
-          "path": "search/field_matcher_cursor_test.go",
+          "path": "search/matching_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldClauseMatcherLocalPhrase"
+            "TestFieldMatchingPhrases"
+          ]
+        },
+        {
+          "path": "search/matching_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingIsolatedFields"
+          ]
+        },
+        {
+          "path": "search/query_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQueryEligibility"
           ]
         }
       ],
-      "bdd": [],
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_delivery.go",
+          "function": "fieldDeliveryHost"
+        }
+      ],
       "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
     },
     {

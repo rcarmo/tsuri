@@ -33992,37 +33992,225 @@
     },
     {
       "id": "A-SC029-018",
-      "review": "Explicit assertion/body/registration review recorded in the 1 November remediation checkpoint. Source pins require review after changes; outcomes require fresh exact-revision observations.",
-      "bdd": [],
-      "native": [
+      "review": "The observed host callback and native fixture publish and commit verified field closure with exact objects and lazy title/metadata results. Native phrase and isolation tests exercise local occurrences and prohibit phrases crossing fields; the independently reviewed query fixture checks phrase eligibility with matching title and body fields, native and staged readers, and bounded cache settings. Each named native test and registered callback requires a separately observed pass; pins generate no outcomes.",
+      "bdd": [
         {
-          "path": "publish/fields_test.go",
-          "package": "./publish",
-          "tests": [
-            "TestFieldPublishVerifiedReader"
-          ],
-          "source_sha256": "f9a1584f72d90c6b5b85396b99f8abeaef0ac41937dbcea6a9849593d111a6bb",
+          "path": "tests/querydriver/field_delivery.go",
+          "source_sha256": "152f1940177712b7e8a6bbcfb95810d5e17353672a17011b22815488d3ccbc10",
           "bodies": [
             {
-              "start": 945,
-              "end": 1894,
-              "sha256": "70b57b29ea59a7ffb043d9e062a50ce577cf85f5fb69960d04c42a665cfda2ec"
+              "start": 353,
+              "end": 724,
+              "sha256": "b4b85516069a65786c27b7c0dbb4427f5b7cd92efae1b10f3cf7f094a929ed63"
+            },
+            {
+              "start": 726,
+              "end": 3691,
+              "sha256": "beda5977fadc04850d859e3d7ff99cbde1d145b9513e2ff7f3837bb76655cdb7"
+            },
+            {
+              "start": 3693,
+              "end": 6462,
+              "sha256": "ffd923fcd09b97da9e4718f6be629af8b8e152942c90717b63e6947abe16395e"
             }
+          ],
+          "expression": "^a disposable host publishes, commits and verifies the exact public field closure with lazy title and metadata results$",
+          "registration_line": 22,
+          "checks": [
+            {
+              "path": "tests/querydriver/field_delivery_observation.go",
+              "source_sha256": "5739515aac916736f2cfee842993b2b0830b0cc336e4064e09c23137b3f8d690",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3405,
+                  "sha256": "5739515aac916736f2cfee842993b2b0830b0cc336e4064e09c23137b3f8d690"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/field_delivery_fixture_test.go",
+              "source_sha256": "394ed54d5f951131a6c9c5974f14d78182cbc80e10d0627c9df39392b5adaae1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 253,
+                  "sha256": "394ed54d5f951131a6c9c5974f14d78182cbc80e10d0627c9df39392b5adaae1"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/field_delivery_scenarios_test.go",
+              "source_sha256": "bf97ebc5ff049a49eb356dc21f0ed13645d5a528bda2c75b1409c75946ee877e",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 1569,
+                  "sha256": "bf97ebc5ff049a49eb356dc21f0ed13645d5a528bda2c75b1409c75946ee877e"
+                }
+              ]
+            },
+            {
+              "path": "specs/features/searchable-text.feature",
+              "source_sha256": "b1c3b83c94bf654a2818c5c21727708f0270c8805d3246e5fefaa378e0efe7fc",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4987,
+                  "sha256": "b1c3b83c94bf654a2818c5c21727708f0270c8805d3246e5fefaa378e0efe7fc"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/compact.go",
+              "source_sha256": "0d1cc4aece25d95a8233964cd1c938001682a4d3fe9ab16a3a8be51bce4704d2",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12030,
+                  "sha256": "0d1cc4aece25d95a8233964cd1c938001682a4d3fe9ab16a3a8be51bce4704d2"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/filters.go",
+              "source_sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 22012,
+                  "sha256": "0a1128c009d935810244b8f9fb871f97ff76ba6cc025fc2cce7c152b82e1865d"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/index.go",
+              "source_sha256": "cbc1067f85a24b3c834354d4ba20fa3787d47da9751949d42b1238091527c1f3",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 13072,
+                  "sha256": "cbc1067f85a24b3c834354d4ba20fa3787d47da9751949d42b1238091527c1f3"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/field_checkpoint.go",
+              "source_sha256": "4c7cc00e9655efaa3a1695529c0f378b43778d135e0ed03d95188d36682dae03",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 16528,
+                  "sha256": "4c7cc00e9655efaa3a1695529c0f378b43778d135e0ed03d95188d36682dae03"
+                }
+              ]
+            },
+            {
+              "path": "tests/querydriver/temp_test.go",
+              "source_sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 608,
+                  "sha256": "8af3be682d48d65c9a52b694afe2b2678223214daff9285c7b0bcf985afcfb47"
+                }
+              ]
+            },
+            {
+              "path": "search/query_test.go",
+              "source_sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15334,
+                  "sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a"
+                }
+              ]
+            },
+            {
+              "path": "search/snapshot_test.go",
+              "source_sha256": "66a5143d306783f66c049c9e32ceeae3bd1c2369b9e5cf82c9ff5a21f0e099ec",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 11084,
+                  "sha256": "66a5143d306783f66c049c9e32ceeae3bd1c2369b9e5cf82c9ff5a21f0e099ec"
+                }
+              ]
+            },
+            {
+              "path": "search/matching_test.go",
+              "source_sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 16095,
+                  "sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_delivery_fixture_test.go",
+          "source_sha256": "394ed54d5f951131a6c9c5974f14d78182cbc80e10d0627c9df39392b5adaae1",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 253,
+              "sha256": "394ed54d5f951131a6c9c5974f14d78182cbc80e10d0627c9df39392b5adaae1"
+            }
+          ],
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldHostFixture"
           ]
         },
         {
-          "path": "search/field_matcher_cursor_test.go",
-          "package": "./search",
-          "tests": [
-            "TestFieldClauseMatcherLocalPhrase"
-          ],
-          "source_sha256": "2a240624be8e669a85c2673434965071c65247636a035f3f5080aa902855391b",
+          "path": "search/matching_test.go",
+          "source_sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93",
           "bodies": [
             {
-              "start": 4999,
-              "end": 6312,
-              "sha256": "910003b6438cf9b67e09ad0dfb3181236740ccf0ebe8f46ae415e3a9de092956"
+              "start": 0,
+              "end": 16095,
+              "sha256": "5e24067b9704e69f74e1a71d8b036aad8bc16303a4f1429445b73b3d1c987f93"
             }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingPhrases"
+          ]
+        },
+        {
+          "path": "search/matching_edges_test.go",
+          "source_sha256": "ab92a699b989d3feb8fc40f9dc61cdb04361e0891e8615ff3aa6066e27472139",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 12828,
+              "sha256": "ab92a699b989d3feb8fc40f9dc61cdb04361e0891e8615ff3aa6066e27472139"
+            }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestFieldMatchingIsolatedFields"
+          ]
+        },
+        {
+          "path": "search/query_test.go",
+          "source_sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 15334,
+              "sha256": "b48153865af35f55a85ef721c2de27b8d22f754940033f9b1b5465b3f418546a"
+            }
+          ],
+          "package": "./search",
+          "tests": [
+            "TestQueryEligibility"
           ]
         }
       ],
