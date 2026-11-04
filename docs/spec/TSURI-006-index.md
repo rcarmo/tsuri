@@ -113,6 +113,10 @@ The editor routes the union of previous and replacement keys, edits only their a
 
 For an inline/chunk transition, a bounded ordered probe may inspect a candidate posting body until its canonical encoding exceeds 4096 bytes. The probe retains no prior leaves, stops without fetching another leaf after exceeding the limit, and does not run when the document count alone proves the body cannot fit. It can read the root routes and leaves supplying that bounded prefix, including the leaf containing the first over-limit row. This fixed encoding-transition work is separate from affected-ID routing and is included in Prepare's read counters.
 
+### Field posting reuse acceptance
+
+SC-029 checks `index.EditTerms` against default CDC boundaries, exact full-build bytes and independently specified posting rows. Its fixture has 4096 holders of `heron`, local word count 3 and weight 24 at position 0. Changing DocID 0 to position 1 preserves all other rows, keeps at least two unchanged posting chunks and emits only the exact new closure delta. Released descriptors are exactly the parent closure absent from the complete candidate. The chunked term retains DF 4096; each posting has the surface `heron`, one primary run and the independently expected position. Caller analyses and parent stored bytes remain unchanged.
+
 ## Incremental filters and members
 
 `index.EditFilters` accepts a filters root and `index.FilterChange` rows containing assigned IDs and previous/replacement field-value sets. Values have set semantics, including repeated or reordered input values; empty sets contribute no membership. Invalid context names, values or duplicate changed IDs fail before a delta is returned. Each claimed previous membership must exist, and an unclaimed membership for a changed ID must not already exist in an affected field-value pair.

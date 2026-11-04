@@ -18,7 +18,7 @@ func TestFieldUpdateScenario(t *testing.T) {
 		t.Fatal(err)
 	}
 	start := strings.Index(string(raw), "    And an English edit")
-	end := strings.Index(string(raw), "    And hot posting assembly")
+	end := strings.Index(string(raw), "    And canonical field term edits")
 	if start < 0 || end <= start {
 		t.Fatal("SC029 update boundaries missing")
 	}
