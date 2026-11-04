@@ -17,12 +17,17 @@ func TestNativeExecutionAdmission(t *testing.T) {
 	if err := checkNativeExecution("./tree", []string{"TestAlpha", "TestBeta"}, []byte(good)); err != nil {
 		t.Fatal(err)
 	}
+	// A subtest name may itself contain slashes without intermediate events.
+	slashed := strings.ReplaceAll(good, "TestAlpha/child", "TestAlpha/role1/level0")
+	if err := checkNativeExecution("./tree", []string{"TestAlpha", "TestBeta"}, []byte(slashed)); err != nil {
+		t.Fatal("valid slash-containing subtest rejected:", err)
+	}
 	for name, raw := range map[string]string{
 		"missing":          strings.Replace(good, event("pass", "TestBeta"), "", 1),
 		"skipped":          strings.Replace(good, event("pass", "TestBeta"), event("skip", "TestBeta"), 1),
 		"failed child":     strings.Replace(good, event("pass", "TestAlpha/child"), event("fail", "TestAlpha/child"), 1),
 		"unfinished child": strings.Replace(good, event("pass", "TestAlpha/child"), "", 1),
-		"missing parent":   strings.Replace(good, event("run", "TestAlpha/child"), event("run", "TestAlpha/child/grandchild"), 1),
+		"orphan child":     strings.Replace(good, event("run", "TestAlpha/child"), event("run", "TestOther/child"), 1),
 		"late output":      strings.Replace(good, event("pass", "TestAlpha"), event("pass", "TestAlpha")+event("output", "TestAlpha"), 1),
 		"duplicate":        strings.Replace(good, event("pass", "TestAlpha"), event("pass", "TestAlpha")+event("pass", "TestAlpha"), 1),
 		"package missing":  strings.TrimSuffix(good, event("pass", "")),
