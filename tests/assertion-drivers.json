@@ -2346,6 +2346,77 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-052",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_snapshot.go",
+          "function": "fieldSnapshotOwnership"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_snapshot_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldSnapshotReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_snapshot_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldSnapshotOwnershipFixture"
+          ]
+        },
+        {
+          "path": "build/plan_codec_test.go",
+          "package": "./build",
+          "tests": [
+            "TestSavedPlanRoundTrip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-053",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_snapshot.go",
+          "function": "fieldSnapshotJSON"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_snapshot_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldSnapshotReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_snapshot_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldSnapshotJSONFixture"
+          ]
+        },
+        {
+          "path": "build/plan_codec_test.go",
+          "package": "./build",
+          "tests": [
+            "TestSavedPlanRoundTrip"
+          ]
+        },
+        {
+          "path": "state/store_test.go",
+          "package": "./state",
+          "tests": [
+            "TestStateModels"
+          ]
+        }
+      ]
     }
   ]
 }
