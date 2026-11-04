@@ -2169,6 +2169,106 @@
           ]
         }
       ]
+    },
+    {
+      "id": "A-SC029-044",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_update.go",
+          "function": "fieldUpdate"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_update_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_update_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateFixtures"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-046",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_update.go",
+          "function": "fieldUpdate"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_update_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_update_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateFixtures"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-047",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_update.go",
+          "function": "fieldUpdate"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_update_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_update_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateFixtures"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC029-048",
+      "bdd": [
+        {
+          "path": "tests/querydriver/field_update.go",
+          "function": "fieldUpdate"
+        }
+      ],
+      "native": [
+        {
+          "path": "tests/querydriver/field_update_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateReviewedMismatches"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_update_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateFixtures"
+          ]
+        }
+      ]
     }
   ]
 }
