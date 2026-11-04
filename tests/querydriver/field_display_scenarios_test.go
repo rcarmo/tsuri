@@ -20,7 +20,7 @@ func TestFieldDisplayScenario(t *testing.T) {
 	}
 	text := string(raw)
 	start := strings.Index(text, "    And lazy title display extraction")
-	end := strings.Index(text, "    And dense field clause tracking")
+	end := strings.Index(text, "    And canonical two-field candidate ranking")
 	if start < 0 || end <= start {
 		t.Fatal("SC029 canonical storage slice absent")
 	}

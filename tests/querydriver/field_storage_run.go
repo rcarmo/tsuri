@@ -23,6 +23,27 @@ func InitialiseFieldStorage(ctx *godog.ScenarioContext) {
 	ctx.Step(`^canonical two-field single-clause ranking preserves ten thousand exact results within eleven thousand allocations$`, fieldRankDense)
 	ctx.Step(`^canonical sparse conjunction ranking preserves complete frequencies within one hundred allocations$`, fieldRankSparse)
 	ctx.Step(`^canonical sparse cross-field ranking preserves complete frequencies and owned local coordinates within 512 KiB$`, fieldRankCross)
+	ctx.Step(`^canonical two-field candidate ranking preserves all matches within four million bytes$`, fieldCandidateDense)
+	ctx.Step(`^canonical single-field candidate ranking preserves exact scores within two and a half million bytes$`, fieldCandidateSingle)
+	ctx.Step(`^canonical multi-clause candidate ranking packs ten thousand documents within two hundred and fifty allocations$`, fieldCandidateMultiAlloc)
+	ctx.Step(`^canonical multi-clause single-field candidate ranking stays within one million nine hundred thousand bytes$`, fieldCandidateMultiBytes)
+	ctx.Step(`^canonical candidate handoff and selection use at most one hundred allocations for ten thousand documents$`, fieldCandidateHandoff)
+}
+
+func fieldCandidateDense() error {
+	return fieldStorageRun("A-SC029-067", "./search", "TestFieldClauseTrackingStorage")
+}
+func fieldCandidateSingle() error {
+	return fieldStorageRun("A-SC029-068", "./search", "TestFieldSingleUnitDirectStorage")
+}
+func fieldCandidateMultiAlloc() error {
+	return fieldStorageRun("A-SC029-073", "./search", "TestRankPackedMultiUnitStorage")
+}
+func fieldCandidateMultiBytes() error {
+	return fieldStorageRun("A-SC029-074", "./search", "TestFieldMultiUnitDirectStorage")
+}
+func fieldCandidateHandoff() error {
+	return fieldStorageRun("A-SC029-075", "./search", "TestFieldCandidateRecordStorage")
 }
 
 func fieldRankDense() error {

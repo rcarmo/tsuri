@@ -10,24 +10,6 @@ import (
 )
 
 func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
-	ctx.Step(`^dense field clause tracking stays within four million bytes without losing field matches$`, func() error {
-		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldClauseTrackingStorage$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-067 clause tracking driver: %w\n%s", err, output)
-		}
-		return nil
-	})
-	ctx.Step(`^single-unit field ranking stays within two and a half million bytes$`, func() error {
-		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldSingleUnitDirectStorage$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-068 direct field ranking driver: %w\n%s", err, output)
-		}
-		return nil
-	})
 	ctx.Step(`^first-block word-count recording stays within two hundred thousand bytes and rejects conflicting lengths$`, func() error {
 		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestMatcherWordCountReservation$")
 		command.Dir = "../.."
@@ -61,33 +43,6 @@ func initializeDocumentFieldSteps(ctx *godog.ScenarioContext) {
 		output, err := command.CombinedOutput()
 		if err != nil {
 			return fmt.Errorf("A-SC029-072 phrase output driver: %w\n%s", err, output)
-		}
-		return nil
-	})
-	ctx.Step(`^multi-unit ranking packs ten thousand documents within two hundred and fifty allocations$`, func() error {
-		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestRankPackedMultiUnitStorage$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-073 multi-unit rank driver: %w\n%s", err, output)
-		}
-		return nil
-	})
-	ctx.Step(`^multi-unit field ranking stays within one million nine hundred thousand bytes$`, func() error {
-		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldMultiUnitDirectStorage$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-074 multi-unit field driver: %w\n%s", err, output)
-		}
-		return nil
-	})
-	ctx.Step(`^field candidate handoff uses at most one hundred allocations for ten thousand documents$`, func() error {
-		command := exec.Command("go", "test", "./search", "-count=1", "-run", "^TestFieldCandidateRecordStorage$")
-		command.Dir = "../.."
-		output, err := command.CombinedOutput()
-		if err != nil {
-			return fmt.Errorf("A-SC029-075 candidate handoff driver: %w\n%s", err, output)
 		}
 		return nil
 	})
