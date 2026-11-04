@@ -22,7 +22,7 @@ const required: Record<string, string[]> = {
   'A-SC074-005': ['TestPrepareDryRunSourceUnchanged', 'TestPrepareDryRunReadOnlyHooksAndSymlinks', 'TestPublicationRejectsMissingVerifierAndDryRun', 'TestGCHostFailuresAndActiveBlocking'],
   'A-SC075-001': ['TestSC075RetentionAndRestoration', 'TestSC075RegistrySequences'],
   'A-SC075-002': ['TestSC075RetentionAndRestoration', 'TestSC075LowestFreeAndByteOrder', 'TestPrepareEmptyRemovalAndRestoration'],
-  'A-SC075-003': ['TestSC075LowestFreeAndByteOrder', 'TestSC075RegistrySequences', 'TestPrepareBoundScenarios'],
+  'A-SC075-003': ['TestSC075LowestFreeAndByteOrder', 'TestSC075RegistrySequences', 'TestPrepareBoundScenarios', 'TestSC075FreeIDAllocationWithoutScan'],
   'A-SC075-004': ['TestSC075ExhaustionAtomicity'],
   'A-SC025-007': ['TestSC025CodecOwnership', 'TestSC025FailedPayloadDiscardsReader'],
   'A-SC010-005': ['TestSnapshotRefreshCheckpoints', 'TestSnapshotRefresh', 'TestObjectRefreshIdentity'],
