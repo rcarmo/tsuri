@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -52,6 +53,41 @@ func TestSC073SparsePublishedGeneration(t *testing.T) {
 	if parentFull.ManifestObject.Descriptor != parent.ManifestObject.Descriptor || !bytes.Equal(parentFull.ManifestObject.Stored, parent.ManifestObject.Stored) {
 		t.Fatal("published parent differs from full build with fixed IDs")
 	}
+	// Make every unchanged parent fragment unavailable during both Prepare and
+	// CheckPlan. A successful operation therefore cannot hide an unmetered
+	// direct fragment fetch behind the tree observer's narrower counters.
+	type hiddenFragment struct{ from, to string }
+	hidden := []hiddenFragment{}
+	restore := func() {
+		for i := len(hidden) - 1; i >= 0; i-- {
+			if err := os.Rename(hidden[i].to, hidden[i].from); err != nil {
+				t.Errorf("restore fragment: %v", err)
+			}
+		}
+		hidden = nil
+	}
+	t.Cleanup(restore)
+	for _, obj := range parentFull.Objects {
+		if obj.Descriptor.Kind != format.KindFragment {
+			continue
+		}
+		record, err := format.DecodeRecord(obj.Stored, obj.Descriptor, format.Context{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if record.(*format.Fragment).DocID == changed {
+			continue
+		}
+		from := filepath.Join(store.Dir(), obj.Descriptor.Path())
+		to := from + ".unavailable"
+		if err := os.Rename(from, to); err != nil {
+			t.Fatal(err)
+		}
+		hidden = append(hidden, hiddenFragment{from, to})
+	}
+	if len(hidden) != count-1 {
+		t.Fatalf("expected %d unavailable unchanged fragments, got %d", count-1, len(hidden))
+	}
 	docs[changed].Title = "Changed title"
 	fullDocs[changed].Title = docs[changed].Title
 	candidate, err := build.Prepare(ctx, store, build.ChangeSet{Changes: []build.Change{{Upsert: &docs[changed]}}}, opts)
@@ -63,13 +99,8 @@ func TestSC073SparsePublishedGeneration(t *testing.T) {
 	}
 
 	// Meter the complete CheckPlan path, then inspect its private proof's counts.
-	reads, fragments := 0, 0
-	observed := tree.Observe(ctx, tree.Observer{Read: func(_ format.Role, d format.Descriptor) {
-		reads++
-		if d.Kind == format.KindFragment {
-			fragments++
-		}
-	}})
+	reads := 0
+	observed := tree.Observe(ctx, tree.Observer{Read: func(_ format.Role, _ format.Descriptor) { reads++ }})
 	if err := CheckPlan(observed, store, candidate); err != nil {
 		t.Fatalf("CheckPlan: %v", err)
 	}
@@ -81,9 +112,10 @@ func TestSC073SparsePublishedGeneration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if proof.HoldersRead != 1 || proof.Analysed != 1 || fragments != 0 || reads == 0 {
-		t.Fatalf("delta verification counts: holders=%d analysed=%d tree reads=%d fragments=%d", proof.HoldersRead, proof.Analysed, reads, fragments)
+	if proof.HoldersRead != 1 || proof.Analysed != 1 || reads == 0 {
+		t.Fatalf("delta verification counts: holders=%d analysed=%d tree reads=%d", proof.HoldersRead, proof.Analysed, reads)
 	}
+	restore()
 	height := max(2, candidate.Parent.Pointer.Docs.Level, candidate.Parent.Pointer.Keys.Level, candidate.Parent.Pointer.URLs.Level, candidate.Parent.Pointer.Intervals.Level)
 	bound := 8 * (len(candidate.Public) + len(candidate.Private) + len(candidate.Released) + 6) * int(height+1)
 	if reads > bound {
@@ -167,5 +199,5 @@ func TestSC073SparsePublishedGeneration(t *testing.T) {
 			t.Fatalf("missing addition %s", digest)
 		}
 	}
-	t.Logf("10k published sparse edit: prepare holder=%d analysed=%d; verification tree reads=%d bound=%d fragments=%d; public additions=%d releases=%d", candidate.Counters.DocumentsRead, candidate.Counters.DocumentsAnalysed, reads, bound, fragments, len(candidate.Public), len(candidate.Released))
+	t.Logf("10k published sparse edit: prepare holder=%d analysed=%d; verification tree reads=%d bound=%d; %d unchanged fragments unavailable; public additions=%d releases=%d", candidate.Counters.DocumentsRead, candidate.Counters.DocumentsAnalysed, reads, bound, count-1, len(candidate.Public), len(candidate.Released))
 }
