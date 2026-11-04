@@ -9,7 +9,7 @@ const required: Record<string, string[]> = {
   'A-SC070-001': ['TestSC070AllRoleClosureTransitions', 'TestSC070IndependentCuts'],
   'A-SC070-002': ['TestSC070AllRoleClosureTransitions'],
   'A-SC070-003': ['TestSC070AllRoleClosureTransitions', 'TestPrepareNoopLeavesFilesUnchanged', 'TestPublicationNoOpAndStoredCandidateBinding'],
-  'A-SC070-004': ['TestSC070AllRoleClosureTransitions', 'TestNativeValidTransitions', 'TestChunkedPublicationRetainedClosure'],
+  'A-SC070-004': ['TestSC070AllRoleClosureTransitions', 'TestNativeValidTransitions', 'TestChunkedPublicationRetainedClosure', 'TestSC070FullGenerationTransitions'],
   'A-SC071-001': ['TestSC070IndependentCuts', 'TestSC070ChunkEdges'],
   'A-SC071-002': ['TestSC070BuildRouteVerify', 'TestSC070ContextAndShape', 'TestSC071StatsAggregateEdit'],
   'A-SC071-003': ['TestSC071ThousandEdits'],
