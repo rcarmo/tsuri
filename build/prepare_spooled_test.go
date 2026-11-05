@@ -4,11 +4,60 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/state"
 )
+
+func TestPrepareSpooledInstallsDuringComposition(t *testing.T) {
+	ctx := context.Background()
+	changes, docs := spooledFixture(t, 35)
+	scratch := t.TempDir()
+	spool, err := NewChangeSpool(scratch, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer spool.Close()
+	for _, change := range changes.Changes {
+		if err := spool.Append(ctx, change); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := spool.Seal(ctx); err != nil {
+		t.Fatal(err)
+	}
+	base := t.TempDir()
+	installed := 0
+	store, err := state.Open(filepath.Join(base, "state"), filepath.Join(base, "out"), state.WithFaultHook(func(event state.Event) error {
+		if event.Operation == "linked" && strings.HasPrefix(event.Path, "objects/") {
+			installed++
+		}
+		return nil
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	observed := false
+	ctx = index.ObservePostings(ctx, func(string, string, uint32) {
+		if !observed {
+			observed = true
+			if installed == 0 {
+				t.Error("no fragments installed before field assembly")
+			}
+		}
+	})
+	options := prepareOptions()
+	options.ScratchDir = scratch
+	plan, err := PrepareSpooled(ctx, store, spool, options)
+	if err != nil || !observed {
+		t.Fatalf("initial composition: observed=%v error=%v", observed, err)
+	}
+	requirePreparedRoots(t, store, plan, docs)
+}
 
 func TestPrepareSpooledInitial(t *testing.T) {
 	ctx := context.Background()
