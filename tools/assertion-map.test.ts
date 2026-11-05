@@ -77,6 +77,63 @@ test('codec catalogue contains all ten contracted assertions', async () => {
     Array.from({ length: 10 }, (_, i) => `A-SC025-${String(i + 1).padStart(3, '0')}`));
 });
 
+test('R65k assertions require complete scenario and rejection witnesses', async () => {
+  const drivers = await Bun.file(resolve(repo, 'tests/assertion-drivers.json')).json();
+  const bindings: Record<string, { expressions: string[]; tests: string[] }> = {
+    'A-SC072-001': {
+      expressions: [
+        '^the complete seeded 65536-page R65k corpus with its reproducible digest$',
+        '^the corpus binary commands resources and required request traces are identified$',
+        '^the retained initial site contains exactly the seeded corpus files$',
+        '^the retained mutation inputs match the seeded operation stream$',
+      ],
+      tests: ['TestR65kRetainedInitialSite', 'TestMutationsDeterministicAndDoNotReuseIDs'],
+    },
+    'A-SC072-002': {
+      expressions: [
+        '^the complete seeded 65536-page R65k corpus with its reproducible digest$',
+        '^the initial build eight mutation batches and seven queries are measured$',
+        '^retained head manifest and cold query and data phase traces bind the measured generation$',
+      ],
+      tests: ['TestMeasureRetainsGenerationEvidence', 'TestMeasureExplicitTraces'],
+    },
+    'A-SC072-003': {
+      expressions: [
+        '^the complete seeded 65536-page R65k corpus with its reproducible digest$',
+        '^stored manifest query data and one-page edit costs meet the ratified budgets$',
+      ],
+      tests: ['TestR65kAcceptanceRejectsIncompleteEvidence'],
+    },
+    'A-SC072-004': {
+      expressions: [
+        '^the complete seeded 65536-page R65k corpus with its reproducible digest$',
+        '^no-op adds zero public objects or bytes and retains the exact head$',
+      ],
+      tests: ['TestR65kAcceptanceRejectsIncompleteEvidence'],
+    },
+    'A-SC072-005': {
+      expressions: [
+        '^the complete seeded 65536-page R65k corpus with its reproducible digest$',
+        '^slices missing measurements mismatched identities and unratified budgets fail acceptance$',
+      ],
+      tests: ['TestR65kAcceptanceRejectsIncompleteEvidence', 'TestR65WorldRequiresValidatedEvidence'],
+    },
+  };
+  for (const [id, binding] of Object.entries(bindings)) {
+    const row = manifest.assertions.find(a => a.id === id);
+    expect(row).toBeDefined();
+    expect(drivers.assertions.find((a: any) => a.id === id)).toBeDefined();
+    expect(row!.bdd.map(d => d.expression).sort()).toEqual([...binding.expressions].sort());
+    for (const driver of row!.bdd) {
+      expect(driver.path).toBe('tests/layoutdriver/steps.go');
+      expect(driver.checks?.some(c => c.path === 'tests/layoutdriver/r65.go')).toBe(true);
+      expect(driver.checks?.some(c => c.path === 'internal/refcorpus/acceptance.go')).toBe(true);
+    }
+    const tests = new Set(row!.native.flatMap(n => n.tests));
+    for (const name of binding.tests) expect(tests.has(name)).toBe(true);
+  }
+});
+
 test('reviewed manifest covers the catalogue and current source bytes', async () => {
   const catalogue = await Bun.file(resolve(repo, 'specs/tsuri-release-assertions.json')).json();
   const ids = catalogue.scenarios.flatMap((s: any) => s.assertions).sort();
