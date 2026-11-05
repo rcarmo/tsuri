@@ -236,6 +236,8 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^full verification accepts each incremental generation and its rebuild$`, w.generationVerified)
 	ctx.Step(`^a streamed build preserves the canonical roots and object bytes for every collection role$`, w.streamedBuild)
 	ctx.Step(`^streamed builds reject invalid ordering source errors sink errors and cancellation$`, w.streamedFailures)
+	ctx.Step(`^streamed occurrence assembly preserves canonical term and posting bytes$`, w.streamedTerms)
+	ctx.Step(`^invalid occurrence order word counts and callbacks fail without a root$`, w.streamedTermsFailures)
 	ctx.Step(`^independent role-specific chunk boundary vectors and a tree of at least 10000 rows$`, w.boundaryFixtures)
 	ctx.Step(`^I apply 1000 deterministic random single-row edits and separate edit windows$`, w.editWindows)
 	ctx.Step(`^cuts match the reviewed role level keys and canonical row bytes$`, w.reviewedCuts)
@@ -264,6 +266,14 @@ func (w *world) streamedBuild() error {
 
 func (w *world) streamedFailures() error {
 	return w.observe("streamed-build-failures", "./tree", "TestStreamFailures", "TestStreamCancellationDuringCallbacks")
+}
+
+func (w *world) streamedTerms() error {
+	return w.observe("streamed-terms", "./index", "TestStreamTermsCanonical", "TestStreamTermsInlineBoundary", "TestStreamTermsEarlyEmission")
+}
+
+func (w *world) streamedTermsFailures() error {
+	return w.observe("streamed-terms-failures", "./index", "TestStreamTermsFailures", "TestStreamTermsCancellation")
 }
 
 func (w *world) sparseFixture() error {
