@@ -102,6 +102,19 @@ func editPrivate(ctx context.Context, fetch tree.Fetch, p *Plan, base state.Poin
 		return nil
 	}
 	for _, o := range public {
+		if descriptor, installed := p.installed[o.Descriptor.Digest]; installed {
+			if descriptor != o.Descriptor {
+				return corruptPlan("installed public descriptor differs")
+			}
+			stored, e := fetch(ctx, descriptor)
+			if e != nil {
+				return e
+			}
+			if len(o.Stored) != 0 && !bytes.Equal(o.Stored, stored) {
+				return corruptPlan("installed public bytes differ")
+			}
+			o.Stored = stored
+		}
 		if err = add(o, false); err != nil {
 			return err
 		}

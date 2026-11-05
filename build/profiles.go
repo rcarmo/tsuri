@@ -1,6 +1,7 @@
 package build
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"math"
@@ -47,6 +48,25 @@ type profileWork struct {
 type publicDelta struct {
 	objects  map[format.Digest]tree.Object
 	released map[format.Digest]format.Descriptor
+	install  func(tree.Object) error
+}
+
+func (d *publicDelta) emit(object tree.Object) error {
+	if d.install != nil {
+		if err := d.install(object); err != nil {
+			return err
+		}
+		// Other collection builders may emit the same digest in memory. Keep
+		// those objects in the ordinary delta until their bodies are reconciled.
+		if object.Descriptor.Kind == format.KindFragment {
+			object.Stored = nil
+		}
+	}
+	if old, exists := d.objects[object.Descriptor.Digest]; exists && (old.Descriptor != object.Descriptor || !bytes.Equal(old.Stored, object.Stored)) {
+		return corruptPlan("conflicting composed public object")
+	}
+	d.objects[object.Descriptor.Digest] = object
+	return nil
 }
 
 func (d *publicDelta) add(result tree.Result) {
@@ -100,10 +120,10 @@ func validateProfileSet(profiles []format.Profile) error {
 // composeProfiles derives the public delta. URL ownership and ID allocation
 // belong to the private controller.
 func composeProfiles(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit) (profileDelta, error) {
-	return composeProfilesWithScratch(ctx, fetch, config, parents, edits, "", false, nil)
+	return composeProfilesWithScratch(ctx, fetch, config, parents, edits, "", false, nil, nil)
 }
 
-func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit, scratch string, initial bool, records *documentrecord.Spool) (output profileDelta, resultErr error) {
+func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit, scratch string, initial bool, records *documentrecord.Spool, install func(tree.Object) error) (output profileDelta, resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return profileDelta{}, err
 	}
@@ -161,7 +181,7 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 	if records == nil {
 		out.Records = make([]format.DocRecord, 0, len(edits))
 	}
-	delta := publicDelta{objects: make(map[format.Digest]tree.Object), released: make(map[format.Digest]format.Descriptor)}
+	delta := publicDelta{objects: make(map[format.Digest]tree.Object), released: make(map[format.Digest]format.Descriptor), install: install}
 	ids := make(map[uint32]bool, len(edits))
 	private := tree.Collection{Role: format.RoleDocs, Context: format.Context{Private: true}}
 	if records != nil {
@@ -247,7 +267,12 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 			} else {
 				out.Records = append(out.Records, row)
 			}
-			delta.objects[result.Fragment.Descriptor.Digest] = result.Fragment
+			if err := delta.emit(result.Fragment); err != nil {
+				return profileDelta{}, err
+			}
+			if install != nil {
+				result.Fragment.Stored = nil
+			}
 		}
 		if edit.Before != nil && (analysed == nil || edit.Before.Profile != profile) {
 			w := get(edit.Before.Profile)
@@ -469,10 +494,7 @@ func initialTerms(ctx context.Context, profile, field, scratch string, spool *fi
 	if err != nil {
 		return format.Root{}, err
 	}
-	root, resultErr = index.BuildTermsSorted(ctx, profile, field, scratch, 32768, next, func(object tree.Object) error {
-		delta.objects[object.Descriptor.Digest] = object
-		return nil
-	})
+	root, resultErr = index.BuildTermsSorted(ctx, profile, field, scratch, 32768, next, delta.emit)
 	resultErr = errors.Join(resultErr, closeSource())
 	if resultErr == nil {
 		resultErr = spool.discard(profile, field)

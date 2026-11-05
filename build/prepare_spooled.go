@@ -55,7 +55,7 @@ func PrepareSpooled(ctx context.Context, store *state.Store, spool *ChangeSpool,
 			if parent != nil {
 				return invalid("spooled preparation requires an empty parent")
 			}
-			result, err = makePlanFromInput(ctx, store, nil, input, options, spool)
+			result, err = makePlanFromInput(ctx, store, nil, input, options, spool, tx)
 			if err != nil {
 				return err
 			}
@@ -82,7 +82,7 @@ func PrepareSpooled(ctx context.Context, store *state.Store, spool *ChangeSpool,
 		if e = checkDryJournal(ctx, store, parent); e != nil {
 			return nil, e
 		}
-		result, err = makePlanFromInput(ctx, store, nil, input, options, spool)
+		result, err = makePlanFromInput(ctx, store, nil, input, options, spool, nil)
 		if e = sameSource(ctx, store, parent); e != nil {
 			return nil, e
 		}

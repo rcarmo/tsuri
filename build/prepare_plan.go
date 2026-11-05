@@ -15,10 +15,10 @@ import (
 )
 
 func makePlan(ctx context.Context, s *state.Store, parent *state.Snapshot, input ChangeSet, o Options) (*Plan, error) {
-	return makePlanFromInput(ctx, s, parent, input, o, nil)
+	return makePlanFromInput(ctx, s, parent, input, o, nil, nil)
 }
 
-func makePlanFromInput(ctx context.Context, s *state.Store, parent *state.Snapshot, input ChangeSet, o Options, spool *ChangeSpool) (plan *Plan, resultErr error) {
+func makePlanFromInput(ctx context.Context, s *state.Store, parent *state.Snapshot, input ChangeSet, o Options, spool *ChangeSpool, tx *state.Locked) (plan *Plan, resultErr error) {
 	var recordSpool *documentrecord.Spool
 	if spool != nil {
 		var err error
@@ -302,7 +302,21 @@ func makePlanFromInput(ctx context.Context, s *state.Store, parent *state.Snapsh
 		if old != nil {
 			prior = old.Profiles
 		}
-		delta, e := composeProfilesWithScratch(ctx, s.Fetch, o.Config, prior, edits, o.ScratchDir, parent == nil, recordSpool)
+		var install func(tree.Object) error
+		if tx != nil && spool != nil && parent == nil {
+			p.installed = make(map[format.Digest]format.Descriptor)
+			install = func(object tree.Object) error {
+				if prior, ok := p.installed[object.Descriptor.Digest]; ok && prior != object.Descriptor {
+					return corruptPlan("installed object descriptor conflicts")
+				}
+				if err := tx.PutObject(object.Stored, object.Descriptor); err != nil {
+					return err
+				}
+				p.installed[object.Descriptor.Digest] = object.Descriptor
+				return nil
+			}
+		}
+		delta, e := composeProfilesWithScratch(ctx, s.Fetch, o.Config, prior, edits, o.ScratchDir, parent == nil, recordSpool, install)
 		if e != nil {
 			return nil, e
 		}

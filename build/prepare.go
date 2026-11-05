@@ -54,6 +54,7 @@ type Plan struct {
 	spool             *ChangeSpool
 	ownsSpool         bool
 	inputSnapshot     *planInputSnapshot
+	installed         map[format.Digest]format.Descriptor
 }
 
 // Close releases resources owned by a reopened plan.
@@ -232,6 +233,9 @@ func persistPlan(tx *state.Locked, p *Plan) error {
 	roles := map[format.Digest]string{}
 	for _, objects := range [][]tree.Object{p.Public, p.Private} {
 		for _, o := range objects {
+			if descriptor, installed := p.installed[o.Descriptor.Digest]; installed && descriptor != o.Descriptor {
+				return corruptPlan("installed object descriptor differs")
+			}
 			if err := tx.PutObject(o.Stored, o.Descriptor); err != nil {
 				return err
 			}
