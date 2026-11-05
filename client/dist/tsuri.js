@@ -2,10 +2,30 @@
 // file against the search head, imports it and calls start(). The build
 // writes the digests of the other client assets below, so they are
 // verified before they run.
-const ASSETS = {"core.wasm":{"digest":"049fd81d57c6d2f7c660e5efb44c513175e663fad9e6bc5d516ef8e665cde79f","size":2316106},"wasm_exec.js":{"digest":"2d75ac9b1d4bfc5c53e35e42a43ec4a2aaa2e95a21cc6d1b6e21bc2a53e05cbf","size":17089},"worker.js":{"digest":"9516d4118dbdd230063bb490f9e7a617fff59166e2efbb785562c4d09aad54f0","size":3665}};
-const SUPPORTED_MAJOR = 1;
+const ASSETS = {"core.wasm":{"digest":"3498017e2490f61e49d67d8349ee306617140131dfb4ae4baa267ff4fea1d287","size":1481700},"wasm_exec.js":{"digest":"1bc8ef0cecde66497b1fae4308cddb6b771e48c9c0fe5b90c9e8dd88385e6d22","size":9837},"worker.js":{"digest":"7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9","size":13607}};
+const SUPPORTED_MAJOR = 2;
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
+const normalise = (error, code) => {
+  if (error && typeof error.code === "string" && error.code &&
+      typeof error.message === "string" && error.message) return error;
+  const message = error && error.message ? String(error.message) : String(error);
+  if (error && typeof error === "object" && typeof error.message === "string" && error.message) {
+    try {
+      Object.defineProperty(error, "code", { value: code, configurable: true });
+      return error;
+    } catch (_) { /* A frozen boundary error needs a wrapper. */ }
+  }
+  const wrapped = fail(code, message || "the search client failed");
+  if (error && error.name) wrapped.name = error.name;
+  wrapped.cause = error;
+  return wrapped;
+};
+const has = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
+const errorShape = error => error && typeof error === "object" &&
+  typeof error.code === "string" && error.code.length > 0 &&
+  typeof error.message === "string" && error.message.length > 0;
+const fields = (value, keys) => Object.keys(value).length === keys.length && keys.every(key => has(value, key));
 
 async function sha256(bytes) {
   const subtle = globalThis.crypto && globalThis.crypto.subtle;
@@ -109,11 +129,21 @@ export function highlightHTML(text, highlights) {
   return out + escapeHTML(t.slice(at));
 }
 
-export async function start({ headURL, head, headText, assetBase }) {
+export async function start(options) {
+  try {
+    return await startClient(options);
+  } catch (error) {
+    throw normalise(error, "client_failed");
+  }
+}
+
+async function startClient({ headURL, head, headText, assetBase }) {
   if (!head || head.format_major !== SUPPORTED_MAJOR) {
     throw fail('incompatible_format', 'this client reads format ' + SUPPORTED_MAJOR + ', the index is format ' + (head && head.format_major));
   }
+  const base = new URL(".", headURL).href;
   const [wasm, exec, worker] = await Promise.all(['core.wasm', 'wasm_exec.js', 'worker.js'].map(n => fetchAsset(assetBase, n)));
+  const module = await WebAssembly.compile(wasm);
   const dec = new TextDecoder('utf-8', { fatal: true });
   const src = dec.decode(exec) + '\n;\n' + dec.decode(worker);
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
@@ -123,34 +153,62 @@ export async function start({ headURL, head, headText, assetBase }) {
   } finally {
     URL.revokeObjectURL(url);
   }
-  const module = await WebAssembly.compile(wasm);
   const pending = new Map();
-  let next = 0, closed = false;
-  w.onmessage = ev => {
-    const { id, ok, value, error } = ev.data;
-    const p = pending.get(id);
-    if (!p) return;
-    pending.delete(id);
-    if (ok) p.resolve(value);
-    else p.reject(fail(error.code || 'failed', error.message || 'the search worker failed'));
+  let next = 0, terminal = null;
+  const stop = error => {
+    if (terminal) return terminal;
+    terminal = error;
+    try { w.terminate(); } finally {
+      for (const p of pending.values()) p.reject(terminal);
+      pending.clear();
+    }
+    return terminal;
   };
-  w.onerror = ev => {
-    for (const p of pending.values()) p.reject(fail('worker_failed', ev.message || 'the search worker failed'));
-    pending.clear();
-  };
+  const workerFailure = message => stop(fail("worker_failed", message || "the search worker failed"));
   const call = (op, ...args) => new Promise((resolve, reject) => {
-    if (closed) return reject(fail('closed', 'the client is closed'));
+    if (terminal) return reject(terminal);
     const id = ++next;
     pending.set(id, { resolve, reject });
-    w.postMessage({ id, op, args });
+    try {
+      w.postMessage({ id, op, args });
+    } catch (error) {
+      if (error && error.name === "DataCloneError") {
+        pending.delete(id);
+        reject(normalise(error, "clone_failed"));
+      } else {
+        workerFailure(error && error.message);
+      }
+    }
   });
-  const base = new URL('.', headURL).href;
-  const profiles = await call('init', module, base, headText);
-  // Each search's result set stays in the worker until the page can no
-  // longer reach any of its data() handles.
-  const sets = new FinalizationRegistry(sid => {
-    if (!closed) w.postMessage({ id: 0, op: 'release', args: [sid] });
-  });
+  let profiles;
+  try {
+    w.onmessage = ev => {
+      if (terminal) return;
+      const data = ev.data;
+      if (data && typeof data === "object" && fields(data, ["type", "error"]) &&
+          data.type === "terminal" && errorShape(data.error) && data.error.code === "worker_failed") {
+        workerFailure(data.error.message);
+        return;
+      }
+      const valid = data && typeof data === "object" && Number.isSafeInteger(data.id) && data.id > 0 &&
+        ((data.ok === true && fields(data, ["id", "ok", "value"])) ||
+         (data.ok === false && fields(data, ["id", "ok", "error"]) && errorShape(data.error)));
+      if (!valid) {
+        workerFailure("invalid search worker response");
+        return;
+      }
+      const p = pending.get(data.id);
+      if (!p) return;
+      pending.delete(data.id);
+      if (data.ok) p.resolve(data.value);
+      else p.reject(fail(data.error.code, data.error.message));
+    };
+    w.onerror = ev => workerFailure(ev.message);
+    w.onmessageerror = ev => workerFailure(ev.message || "cannot decode search worker response");
+    profiles = await call("init", module, base, headText);
+  } catch (error) {
+    throw stop(normalise(error, "client_failed"));
+  }
 
   const client = {
     profiles: async () => profiles.slice(),
@@ -163,31 +221,30 @@ export async function start({ headURL, head, headText, assetBase }) {
       if (o.filters) opts.filters = o.filters;
       if (o.sort) opts.sort = o.sort;
       if (o.facets) opts.facets = true;
+ if (o.page) opts.page = o.page;
       const r = JSON.parse(await call('search', String(text), JSON.stringify(opts)));
-      const set = { sid: r.search, cached: new Map() };
-      sets.register(set, r.search);
       return {
         total: r.total,
         facets: r.facets,
-        results: r.results.map(h => ({
-          id: h.doc, url: h.url, score: h.score,
-          data: () => {
-            if (!set.cached.has(h.id)) {
-              const p = call('data', set.sid, h.id).then(JSON.parse);
-              p.catch(() => set.cached.delete(h.id));
-              set.cached.set(h.id, p);
-            }
-            return set.cached.get(h.id);
-          },
-        })),
+        results: r.results.map(h => {
+          const ref = JSON.stringify(h.ref);
+          let cached;
+          return {
+            id: h.doc, score: h.score,
+            data: () => {
+              if (!cached) {
+                cached = call('data', ref).then(JSON.parse);
+                cached.catch(() => { cached = undefined; });
+              }
+              return cached;
+            },
+          };
+        }),
       };
     },
     highlightHTML,
     close() {
-      closed = true;
-      w.terminate();
-      for (const p of pending.values()) p.reject(fail('closed', 'the client is closed'));
-      pending.clear();
+      stop(fail("closed", "the client is closed"));
     },
   };
   return Object.freeze(client);

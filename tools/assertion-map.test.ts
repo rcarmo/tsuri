@@ -29,7 +29,7 @@ const required: Record<string, string[]> = {
   'A-SC075-002': ['TestSC075RetentionAndRestoration', 'TestSC075LowestFreeAndByteOrder', 'TestPrepareEmptyRemovalAndRestoration'],
   'A-SC075-003': ['TestSC075LowestFreeAndByteOrder', 'TestSC075RegistrySequences', 'TestPrepareBoundScenarios', 'TestSC075FreeIDAllocationWithoutScan'],
   'A-SC075-004': ['TestSC075ExhaustionAtomicity'],
-  'A-SC025-007': ['TestSC025CodecOwnership', 'TestSC025FailedPayloadDiscardsReader'],
+  'A-SC025-007': ['TestSC025CodecOwnership', 'TestSC025FailedPayloadDiscardsReader', 'TestSC025EncodedBackingAllocation'],
   'A-SC010-005': ['TestSnapshotRefreshCheckpoints', 'TestSnapshotRefresh', 'TestObjectRefreshIdentity'],
   'A-SC026-010': ['TestPrefixStreamConsumption', 'TestFieldMatchingReviewed', 'TestFieldMatchingRoutedReads'],
   'A-SC026-011': ['TestObjectCacheContextAndLRU', 'TestObjectFailureAtomicity', 'TestFieldMatchingInputsAndLifecycle', 'TestFieldMatchingOwnership', 'TestFieldMatchingRoutedReads', 'TestFieldMatchingChunked'],
@@ -262,6 +262,9 @@ test('codec assertions pin shared canonical callbacks and unchanged independent 
       expect(bodies.some(b => b.startsWith(`func (w *world) ${callbacks[i]}(`))).toBe(true);
       expect(driver.checks?.some(c => c.path === 'testdata/fixtures/format/cases.json')).toBe(true);
       expect(driver.checks?.filter(c => c.path.endsWith('.cbor.gz')).length).toBe(95);
+    }
+    if (id === 'A-SC025-007') {
+      expect(row.bdd.some(d => d.expression === '^encoded objects retain no unused backing buffer capacity$')).toBe(true);
     }
     expect(row.native.length).toBeGreaterThan(0);
   }

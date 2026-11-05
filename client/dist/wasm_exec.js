@@ -1,547 +1,217 @@
-// Copyright 2018 The Go Authors. All rights reserved.
-// Use of this source code is governed by a BSD-style
-// license that can be found in the LICENSE file.
-//
-// This file has been modified for use by the TinyGo compiler.
-"use strict";
-
+// WASI Preview1 adapter for the Go 1.27.1 reactor. Clock waits use JSPI
+// suspension in Workers without requiring cross-origin isolation.
 (() => {
-	const enosys = () => {
-		const err = new Error("not implemented");
-		err.code = "ENOSYS";
-		return err;
-	};
+  "use strict";
+  const EBADF = 8, EFAULT = 21, EINVAL = 28, ENOTSUP = 58;
+  const u32 = (n) => {
+    if (!Number.isInteger(n) || n < -2147483648 || n > 4294967295) {
+      throw new RangeError("WASI i32 outside range");
+    }
+    return n >>> 0;
+  };
+  const std = (fd) => fd === 0 || fd === 1 || fd === 2;
+  const deny = (fd) => std(fd) ? ENOTSUP : EBADF;
 
-	if (!globalThis.fs) {
-		let outputBuf = "";
-		globalThis.fs = {
-			constants: { O_WRONLY: -1, O_RDWR: -1, O_CREAT: -1, O_TRUNC: -1, O_APPEND: -1, O_EXCL: -1, O_DIRECTORY: -1 }, // unused
-			writeSync(fd, buf) {
-				outputBuf += decoder.decode(buf);
-				const nl = outputBuf.lastIndexOf("\n");
-				if (nl != -1) {
-					console.log(outputBuf.substring(0, nl));
-					outputBuf = outputBuf.substring(nl + 1);
-				}
-				return buf.length;
-			},
-			write(fd, buf, offset, length, position, callback) {
-				if (offset !== 0 || length !== buf.length || position !== null) {
-					callback(enosys());
-					return;
-				}
-				const n = this.writeSync(fd, buf);
-				callback(null, n);
-			},
-			chmod(path, mode, callback) { callback(enosys()); },
-			chown(path, uid, gid, callback) { callback(enosys()); },
-			close(fd, callback) { callback(enosys()); },
-			fchmod(fd, mode, callback) { callback(enosys()); },
-			fchown(fd, uid, gid, callback) { callback(enosys()); },
-			fstat(fd, callback) { callback(enosys()); },
-			fsync(fd, callback) { callback(null); },
-			ftruncate(fd, length, callback) { callback(enosys()); },
-			lchown(path, uid, gid, callback) { callback(enosys()); },
-			link(path, link, callback) { callback(enosys()); },
-			lstat(path, callback) { callback(enosys()); },
-			mkdir(path, perm, callback) { callback(enosys()); },
-			open(path, flags, mode, callback) { callback(enosys()); },
-			read(fd, buffer, offset, length, position, callback) { callback(enosys()); },
-			readdir(path, callback) { callback(enosys()); },
-			readlink(path, callback) { callback(enosys()); },
-			rename(from, to, callback) { callback(enosys()); },
-			rmdir(path, callback) { callback(enosys()); },
-			stat(path, callback) { callback(enosys()); },
-			symlink(path, link, callback) { callback(enosys()); },
-			truncate(path, length, callback) { callback(enosys()); },
-			unlink(path, callback) { callback(enosys()); },
-			utimes(path, atime, mtime, callback) { callback(enosys()); },
-		};
-	}
+  globalThis.Go = class Go {
+    constructor() {
+      if (typeof WebAssembly.Suspending !== 'function' || typeof WebAssembly.promising !== 'function') {
+        throw new Error('This reactor requires WebAssembly JSPI in its Worker');
+      }
+      this._memory = null;
+      this._started = false;
+      this.waitCount = 0;
+      const decoders = { 1: new TextDecoder("utf-8"), 2: new TextDecoder("utf-8") };
+      // Acquire fresh views per access; never retain a view across host calls.
+      const bytes = (ptr, length) => {
+        if (!this._memory) throw new Error("WASI memory unavailable before run");
+        const p = u32(ptr);
+        if (!Number.isSafeInteger(length) || length < 0) throw new RangeError("WASI length");
+        const buffer = this._memory.buffer;
+        if (p > buffer.byteLength || length > buffer.byteLength - p) {
+          throw new RangeError("WASI memory bounds");
+        }
+        return new Uint8Array(buffer, p, length);
+      };
+      const view = (ptr, length) => {
+        const b = bytes(ptr, length);
+        return new DataView(b.buffer, b.byteOffset, b.byteLength);
+      };
+      const checked = (fn) => (...args) => {
+        try { return fn(...args); }
+        catch (error) {
+          if (error instanceof RangeError) return EFAULT;
+          throw error;
+        }
+      };
+      const emptySizes = checked((count, size) => {
+        bytes(count, 4); bytes(size, 4);
+        view(count, 4).setUint32(0, 0, true);
+        view(size, 4).setUint32(0, 0, true);
+        return 0;
+      });
+      const emptyGet = checked((pointers, buffer) => {
+        bytes(pointers, 0); bytes(buffer, 0);
+        return 0;
+      });
+      const clock = (id) => {
+        if (id === 0) return BigInt(Date.now()) * 1000000n;
+        if (id === 1) return BigInt(Math.floor(performance.now() * 1000000));
+        return null;
+      };
+      const checkedAsync = (fn) => async (...args) => {
+        try { return await fn(...args); }
+        catch (error) {
+          if (error instanceof RangeError) return EFAULT;
+          throw error;
+        }
+      };
+      const pollClock = checkedAsync(async (input, output, count, nevents) => {
+        const n = u32(count), base = u32(input), out = u32(output);
+        if (!n) return EINVAL;
+        bytes(base, n * 48); bytes(out, n * 32); bytes(nevents, 4);
+        // Preview1 subscription: userdata:u64, tag:u8, aligned clock payload.
+        // Only clocks are implemented; never invent readiness for file handles.
+        const subscriptions = [];
+        for (let i = 0; i < n; i++) {
+          const s = view(base + i * 48, 48), type = s.getUint8(8);
+          if (type !== 0) return ENOTSUP;
+          const id = s.getUint32(16, true), flags = s.getUint16(40, true);
+          const now = clock(id);
+          if (now === null || flags > 1) return EINVAL;
+          const timeout = s.getBigUint64(24, true);
+          subscriptions.push({ userdata: s.getBigUint64(0, true), id, deadline: flags === 1 ? timeout : now + timeout });
+        }
+        for (;;) {
+          let ready = 0, remaining = null;
+          for (const s of subscriptions) {
+            const left = s.deadline - clock(s.id);
+            if (left <= 0n) {
+              bytes(out + ready * 32, 32).fill(0);
+              const event = view(out + ready * 32, 32);
+              event.setBigUint64(0, s.userdata, true); // errno=0, type=clock=0
+              ready++;
+            } else if (remaining === null || left < remaining) remaining = left;
+          }
+          if (ready) { view(nevents, 4).setUint32(0, ready, true); return 0; }
+          // Re-read the clocks after each host timer; clamping may delay an event
+          // but cannot make it ready early. No memory view survives this await.
+          this.waitCount++;
+          await new Promise(resolve => setTimeout(resolve, Math.min(Math.ceil(Number(remaining) / 1000000), 2147483647)));
 
-	if (!globalThis.process) {
-		globalThis.process = {
-			getuid() { return -1; },
-			getgid() { return -1; },
-			geteuid() { return -1; },
-			getegid() { return -1; },
-			getgroups() { throw enosys(); },
-			pid: -1,
-			ppid: -1,
-			umask() { throw enosys(); },
-			cwd() { throw enosys(); },
-			chdir() { throw enosys(); },
-		}
-	}
+        }
+      });
+      this.pollClock = pollClock; // Raw import contract tests.
+      this.importObject = {
+        __proto__: null,
+        wasi_snapshot_preview1: {
+          __proto__: null,
+          args_get: emptyGet,
+          args_sizes_get: emptySizes,
+          environ_get: emptyGet,
+          environ_sizes_get: emptySizes,
+          clock_res_get: checked((id, result) => {
+            if (id !== 0 && id !== 1) return EINVAL;
+            // Conservative 1 ms resolution; browser timer precision varies.
+            view(result, 8).setBigUint64(0, 1000000n, true);
+            return 0;
+          }),
+          clock_time_get: checked((id, precision, result) => {
+            const time = clock(id);
+            if (time === null) return EINVAL;
+            view(result, 8).setBigUint64(0, time, true);
+            return 0;
+          }),
+          random_get: checked((ptr, length) => {
+            const p = u32(ptr), n = u32(length);
+            bytes(p, n);
+            for (let offset = 0; offset < n; offset += 65536) {
+              crypto.getRandomValues(bytes(p + offset, Math.min(65536, n - offset)));
+            }
+            return 0;
+          }),
+          fd_write: checked((fd, iovs, iovsLen, nwritten) => {
+            if (fd !== 1 && fd !== 2) return deny(fd);
+            const p = u32(iovs), count = u32(iovsLen);
+            bytes(p, count * 8); bytes(nwritten, 4);
+            // Validate every payload before logging any output.
+            const spans = [];
+            let total = 0;
+            for (let i = 0; i < count; i++) {
+              const entry = view(p + i * 8, 8);
+              const start = entry.getUint32(0, true), length = entry.getUint32(4, true);
+              bytes(start, length);
+              total += length;
+              if (total > 4294967295) return EINVAL;
+              spans.push([start, length]);
+            }
+            for (const [start, length] of spans) {
+              const text = decoders[fd].decode(bytes(start, length), { stream: true });
+              if (text) {
+                if (fd === 2) console.error(text);
+                else console.log(text);
+              }
+            }
+            view(nwritten, 4).setUint32(0, total, true);
+            return 0;
+          }),
+          fd_fdstat_get: checked((fd, result) => {
+            if (!std(fd)) return EBADF;
+            bytes(result, 24).fill(0);
+            const stat = view(result, 24);
+            stat.setUint8(0, 2); // character device
+            stat.setUint16(2, 0, true); // no nonblocking support
+            stat.setBigUint64(8, fd === 0 ? 0n : 64n, true); // FD_WRITE only
+            stat.setBigUint64(16, 0n, true); // no inheritable rights
+            return 0;
+          }),
+          proc_exit: (code) => { throw new Error(`WASI proc_exit(${u32(code)})`); },
+          poll_oneoff: new WebAssembly.Suspending(pollClock),
+          sched_yield: () => ENOTSUP,
+          fd_close: (fd) => deny(fd),
+          fd_filestat_set_size: (fd, size) => deny(fd),
+          fd_pread: (fd, iovs, count, offset, nread) => deny(fd),
+          fd_pwrite: (fd, iovs, count, offset, nwritten) => deny(fd),
+          fd_read: (fd, iovs, count, nread) => deny(fd),
+          fd_readdir: (fd, buffer, length, cookie, nwritten) => deny(fd),
+          fd_seek: (fd, offset, whence, newoffset) => deny(fd),
+          fd_fdstat_set_rights: (fd, base, inheriting) => deny(fd),
+          fd_filestat_get: (fd, result) => deny(fd),
+          fd_sync: (fd) => deny(fd),
+          fd_fdstat_set_flags: (fd, flags) => deny(fd),
+          fd_prestat_get: (fd, result) => EBADF,
+          fd_prestat_dir_name: (fd, path, length) => EBADF,
+          path_create_directory: (fd, path, length) => deny(fd),
+          path_filestat_get: (fd, flags, path, length, result) => deny(fd),
+          path_filestat_set_times: (fd, flags, path, length, atim, mtim, fstflags) => deny(fd),
+          path_link: (oldfd, flags, oldpath, oldlen, newfd, newpath, newlen) => deny(oldfd),
+          path_readlink: (fd, path, length, buffer, capacity, nwritten) => deny(fd),
+          path_remove_directory: (fd, path, length) => deny(fd),
+          path_rename: (oldfd, oldpath, oldlen, newfd, newpath, newlen) => deny(oldfd),
+          path_symlink: (oldpath, oldlen, fd, newpath, newlen) => deny(fd),
+          path_unlink_file: (fd, path, length) => deny(fd),
+          path_open: (fd, flags, path, length, oflags, base, inheriting, fdflags, result) => deny(fd),
+          sock_accept: (fd, flags, result) => deny(fd),
+          sock_shutdown: (fd, flags) => deny(fd),
+        },
+      };
+    }
 
-	if (!globalThis.crypto) {
-		throw new Error("globalThis.crypto is not available, polyfill required (crypto.getRandomValues only)");
-	}
-
-	if (!globalThis.performance) {
-		throw new Error("globalThis.performance is not available, polyfill required (performance.now only)");
-	}
-
-	if (!globalThis.TextEncoder) {
-		throw new Error("globalThis.TextEncoder is not available, polyfill required");
-	}
-
-	if (!globalThis.TextDecoder) {
-		throw new Error("globalThis.TextDecoder is not available, polyfill required");
-	}
-
-	const encoder = new TextEncoder("utf-8");
-	const decoder = new TextDecoder("utf-8");
-	let reinterpretBuf = new DataView(new ArrayBuffer(8));
-	var logLine = [];
-	const wasmExit = {}; // thrown to exit via proc_exit (not an error)
-
-	globalThis.Go = class {
-		constructor() {
-			this._callbackTimeouts = new Map();
-			this._nextCallbackTimeoutID = 1;
-
-			const mem = () => {
-				// The buffer may change when requesting more memory.
-				return new DataView(this._inst.exports.memory.buffer);
-			}
-
-			const unboxValue = (v_ref) => {
-				reinterpretBuf.setBigInt64(0, v_ref, true);
-				const f = reinterpretBuf.getFloat64(0, true);
-				if (f === 0) {
-					return undefined;
-				}
-				if (!isNaN(f)) {
-					return f;
-				}
-
-				const id = v_ref & 0xffffffffn;
-				return this._values[id];
-			}
-
-
-			const loadValue = (addr) => {
-				let v_ref = mem().getBigUint64(addr, true);
-				return unboxValue(v_ref);
-			}
-
-			const boxValue = (v) => {
-				const nanHead = 0x7FF80000n;
-
-				if (typeof v === "number") {
-					if (isNaN(v)) {
-						return nanHead << 32n;
-					}
-					if (v === 0) {
-						return (nanHead << 32n) | 1n;
-					}
-					reinterpretBuf.setFloat64(0, v, true);
-					return reinterpretBuf.getBigInt64(0, true);
-				}
-
-				switch (v) {
-					case undefined:
-						return 0n;
-					case null:
-						return (nanHead << 32n) | 2n;
-					case true:
-						return (nanHead << 32n) | 3n;
-					case false:
-						return (nanHead << 32n) | 4n;
-				}
-
-				let id = this._ids.get(v);
-				if (id === undefined) {
-					id = this._idPool.pop();
-					if (id === undefined) {
-						id = BigInt(this._values.length);
-					}
-					this._values[id] = v;
-					this._goRefCounts[id] = 0;
-					this._ids.set(v, id);
-				}
-				this._goRefCounts[id]++;
-				let typeFlag = 1n;
-				switch (typeof v) {
-					case "string":
-						typeFlag = 2n;
-						break;
-					case "symbol":
-						typeFlag = 3n;
-						break;
-					case "function":
-						typeFlag = 4n;
-						break;
-				}
-				return id | ((nanHead | typeFlag) << 32n);
-			}
-
-			const storeValue = (addr, v) => {
-				let v_ref = boxValue(v);
-				mem().setBigUint64(addr, v_ref, true);
-			}
-
-			const loadSlice = (array, len, cap) => {
-				return new Uint8Array(this._inst.exports.memory.buffer, array, len);
-			}
-
-			const loadSliceOfValues = (array, len, cap) => {
-				const a = new Array(len);
-				for (let i = 0; i < len; i++) {
-					a[i] = loadValue(array + i * 8);
-				}
-				return a;
-			}
-
-			const loadString = (ptr, len) => {
-				return decoder.decode(new DataView(this._inst.exports.memory.buffer, ptr, len));
-			}
-
-			const timeOrigin = Date.now() - performance.now();
-			const wasi_EBADF = 8;
-			const wasi_ENOSYS = 52;
-			this.importObject = {
-				wasi_snapshot_preview1: {
-					// https://github.com/WebAssembly/WASI/blob/snapshot-01/phases/snapshot/docs.md
-					fd_write: function(fd, iovs_ptr, iovs_len, nwritten_ptr) {
-						iovs_ptr >>>= 0;
-						iovs_len >>>= 0;
-						nwritten_ptr >>>= 0;
-						let nwritten = 0;
-						if (fd == 1) {
-							for (let iovs_i = 0; iovs_i < iovs_len; iovs_i++) {
-								let iov_ptr = iovs_ptr + iovs_i * 8; // assuming wasm32
-								let ptr = mem().getUint32(iov_ptr + 0, true);
-								let len = mem().getUint32(iov_ptr + 4, true);
-								nwritten += len;
-								for (let i = 0; i < len; i++) {
-									let c = mem().getUint8(ptr + i);
-									if (c == 13) { // CR
-										// ignore
-									} else if (c == 10) { // LF
-										// write line
-										let line = decoder.decode(new Uint8Array(logLine));
-										logLine = [];
-										console.log(line);
-									} else {
-										logLine.push(c);
-									}
-								}
-							}
-						} else {
-							console.error('invalid file descriptor:', fd);
-						}
-						mem().setUint32(nwritten_ptr, nwritten, true);
-						return 0;
-					},
-					fd_read: () => wasi_ENOSYS,
-					fd_close: () => wasi_ENOSYS,
-					fd_fdstat_get: () => wasi_ENOSYS,
-					fd_prestat_get: () => wasi_EBADF, // wasi-libc relies on this errno value
-					fd_prestat_dir_name: () => wasi_ENOSYS,
-					fd_seek: () => wasi_ENOSYS,
-					path_open: () => wasi_ENOSYS,
-					proc_exit: (code) => {
-						this.exited = true;
-						this.exitCode = code;
-						this._resolveExitPromise();
-						throw wasmExit;
-					},
-					random_get: (bufPtr, bufLen) => {
-						bufPtr >>>= 0;
-						bufLen >>>= 0;
-						crypto.getRandomValues(loadSlice(bufPtr, bufLen));
-						return 0;
-					},
-				},
-				gojs: {
-					// func ticks() int64
-					"runtime.ticks": () => {
-						return BigInt((timeOrigin + performance.now()) * 1e6);
-					},
-
-					// func getRandomData(r []byte)
-					"runtime.getRandomData": (slice_ptr, slice_len, slice_cap) => {
-						slice_ptr >>>= 0;
-						slice_len >>>= 0;
-						crypto.getRandomValues(loadSlice(slice_ptr, slice_len, slice_cap));
-					},
-
-					// func sleepTicks(timeout int64)
-					"runtime.sleepTicks": (timeout) => {
-						// Do not sleep, only reactivate scheduler after the given timeout.
-						setTimeout(() => {
-							if (this.exited) return;
-							try {
-								this._inst.exports.go_scheduler();
-							} catch (e) {
-								if (e !== wasmExit) throw e;
-							}
-						}, Number(timeout) / 1e6);
-					},
-
-					// func finalizeRef(v ref)
-					"syscall/js.finalizeRef": (v_ref) => {
-						// Note: TinyGo does not support finalizers so this is only called
-						// for one specific case, by js.go:jsString. and can/might leak memory.
-						const id = v_ref & 0xffffffffn;
-						if (this._goRefCounts?.[id] !== undefined) {
-							this._goRefCounts[id]--;
-							if (this._goRefCounts[id] === 0) {
-								const v = this._values[id];
-								this._values[id] = null;
-								this._ids.delete(v);
-								this._idPool.push(id);
-							}
-						} else {
-							console.error("syscall/js.finalizeRef: unknown id", id);
-						}
-					},
-
-					// func stringVal(value string) ref
-					"syscall/js.stringVal": (value_ptr, value_len) => {
-						value_ptr >>>= 0;
-						value_len >>>= 0;
-						const s = loadString(value_ptr, value_len);
-						return boxValue(s);
-					},
-
-					// func valueGet(v ref, p string) ref
-					"syscall/js.valueGet": (v_ref, p_ptr, p_len) => {
-						p_ptr >>>= 0;
-						p_len >>>= 0;
-						let prop = loadString(p_ptr, p_len);
-						let v = unboxValue(v_ref);
-						let result = Reflect.get(v, prop);
-						return boxValue(result);
-					},
-
-					// func valueSet(v ref, p string, x ref)
-					"syscall/js.valueSet": (v_ref, p_ptr, p_len, x_ref) => {
-						p_ptr >>>= 0;
-						p_len >>>= 0;
-						const v = unboxValue(v_ref);
-						const p = loadString(p_ptr, p_len);
-						const x = unboxValue(x_ref);
-						Reflect.set(v, p, x);
-					},
-
-					// func valueDelete(v ref, p string)
-					"syscall/js.valueDelete": (v_ref, p_ptr, p_len) => {
-						p_ptr >>>= 0;
-						p_len >>>= 0;
-						const v = unboxValue(v_ref);
-						const p = loadString(p_ptr, p_len);
-						Reflect.deleteProperty(v, p);
-					},
-
-					// func valueIndex(v ref, i int) ref
-					"syscall/js.valueIndex": (v_ref, i) => {
-						return boxValue(Reflect.get(unboxValue(v_ref), i));
-					},
-
-					// valueSetIndex(v ref, i int, x ref)
-					"syscall/js.valueSetIndex": (v_ref, i, x_ref) => {
-						Reflect.set(unboxValue(v_ref), i, unboxValue(x_ref));
-					},
-
-					// func valueCall(v ref, m string, args []ref) (ref, bool)
-					"syscall/js.valueCall": (ret_addr, v_ref, m_ptr, m_len, args_ptr, args_len, args_cap) => {
-						ret_addr >>>= 0;
-						m_ptr >>>= 0;
-						m_len >>>= 0;
-						args_ptr >>>= 0;
-						args_len >>>= 0;
-						const v = unboxValue(v_ref);
-						const name = loadString(m_ptr, m_len);
-						const args = loadSliceOfValues(args_ptr, args_len, args_cap);
-						try {
-							const m = Reflect.get(v, name);
-							storeValue(ret_addr, Reflect.apply(m, v, args));
-							mem().setUint8(ret_addr + 8, 1);
-						} catch (err) {
-							storeValue(ret_addr, err);
-							mem().setUint8(ret_addr + 8, 0);
-						}
-					},
-
-					// func valueInvoke(v ref, args []ref) (ref, bool)
-					"syscall/js.valueInvoke": (ret_addr, v_ref, args_ptr, args_len, args_cap) => {
-						ret_addr >>>= 0;
-						args_ptr >>>= 0;
-						args_len >>>= 0;
-						try {
-							const v = unboxValue(v_ref);
-							const args = loadSliceOfValues(args_ptr, args_len, args_cap);
-							storeValue(ret_addr, Reflect.apply(v, undefined, args));
-							mem().setUint8(ret_addr + 8, 1);
-						} catch (err) {
-							storeValue(ret_addr, err);
-							mem().setUint8(ret_addr + 8, 0);
-						}
-					},
-
-					// func valueNew(v ref, args []ref) (ref, bool)
-					"syscall/js.valueNew": (ret_addr, v_ref, args_ptr, args_len, args_cap) => {
-						ret_addr >>>= 0;
-						args_ptr >>>= 0;
-						args_len >>>= 0;
-						const v = unboxValue(v_ref);
-						const args = loadSliceOfValues(args_ptr, args_len, args_cap);
-						try {
-							storeValue(ret_addr, Reflect.construct(v, args));
-							mem().setUint8(ret_addr + 8, 1);
-						} catch (err) {
-							storeValue(ret_addr, err);
-							mem().setUint8(ret_addr + 8, 0);
-						}
-					},
-
-					// func valueLength(v ref) int
-					"syscall/js.valueLength": (v_ref) => {
-						return unboxValue(v_ref).length;
-					},
-
-					// valuePrepareString(v ref) (ref, int)
-					"syscall/js.valuePrepareString": (ret_addr, v_ref) => {
-						ret_addr >>>= 0;
-						const s = String(unboxValue(v_ref));
-						const str = encoder.encode(s);
-						storeValue(ret_addr, str);
-						mem().setInt32(ret_addr + 8, str.length, true);
-					},
-
-					// valueLoadString(v ref, b []byte)
-					"syscall/js.valueLoadString": (v_ref, slice_ptr, slice_len, slice_cap) => {
-						slice_ptr >>>= 0;
-						slice_len >>>= 0;
-						const str = unboxValue(v_ref);
-						loadSlice(slice_ptr, slice_len, slice_cap).set(str);
-					},
-
-					// func valueInstanceOf(v ref, t ref) bool
-					"syscall/js.valueInstanceOf": (v_ref, t_ref) => {
-						return unboxValue(v_ref) instanceof unboxValue(t_ref);
-					},
-
-					// func copyBytesToGo(dst []byte, src ref) (int, bool)
-					"syscall/js.copyBytesToGo": (ret_addr, dest_addr, dest_len, dest_cap, src_ref) => {
-						ret_addr >>>= 0;
-						dest_addr >>>= 0;
-						dest_len >>>= 0;
-						let num_bytes_copied_addr = ret_addr;
-						let returned_status_addr = ret_addr + 4; // Address of returned boolean status variable
-
-						const dst = loadSlice(dest_addr, dest_len);
-						const src = unboxValue(src_ref);
-						if (!(src instanceof Uint8Array || src instanceof Uint8ClampedArray)) {
-							mem().setUint8(returned_status_addr, 0); // Return "not ok" status
-							return;
-						}
-						const toCopy = src.subarray(0, dst.length);
-						dst.set(toCopy);
-						mem().setUint32(num_bytes_copied_addr, toCopy.length, true);
-						mem().setUint8(returned_status_addr, 1); // Return "ok" status
-					},
-
-					// copyBytesToJS(dst ref, src []byte) (int, bool)
-					// Originally copied from upstream Go project, then modified:
-					//   https://github.com/golang/go/blob/3f995c3f3b43033013013e6c7ccc93a9b1411ca9/misc/wasm/wasm_exec.js#L404-L416
-					"syscall/js.copyBytesToJS": (ret_addr, dst_ref, src_addr, src_len, src_cap) => {
-						ret_addr >>>= 0;
-						src_addr >>>= 0;
-						src_len >>>= 0;
-						let num_bytes_copied_addr = ret_addr;
-						let returned_status_addr = ret_addr + 4; // Address of returned boolean status variable
-
-						const dst = unboxValue(dst_ref);
-						const src = loadSlice(src_addr, src_len);
-						if (!(dst instanceof Uint8Array || dst instanceof Uint8ClampedArray)) {
-							mem().setUint8(returned_status_addr, 0); // Return "not ok" status
-							return;
-						}
-						const toCopy = src.subarray(0, dst.length);
-						dst.set(toCopy);
-						mem().setUint32(num_bytes_copied_addr, toCopy.length, true);
-						mem().setUint8(returned_status_addr, 1); // Return "ok" status
-					},
-				}
-			};
-
-			// Go 1.20 uses 'env'. Go 1.21 uses 'gojs'.
-			// For compatibility, we use both as long as Go 1.20 is supported.
-			this.importObject.env = this.importObject.gojs;
-		}
-
-		async run(instance) {
-			this._inst = instance;
-			this._values = [ // JS values that Go currently has references to, indexed by reference id
-				NaN,
-				0,
-				null,
-				true,
-				false,
-				globalThis,
-				this,
-			];
-			this._goRefCounts = []; // number of references that Go has to a JS value, indexed by reference id
-			this._ids = new Map();  // mapping from JS values to reference ids
-			this._idPool = [];      // unused ids that have been garbage collected
-			this.exited = false;    // whether the Go program has exited
-			this.exitCode = 0;
-			// syscall/js.handleEvent reads _pendingEvent and returns early only when
-			// it IsNull(). Leaving it `undefined` is not null, so handleEvent falls
-			// through to cb.Get("id") and panics with "call of Value.Get on
-			// undefined", which surfaces as RuntimeError: unreachable. Upstream Go's
-			// wasm_exec.js initializes this in its constructor; this line restores
-			// parity. Any resume() that runs without a pending event -- and resume()
-			// always spawns a handleEvent goroutine -- depends on it.
-			this._pendingEvent = null; // event awaiting dispatch by syscall/js.handleEvent
-
-			if (this._inst.exports._start) {
-				let exitPromise = new Promise((resolve, reject) => {
-					this._resolveExitPromise = resolve;
-				});
-
-				// Run program, but catch the wasmExit exception that's thrown
-				// to return back here.
-				try {
-					this._inst.exports._start();
-				} catch (e) {
-					if (e !== wasmExit) throw e;
-				}
-
-				await exitPromise;
-				return this.exitCode;
-			} else {
-				this._inst.exports._initialize();
-			}
-		}
-
-		_resume() {
-			if (this.exited) {
-				throw new Error("Go program has already exited");
-			}
-			try {
-				this._inst.exports.resume();
-			} catch (e) {
-				if (e !== wasmExit) throw e;
-			}
-			if (this.exited) {
-				this._resolveExitPromise();
-			}
-		}
-
-		_makeFuncWrapper(id) {
-			const go = this;
-			return function() {
-				const event = { id: id, this: this, args: arguments };
-				go._pendingEvent = event;
-				go._resume();
-				return event.result;
-			};
-		}
-	}
+    async run(inst) {
+      if (this._started) throw new Error("Go reactor run is single-use");
+      if (!(inst?.exports?.memory instanceof WebAssembly.Memory) ||
+          typeof inst.exports._initialize !== "function") {
+        throw new TypeError("Expected reactor exports memory and _initialize");
+      }
+      this._started = true;
+      this._memory = inst.exports.memory;
+      // Retain the instance for subsequent scalar ABI calls and Go heap lifetime.
+      this._instance = inst;
+      const exports = Object.create(null);
+      for (const [name, value] of Object.entries(inst.exports)) {
+        exports[name] = typeof value === 'function' ? WebAssembly.promising(value) : value;
+      }
+      this.exports = Object.freeze(exports);
+      await this.exports._initialize();
+    }
+  };
 })();
-

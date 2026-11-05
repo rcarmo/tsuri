@@ -1,40 +1,49 @@
 {
-  "schema": "tsuri-client-provenance-v1",
-  "build_id": "d633daf003e3ff80",
-  "tinygo": "0.42.0",
+  "schema": "tsuri-client-provenance-v3",
+  "build_id": "ac099b955c613568",
+  "runtime": "tinygo-wasip1-jspi",
   "go": "go1.27.1",
+  "tinygo": "0.44.0",
   "llvm": "22.1.4",
+  "binaryen": "wasm-opt version 131 (version_131)",
   "command": [
     "tinygo",
     "build",
-    "-o",
-    "core.wasm",
-    "-target",
-    "wasm",
-    "-opt",
-    "z",
+    "-target=wasip1",
+    "-buildmode=c-shared",
+    "-scheduler=none",
+    "-opt=2",
     "-no-debug",
-    "-scheduler",
-    "asyncify",
-    "./client/core"
+    "-trimpath",
+    "-o",
+    "core-unoptimised.wasm",
+    "./client/go-core"
   ],
-  "sources": "3ddb01b9a8cfb650b9850d291b288a308c1dec03605aa955614e133c5c051485",
+  "optimise_command": [
+    "wasm-opt",
+    "-O3",
+    "--converge",
+    "core-unoptimised.wasm",
+    "-o",
+    "core.wasm"
+  ],
+  "sources": "74bb0d8500ffc83bb83bebf9eabb413e6b77a32c3c5a04e858a5aceb952c0814",
   "assets": {
     "core.wasm": {
-      "digest": "049fd81d57c6d2f7c660e5efb44c513175e663fad9e6bc5d516ef8e665cde79f",
-      "size": 2316106
+      "digest": "3498017e2490f61e49d67d8349ee306617140131dfb4ae4baa267ff4fea1d287",
+      "size": 1481700
     },
     "tsuri.js": {
-      "digest": "21a8d4e4e68bb0bedcd46b18d9f06b3d06c0540bc90beb41ae6cd3cf1c59dbd4",
-      "size": 7971
+      "digest": "d28fc42e492d3ca972506e3074e13b69d420ec7c375fb07c3af059141235150f",
+      "size": 10105
     },
     "wasm_exec.js": {
-      "digest": "2d75ac9b1d4bfc5c53e35e42a43ec4a2aaa2e95a21cc6d1b6e21bc2a53e05cbf",
-      "size": 17089
+      "digest": "1bc8ef0cecde66497b1fae4308cddb6b771e48c9c0fe5b90c9e8dd88385e6d22",
+      "size": 9837
     },
     "worker.js": {
-      "digest": "9516d4118dbdd230063bb490f9e7a617fff59166e2efbb785562c4d09aad54f0",
-      "size": 3665
+      "digest": "7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9",
+      "size": 13607
     }
   }
 }
