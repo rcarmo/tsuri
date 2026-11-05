@@ -100,8 +100,11 @@ func TestEnvelopeAcceptsPreparedCandidateReadOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(e.objects) != len(p.Public)+len(p.Private) || len(e.records) != len(e.objects) {
+	if len(e.objects) != len(p.Public)+len(p.Private) {
 		t.Fatal("envelope omitted an object")
+	}
+	if len(e.records) != 0 {
+		t.Fatal("envelope retained decoded object payloads")
 	}
 	after := objectFiles(t, s)
 	if len(before) != len(after) {

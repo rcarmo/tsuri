@@ -26,6 +26,7 @@ Feature: One content-defined layout supports updates and reads
     And a saved spooled plan reopens and verifies from its private snapshot without retaining all extracted inputs
     And the initial CLI site build uses the spooled path through a separate prepare and publish
     And repeated native statistics lookups use bounded validated rows without weakening contextual checks
+    And publication envelope checks release decoded object payloads after validation
 
   @TSURI-006 @SC-071 @native
   Scenario: Content-defined edits preserve canonical shape and bounded windows
