@@ -110,6 +110,26 @@ func TestChangeSpoolFailureAndCancellation(t *testing.T) {
 			t.Fatal("accepted invalid winning document")
 		}
 	})
+	t.Run("truncated scratch", func(t *testing.T) {
+		s, err := NewChangeSpool(root, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer s.Close()
+		d := document(t, "a")
+		if err := s.Append(ctx, Change{Upsert: &d}); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.file.Truncate(9); err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Seal(ctx); err == nil {
+			t.Fatal("accepted truncated scratch")
+		}
+		if err := s.Walk(ctx, func(Change) error { return nil }); err == nil {
+			t.Fatal("walked truncated scratch")
+		}
+	})
 	t.Run("cancellation and callback", func(t *testing.T) {
 		s, err := NewChangeSpool(root, false)
 		if err != nil {
