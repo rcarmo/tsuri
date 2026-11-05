@@ -5,7 +5,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"reflect"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -70,8 +69,18 @@ func TestSpooledPlanHandoff(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer plan.Close()
-	if !plan.Spooled() || !reflect.DeepEqual(plan.Pointer, original.Pointer) {
-		t.Fatal("reopened plan differs")
+	wantPointer, err := state.EncodePointer(original.Pointer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gotPointer, err := state.EncodePointer(plan.Pointer)
+	if err != nil || !plan.Spooled() || !bytes.Equal(gotPointer, wantPointer) {
+		t.Fatalf("reopened plan differs: %v", err)
+	}
+	for _, change := range plan.Changes.Changes {
+		if change.Upsert != nil && (len(change.Upsert.Extraction.Tokens) != 0 || change.Upsert.Extraction.DisplayText != "") {
+			t.Fatal("reopened plan retained extraction")
+		}
 	}
 	reencoded, err := build.EncodePlan(plan)
 	if err != nil || !bytes.Equal(raw, reencoded) {
@@ -84,6 +93,39 @@ func TestSpooledPlanHandoff(t *testing.T) {
 	receipt, err := Publish(ctx, reopened, host, plan, Options{Verify: VerifyCandidate})
 	if err != nil || receipt == nil || !receipt.Verified {
 		t.Fatalf("reopened publication: %v %v", receipt, err)
+	}
+}
+
+func TestSpooledPlanHandoffCorruption(t *testing.T) {
+	ctx := context.Background()
+	for _, mode := range []string{"missing", "corrupt"} {
+		t.Run(mode, func(t *testing.T) {
+			store, plan, _, _ := spooledPlanFixture(t)
+			raw, err := build.SavePlan(ctx, store, plan)
+			if err != nil {
+				t.Fatal(err)
+			}
+			files, err := os.ReadDir(filepath.Join(store.Dir(), "plan-inputs"))
+			if err != nil || len(files) != 1 {
+				t.Fatalf("snapshot inventory: %v %v", files, err)
+			}
+			path := filepath.Join(store.Dir(), "plan-inputs", files[0].Name())
+			if mode == "missing" {
+				err = os.Remove(path)
+			} else {
+				err = os.WriteFile(path, []byte("corrupt"), 0600)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := objectFiles(t, store)
+			if decoded, err := build.DecodePlan(ctx, store, raw); err == nil || decoded != nil {
+				t.Fatal("accepted missing or corrupt snapshot")
+			}
+			if !sameJSON(before, objectFiles(t, store)) {
+				t.Fatal("failed reopen mutated store")
+			}
+		})
 	}
 }
 

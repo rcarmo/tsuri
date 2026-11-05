@@ -20,14 +20,15 @@ type changeLocation struct {
 // ChangeSpool snapshots change payloads in disposable scratch. It is not safe
 // for concurrent use. Close must be called after the last walk.
 type ChangeSpool struct {
-	dir      string
-	file     *os.File
-	winners  map[string]changeLocation
-	keys     []string
-	complete bool
-	sealed   bool
-	closed   bool
-	failed   error
+	dir        string
+	file       *os.File
+	winners    map[string]changeLocation
+	keys       []string
+	complete   bool
+	sealed     bool
+	closed     bool
+	failed     error
+	persistent bool
 }
 
 // NewChangeSpool creates a private spool below an existing scratch directory.
@@ -185,5 +186,63 @@ func (s *ChangeSpool) Close() error {
 		return nil
 	}
 	s.closed = true
+	if s.persistent {
+		return s.file.Close()
+	}
 	return errors.Join(s.file.Close(), os.RemoveAll(s.dir))
+}
+
+// snapshot returns the caller-owned input as a bounded reader.
+func (s *ChangeSpool) snapshot() (io.Reader, error) {
+	if s == nil || s.closed || !s.sealed {
+		return nil, invalid("change spool is not readable")
+	}
+	info, err := s.file.Stat()
+	if err != nil {
+		return nil, err
+	}
+	return io.NewSectionReader(s.file, 0, info.Size()), nil
+}
+
+// openSnapshot indexes a validated durable snapshot without retaining payloads.
+func openSnapshot(ctx context.Context, file *os.File, size int64, complete bool) (*ChangeSpool, error) {
+	s := &ChangeSpool{file: file, winners: map[string]changeLocation{}, complete: complete, persistent: true}
+	var offset int64
+	for offset < size {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		var header [8]byte
+		if size-offset < 8 {
+			return nil, invalid("truncated change snapshot header")
+		}
+		if _, err := file.ReadAt(header[:], offset); err != nil {
+			return nil, err
+		}
+		length := binary.BigEndian.Uint64(header[:])
+		offset += 8
+		if length == 0 || length > uint64(size-offset) {
+			return nil, invalid("invalid change snapshot row length")
+		}
+		var change Change
+		if err := gob.NewDecoder(io.NewSectionReader(file, offset, int64(length))).Decode(&change); err != nil {
+			return nil, err
+		}
+		if (change.Upsert == nil) == (change.Remove == "") {
+			return nil, invalid("invalid change snapshot action")
+		}
+		key := change.Remove
+		if change.Upsert != nil {
+			key = change.Upsert.SourceKey
+		}
+		if key == "" || !text(key) || strings.ContainsRune(key, 0) {
+			return nil, invalid("invalid change snapshot key")
+		}
+		s.winners[key] = changeLocation{offset: offset, size: int64(length)}
+		offset += int64(length)
+	}
+	if err := s.Seal(ctx); err != nil {
+		return nil, err
+	}
+	return s, nil
 }

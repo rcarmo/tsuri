@@ -333,7 +333,7 @@ func (w *world) durableInputSnapshot() error {
 }
 
 func (w *world) spooledHandoff() error {
-	return w.observe("spooled-handoff", "./publish", "TestSpooledPlanHandoff")
+	return w.observe("spooled-handoff", "./publish", "TestSpooledPlanHandoff", "TestSpooledPlanHandoffCorruption")
 }
 
 func (w *world) sparseFixture() error {

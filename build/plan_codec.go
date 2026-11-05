@@ -16,6 +16,11 @@ const MaxPlanJSONSize = state.PlanLimit
 
 // savedPlan contains no runtime handles, decoded manifest roots or object bodies.
 // Pointer JSON owns its role-selected root decoding in the state package.
+type planInputSnapshot struct {
+	Digest format.Digest `json:"digest"`
+	Size   int64         `json:"size"`
+}
+
 type savedPlan struct {
 	Schema      string              `json:"schema"`
 	Parent      format.Digest       `json:"parent"`
@@ -25,6 +30,7 @@ type savedPlan struct {
 	Released    []format.Descriptor `json:"released"`
 	ClientFiles []index.AssetFile   `json:"client_files"`
 	Changes     ChangeSet           `json:"changes"`
+	Input       *planInputSnapshot  `json:"input,omitempty"`
 	Counters    Counters            `json:"counters"`
 	Unchanged   bool                `json:"unchanged"`
 }
@@ -43,7 +49,7 @@ func planDescriptors(objects []tree.Object) []format.Descriptor {
 // EncodePlan encodes a durable preparation handoff without immutable object bytes.
 // Delta verification remains the publication controller's responsibility.
 func EncodePlan(p *Plan) ([]byte, error) {
-	if p == nil || p.DryRun || p.spool != nil {
+	if p == nil || p.DryRun || p.spool != nil && p.inputSnapshot == nil {
 		return nil, invalid("only durable preparation plans can be saved")
 	}
 	parent := format.Digest("")
@@ -54,7 +60,7 @@ func EncodePlan(p *Plan) ([]byte, error) {
 	if err != nil {
 		return nil, invalid("invalid plan pointer")
 	}
-	wire := savedPlan{Schema: "tsuri-plan-2", Parent: parent, Pointer: pointer, Public: planDescriptors(p.Public), Private: planDescriptors(p.Private), Released: p.Released, ClientFiles: p.ClientFiles, Changes: p.Changes, Counters: p.Counters, Unchanged: p.Unchanged}
+	wire := savedPlan{Schema: "tsuri-plan-2", Parent: parent, Pointer: pointer, Public: planDescriptors(p.Public), Private: planDescriptors(p.Private), Released: p.Released, ClientFiles: p.ClientFiles, Changes: p.Changes, Input: p.inputSnapshot, Counters: p.Counters, Unchanged: p.Unchanged}
 	raw, err := json.Marshal(wire)
 	if err != nil || len(raw) > MaxPlanJSONSize {
 		return nil, invalid("plan cannot be encoded within its JSON limit")
@@ -68,14 +74,11 @@ func SavePlan(ctx context.Context, s *state.Store, p *Plan) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if s == nil {
-		return nil, invalid("missing private store")
+	if s == nil || p == nil || p.DryRun {
+		return nil, invalid("missing private store or durable plan")
 	}
-	raw, err := EncodePlan(p)
-	if err != nil {
-		return nil, err
-	}
-	err = s.WithLock(ctx, func(tx *state.Locked) error {
+	var raw []byte
+	err := s.WithLock(ctx, func(tx *state.Locked) error {
 		parent, err := tx.Root()
 		if err != nil {
 			return err
@@ -97,7 +100,27 @@ func SavePlan(ctx context.Context, s *state.Store, p *Plan) ([]byte, error) {
 		if bound == nil || bound.Digest != hashBytes(pointer) {
 			return &state.Error{Code: state.CodeConflict, Message: "plan candidate changed before saving"}
 		}
-		return tx.WritePlan(raw)
+		copyPlan := *p
+		if p.spool != nil {
+			reader, err := p.spool.snapshot()
+			if err != nil {
+				return err
+			}
+			digest, size, err := tx.PutPlanInput(reader)
+			if err != nil {
+				return err
+			}
+			copyPlan.inputSnapshot = &planInputSnapshot{Digest: digest, Size: size}
+		}
+		raw, err = EncodePlan(&copyPlan)
+		if err != nil {
+			return err
+		}
+		if err = tx.WritePlan(raw); err != nil {
+			return err
+		}
+		p.inputSnapshot = copyPlan.inputSnapshot
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -154,7 +177,26 @@ func DecodePlan(ctx context.Context, s *state.Store, raw []byte) (*Plan, error) 
 	if bound == nil || bound.Digest != hashBytes(pointer) {
 		return nil, &state.Error{Code: state.CodeConflict, Message: "saved plan differs from stored candidate"}
 	}
-	return readSavedPlan(ctx, s, wire, pointerModel, parent, bound)
+	plan, err := readSavedPlan(ctx, s, wire, pointerModel, parent, bound)
+	if err != nil {
+		return nil, err
+	}
+	if wire.Input != nil {
+		if parent != nil || wire.Unchanged {
+			return nil, invalid("spooled plan requires an initial candidate")
+		}
+		file, err := s.OpenPlanInput(ctx, wire.Input.Digest, wire.Input.Size)
+		if err != nil {
+			return nil, planReadError(err)
+		}
+		spool, err := openSnapshot(ctx, file, wire.Input.Size, wire.Changes.Complete)
+		if err != nil {
+			_ = file.Close()
+			return nil, planReadError(err)
+		}
+		plan.spool, plan.ownsSpool, plan.inputSnapshot = spool, true, wire.Input
+	}
+	return plan, nil
 }
 
 func readSavedPlan(ctx context.Context, s *state.Store, wire savedPlan, pointer state.Pointer, parent, bound *state.Snapshot) (result *Plan, resultErr error) {

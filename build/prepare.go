@@ -52,10 +52,18 @@ type Plan struct {
 	Unchanged, DryRun bool
 	source            *state.Store
 	spool             *ChangeSpool
+	ownsSpool         bool
+	inputSnapshot     *planInputSnapshot
 }
 
 // Close releases resources owned by a reopened plan.
-func (p *Plan) Close() error { return nil }
+func (p *Plan) Close() error {
+	if p == nil || !p.ownsSpool {
+		return nil
+	}
+	p.ownsSpool = false
+	return p.spool.Close()
+}
 
 // Spooled reports whether this plan still depends on disposable input scratch.
 func (p *Plan) Spooled() bool { return p != nil && p.spool != nil }
