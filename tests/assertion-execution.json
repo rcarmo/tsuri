@@ -45494,6 +45494,1796 @@
         }
       ],
       "suites": []
+    },
+    {
+      "id": "A-SC072-001",
+      "review": "The corpus step validates the complete retained measurement against the seeded corpus and named binary, commands, traces and ratified limits before later scenario steps run. Named tests cover admission and rejection behaviour. A complete SC-072 execution and native test passes are required; synthetic fixtures and source pins are not measurement receipts.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^the complete seeded 65536-page R65k corpus with its reproducible digest$",
+          "registration_line": 233,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^the corpus binary commands resources and required request traces are identified$",
+          "registration_line": 235,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^the retained initial site contains exactly the seeded corpus files$",
+          "registration_line": 236,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^the retained mutation inputs match the seeded operation stream$",
+          "registration_line": 237,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "internal/refcorpus/acceptance_test.go",
+          "source_sha256": "9987d720e889618739d8d12e802e847def454db37814037e1c8fef99b167bc02",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 12955,
+              "sha256": "9987d720e889618739d8d12e802e847def454db37814037e1c8fef99b167bc02"
+            }
+          ],
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestR65kRetainedInitialSite"
+          ]
+        },
+        {
+          "path": "internal/refcorpus/corpus_test.go",
+          "source_sha256": "5532778c227dc37a8525faf589ed615ad623d2e8c942bc92a0896af43d49e619",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 4195,
+              "sha256": "5532778c227dc37a8525faf589ed615ad623d2e8c942bc92a0896af43d49e619"
+            }
+          ],
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestMutationsDeterministicAndDoNotReuseIDs"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC072-002",
+      "review": "The corpus step validates the complete retained measurement against the seeded corpus and named binary, commands, traces and ratified limits before later scenario steps run. Named tests cover admission and rejection behaviour. A complete SC-072 execution and native test passes are required; synthetic fixtures and source pins are not measurement receipts.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^the complete seeded 65536-page R65k corpus with its reproducible digest$",
+          "registration_line": 233,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^the initial build eight mutation batches and seven queries are measured$",
+          "registration_line": 234,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^retained head manifest and cold query and data phase traces bind the measured generation$",
+          "registration_line": 238,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "internal/refcorpus/measure_test.go",
+          "source_sha256": "edfb72ba458913364002eefb32cb866d2b48386ed58a4e9ecf665af9ec1215be",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 10368,
+              "sha256": "edfb72ba458913364002eefb32cb866d2b48386ed58a4e9ecf665af9ec1215be"
+            }
+          ],
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestMeasureRetainsGenerationEvidence"
+          ]
+        },
+        {
+          "path": "internal/refcorpus/measure_test.go",
+          "source_sha256": "edfb72ba458913364002eefb32cb866d2b48386ed58a4e9ecf665af9ec1215be",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 10368,
+              "sha256": "edfb72ba458913364002eefb32cb866d2b48386ed58a4e9ecf665af9ec1215be"
+            }
+          ],
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestMeasureExplicitTraces"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC072-003",
+      "review": "The corpus step validates the complete retained measurement against the seeded corpus and named binary, commands, traces and ratified limits before later scenario steps run. Named tests cover admission and rejection behaviour. A complete SC-072 execution and native test passes are required; synthetic fixtures and source pins are not measurement receipts.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^the complete seeded 65536-page R65k corpus with its reproducible digest$",
+          "registration_line": 233,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^stored manifest query data and one-page edit costs meet the ratified budgets$",
+          "registration_line": 239,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "internal/refcorpus/acceptance_test.go",
+          "source_sha256": "9987d720e889618739d8d12e802e847def454db37814037e1c8fef99b167bc02",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 12955,
+              "sha256": "9987d720e889618739d8d12e802e847def454db37814037e1c8fef99b167bc02"
+            }
+          ],
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestR65kAcceptanceRejectsIncompleteEvidence"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC072-004",
+      "review": "The corpus step validates the complete retained measurement against the seeded corpus and named binary, commands, traces and ratified limits before later scenario steps run. Named tests cover admission and rejection behaviour. A complete SC-072 execution and native test passes are required; synthetic fixtures and source pins are not measurement receipts.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^the complete seeded 65536-page R65k corpus with its reproducible digest$",
+          "registration_line": 233,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^no-op adds zero public objects or bytes and retains the exact head$",
+          "registration_line": 240,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "internal/refcorpus/acceptance_test.go",
+          "source_sha256": "9987d720e889618739d8d12e802e847def454db37814037e1c8fef99b167bc02",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 12955,
+              "sha256": "9987d720e889618739d8d12e802e847def454db37814037e1c8fef99b167bc02"
+            }
+          ],
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestR65kAcceptanceRejectsIncompleteEvidence"
+          ]
+        }
+      ],
+      "suites": []
+    },
+    {
+      "id": "A-SC072-005",
+      "review": "The corpus step validates the complete retained measurement against the seeded corpus and named binary, commands, traces and ratified limits before later scenario steps run. Named tests cover admission and rejection behaviour. A complete SC-072 execution and native test passes are required; synthetic fixtures and source pins are not measurement receipts.",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^the complete seeded 65536-page R65k corpus with its reproducible digest$",
+          "registration_line": 233,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "tests/layoutdriver/steps.go",
+          "source_sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 21508,
+              "sha256": "518b2d2654dad99d5cb45732dd3efe36b4de717f74d0a29c781ef49e4f3ed356"
+            }
+          ],
+          "expression": "^slices missing measurements mismatched identities and unratified budgets fail acceptance$",
+          "registration_line": 241,
+          "checks": [
+            {
+              "path": "tests/bdd/bdd_test.go",
+              "source_sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2797,
+                  "sha256": "f56ae03f00999ec947b98e29ddeaf878fc2a5b0aa7bd413ab8c508499ced8a30"
+                }
+              ]
+            },
+            {
+              "path": "tests/layoutdriver/r65.go",
+              "source_sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3070,
+                  "sha256": "b072cb6f146fe5d19628aee9c47f3aaccf822f807cee58bc0207b644c5930402"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/acceptance.go",
+              "source_sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 15030,
+                  "sha256": "81c16f68a7bc899aa1f63f2ffc863f5a7900b068edbec878a130477341081e53"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/corpus.go",
+              "source_sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 3322,
+                  "sha256": "f884c5f39a18c3278709d370cb5b95288028dafa7f4fc35e6caecfe9013776ff"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/measure.go",
+              "source_sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 12634,
+                  "sha256": "e6d96ce9baa6f67770c9de391c336b063baa645cc712a2050d6797c6b6dc3843"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/metric_runner.go",
+              "source_sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 7983,
+                  "sha256": "e1f9bfbe865bd3b09a8a75daa7d6df782cef2ae32d9e9229bd9c4169c7ac8405"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/mutate.go",
+              "source_sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2386,
+                  "sha256": "74e0fa618c2533678460bf512421715d4770381d2ece6a0ed9c034eb301cb534"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/page.go",
+              "source_sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 6381,
+                  "sha256": "082c4d0fb9eb9084ad08df20d1a9c412bcdf7d1644bdfff8656c0f6d77a27c67"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/rng.go",
+              "source_sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 2304,
+                  "sha256": "160b2122b7db65434170eefac442eaadb700648802ab044e8156d303cae0afa1"
+                }
+              ]
+            },
+            {
+              "path": "internal/refcorpus/vocab.go",
+              "source_sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb",
+              "bodies": [
+                {
+                  "start": 0,
+                  "end": 4144,
+                  "sha256": "05971c2616876afb122a116ea65ca99e9c5c97af0b2b05dd9689a0d0087106fb"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "native": [
+        {
+          "path": "internal/refcorpus/acceptance_test.go",
+          "source_sha256": "9987d720e889618739d8d12e802e847def454db37814037e1c8fef99b167bc02",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 12955,
+              "sha256": "9987d720e889618739d8d12e802e847def454db37814037e1c8fef99b167bc02"
+            }
+          ],
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestR65kAcceptanceRejectsIncompleteEvidence"
+          ]
+        },
+        {
+          "path": "tests/layoutdriver/r65_test.go",
+          "source_sha256": "138897817c4b1f66cfa667474f696536de2590e5863bb7ac9629305319cdba14",
+          "bodies": [
+            {
+              "start": 0,
+              "end": 1378,
+              "sha256": "138897817c4b1f66cfa667474f696536de2590e5863bb7ac9629305319cdba14"
+            }
+          ],
+          "package": "./tests/layoutdriver",
+          "tests": [
+            "TestR65WorldRequiresValidatedEvidence"
+          ]
+        }
+      ],
+      "suites": []
     }
   ]
 }

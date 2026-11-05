@@ -119,6 +119,13 @@ test('R65k assertions require complete scenario and rejection witnesses', async 
       tests: ['TestR65kAcceptanceRejectsIncompleteEvidence', 'TestR65WorldRequiresValidatedEvidence'],
     },
   };
+  const scenarioSources = [
+    'tests/bdd/bdd_test.go', 'tests/layoutdriver/r65.go',
+    'internal/refcorpus/acceptance.go', 'internal/refcorpus/corpus.go',
+    'internal/refcorpus/measure.go', 'internal/refcorpus/metric_runner.go',
+    'internal/refcorpus/mutate.go', 'internal/refcorpus/page.go',
+    'internal/refcorpus/rng.go', 'internal/refcorpus/vocab.go',
+  ];
   for (const [id, binding] of Object.entries(bindings)) {
     const row = manifest.assertions.find(a => a.id === id);
     expect(row).toBeDefined();
@@ -126,8 +133,7 @@ test('R65k assertions require complete scenario and rejection witnesses', async 
     expect(row!.bdd.map(d => d.expression).sort()).toEqual([...binding.expressions].sort());
     for (const driver of row!.bdd) {
       expect(driver.path).toBe('tests/layoutdriver/steps.go');
-      expect(driver.checks?.some(c => c.path === 'tests/layoutdriver/r65.go')).toBe(true);
-      expect(driver.checks?.some(c => c.path === 'internal/refcorpus/acceptance.go')).toBe(true);
+      for (const path of scenarioSources) expect(driver.checks?.some(c => c.path === path)).toBe(true);
     }
     const tests = new Set(row!.native.flatMap(n => n.tests));
     for (const name of binding.tests) expect(tests.has(name)).toBe(true);

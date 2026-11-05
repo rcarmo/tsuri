@@ -5590,6 +5590,149 @@
         }
       ],
       "native": []
+    },
+    {
+      "id": "A-SC072-001",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "corpus"
+        },
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "identities"
+        },
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "initialSite"
+        },
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "mutationInputs"
+        }
+      ],
+      "native": [
+        {
+          "path": "internal/refcorpus/acceptance_test.go",
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestR65kRetainedInitialSite"
+          ]
+        },
+        {
+          "path": "internal/refcorpus/corpus_test.go",
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestMutationsDeterministicAndDoNotReuseIDs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC072-002",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "corpus"
+        },
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "measure"
+        },
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "generation"
+        }
+      ],
+      "native": [
+        {
+          "path": "internal/refcorpus/measure_test.go",
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestMeasureRetainsGenerationEvidence"
+          ]
+        },
+        {
+          "path": "internal/refcorpus/measure_test.go",
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestMeasureExplicitTraces"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC072-003",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "corpus"
+        },
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "budgets"
+        }
+      ],
+      "native": [
+        {
+          "path": "internal/refcorpus/acceptance_test.go",
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestR65kAcceptanceRejectsIncompleteEvidence"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC072-004",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "corpus"
+        },
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "noop"
+        }
+      ],
+      "native": [
+        {
+          "path": "internal/refcorpus/acceptance_test.go",
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestR65kAcceptanceRejectsIncompleteEvidence"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A-SC072-005",
+      "bdd": [
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "corpus"
+        },
+        {
+          "path": "tests/layoutdriver/r65.go",
+          "function": "rejectIncomplete"
+        }
+      ],
+      "native": [
+        {
+          "path": "internal/refcorpus/acceptance_test.go",
+          "package": "./internal/refcorpus",
+          "tests": [
+            "TestR65kAcceptanceRejectsIncompleteEvidence"
+          ]
+        },
+        {
+          "path": "tests/layoutdriver/r65_test.go",
+          "package": "./tests/layoutdriver",
+          "tests": [
+            "TestR65WorldRequiresValidatedEvidence"
+          ]
+        }
+      ]
     }
   ]
 }
