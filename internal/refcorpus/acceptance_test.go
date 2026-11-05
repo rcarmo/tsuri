@@ -54,6 +54,13 @@ func syntheticAcceptance(t *testing.T) (MetricsReport, LayoutBudget, string, str
 		return CommandMetrics{Args: args, WallMS: 1, UserMS: 1, PeakRSSBytes: &rss, Stdout: stdout, Stderr: stderr}
 	}
 	state, out, site := filepath.Join(work, "state"), filepath.Join(work, "public"), filepath.Join(work, "site")
+	if err := os.MkdirAll(out, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(out, "head.json"), head, 0600); err != nil {
+		t.Fatal(err)
+	}
+	headTag := fmt.Sprintf("%x", sha256.Sum256(head))
 	version := json.RawMessage(fmt.Sprintf(`{"version":"test","format":{"major":%d,"minor":%d},"analyser":%q,"ranking":%q}`, format.Major, format.Minor, format.Analyser, format.Ranking))
 	r := MetricsReport{Schema: "tsuri-metrics-v1", Status: "passed", Profile: R65k(), CorpusDigest: corpus, BinaryDigest: digest, Version: version, OS: "linux", Arch: "amd64", CPUs: 2, InitialGeneration: &GenerationEvidence{Head: head, Manifest: stored}, NoopHeadBefore: head, NoopHeadAfter: append([]byte(nil), head...)}
 	r.VersionCommand = command([]string{"version"}, json.RawMessage(version))
@@ -68,7 +75,7 @@ func syntheticAcceptance(t *testing.T) (MetricsReport, LayoutBudget, string, str
 		noop := i == len(names)-1
 		commands := []CommandMetrics{command(args, map[string]any{"unchanged": noop})}
 		if !noop {
-			commands = append(commands, command([]string{"publish", "--state", state, "--out", out}, map[string]any{"receipt": map[string]any{"verified": true, "dry_run": false}}))
+			commands = append(commands, command([]string{"publish", "--state", state, "--out", out}, map[string]any{"receipt": map[string]any{"verified": true, "dry_run": false, "manifest": string(d.Digest), "head_tag": headTag}, "report": map[string]any{"verified": true}}))
 		}
 		op := OperationMetrics{Name: name, Commands: commands, OutputBytes: 100, StateBytes: 100, HeadChanged: !noop}
 		if !noop {
@@ -98,7 +105,7 @@ func syntheticAcceptance(t *testing.T) (MetricsReport, LayoutBudget, string, str
 
 func TestR65kAcceptanceRejectsIncompleteEvidence(t *testing.T) {
 	r, b, work, binary, digest := syntheticAcceptance(t)
-	if err := ValidateR65k(context.Background(), r, b, work, binary, digest); err != nil {
+	if err := validateR65k(context.Background(), r, b, work, binary, digest); err != nil {
 		t.Fatalf("complete synthetic fixture: %v", err)
 	}
 	for _, tc := range []struct {
@@ -125,7 +132,7 @@ func TestR65kAcceptanceRejectsIncompleteEvidence(t *testing.T) {
 			_ = json.Unmarshal(copyRaw, &copyReport)
 			copyBudget := b
 			tc.mutate(&copyReport, &copyBudget)
-			if err := ValidateR65k(context.Background(), copyReport, copyBudget, work, binary, digest); err == nil {
+			if err := validateR65k(context.Background(), copyReport, copyBudget, work, binary, digest); err == nil {
 				t.Fatal("accepted incomplete or mismatched evidence")
 			}
 		})
@@ -133,7 +140,7 @@ func TestR65kAcceptanceRejectsIncompleteEvidence(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(work, r.Queries[0].Command.Stdout), []byte(`{"total":0}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := ValidateR65k(context.Background(), r, b, work, binary, digest); err == nil {
+	if err := validateR65k(context.Background(), r, b, work, binary, digest); err == nil {
 		t.Fatal("accepted changed query log")
 	}
 }
