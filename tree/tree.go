@@ -25,6 +25,7 @@ type builder struct {
 	ctx        context.Context
 	collection Collection
 	objects    map[format.Digest]Object
+	sink       func(Object) error
 }
 
 func (b *builder) emit(record format.Record) (format.Descriptor, error) {
@@ -40,7 +41,14 @@ func (b *builder) emit(record format.Record) (format.Descriptor, error) {
 			observe(b.collection.Role, d)
 		}
 	}
-	b.objects[d.Digest] = Object{Descriptor: d, Stored: stored}
+	object := Object{Descriptor: d, Stored: stored}
+	if b.sink != nil {
+		if e := b.sink(object); e != nil {
+			return format.Descriptor{}, e
+		}
+	} else {
+		b.objects[d.Digest] = object
+	}
 	return d, nil
 }
 func sumAggregates(values [][]uint64) ([]uint64, error) {

@@ -8,6 +8,8 @@ Feature: One content-defined layout supports updates and reads
     And earlier roots remain readable and unchanged after edits and complete removal
     And unchanged effective documents emit no object or release delta and retain the head
     And full verification accepts each incremental generation and its rebuild
+    And a streamed build preserves the canonical roots and object bytes for every collection role
+    And streamed builds reject invalid ordering source errors sink errors and cancellation
 
   @TSURI-006 @SC-071 @native
   Scenario: Content-defined edits preserve canonical shape and bounded windows

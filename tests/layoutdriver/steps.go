@@ -234,6 +234,8 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^earlier roots remain readable and unchanged after edits and complete removal$`, w.retainedRoots)
 	ctx.Step(`^unchanged effective documents emit no object or release delta and retain the head$`, w.noopHead)
 	ctx.Step(`^full verification accepts each incremental generation and its rebuild$`, w.generationVerified)
+	ctx.Step(`^a streamed build preserves the canonical roots and object bytes for every collection role$`, w.streamedBuild)
+	ctx.Step(`^streamed builds reject invalid ordering source errors sink errors and cancellation$`, w.streamedFailures)
 	ctx.Step(`^independent role-specific chunk boundary vectors and a tree of at least 10000 rows$`, w.boundaryFixtures)
 	ctx.Step(`^I apply 1000 deterministic random single-row edits and separate edit windows$`, w.editWindows)
 	ctx.Step(`^cuts match the reviewed role level keys and canonical row bytes$`, w.reviewedCuts)
@@ -254,6 +256,14 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^roots and exact object and release sets equal the independently rebuilt result$`, w.sparseDelta)
 	ctx.Step(`^forged rows copied children stale totals and incorrect deltas fail before publication$`, w.sparseForgeries)
 	ctx.Step(`^snapshot conflicts and incomplete configuration changes fail without mutation$`, w.sparseConflicts)
+}
+
+func (w *world) streamedBuild() error {
+	return w.observe("streamed-build", "./tree", "TestStreamAllRoles", "TestStreamEarlyEmission")
+}
+
+func (w *world) streamedFailures() error {
+	return w.observe("streamed-build-failures", "./tree", "TestStreamFailures", "TestStreamCancellationDuringCallbacks")
 }
 
 func (w *world) sparseFixture() error {
