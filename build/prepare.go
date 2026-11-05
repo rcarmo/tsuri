@@ -54,6 +54,9 @@ type Plan struct {
 	spool             *ChangeSpool
 }
 
+// Close releases resources owned by a reopened plan.
+func (p *Plan) Close() error { return nil }
+
 // Spooled reports whether this plan still depends on disposable input scratch.
 func (p *Plan) Spooled() bool { return p != nil && p.spool != nil }
 

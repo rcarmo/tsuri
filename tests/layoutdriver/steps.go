@@ -249,6 +249,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^spooled initial preparation reads one extracted document at a time and preserves canonical output and failure safety$`, w.spooledPrepare)
 	ctx.Step(`^independent verification reads spooled inputs and rejects altered or missing inputs before publication$`, w.spooledVerification)
 	ctx.Step(`^a durable private input snapshot is streamed verified and never replaces an existing handoff on failure$`, w.durableInputSnapshot)
+	ctx.Step(`^a saved spooled plan reopens and verifies from its private snapshot without retaining all extracted inputs$`, w.spooledHandoff)
 	ctx.Step(`^independent role-specific chunk boundary vectors and a tree of at least 10000 rows$`, w.boundaryFixtures)
 	ctx.Step(`^I apply 1000 deterministic random single-row edits and separate edit windows$`, w.editWindows)
 	ctx.Step(`^cuts match the reviewed role level keys and canonical row bytes$`, w.reviewedCuts)
@@ -329,6 +330,10 @@ func (w *world) spooledVerification() error {
 
 func (w *world) durableInputSnapshot() error {
 	return w.observe("durable-input-snapshot", "./state", "TestPlanInputSnapshot", "TestPlanInputSnapshotFailures")
+}
+
+func (w *world) spooledHandoff() error {
+	return w.observe("spooled-handoff", "./publish", "TestSpooledPlanHandoff")
 }
 
 func (w *world) sparseFixture() error {

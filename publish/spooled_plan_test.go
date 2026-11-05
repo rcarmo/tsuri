@@ -1,9 +1,11 @@
 package publish
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -43,6 +45,46 @@ func spooledPlanFixture(t *testing.T) (*state.Store, *build.Plan, *build.ChangeS
 		t.Fatal(err)
 	}
 	return store, plan, spool, scratch
+}
+
+func TestSpooledPlanHandoff(t *testing.T) {
+	ctx := context.Background()
+	store, original, spool, _ := spooledPlanFixture(t)
+	raw, err := build.SavePlan(ctx, store, original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := spool.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := state.Open(store.Dir(), store.OutputDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored, err := reopened.ReadPlan(ctx)
+	if err != nil || !bytes.Equal(stored, raw) {
+		t.Fatalf("saved handoff: %v", err)
+	}
+	plan, err := build.DecodePlan(ctx, reopened, stored)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer plan.Close()
+	if !plan.Spooled() || !reflect.DeepEqual(plan.Pointer, original.Pointer) {
+		t.Fatal("reopened plan differs")
+	}
+	reencoded, err := build.EncodePlan(plan)
+	if err != nil || !bytes.Equal(raw, reencoded) {
+		t.Fatalf("handoff roundtrip: %v", err)
+	}
+	if err := CheckPlan(ctx, reopened, plan); err != nil {
+		t.Fatal(err)
+	}
+	host := &protocolHost{Host: openHost(t, reopened.OutputDir(), LocalHostOptions{})}
+	receipt, err := Publish(ctx, reopened, host, plan, Options{Verify: VerifyCandidate})
+	if err != nil || receipt == nil || !receipt.Verified {
+		t.Fatalf("reopened publication: %v %v", receipt, err)
+	}
 }
 
 func TestSpooledPlanVerification(t *testing.T) {
