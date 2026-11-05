@@ -15,6 +15,7 @@ Feature: One content-defined layout supports updates and reads
     And bounded external sorting preserves occurrence output and removes its scratch on every exit
     And initial preparation uses external term sorting and preserves complete-generation bytes
     And initial preparation spools analysed fields without retaining corpus term arrays
+    And initial scratch is disjoint and a new dry run scratch directory is created safely
 
   @TSURI-006 @SC-071 @native
   Scenario: Content-defined edits preserve canonical shape and bounded windows

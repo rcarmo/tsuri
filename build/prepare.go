@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"os"
 	"slices"
 	"strings"
 
@@ -76,6 +77,14 @@ func Prepare(ctx context.Context, store *state.Store, changes ChangeSet, options
 		return nil, err
 	}
 	options.Client = bundle
+	if options.ScratchDir != "" {
+		if _, err = state.Open(options.ScratchDir, store.OutputDir()); err != nil {
+			return nil, err
+		}
+		if _, err = state.Open(options.ScratchDir, store.Dir()); err != nil {
+			return nil, err
+		}
+	}
 	var result *Plan
 	if !options.DryRun {
 		err = store.WithLock(ctx, func(tx *state.Locked) error {
@@ -101,6 +110,9 @@ func Prepare(ctx context.Context, store *state.Store, changes ChangeSet, options
 			return nil, e
 		}
 		if _, e = state.Open(options.ScratchDir, store.Dir()); e != nil {
+			return nil, e
+		}
+		if e = os.MkdirAll(options.ScratchDir, 0700); e != nil {
 			return nil, e
 		}
 		parent, e := store.Root(ctx)
