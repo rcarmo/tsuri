@@ -186,33 +186,47 @@ func BuildTermsSorted(ctx context.Context, profile, field, scratch string, batch
 		}
 		paths = merged
 	}
-	final := newPath()
-	if err = writeRun(final, func(emit func(TermOccurrence) error) error {
-		return mergeTermRuns(ctx, paths, emit)
-	}); err != nil {
-		return format.Root{}, err
-	}
-	f, err := os.Open(final)
-	if err != nil {
-		return format.Root{}, err
-	}
+	var readers []*termRun
 	defer func() {
-		if e := f.Close(); e != nil {
-			root = format.Root{}
-			err = errors.Join(err, e)
+		for _, r := range readers {
+			if e := r.file.Close(); e != nil {
+				root = format.Root{}
+				err = errors.Join(err, e)
+			}
 		}
 	}()
-	dec := gob.NewDecoder(bufio.NewReader(f))
-	root, err = BuildTermsStream(ctx, profile, field, func() (TermOccurrence, bool, error) {
-		var row TermOccurrence
-		e := dec.Decode(&row)
-		if errors.Is(e, io.EOF) {
+	q := termHeap{}
+	for _, path := range paths {
+		if err = ctx.Err(); err != nil {
+			return format.Root{}, err
+		}
+		f, e := os.Open(path)
+		if e != nil {
+			return format.Root{}, e
+		}
+		r := &termRun{file: f, dec: gob.NewDecoder(bufio.NewReader(f))}
+		readers = append(readers, r)
+		if e = r.dec.Decode(&r.row); e == nil {
+			heap.Push(&q, r)
+		} else if !errors.Is(e, io.EOF) {
+			return format.Root{}, e
+		}
+	}
+	return BuildTermsStream(ctx, profile, field, func() (TermOccurrence, bool, error) {
+		if err := ctx.Err(); err != nil {
+			return TermOccurrence{}, false, err
+		}
+		if len(q) == 0 {
 			return TermOccurrence{}, false, nil
 		}
-		return row, e == nil, e
+		r := heap.Pop(&q).(*termRun)
+		row := r.row
+		r.row = TermOccurrence{}
+		if e := r.dec.Decode(&r.row); e == nil {
+			heap.Push(&q, r)
+		} else if !errors.Is(e, io.EOF) {
+			return TermOccurrence{}, false, e
+		}
+		return row, true, nil
 	}, sink)
-	if err != nil {
-		return format.Root{}, err
-	}
-	return root, nil
 }

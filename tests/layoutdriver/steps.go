@@ -250,6 +250,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^streamed occurrence assembly preserves canonical term and posting bytes$`, w.streamedTerms)
 	ctx.Step(`^invalid occurrence order word counts and callbacks fail without a root$`, w.streamedTermsFailures)
 	ctx.Step(`^bounded external sorting preserves occurrence output and removes its scratch on every exit$`, w.externalTerms)
+	ctx.Step(`^the final sorted merge feeds term assembly without a full merged scratch run$`, w.directFinalMerge)
 	ctx.Step(`^initial preparation uses external term sorting and preserves complete-generation bytes$`, w.initialSortedTerms)
 	ctx.Step(`^initial preparation spools analysed fields without retaining corpus term arrays$`, w.initialSpooledFields)
 	ctx.Step(`^initial scratch is disjoint and a new dry run scratch directory is created safely$`, w.initialScratchSafety)
@@ -305,6 +306,10 @@ func (w *world) streamedTermsFailures() error {
 
 func (w *world) externalTerms() error {
 	return w.observe("external-terms", "./index", "TestSortedTermsCanonical", "TestSortedTermsFailures")
+}
+
+func (w *world) directFinalMerge() error {
+	return w.observe("direct-final-merge", "./index", "TestSortedTermsDirectFinalMerge")
 }
 
 func (w *world) initialSortedTerms() error {
