@@ -21,6 +21,7 @@ Feature: One content-defined layout supports updates and reads
     And a change spool snapshots inputs selects last winners and validates them before ordered bounded walks
     And a complete site scan spools each page and seals only after successful enumeration
     And spooled initial preparation reads one extracted document at a time and preserves canonical output and failure safety
+    And spooled initial document records are streamed from disposable scratch into the private tree
     And independent verification reads spooled inputs and rejects altered or missing inputs before publication
     And a durable private input snapshot is streamed verified and never replaces an existing handoff on failure
     And a saved spooled plan reopens and verifies from its private snapshot without retaining all extracted inputs
