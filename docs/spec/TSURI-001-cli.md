@@ -57,6 +57,6 @@ An initial site scan writes each extracted page to a disposable change spool as 
 
 ### Field-aware search output
 
-`search --trace` adds `fetched`: the public paths the query read, in order, each as `{path, stored_bytes}`, with the head and manifest included. A path served from the engine cache within the command is not listed again. The harness of TSURI-006.20 counts requests from this list.
+`search --trace` adds `fetched`: the public paths the command read, in order, each as `{path, stored_bytes}`, with the head and manifest included. It also adds `fetch_phases`, with `open` and `query` arrays and a `data` array containing one fetch array per returned result. These arrays partition `fetched` in execution order. Empty phases are empty arrays. All phases use the same engine and cache; a path served from that cache is not fetched again. The harness of TSURI-006.20 counts requests from these lists.
 
 `search` returns `fields` in each hit: sorted field names with local positions, excerpt and UTF-16 highlights. Title- or metadata-only hits have no fabricated body positions or body highlights. Display derivation uses the loaded fragment and native FieldDisplays validation, not a second HTML parse or cross-field offsets.
