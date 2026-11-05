@@ -18,6 +18,7 @@ Feature: One content-defined layout supports updates and reads
     And initial scratch is disjoint and a new dry run scratch directory is created safely
     And independent initial publication verification externally sorts analysed occurrences
     And independent verification retains no corpus-wide analysed term arrays
+    And a change spool snapshots inputs selects last winners and validates them before ordered bounded walks
 
   @TSURI-006 @SC-071 @native
   Scenario: Content-defined edits preserve canonical shape and bounded windows
