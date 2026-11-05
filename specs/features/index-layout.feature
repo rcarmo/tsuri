@@ -24,6 +24,7 @@ Feature: One content-defined layout supports updates and reads
     And spooled initial preparation reads one extracted document at a time and preserves canonical output and failure safety
     And spooled initial document records are streamed from disposable scratch into the private tree
     And independent verification reads spooled inputs and rejects altered or missing inputs before publication
+    And independent verification streams derived initial document records without retaining their field keys
     And a durable private input snapshot is streamed verified and never replaces an existing handoff on failure
     And a saved spooled plan reopens and verifies from its private snapshot without retaining all extracted inputs
     And the initial CLI site build uses the spooled path through a separate prepare and publish

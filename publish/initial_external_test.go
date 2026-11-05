@@ -45,6 +45,38 @@ func TestInitialVerificationTermLifetime(t *testing.T) {
 	}
 }
 
+func TestSpooledVerificationDocumentLifetime(t *testing.T) {
+	s, p, _, _ := spooledPlanFixture(t)
+	scratch := t.TempDir()
+	t.Setenv("TMPDIR", scratch)
+	before := objectFiles(t, s)
+	e, err := checkEnvelope(context.Background(), s, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	private, err := checkPrivate(context.Background(), s.Fetch, p, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(private.Changes) == 0 {
+		t.Fatal("private proof has no changes")
+	}
+	for _, change := range private.Changes {
+		if change.After == nil || len(change.After.FieldKeys) != 0 || change.Analysis == nil || len(change.Analysis.Contribution.FieldKeys) != 0 {
+			t.Fatal("initial private proof retained document field keys")
+		}
+	}
+	if err := CheckPlan(context.Background(), s, p); err != nil {
+		t.Fatal(err)
+	}
+	if entries, err := os.ReadDir(scratch); err != nil || len(entries) != 0 {
+		t.Fatalf("verification scratch not removed: %v %v", entries, err)
+	}
+	if !reflect.DeepEqual(before, objectFiles(t, s)) {
+		t.Fatal("verification changed private files")
+	}
+}
+
 func TestInitialVerificationExternalTerms(t *testing.T) {
 	s, p, _, _ := preparedEnvelope(t)
 	scratch := t.TempDir()
