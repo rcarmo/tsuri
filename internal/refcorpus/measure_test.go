@@ -72,6 +72,9 @@ func TestMetricsCLIHelper(t *testing.T) {
 		if string(b) == "B" {
 			head = append(head, '\n')
 		}
+		if os.Getenv("TSURI_METRICS_CORRUPT_HEAD") == "1" && string(b) == "A" {
+			head = []byte("not a canonical head")
+		}
 		os.WriteFile(filepath.Join(out, "head.json"), head, 0644)
 		os.WriteFile(filepath.Join(state, "current"), b, 0644)
 		fmt.Println(`{}`)
@@ -260,6 +263,34 @@ func TestMeasureRetainsGenerationEvidence(t *testing.T) {
 	sum := sha256.Sum256(evidence.Initial.Manifest)
 	if fmt.Sprintf("%x", sum) != string(head.Manifest.Digest) {
 		t.Fatal("manifest identity differs")
+	}
+}
+
+func TestMeasureTracedRequiresValidInitialGeneration(t *testing.T) {
+	t.Setenv("TSURI_METRICS_CORRUPT_HEAD", "1")
+	r, err := helperMeasure(t, true)
+	if err == nil || r.Status != "failed" {
+		t.Fatalf("accepted invalid initial generation: %+v, %v", r, err)
+	}
+}
+
+func TestMeasureRecordsVersionCommand(t *testing.T) {
+	r, err := helperMeasure(t, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		VersionCommand CommandMetrics `json:"version_command"`
+	}
+	if err := json.Unmarshal(b, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.VersionCommand.Stdout == "" || got.VersionCommand.Stderr == "" || got.VersionCommand.WallMS <= 0 {
+		t.Fatalf("missing version command resources: %s", b)
 	}
 }
 
