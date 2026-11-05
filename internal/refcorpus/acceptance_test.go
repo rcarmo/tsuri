@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -102,6 +103,63 @@ func syntheticAcceptance(t *testing.T) (MetricsReport, LayoutBudget, string, str
 	r.ColdExact = &ColdExactMetrics{Command: cold, Total: 1, Open: open, Query: query, Data: data}
 	b := LayoutBudget{Schema: "tsuri-layout-budgets-v1", Status: "ratified", Reviewer: "independent reviewer", Date: "2026-11-05", CorpusDigest: corpus, BinaryDigest: digest, ManifestBytes: 65536, QueryRequests: 100, DataRequests: 100, EditObjects: 100, EditBytes: 10000}
 	return r, b, work, binary, corpus
+}
+
+func TestR65kRetainedInitialSite(t *testing.T) {
+	profile := R65k()
+	profile.Pages = 4
+	root := filepath.Join(t.TempDir(), "site")
+	if err := WriteSite(context.Background(), root, profile); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateInitialSite(context.Background(), root, profile); err != nil {
+		t.Fatalf("valid site: %v", err)
+	}
+	page := filepath.Join(root, "p", "000001", "index.html")
+	original, err := os.ReadFile(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name    string
+		alter   func() error
+		restore func() error
+	}{
+		{"missing", func() error { return os.Remove(page) }, func() error { return os.WriteFile(page, original, 0600) }},
+		{"changed", func() error { return os.WriteFile(page, []byte("altered"), 0600) }, func() error { return os.WriteFile(page, original, 0600) }},
+		{"extra", func() error { return os.WriteFile(filepath.Join(root, "extra.html"), []byte("extra"), 0600) }, func() error { return os.Remove(filepath.Join(root, "extra.html")) }},
+		{"file symlink", func() error {
+			if err := os.Remove(page); err != nil {
+				return err
+			}
+			return os.Symlink(filepath.Join(root, "p", "000000", "index.html"), page)
+		}, func() error {
+			if err := os.Remove(page); err != nil {
+				return err
+			}
+			return os.WriteFile(page, original, 0600)
+		}},
+		{"directory symlink", func() error { return os.Symlink(filepath.Join(root, "p", "000000"), filepath.Join(root, "linked")) }, func() error { return os.Remove(filepath.Join(root, "linked")) }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := tc.alter(); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := tc.restore(); err != nil {
+					t.Error(err)
+				}
+			})
+			if err := validateInitialSite(context.Background(), root, profile); err == nil {
+				t.Fatal("accepted altered site")
+			}
+		})
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := validateInitialSite(ctx, root, profile); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancellation: %v", err)
+	}
 }
 
 func TestR65kAcceptanceRejectsMissingMutationInput(t *testing.T) {

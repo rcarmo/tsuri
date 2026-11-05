@@ -277,6 +277,10 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 	return nil
 }
 
+func validateInitialSite(ctx context.Context, site string, profile Profile) error {
+	return nil
+}
+
 // validateMutationInput regenerates the ordered final records of a batch.
 func validateMutationInput(ctx context.Context, path, name string, g *Generator, m *Mutator) error {
 	batches, err := ParseBatches(name)
