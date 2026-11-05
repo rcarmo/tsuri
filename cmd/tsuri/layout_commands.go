@@ -115,6 +115,37 @@ func cliPreparation(ctx context.Context, name string, args []string) (*state.Sto
 	if err := config.Validate(); err != nil {
 		return nil, nil, nil, fail(codeUsage, "metadata configuration: %v", err)
 	}
+	bundle, err := cliClientBundle()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	options := build.Options{Lineage: lineage.v, Config: config, Client: bundle, DryRun: *dry}
+	cleanup := func() error { return nil }
+	spooled := site.v != "" && parent == nil
+	if *dry || spooled {
+		scratch, err := newCLIScratch(dirs["state"], dirs["out"], dirs["site"])
+		if err != nil {
+			return nil, nil, nil, err
+		}
+		options.ScratchDir = scratch
+		cleanup = func() error { return os.RemoveAll(scratch) }
+	}
+	if spooled {
+		spool, err := build.NewChangeSpool(options.ScratchDir, *complete)
+		if err != nil {
+			return nil, nil, nil, errors.Join(err, cleanup())
+		}
+		removeScratch := cleanup
+		cleanup = func() error { return errors.Join(spool.Close(), removeScratch()) }
+		if err := scanSiteSpool(ctx, dirs["site"], spool); err != nil {
+			return nil, nil, nil, errors.Join(err, cleanup())
+		}
+		plan, err := build.PrepareSpooled(ctx, store, spool, options)
+		if err != nil {
+			return nil, nil, nil, errors.Join(err, cleanup())
+		}
+		return store, plan, cleanup, nil
+	}
 	var changes []build.Change
 	if site.v != "" {
 		changes, _, err = scanSite(dirs["site"])
@@ -122,21 +153,7 @@ func cliPreparation(ctx context.Context, name string, args []string) (*state.Sto
 		changes, err = readRecords(records.v)
 	}
 	if err != nil {
-		return nil, nil, nil, err
-	}
-	bundle, err := cliClientBundle()
-	if err != nil {
-		return nil, nil, nil, err
-	}
-	options := build.Options{Lineage: lineage.v, Config: config, Client: bundle, DryRun: *dry}
-	cleanup := func() error { return nil }
-	if *dry {
-		scratch, err := newCLIScratch(dirs["state"], dirs["out"], dirs["site"])
-		if err != nil {
-			return nil, nil, nil, err
-		}
-		options.ScratchDir = scratch
-		cleanup = func() error { return os.RemoveAll(scratch) }
+		return nil, nil, nil, errors.Join(err, cleanup())
 	}
 	plan, err := build.Prepare(ctx, store, build.ChangeSet{Changes: changes, Complete: *complete}, options)
 	if err != nil {
@@ -244,7 +261,7 @@ func cliStoreFlags(name string, args []string, allowDry bool) (*state.Store, boo
 	return store, dry != nil && *dry, err
 }
 
-func runPublish(ctx context.Context, args []string, stdout io.Writer) error {
+func runPublish(ctx context.Context, args []string, stdout io.Writer) (err error) {
 	store, dry, err := cliStoreFlags("publish", args, true)
 	if err != nil {
 		return err
@@ -260,6 +277,7 @@ func runPublish(ctx context.Context, args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	defer func() { err = errors.Join(err, plan.Close()) }()
 	result := planResult(plan)
 	result["receipt"] = nil
 	if dry {
