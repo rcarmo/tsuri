@@ -83,7 +83,7 @@ Use **immutable copy-on-write trees**. Every collection is a content-defined chu
 - Key document records by document ID, and filter memberships by profile and `field U+0000 value`, with large member sets chunked by document ID. Use sparse sorted ID sets, not arrays allocated to the maximum possible ID.
 - Address fields by name. Adding a field must not renumber existing postings. Keep language assignment explicit; never reassign unknown-language pages when the corpus-majority language changes.
 
-Sizing target: a reference corpus of 65,536 pages (R65k). Initial chunk parameters are in TSURI-006.4 (8 KiB leaves, 16 KiB internal nodes and posting chunks, 4 KiB inline and root limits). They are tuning inputs, ratified by measurement on R65k, not promises that one query needs only one segment.
+Sizing target: a reference corpus of 65,536 pages (R65k). Chunk parameters are in TSURI-006.4 (64 KiB targets for every role and level, 4 KiB inline and root limits). They are tuning inputs, ratified by measurement on R65k, not promises that one query needs only one segment.
 
 ### Update algorithm
 

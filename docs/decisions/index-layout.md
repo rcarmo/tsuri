@@ -40,10 +40,10 @@ Initial parameters, in encoded payload bytes before gzip:
 
 | Parameter | Value | Reason |
 |---|---|---|
-| Leaf chunk target / min / max | 8 KiB / 2 KiB / 32 KiB | An edit rewrites about one small leaf per changed key |
-| Internal node target / min / max | 16 KiB / 4 KiB / 64 KiB | About 270 entries per node, so two levels cover R65k |
-| Inline posting limit | 4 KiB | Larger posting lists become doc-keyed trees |
-| Posting chunk target / min / max | 16 KiB / 4 KiB / 64 KiB | Bounds the rewrite of a common term (about 75 chunks for the most frequent term at R65k) |
+| Leaf chunk target / min / max | 64 KiB / 16 KiB / 256 KiB | Fewer cold requests; edits rewrite larger leaves (`pagefind-application.md`) |
+| Internal node target / min / max | 64 KiB / 16 KiB / 256 KiB | About 1,000 entries per node, so most trees are one or two levels |
+| Inline posting limit | 4 KiB | Larger posting lists become doc-keyed trees; 16 and 64 KiB gave no request gain |
+| Posting chunk target / min / max | 64 KiB / 16 KiB / 256 KiB | Fewer chunk reads for common terms; larger rewrite per changed term |
 | Root limit | 4 KiB | Embedded roots keep the manifest small |
 | Document ID | `uint32`, dense | Reused only after quarantine (TSURI-007.5) |
 
