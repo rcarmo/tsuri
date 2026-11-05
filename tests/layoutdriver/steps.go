@@ -238,6 +238,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^streamed builds reject invalid ordering source errors sink errors and cancellation$`, w.streamedFailures)
 	ctx.Step(`^streamed occurrence assembly preserves canonical term and posting bytes$`, w.streamedTerms)
 	ctx.Step(`^invalid occurrence order word counts and callbacks fail without a root$`, w.streamedTermsFailures)
+	ctx.Step(`^bounded external sorting preserves occurrence output and removes its scratch on every exit$`, w.externalTerms)
 	ctx.Step(`^independent role-specific chunk boundary vectors and a tree of at least 10000 rows$`, w.boundaryFixtures)
 	ctx.Step(`^I apply 1000 deterministic random single-row edits and separate edit windows$`, w.editWindows)
 	ctx.Step(`^cuts match the reviewed role level keys and canonical row bytes$`, w.reviewedCuts)
@@ -274,6 +275,10 @@ func (w *world) streamedTerms() error {
 
 func (w *world) streamedTermsFailures() error {
 	return w.observe("streamed-terms-failures", "./index", "TestStreamTermsFailures", "TestStreamTermsCancellation")
+}
+
+func (w *world) externalTerms() error {
+	return w.observe("external-terms", "./index", "TestSortedTermsCanonical", "TestSortedTermsFailures")
 }
 
 func (w *world) sparseFixture() error {

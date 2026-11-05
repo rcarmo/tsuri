@@ -12,6 +12,7 @@ Feature: One content-defined layout supports updates and reads
     And streamed builds reject invalid ordering source errors sink errors and cancellation
     And streamed occurrence assembly preserves canonical term and posting bytes
     And invalid occurrence order word counts and callbacks fail without a root
+    And bounded external sorting preserves occurrence output and removes its scratch on every exit
 
   @TSURI-006 @SC-071 @native
   Scenario: Content-defined edits preserve canonical shape and bounded windows

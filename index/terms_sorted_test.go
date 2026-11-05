@@ -1,0 +1,96 @@
+package index
+
+import (
+	"context"
+	"errors"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"reflect"
+	"testing"
+
+	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/tree"
+)
+
+func TestSortedTermsCanonical(t *testing.T) {
+	docs := largeTerms(1500)
+	for i := range docs {
+		docs[i].Analysis.WordCount = 8
+		docs[i].Analysis.Terms = append(docs[i].Analysis.Terms,
+			analysis.Term{Key: "w:rare", Surface: "café", Position: 1, Weight: 72, Origin: "heading", Kind: analysis.KindWord})
+	}
+	want, err := BuildTerms(context.Background(), "en", "body", docs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := occurrences(docs)
+	rng := rand.New(rand.NewPCG(73, 1))
+	rng.Shuffle(len(rows), func(i, j int) { rows[i], rows[j] = rows[j], rows[i] })
+	before := append([]TermOccurrence(nil), rows...)
+	scratch := t.TempDir()
+	marker := filepath.Join(scratch, "keep")
+	if err := os.WriteFile(marker, []byte("owned by caller"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	objects := map[format.Digest]tree.Object{}
+	root, err := BuildTermsSorted(context.Background(), "en", "body", scratch, 8, occurrenceSource(rows), func(o tree.Object) error {
+		objects[o.Descriptor.Digest] = o
+		return nil
+	})
+	if err != nil || !reflect.DeepEqual(root, want.Root) {
+		t.Fatalf("root: %v", err)
+	}
+	wantObjects := map[format.Digest]tree.Object{}
+	for _, o := range want.Objects {
+		wantObjects[o.Descriptor.Digest] = o
+	}
+	if !reflect.DeepEqual(objects, wantObjects) || !reflect.DeepEqual(rows, before) {
+		t.Fatal("objects or input differ")
+	}
+	entries, err := os.ReadDir(scratch)
+	if err != nil || len(entries) != 1 || entries[0].Name() != "keep" {
+		t.Fatalf("scratch cleanup: %v %v", entries, err)
+	}
+}
+
+func TestSortedTermsFailures(t *testing.T) {
+	rows := occurrences(largeTerms(40))
+	failure := errors.New("test failure")
+	for _, at := range []string{"source", "sink", "cancel"} {
+		t.Run(at, func(t *testing.T) {
+			scratch := t.TempDir()
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			next := occurrenceSource(rows)
+			count := 0
+			root, err := BuildTermsSorted(ctx, "en", "body", scratch, 2, func() (TermOccurrence, bool, error) {
+				count++
+				if at == "source" && count == 10 {
+					return TermOccurrence{}, false, failure
+				}
+				if at == "cancel" && count == 10 {
+					cancel()
+				}
+				return next()
+			}, func(tree.Object) error {
+				if at == "sink" {
+					return failure
+				}
+				return nil
+			})
+			want := failure
+			if at == "cancel" {
+				want = context.Canceled
+			}
+			if !errors.Is(err, want) || !reflect.DeepEqual(root, format.Root{}) {
+				t.Fatalf("root %+v error %v", root, err)
+			}
+			entries, readErr := os.ReadDir(scratch)
+			if readErr != nil || len(entries) != 0 {
+				t.Fatalf("scratch cleanup: %v %v", entries, readErr)
+			}
+		})
+	}
+}
