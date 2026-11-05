@@ -57,6 +57,22 @@ type Plan struct {
 // Spooled reports whether this plan still depends on disposable input scratch.
 func (p *Plan) Spooled() bool { return p != nil && p.spool != nil }
 
+// WalkSpooledChanges visits owned winning changes from the plan's input scratch.
+func (p *Plan) WalkSpooledChanges(ctx context.Context, visit func(Change) error) error {
+	if p == nil || p.spool == nil {
+		return invalid("plan has no spooled input")
+	}
+	return p.spool.Walk(ctx, visit)
+}
+
+// SpooledChange reads an owned winning change from the plan's input scratch.
+func (p *Plan) SpooledChange(ctx context.Context, key string) (Change, error) {
+	if p == nil || p.spool == nil {
+		return Change{}, invalid("plan has no spooled input")
+	}
+	return p.spool.Get(ctx, key)
+}
+
 // Prepare computes and stores an unpublished candidate; dry runs use scratch only.
 func Prepare(ctx context.Context, store *state.Store, changes ChangeSet, options Options) (*Plan, error) {
 	if err := ctx.Err(); err != nil {

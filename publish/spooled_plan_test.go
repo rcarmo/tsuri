@@ -73,6 +73,13 @@ func TestSpooledPlanVerification(t *testing.T) {
 			t.Fatal("host operation before rejection", host.events)
 		}
 	})
+	t.Run("omitted input", func(t *testing.T) {
+		store, plan, _, _ := spooledPlanFixture(t)
+		plan.Changes.Changes = plan.Changes.Changes[:1]
+		if err := CheckPlan(ctx, store, plan); err == nil {
+			t.Fatal("accepted omitted input")
+		}
+	})
 	t.Run("scratch corruption", func(t *testing.T) {
 		store, plan, _, scratch := spooledPlanFixture(t)
 		entries, err := os.ReadDir(scratch)

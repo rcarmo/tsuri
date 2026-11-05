@@ -75,7 +75,38 @@ func checkEnvelope(ctx context.Context, s *state.Store, p *build.Plan) (envelope
 	} else if p.ParentManifest != nil || len(p.ParentHead) != 0 {
 		return result, invalid("initial plan declares a parent generation")
 	}
-	result.changes, err = build.Normalise(p.Changes)
+	if p.Spooled() {
+		if p.Parent != nil {
+			return result, invalid("spooled plan requires an initial parent")
+		}
+		result.changes.Complete = p.Changes.Complete
+		index := 0
+		err = p.WalkSpooledChanges(ctx, func(actual build.Change) error {
+			if index >= len(p.Changes.Changes) {
+				return invalid("spooled plan omits input changes")
+			}
+			declared := p.Changes.Changes[index]
+			index++
+			if actual.Upsert == nil {
+				if declared.Upsert != nil || actual.Remove != declared.Remove {
+					return invalid("spooled plan removal differs")
+				}
+				result.changes.Changes = append(result.changes.Changes, build.Change{Remove: actual.Remove})
+				return nil
+			}
+			if declared.Remove != "" || declared.Upsert == nil || declared.Upsert.SourceKey != actual.Upsert.SourceKey || declared.Upsert.URL != actual.Upsert.URL || declared.Upsert.Title != actual.Upsert.Title {
+				return invalid("spooled plan document identity differs")
+			}
+			doc := &build.Document{SourceKey: actual.Upsert.SourceKey, URL: actual.Upsert.URL, Title: actual.Upsert.Title}
+			result.changes.Changes = append(result.changes.Changes, build.Change{Upsert: doc})
+			return nil
+		})
+		if err == nil && index != len(p.Changes.Changes) {
+			err = invalid("spooled plan adds input changes")
+		}
+	} else {
+		result.changes, err = build.Normalise(p.Changes)
+	}
 	if err != nil {
 		return result, err
 	}

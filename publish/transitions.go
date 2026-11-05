@@ -19,6 +19,7 @@ type verifiedChange struct {
 	Before, After *format.DocRecord
 	Analysis      *index.DocumentAnalysis
 	Input         *build.Document
+	InputKey      string
 }
 type privateProof struct {
 	Changes               []verifiedChange
@@ -107,7 +108,18 @@ func checkPrivate(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelo
 			}
 			removed[key] = old.DocID
 		} else {
-			fp, err := build.Fingerprint(p.Pointer.Config, *c.Upsert)
+			doc := c.Upsert
+			if p.Spooled() {
+				original, err := p.SpooledChange(ctx, key)
+				if err != nil {
+					return proof, err
+				}
+				if original.Upsert == nil || original.Upsert.SourceKey != key || original.Upsert.URL != doc.URL || original.Upsert.Title != doc.Title {
+					return proof, invalid("spooled input identity differs from plan")
+				}
+				doc = original.Upsert
+			}
+			fp, err := build.Fingerprint(p.Pointer.Config, *doc)
 			if err != nil {
 				return proof, err
 			}
@@ -147,6 +159,21 @@ func checkPrivate(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelo
 			change.ID = r.before.DocID
 		}
 		if r.doc != nil {
+			doc := r.doc
+			if p.Spooled() {
+				original, err := p.SpooledChange(ctx, r.key)
+				if err != nil {
+					return proof, err
+				}
+				if original.Upsert == nil || original.Upsert.SourceKey != r.key || original.Upsert.URL != doc.URL || original.Upsert.Title != doc.Title {
+					return proof, invalid("spooled input identity differs from plan")
+				}
+				doc = original.Upsert
+				fingerprint, err := build.Fingerprint(p.Pointer.Config, *doc)
+				if err != nil || fingerprint != r.fp {
+					return proof, invalid("spooled input changed during verification")
+				}
+			}
 			change.ID = assigned[r.key]
 			if r.before == nil {
 				_, occupied, err := privateValue(ctx, fetch, dc, base.Docs.Native(), format.IDKey(change.ID))
@@ -157,20 +184,24 @@ func checkPrivate(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelo
 					return proof, invalid("allocated ID is already published")
 				}
 			}
-			a, err := index.AnalyseDocument(ctx, analysis.ProfileFor(r.doc.Extraction.Language).Name, p.Pointer.Config.Metadata, index.Document{ID: change.ID, URL: r.doc.URL, Title: r.doc.Title, Extraction: r.doc.Extraction})
+			a, err := index.AnalyseDocument(ctx, analysis.ProfileFor(doc.Extraction.Language).Name, p.Pointer.Config.Metadata, index.Document{ID: change.ID, URL: doc.URL, Title: doc.Title, Extraction: doc.Extraction})
 			if err != nil {
 				return proof, err
 			}
 			proof.Analysed++
 			if p.Parent == nil {
-				change.Input = r.doc
+				if p.Spooled() {
+					change.InputKey = r.key
+				} else {
+					change.Input = r.doc
+				}
 				for i := range a.Fields {
 					a.Fields[i].Analysis.Terms = nil
 				}
 			}
 			change.Analysis = &a
 			c := a.Contribution
-			change.After = &format.DocRecord{DocID: change.ID, SourceKey: r.key, Fingerprint: r.fp, Profile: analysis.ProfileFor(r.doc.Extraction.Language).Name, URL: r.doc.URL, FieldKeys: c.FieldKeys, Filters: c.Filters, Sorts: c.Sorts, Fragment: c.Fragment}
+			change.After = &format.DocRecord{DocID: change.ID, SourceKey: r.key, Fingerprint: r.fp, Profile: analysis.ProfileFor(doc.Extraction.Language).Name, URL: doc.URL, FieldKeys: c.FieldKeys, Filters: c.Filters, Sorts: c.Sorts, Fragment: c.Fragment}
 		}
 		m := tree.Mutation{Key: format.IDKey(change.ID)}
 		if change.After != nil {

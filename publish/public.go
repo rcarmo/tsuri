@@ -86,7 +86,7 @@ func checkPublic(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelop
 				return proof, invalid("published field index differs")
 			}
 		}
-		expected, delta, err := deriveProfile(ctx, fetch, parent, work[name], names, p.Parent == nil)
+		expected, delta, err := deriveProfile(ctx, fetch, parent, work[name], names, p.Parent == nil, p)
 		if err != nil {
 			return proof, err
 		}
@@ -102,7 +102,7 @@ func checkPublic(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelop
 	return proof, nil
 }
 
-func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile, changes []verifiedChange, names []string, initial bool) (format.Profile, publicProof, error) {
+func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile, changes []verifiedChange, names []string, initial bool, plan *build.Plan) (format.Profile, publicProof, error) {
 	proof := publicProof{}
 	out := parent
 	name := parent.Name
@@ -239,7 +239,7 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 	for i, field := range names {
 		var root format.Root
 		if initial {
-			root, err = verifyInitialTerms(ctx, name, field, names, changes, &proof)
+			root, err = verifyInitialTerms(ctx, name, field, names, changes, &proof, plan)
 		} else {
 			var tr tree.Result
 			tr, err = index.EditTerms(ctx, fetch, name, field, parent.Fields[i].Terms, terms[i])
@@ -265,7 +265,7 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 	}
 	return out, proof, nil
 }
-func verifyInitialTerms(ctx context.Context, profile, field string, names []string, changes []verifiedChange, proof *publicProof) (format.Root, error) {
+func verifyInitialTerms(ctx context.Context, profile, field string, names []string, changes []verifiedChange, proof *publicProof, plan *build.Plan) (format.Root, error) {
 	document, term := 0, 0
 	var id uint32
 	var analysed *analysis.Analysis
@@ -286,10 +286,24 @@ func verifyInitialTerms(ctx context.Context, profile, field string, names []stri
 			}
 			change := changes[document]
 			document++
-			if change.Before != nil || change.After == nil || change.Input == nil {
+			if change.Before != nil || change.After == nil {
 				return index.TermOccurrence{}, false, invalid("initial verification requires new input")
 			}
 			doc := change.Input
+			if change.InputKey != "" {
+				input, err := plan.SpooledChange(ctx, change.InputKey)
+				if err != nil {
+					return index.TermOccurrence{}, false, err
+				}
+				doc = input.Upsert
+			}
+			if doc == nil || doc.SourceKey != change.After.SourceKey || doc.URL != change.After.URL {
+				return index.TermOccurrence{}, false, invalid("initial verification input identity differs")
+			}
+			fingerprint, err := build.Fingerprint(plan.Pointer.Config, *doc)
+			if err != nil || fingerprint != change.After.Fingerprint {
+				return index.TermOccurrence{}, false, invalid("initial verification input changed")
+			}
 			result, err := index.AnalyseDocument(ctx, profile, metadata, index.Document{ID: change.ID, URL: doc.URL, Title: doc.Title, Extraction: doc.Extraction})
 			if err != nil {
 				return index.TermOccurrence{}, false, err
