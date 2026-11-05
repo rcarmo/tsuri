@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"gitea.local/rcarmo/tsuri/format"
 )
 
 func prepareWork(path string) error {
@@ -107,6 +109,48 @@ func inventory(dir string) (map[string]fileEntry, int64, error) {
 	})
 	return files, total, err
 }
+func readBoundedFile(path string, limit int64) ([]byte, error) {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() || info.Size() > limit {
+		return nil, fmt.Errorf("refcorpus: invalid bounded file %s", path)
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("refcorpus: bounded file exceeds limit")
+	}
+	return data, nil
+}
+
+func captureGeneration(out string) (*GenerationEvidence, error) {
+	head, err := readBoundedFile(filepath.Join(out, "head.json"), format.MaxHeadSize)
+	if err != nil {
+		return nil, err
+	}
+	decoded, err := format.DecodeHead(head)
+	if err != nil {
+		return nil, err
+	}
+	manifest, err := readBoundedFile(filepath.Join(out, filepath.FromSlash(decoded.Manifest.Path)), format.MaxManifestStoredSize)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = format.DecodeManifest(decoded.Manifest, manifest); err != nil {
+		return nil, err
+	}
+	return &GenerationEvidence{Head: head, Manifest: manifest}, nil
+}
+
 func directorySize(dir string) (int64, error) {
 	var total int64
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {

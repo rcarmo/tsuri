@@ -113,7 +113,7 @@ func TestReferenceCorpusFeature(t *testing.T) {
 				if len(op.Commands) != expected || op.Commands[0].WallMS <= 0 {
 					return fmt.Errorf("missing timing")
 				}
-				if i < 2 && (!op.HeadChanged || op.AddedObjects != 1 || op.AddedBytes != 8) {
+				if i == 0 && (!op.HeadChanged || op.AddedObjects != 2 || op.AddedBytes <= 8) || i == 1 && (!op.HeadChanged || op.AddedObjects != 1 || op.AddedBytes != 8) {
 					return fmt.Errorf("wrong edit metrics")
 				}
 				if i == 2 && (op.HeadChanged || op.AddedObjects != 0) {

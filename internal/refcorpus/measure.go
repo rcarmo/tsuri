@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"gitea.local/rcarmo/tsuri/format"
 )
 
 // Batch groups mutations into one prepare/publication operation.
@@ -107,21 +109,30 @@ type ColdExactMetrics struct {
 	Data    []FetchTrace   `json:"data"`
 }
 
+// GenerationEvidence retains the exact initial publication bytes.
+type GenerationEvidence struct {
+	Head     []byte `json:"head"`
+	Manifest []byte `json:"manifest"`
+}
+
 // MetricsReport is the portable, layout-independent measurement record.
 type MetricsReport struct {
-	Schema       string             `json:"schema"`
-	Status       string             `json:"status"`
-	Error        string             `json:"error,omitempty"`
-	Profile      Profile            `json:"profile"`
-	CorpusDigest string             `json:"corpus_digest"`
-	BinaryDigest string             `json:"binary_digest"`
-	Version      json.RawMessage    `json:"version"`
-	OS           string             `json:"os"`
-	Arch         string             `json:"arch"`
-	CPUs         int                `json:"cpus"`
-	Operations   []OperationMetrics `json:"operations"`
-	Queries      []QueryMetrics     `json:"queries"`
-	ColdExact    *ColdExactMetrics  `json:"cold_exact,omitempty"`
+	Schema            string              `json:"schema"`
+	Status            string              `json:"status"`
+	Error             string              `json:"error,omitempty"`
+	Profile           Profile             `json:"profile"`
+	CorpusDigest      string              `json:"corpus_digest"`
+	BinaryDigest      string              `json:"binary_digest"`
+	Version           json.RawMessage     `json:"version"`
+	OS                string              `json:"os"`
+	Arch              string              `json:"arch"`
+	CPUs              int                 `json:"cpus"`
+	Operations        []OperationMetrics  `json:"operations"`
+	Queries           []QueryMetrics      `json:"queries"`
+	ColdExact         *ColdExactMetrics   `json:"cold_exact,omitempty"`
+	InitialGeneration *GenerationEvidence `json:"initial_generation,omitempty"`
+	NoopHeadBefore    []byte              `json:"noop_head_before,omitempty"`
+	NoopHeadAfter     []byte              `json:"noop_head_after,omitempty"`
 }
 
 // WriteReport publishes a report atomically on its destination filesystem.
@@ -220,6 +231,9 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 		err = opErr
 		return
 	}
+	// The retained bytes are acceptance evidence only when they form a valid
+	// published generation. Other measurements still report their operation.
+	report.InitialGeneration, _ = captureGeneration(out)
 	g, _ := New(o.Profile)
 	m, _ := NewMutator(o.Profile, o.Profile.Seed)
 	for j, batch := range o.Batches {
@@ -294,11 +308,23 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 			err = closeErr
 			return
 		}
+		if batch.Kind == "noop" {
+			report.NoopHeadBefore, err = readBoundedFile(filepath.Join(out, "head.json"), format.MaxHeadSize)
+			if err != nil {
+				return
+			}
+		}
 		op, e = runner.operation(ctx, fmt.Sprintf("%s:%d", batch.Kind, batch.Count), []string{"prepare", "--state", state, "--out", out, "--records", input, "--lineage", "refcorpus"}, state, out)
 		report.Operations = append(report.Operations, op)
 		if e != nil {
 			err = e
 			return
+		}
+		if batch.Kind == "noop" {
+			report.NoopHeadAfter, err = readBoundedFile(filepath.Join(out, "head.json"), format.MaxHeadSize)
+			if err != nil {
+				return
+			}
 		}
 	}
 	for _, q := range measurementQueries(g) {
