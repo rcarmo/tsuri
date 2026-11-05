@@ -413,6 +413,28 @@ func (w *world) reuse() error {
 	}
 	return nil
 }
+func (w *world) compactEncoding() error {
+	count := 0
+	for _, c := range w.cases {
+		if c.Code != "" {
+			continue
+		}
+		record, err := w.valid(c.Name, "A-SC025-007")
+		if err != nil {
+			return err
+		}
+		encoded, _, err := format.Encode(record)
+		if err != nil || len(encoded) != cap(encoded) {
+			return fmt.Errorf("A-SC025-007 %s encoded capacity differs: %v", c.Name, err)
+		}
+		count++
+	}
+	if count == 0 {
+		return fmt.Errorf("A-SC025-007 missing valid codec fixtures")
+	}
+	return nil
+}
+
 func (w *world) concurrent() error {
 	c, err := w.find("fragment")
 	if err != nil {
@@ -549,6 +571,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^encoding invalid UTF-8 and reader-invalid records returns no bytes or descriptor$`, w.invalidEncode)
 	ctx.Step(`^sequential gzip reuse preserves failures independent records and encoded bytes$`, w.reuse)
 	ctx.Step(`^concurrent codec calls retain caller-owned input records and encoded outputs$`, w.concurrent)
+	ctx.Step(`^encoded objects retain no unused backing buffer capacity$`, w.compactEncoding)
 	ctx.Step(`^every independently encoded other major fails with unsupported_major and no record$`, w.majors)
 	ctx.Step(`^all three private kinds fail with descriptor in a public context$`, w.privatePublic)
 	ctx.Step(`^digest byte strings of zero 31 and 33 bytes fail with malformed and no record$`, w.digestWidths)

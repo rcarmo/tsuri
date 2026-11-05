@@ -110,11 +110,15 @@ func Encode(r Record) ([]byte, Descriptor, error) {
 	if e = c.writer.Close(); e != nil {
 		return nil, Descriptor{}, typedError(e)
 	}
-	stored := out.Bytes()
+	buffer := out.Bytes()
 	c.sink.output = nil
-	if len(stored) > MaxStoredSize {
+	if len(buffer) > MaxStoredSize {
 		return nil, Descriptor{}, fail(CodeSize, "stored object too large")
 	}
+	// bytes.Buffer may retain substantially more capacity than the object.
+	// Copy into an exact-length allocation before the caller retains it.
+	stored := make([]byte, len(buffer))
+	copy(stored, buffer)
 	h := sha256.Sum256(stored)
 	select {
 	case idleWriter <- c:
