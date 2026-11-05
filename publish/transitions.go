@@ -18,6 +18,7 @@ type verifiedChange struct {
 	ID            uint32
 	Before, After *format.DocRecord
 	Analysis      *index.DocumentAnalysis
+	Input         *build.Document
 }
 type privateProof struct {
 	Changes               []verifiedChange
@@ -161,6 +162,12 @@ func checkPrivate(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelo
 				return proof, err
 			}
 			proof.Analysed++
+			if p.Parent == nil {
+				change.Input = r.doc
+				for i := range a.Fields {
+					a.Fields[i].Analysis.Terms = nil
+				}
+			}
 			change.Analysis = &a
 			c := a.Contribution
 			change.After = &format.DocRecord{DocID: change.ID, SourceKey: r.key, Fingerprint: r.fp, Profile: analysis.ProfileFor(r.doc.Extraction.Language).Name, URL: r.doc.URL, FieldKeys: c.FieldKeys, Filters: c.Filters, Sorts: c.Sorts, Fragment: c.Fragment}

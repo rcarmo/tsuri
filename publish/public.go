@@ -239,7 +239,7 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 	for i, field := range names {
 		var root format.Root
 		if initial {
-			root, err = verifyInitialTerms(ctx, name, field, terms[i], &proof)
+			root, err = verifyInitialTerms(ctx, name, field, names, changes, &proof)
 		} else {
 			var tr tree.Result
 			tr, err = index.EditTerms(ctx, fetch, name, field, parent.Fields[i].Terms, terms[i])
@@ -265,27 +265,44 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 	}
 	return out, proof, nil
 }
-func verifyInitialTerms(ctx context.Context, profile, field string, changes []index.FieldChange, proof *publicProof) (format.Root, error) {
+func verifyInitialTerms(ctx context.Context, profile, field string, names []string, changes []verifiedChange, proof *publicProof) (format.Root, error) {
 	document, term := 0, 0
+	var id uint32
+	var analysed *analysis.Analysis
+	metadata := make([]string, 0, len(names)-2)
+	for _, name := range names[2:] {
+		metadata = append(metadata, name[len("meta:"):])
+	}
 	return index.BuildTermsSorted(ctx, profile, field, os.TempDir(), 32768, func() (index.TermOccurrence, bool, error) {
-		for document < len(changes) {
-			change := changes[document]
-			if change.Before != nil || change.After == nil {
-				return index.TermOccurrence{}, false, invalid("initial verification requires new fields")
-			}
-			a := change.After
-			if a.Version != format.Analyser || a.Profile != profile {
-				return index.TermOccurrence{}, false, invalid("verified field analysis differs")
-			}
-			if term < len(a.Terms) {
-				row := index.TermOccurrence{ID: change.ID, WordCount: a.WordCount, Term: a.Terms[term]}
+		for {
+			if analysed != nil && term < len(analysed.Terms) {
+				row := index.TermOccurrence{ID: id, WordCount: analysed.WordCount, Term: analysed.Terms[term]}
 				term++
 				return row, true, nil
 			}
+			analysed, term = nil, 0
+			if document == len(changes) {
+				return index.TermOccurrence{}, false, nil
+			}
+			change := changes[document]
 			document++
-			term = 0
+			if change.Before != nil || change.After == nil || change.Input == nil {
+				return index.TermOccurrence{}, false, invalid("initial verification requires new input")
+			}
+			doc := change.Input
+			result, err := index.AnalyseDocument(ctx, profile, metadata, index.Document{ID: change.ID, URL: doc.URL, Title: doc.Title, Extraction: doc.Extraction})
+			if err != nil {
+				return index.TermOccurrence{}, false, err
+			}
+			id = change.ID
+			for i := range result.Fields {
+				if result.Fields[i].Name == field {
+					a := result.Fields[i].Analysis
+					analysed = &a
+					break
+				}
+			}
 		}
-		return index.TermOccurrence{}, false, nil
 	}, func(object tree.Object) error {
 		proof.Objects = append(proof.Objects, object)
 		return nil

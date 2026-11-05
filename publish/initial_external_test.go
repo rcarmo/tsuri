@@ -12,6 +12,39 @@ import (
 	"gitea.local/rcarmo/tsuri/index"
 )
 
+func TestInitialVerificationTermLifetime(t *testing.T) {
+	s, p, _, _ := preparedEnvelope(t)
+	e, err := checkEnvelope(context.Background(), s, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	private, err := checkPrivate(context.Background(), s.Fetch, p, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, change := range private.Changes {
+		if change.Analysis == nil {
+			continue
+		}
+		for _, field := range change.Analysis.Fields {
+			found = true
+			if len(field.Analysis.Terms) != 0 {
+				t.Fatal("initial private proof retained analysed terms")
+			}
+		}
+	}
+	if !found {
+		t.Fatal("initial proof lacked field counts")
+	}
+	if _, err := checkPublic(context.Background(), s.Fetch, p, e, private); err != nil {
+		t.Fatal(err)
+	}
+	if err := CheckPlan(context.Background(), s, p); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestInitialVerificationExternalTerms(t *testing.T) {
 	s, p, _, _ := preparedEnvelope(t)
 	scratch := t.TempDir()
