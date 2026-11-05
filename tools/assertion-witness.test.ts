@@ -33,6 +33,69 @@ async function fixture() {
   return { root, manifest, observations, check, useNative };
 }
 
+test("extraction witnesses pin their moved callbacks and reviewed fixtures", async () => {
+  const manifest: DriverManifest = await Bun.file("tests/assertion-execution.json").json();
+  for (const [id, callback] of [["A-SC023-001", "equalsExpected"], ["A-SC023-002", "excludesHiddenText"]]) {
+    const driver = manifest.assertions.find(row => row.id === id)!.bdd[0];
+    const registration = (await Bun.file(driver.path).text()).split("\n")[driver.registration_line - 1];
+    expect(registration).toContain(`.Step(\`${driver.expression}\`, w.${callback})`);
+    const checks = driver.checks ?? [];
+    const source = checks.find(pin => pin.path === "tests/bdd/extraction_world_test.go");
+    expect(source).toBeDefined();
+    const bytes = await Bun.file(source!.path).bytes();
+    expect(source!.bodies.some(body => Buffer.from(bytes.subarray(body.start, body.end)).toString().startsWith(`func (w *extractionWorld) ${callback}(`))).toBe(true);
+    for (const path of ["testdata/fixtures/extraction/inline-ignore.html", "testdata/fixtures/extraction/inline-ignore.expected.json"]) {
+      expect(checks.some(pin => pin.path === path)).toBe(true);
+    }
+  }
+});
+test("codec capacity witness pins the compact callback and independent fixtures", async () => {
+  const manifest: DriverManifest = await Bun.file("tests/assertion-execution.json").json();
+  const entry = manifest.assertions.find(row => row.id === "A-SC025-007")!;
+  const driver = entry.bdd.find(row => row.expression === "^encoded objects retain no unused backing buffer capacity$");
+  expect(driver).toBeDefined();
+  const bytes = await Bun.file(driver!.path).bytes();
+  expect(driver!.bodies.some(body => Buffer.from(bytes.subarray(body.start, body.end)).toString().startsWith("func (w *world) compactEncoding("))).toBe(true);
+  expect(driver!.checks?.filter(pin => pin.path.endsWith(".cbor.gz")).length).toBe(95);
+  expect(entry.native.some(pin => pin.tests.includes("TestSC025EncodedBackingAllocation"))).toBe(true);
+});
+test("single-clause allocation witness pins the current ranking test", async () => {
+  const manifest: DriverManifest = await Bun.file("tests/assertion-execution.json").json();
+  const entry = manifest.assertions.find(row => row.id === "A-SC029-042")!;
+  const driver = entry.native.find(row => row.tests.includes("TestFieldRankSingleClauseBorrowsScratchCost"));
+  expect(driver?.path).toBe("search/ranking_storage_test.go");
+  const bytes = await Bun.file(driver!.path).bytes();
+  for (const name of ["measureRankingStorage", "checkRankingStorage", "TestFieldRankSingleClauseBorrowsScratchCost"]) {
+    expect(driver!.bodies.some(body => Buffer.from(bytes.subarray(body.start, body.end)).toString().startsWith(`func ${name}(`))).toBe(true);
+  }
+});
+test("field witnesses use current single-layout native tests", async () => {
+  const manifest: DriverManifest = await Bun.file("tests/assertion-execution.json").json();
+  const required: Record<string, string[]> = {
+    "022": ["TestQueryRepeatedClauseLocations"],
+    "023": ["TestQueryEligibility", "TestQueryPages", "TestSelectionFacets"],
+    "024": ["TestQueryResultOwnership", "TestQueryCachedCancellationAndReplacement", "TestObjectFailureAtomicity"],
+    "025": ["TestDataResolution", "TestQueryTitleOnlyAndProfile", "TestFieldReferenceValidationAndRetry"],
+    "026": ["TestDataReferences", "TestDataExpiry", "TestFieldReferenceValidationAndRetry"],
+    "027": ["TestDataFieldDisplays", "TestFieldDisplayReviewedVectors"],
+    "028": ["TestQueryPages", "TestQueryResultOwnership"],
+    "029": ["TestQueryPageMaterialisationCost"],
+    "031": ["TestVerifyClosure", "TestVerifyChunkedClosure"],
+    "032": ["TestVerifyCrossCollection", "TestVerifyChunkedClosure"],
+    "033": ["TestVerifyAssetsAndEmptyGeneration", "TestComposeProfilesZeroAndAbsentFields", "TestVerifySparsePunctuationMetadata"],
+    "034": ["TestObjectAdmission", "TestDataReferences", "TestDataFieldDisplays"],
+    "036": ["TestNativeRecovery", "TestFieldPublicationDamagedRecovery"],
+    "037": ["TestChunkedPublicationRetainedClosure"],
+    "039": ["TestFieldPublicationRollbackReader", "TestPublicationRollbackRevokesVerifiedReceipt"],
+    "043": ["TestFieldUpdateFixtures", "TestFieldUpdateReviewedMismatches"],
+    "045": ["TestFieldUpdateFixtures", "TestFieldUpdateReviewedMismatches"],
+  };
+  for (const [suffix, names] of Object.entries(required)) {
+    const entry = manifest.assertions.find(row => row.id === `A-SC029-${suffix}`)!;
+    for (const name of names) expect(entry.native.some(driver => driver.tests.includes(name))).toBe(true);
+    for (const driver of entry.native) expect(await Bun.file(driver.path).exists()).toBe(true);
+  }
+});
 test("requires an observed registered step, not an assertion label", async () => {
   const f = await fixture();
   expect((await f.check())[id][0].kind).toBe("bdd");

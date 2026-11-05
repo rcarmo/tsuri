@@ -216,6 +216,13 @@
           "tests": [
             "TestSC025FailedPayloadDiscardsReader"
           ]
+        },
+        {
+          "path": "format/codec_test.go",
+          "package": "./format",
+          "tests": [
+            "TestSC025EncodedBackingAllocation"
+          ]
         }
       ],
       "bdd": [
@@ -226,6 +233,10 @@
         {
           "path": "tests/formatdriver/steps.go",
           "function": "concurrent"
+        },
+        {
+          "path": "tests/formatdriver/steps.go",
+          "function": "compactEncoding"
         }
       ]
     },
@@ -2278,204 +2289,335 @@
       "id": "A-SC029-022",
       "native": [
         {
-          "path": "search/field_rank_test.go",
+          "path": "search/field_witness_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldRankRepeatedClauseDeduplicatesLocalLocation"
+            "TestQueryRepeatedClauseLocations"
+          ]
+        },
+        {
+          "path": "search/query_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQueryLocations"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Repeated red clause has independent BM25 vector 2*log(4/3), one deduplicated local position and weight24; a later single-clause query preserves cached data. Canonical overlapping phrase/local maximum-weight coordinates remain required. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-023",
       "native": [
         {
-          "path": "search/field_query_test.go",
+          "path": "search/query_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldQueryCoordinatorCompactAndPaging"
+            "TestQueryEligibility",
+            "TestQueryPages"
+          ]
+        },
+        {
+          "path": "search/selection_test.go",
+          "package": "./search",
+          "tests": [
+            "TestSelectionFacets"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Canonical direct/staged exact, prefix and phrase eligibility across fields and cache budgets; no eager stats/values/fragments. Pages retain exact totals and selected coordinates, facets count all matches. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-024",
       "native": [
         {
-          "path": "search/field_query_test.go",
+          "path": "search/query_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldQueryCoordinatorFailureAndOwnership"
+            "TestQueryResultOwnership"
+          ]
+        },
+        {
+          "path": "search/query_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQueryCachedCancellationAndReplacement"
+          ]
+        },
+        {
+          "path": "search/objects_test.go",
+          "package": "./search",
+          "tests": [
+            "TestObjectFailureAtomicity"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Owned references, sibling and later-query isolation; cached cancellation/replacement and object failure atomicity reject partial responses and pending admission. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-025",
       "native": [
         {
-          "path": "search/field_reference_test.go",
+          "path": "search/data_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldReferenceLazyValidation"
+            "TestDataResolution"
+          ]
+        },
+        {
+          "path": "search/query_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQueryTitleOnlyAndProfile"
+          ]
+        },
+        {
+          "path": "search/field_witness_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldReferenceValidationAndRetry"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Public native lazy resolution and staged data return the same reference; title-only phrase needs no body coordinates. Same-engine repair after missing statistics resolves exact URL/title and location. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-026",
       "native": [
         {
-          "path": "search/field_reference_test.go",
+          "path": "search/data_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldReferenceLazyValidation"
+            "TestDataReferences",
+            "TestDataExpiry"
+          ]
+        },
+        {
+          "path": "search/field_witness_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldReferenceValidationAndRetry"
+          ]
+        },
+        {
+          "path": "search/data_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestDataInvalidPreservesWork"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Unknown/stale profiles and generations, absent IDs, forged lengths, positions, field names, duplicate/order and missing weights fail without URL/fragment/pending admission. Correct title reference succeeds after every rejected attempt and dependency repair. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-027",
       "native": [
         {
-          "path": "search/field_display_test.go",
+          "path": "search/displays_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldDisplayLazyLocalCoordinates"
+            "TestDataFieldDisplays"
+          ]
+        },
+        {
+          "path": "search/display_storage_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldDisplayReviewedVectors"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Owned field displays retain body/title/selected metadata coordinates. Handwritten Unicode byte spans and literal markup, missing fields, wrong lengths/positions/order/weights/UTF-8 fail without partial display. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-028",
       "native": [
         {
-          "path": "search/field_page_storage_test.go",
+          "path": "search/query_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldPageDefersOwnedLocations"
-          ]
-        },
-        {
-          "path": "search/field_display_test.go",
-          "package": "./search",
-          "tests": [
-            "TestFieldDisplayLazyLocalCoordinates"
+            "TestQueryPages",
+            "TestQueryResultOwnership"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Canonical sparse-ID paging compares every selected result with the unpaged output, including empty/out-of-range/max-offset windows; materialised position count equals only the selected page. References, sibling results and subsequent queries own independent slices. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-029",
       "native": [
         {
-          "path": "search/field_page_cost_test.go",
+          "path": "search/field_witness_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldPageAllocationCost"
+            "TestQueryPageMaterialisationCost"
+          ]
+        },
+        {
+          "path": "search/query_test.go",
+          "package": "./search",
+          "tests": [
+            "TestQueryPages",
+            "TestQueryResultOwnership"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Prepared canonical two-field 10000-match buffers and page20 retain exact IDs/totals and40 materialised local positions. Eager per-holder owned output versus packed selected output saves at least5*(10000-20)-100 allocations; selected materialisation uses at most100 allocations and less than one quarter of all-match packed bytes. The five-allocation baseline follows packed public storage; the removed seven-allocation baseline counted separate per-field allocations. Matching setup is excluded. Page/ownership checks execute separately. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-031",
       "native": [
         {
-          "path": "search/field_verify_test.go",
+          "path": "search/verify_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldVerifyCompleteClosure"
+            "TestVerifyClosure"
+          ]
+        },
+        {
+          "path": "search/verify_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestVerifyChunkedClosure"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Whole-generation Verify/VerifyManifest return the exact complete public closure, including actual nodes, posting and membership chunks. A prior audit cannot mask missing dependencies on retry. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-032",
       "native": [
         {
-          "path": "search/field_verify_test.go",
+          "path": "search/verify_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldVerifyRejectsCorruptUnusedTrees"
+            "TestVerifyCrossCollection"
+          ]
+        },
+        {
+          "path": "search/verify_edges_test.go",
+          "package": "./search",
+          "tests": [
+            "TestVerifyChunkedClosure",
+            "TestVerifyProfileUniqueness"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Canonical but false statistics IDs, local lengths, field totals, filter/sort membership, fragment identity/length and noncanonical values fail full verification. Actual missing nested chunks/nodes fail atomically; duplicate cross-profile IDs/URLs/sort types fail. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-033",
       "native": [
         {
-          "path": "search/field_verify_test.go",
+          "path": "search/verify_edges_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldVerifyEmptyAndSparseMetadata"
+            "TestVerifyAssetsAndEmptyGeneration"
+          ]
+        },
+        {
+          "path": "build/profiles_test.go",
+          "package": "./build",
+          "tests": [
+            "TestComposeProfilesZeroAndAbsentFields"
+          ]
+        },
+        {
+          "path": "search/field_witness_test.go",
+          "package": "./search",
+          "tests": [
+            "TestVerifySparsePunctuationMetadata"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Empty generation/assets and zero/absent field aggregates, plus independently specified punctuation-only description membership0:0 with absent metadata on ID7. Complete sparse closure passes Verify. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-034",
       "native": [
         {
-          "path": "search/field_admission_test.go",
+          "path": "search/objects_test.go",
           "package": "./search",
           "tests": [
-            "TestFieldReaderPublicAdmission"
+            "TestObjectAdmission"
+          ]
+        },
+        {
+          "path": "search/data_test.go",
+          "package": "./search",
+          "tests": [
+            "TestDataReferences"
+          ]
+        },
+        {
+          "path": "search/displays_test.go",
+          "package": "./search",
+          "tests": [
+            "TestDataFieldDisplays"
+          ]
+        },
+        {
+          "path": "search/verify_test.go",
+          "package": "./search",
+          "tests": [
+            "TestVerifyClosure"
+          ]
+        },
+        {
+          "path": "search/field_witness_test.go",
+          "package": "./search",
+          "tests": [
+            "TestFieldReferenceValidationAndRetry"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Public OpenWith/Query/Data/FieldDisplays/Verify paths are exercised through canonical native fixtures. Context-bound object admission, malformed field references, repaired title-only data and complete closure remain separate named witnesses. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-036",
       "native": [
         {
-          "path": "publish/fields_test.go",
+          "path": "publish/native_test.go",
           "package": "./publish",
           "tests": [
-            "TestFieldPublishVerificationFaultRecovery"
+            "TestNativeRecovery"
+          ]
+        },
+        {
+          "path": "publish/field_witness_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestFieldPublicationDamagedRecovery"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "After visible field publication loses its statistics object, reopened plan-free Recover returns no receipt. Exact object repair permits native verification and Commit; complete public closure verifies. Ordinary reopened receipt recovery is a separate witness. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-037",
       "native": [
         {
-          "path": "publish/fields_test.go",
+          "path": "publish/retained_chunked_continuation_test.go",
           "package": "./publish",
           "tests": [
-            "TestFieldPublicationRetainedClosureAndGC"
+            "TestChunkedPublicationRetainedClosure"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Two real verified publications retain canonical posting chunks; independent complete-generation/export and old/current public/private closure oracles drive exact retention/GC. Retained reader query/Data work, obsolete chunks expire, reused chunks/current closure survive, and expired references are rejected. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-038",
@@ -2495,15 +2637,22 @@
       "id": "A-SC029-039",
       "native": [
         {
-          "path": "publish/fields_test.go",
+          "path": "publish/field_witness_test.go",
           "package": "./publish",
           "tests": [
-            "TestFieldPublicationRollback"
+            "TestFieldPublicationRollbackReader"
+          ]
+        },
+        {
+          "path": "publish/protocol_edges_test.go",
+          "package": "./publish",
+          "tests": [
+            "TestPublicationRollbackRevokesVerifiedReceipt"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Failed visible title replacement rolls back guarded head and preserves committed private manifest. Reopened reader resolves exact old title/URL and complete prior closure. Receipt revocation before uncertain rollback is a separate witness. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-041",
@@ -2523,7 +2672,7 @@
       "id": "A-SC029-042",
       "native": [
         {
-          "path": "search/field_page_cost_test.go",
+          "path": "search/ranking_storage_test.go",
           "package": "./search",
           "tests": [
             "TestFieldRankSingleClauseBorrowsScratchCost"
@@ -2537,29 +2686,58 @@
       "id": "A-SC029-043",
       "native": [
         {
-          "path": "build/field_incremental_test.go",
+          "path": "tests/querydriver/field_update_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateFixtures"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_update_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateReviewedMismatches"
+          ]
+        },
+        {
+          "path": "build/profiles_test.go",
           "package": "./build",
           "tests": [
-            "TestFieldIncrementalReusesUntouchedProfile"
+            "TestComposeProfilesRebuildMovesAndReleases"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Durable English edit preserves exact Portuguese profile, analyses one document and retains unchanged holder fingerprints; full-generation manifest bytes match and CheckPlan passes. Independent profile composition covers moves/removals/selection and exact object releases; synthetic mismatches cannot satisfy execution. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC029-045",
       "native": [
         {
-          "path": "build/field_incremental_test.go",
+          "path": "tests/querydriver/field_update_fixture_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateFixtures"
+          ]
+        },
+        {
+          "path": "tests/querydriver/field_update_observation_test.go",
+          "package": "./tests/querydriver",
+          "tests": [
+            "TestFieldUpdateReviewedMismatches"
+          ]
+        },
+        {
+          "path": "build/profiles_test.go",
           "package": "./build",
           "tests": [
-            "TestFieldIncrementalReusesUntouchedProfile"
+            "TestComposeProfilesRebuildMovesAndReleases",
+            "TestComposeProfilesRejectsInconsistentChanges"
           ]
         }
       ],
       "bdd": [],
-      "review": "The BDD field steps delegate this assertion to native tests. Record their named executions separately from the enclosing scenario pass."
+      "review": "Same-profile title edit analyses one document with unchanged holder fingerprints, exact full-generation manifest bytes and read-only parent/host/input; body roots/install counters and sparse statistics have independent vectors. Profile composition rejects inconsistent changes and compares exact full-build objects/releases. Reviewed single-layout replacements; named uncached native executions must be recorded independently of BDD and suite logs. Source bindings are not execution receipts."
     },
     {
       "id": "A-SC025-001",
