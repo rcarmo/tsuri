@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -86,6 +87,42 @@ func TestSortedTermsDirectFinalMerge(t *testing.T) {
 	})
 	if err != nil || !observed {
 		t.Fatalf("direct merge: observed=%v err=%v", observed, err)
+	}
+}
+
+func TestSortedTermsRemoveExhaustedFinalRuns(t *testing.T) {
+	scratch := t.TempDir()
+	rows := occurrences(largeTerms(1000))
+	if len(rows) < 2 {
+		t.Fatal("fixture needs multiple occurrences")
+	}
+	batch := (len(rows) + 1) / 2
+	observedRuns := -1
+	ctx := ObservePostings(context.Background(), func(_ string, _ string, id uint32) {
+		if id != 999 || observedRuns >= 0 {
+			return
+		}
+		dirs, err := os.ReadDir(scratch)
+		if err != nil || len(dirs) != 1 {
+			t.Fatalf("sort scratch: %v %v", dirs, err)
+		}
+		files, err := os.ReadDir(filepath.Join(scratch, dirs[0].Name()))
+		if err != nil {
+			t.Fatal(err)
+		}
+		observedRuns = 0
+		for _, file := range files {
+			if strings.HasPrefix(file.Name(), "run-") {
+				observedRuns++
+			}
+		}
+	})
+	_, err := BuildTermsSorted(ctx, "en", "body", scratch, batch, occurrenceSource(rows), func(tree.Object) error { return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if observedRuns != 0 {
+		t.Fatalf("final posting observed %d live runs; want 0", observedRuns)
 	}
 }
 
