@@ -148,6 +148,29 @@ func TestSC025EncodeRejectsInvalid(t *testing.T) {
 		})
 	}
 }
+func TestSC025EncodedBackingAllocation(t *testing.T) {
+	for _, tc := range goldens(t) {
+		if tc.Code != "" {
+			continue
+		}
+		raw := fixture(t, tc)
+		record, err := DecodeRecord(raw, tc.Descriptor, tc.Context)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.Name, err)
+		}
+		encoded, descriptor, err := Encode(record)
+		if err != nil {
+			t.Fatalf("%s: encoding failed: %v", tc.Name, err)
+		}
+		if _, err := DecodeRecord(encoded, descriptor, tc.Context); err != nil {
+			t.Fatalf("%s: encoded result invalid: %v", tc.Name, err)
+		}
+		if cap(encoded) != len(encoded) {
+			t.Fatalf("%s: retained buffer capacity %d exceeds stored length %d", tc.Name, cap(encoded), len(encoded))
+		}
+	}
+}
+
 func TestSC025CodecOwnership(t *testing.T) {
 	gs := goldens(t)
 	var valid golden

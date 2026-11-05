@@ -21,6 +21,7 @@ Feature: TSURI-005 public object format
     And encoding invalid UTF-8 and reader-invalid records returns no bytes or descriptor
     And sequential gzip reuse preserves failures independent records and encoded bytes
     And concurrent codec calls retain caller-owned input records and encoded outputs
+    And encoded objects retain no unused backing buffer capacity
     And every independently encoded other major fails with unsupported_major and no record
     And all three private kinds fail with descriptor in a public context
     And digest byte strings of zero 31 and 33 bytes fail with malformed and no record
