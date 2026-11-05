@@ -2,11 +2,15 @@ package main
 
 import (
 	"context"
-	"errors"
 
 	"gitea.local/rcarmo/tsuri/build"
 )
 
 func scanSiteSpool(ctx context.Context, root string, spool *build.ChangeSpool) error {
-	return errors.New("spooled site scan is not implemented")
+	if err := walkSite(ctx, root, func(change build.Change) error {
+		return spool.Append(ctx, change)
+	}); err != nil {
+		return err
+	}
+	return spool.Seal(ctx)
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -86,16 +87,35 @@ func disjoint(named ...[2]string) ([]string, error) {
 // scanSite reads every page under root as an upsert (TSURI-001.3,
 // TSURI-001.4). Any read error fails the whole scan.
 func scanSite(root string) ([]build.Change, map[string]bool, error) {
-	info, err := os.Lstat(root)
-	if err != nil {
-		return nil, nil, fail(codeIncompleteInput, "site root: %v", err)
-	}
-	if !info.IsDir() {
-		return nil, nil, fail(codeUnsafePath, "site root %s is not a directory", root)
-	}
 	var changes []build.Change
 	seen := map[string]bool{}
+	err := walkSite(context.Background(), root, func(change build.Change) error {
+		seen[change.Upsert.SourceKey] = true
+		changes = append(changes, change)
+		return nil
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return changes, seen, nil
+}
+
+// walkSite emits one extracted page at a time; it never seals a partial scan.
+func walkSite(ctx context.Context, root string, emit func(build.Change) error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	info, err := os.Lstat(root)
+	if err != nil {
+		return fail(codeIncompleteInput, "site root: %v", err)
+	}
+	if !info.IsDir() {
+		return fail(codeUnsafePath, "site root %s is not a directory", root)
+	}
 	err = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err != nil {
 			return fail(codeIncompleteInput, "scanning %s: %v", p, err)
 		}
@@ -137,14 +157,12 @@ func scanSite(root string) ([]build.Change, map[string]bool, error) {
 		if err != nil {
 			return err
 		}
-		seen[key] = true
-		changes = append(changes, build.Change{Upsert: u})
-		return nil
+		return emit(build.Change{Upsert: u})
 	})
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
-	return changes, seen, nil
+	return ctx.Err()
 }
 
 // readPage reads the regular file the scan saw at p. A file replaced
