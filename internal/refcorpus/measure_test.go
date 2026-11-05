@@ -62,7 +62,18 @@ func TestMetricsCLIHelper(t *testing.T) {
 		if flag("--trace") == "fail" {
 			os.Exit(9)
 		}
-		if strings.Contains(strings.Join(args, " "), "--trace") {
+		if strings.Contains(strings.Join(args, " "), "--trace") && flag("--limit") == "1" {
+			switch os.Getenv("TSURI_METRICS_COLD_MODE") {
+			case "missing":
+				fmt.Println(`{"total":1,"results":[{}],"fetched":[{"path":"head.json","stored_bytes":1}]}`)
+			case "mismatch":
+				fmt.Println(`{"total":1,"results":[{}],"fetched":[{"path":"head.json","stored_bytes":1}],"fetch_phases":{"open":[],"query":[],"data":[[]]}}`)
+			case "no-result":
+				fmt.Println(`{"total":0,"results":[],"fetched":[{"path":"head.json","stored_bytes":1}],"fetch_phases":{"open":[{"path":"head.json","stored_bytes":1}],"query":[],"data":[]}}`)
+			default:
+				fmt.Println(`{"total":1,"results":[{}],"fetched":[{"path":"head.json","stored_bytes":1},{"path":"objects/B","stored_bytes":8}],"fetch_phases":{"open":[{"path":"head.json","stored_bytes":1}],"query":[],"data":[[{"path":"objects/B","stored_bytes":8}]]}}`)
+			}
+		} else if strings.Contains(strings.Join(args, " "), "--trace") {
 			fmt.Println(`{"total":2,"fetched":[{"path":"head.json","stored_bytes":1},{"path":"objects/B","stored_bytes":8}]}`)
 		} else {
 			fmt.Println(`{"total":2}`)
@@ -160,6 +171,45 @@ func TestMeasureExplicitTraces(t *testing.T) {
 		}
 	}
 }
+func TestMeasureColdExactTrace(t *testing.T) {
+	r, err := helperMeasure(t, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report struct {
+		Cold *struct {
+			Command CommandMetrics       `json:"command"`
+			Open    []fetchedPathForTest `json:"open"`
+			Query   []fetchedPathForTest `json:"query"`
+			Data    []fetchedPathForTest `json:"data"`
+		} `json:"cold_exact"`
+	}
+	if err := json.Unmarshal(encoded, &report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Cold == nil || report.Cold.Open == nil || report.Cold.Query == nil || len(report.Cold.Open) != 1 || len(report.Cold.Data) != 1 || report.Cold.Command.Stdout == "" {
+		t.Fatalf("missing cold phase evidence: %s", encoded)
+	}
+	for _, mode := range []string{"missing", "mismatch", "no-result"} {
+		t.Run(mode, func(t *testing.T) {
+			t.Setenv("TSURI_METRICS_COLD_MODE", mode)
+			report, err := helperMeasure(t, true)
+			if err == nil || report.Status != "failed" {
+				t.Fatalf("accepted invalid cold trace %s: %+v, %v", mode, report, err)
+			}
+		})
+	}
+}
+
+type fetchedPathForTest struct {
+	Path  string `json:"path"`
+	Bytes int64  `json:"stored_bytes"`
+}
+
 func TestParseBatchesRejectsInvalidInput(t *testing.T) {
 	for _, s := range []string{"", "oops:1", "body:0", "body:-1", "body:100001", "body:x", "noop:2", "body:1,"} {
 		if _, err := ParseBatches(s); err == nil {
