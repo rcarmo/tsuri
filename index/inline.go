@@ -31,7 +31,7 @@ func inlineItems(ctx context.Context, fetch tree.Fetch, collection tree.Collecti
 	if collection.Role != format.RolePostings && collection.Role != format.RoleMembers {
 		return nil, false, invalid(format.CodeInvalid, "inline probe role")
 	}
-	if uint64(count)+uint64(2+cborWidth(count)) > tree.InlineLimit {
+	if uint64(count)+uint64(2+cborWidth(count)) > uint64(tree.InlineLimit) {
 		return nil, false, nil
 	}
 	size := 2 + cborWidth(count)

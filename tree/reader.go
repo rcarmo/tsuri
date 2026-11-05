@@ -1,6 +1,11 @@
 package tree
 
-import "gitea.local/rcarmo/tsuri/format"
+import (
+	"strings"
+	"unicode/utf8"
+
+	"gitea.local/rcarmo/tsuri/format"
+)
 
 // CheckRoot validates embedded routing metadata without reading a child.
 func CheckRoot(c Collection, root format.Root) error { return checkRoot(c, root) }
@@ -10,7 +15,9 @@ func CheckKey(c Collection, key format.Key) error {
 	if err := c.validate(); err != nil {
 		return err
 	}
-	if !keyValid(c.Role, key) {
+	// A terms prefix route may stop before the key/field separator.
+	prefix := c.Role == format.RoleTerms && key.Type == format.TextKeyType && key.Text != "" && utf8.ValidString(key.Text) && strings.Count(key.Text, "\x00") == 0
+	if !prefix && !keyValid(c.Role, key) {
 		return fail(format.CodeInvalid, "route key differs from collection")
 	}
 	return nil

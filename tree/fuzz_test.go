@@ -10,9 +10,9 @@ import (
 )
 
 func FuzzEditMatchesBuild(f *testing.F) {
-	c := Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en", Field: "body"}}
+	c := Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
 	term := func(key string, size int) (Item, error) {
-		return c.Item(format.Term{Key: key, DF: 1, Body: format.PostingBody{Postings: []format.Posting{{WordCount: 1, Surfaces: []string{strings.Repeat("x", size)}, Runs: []format.Run{{Positions: []uint32{0}}}}}}})
+		return c.Item(format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{{WordCount: 1, Surfaces: []string{strings.Repeat("x", size)}, Runs: []format.Run{{Positions: []uint32{0}}}}}}})
 	}
 	var original []Item
 	for i := 0; i < 200; i++ {
@@ -38,7 +38,7 @@ func FuzzEditMatchesBuild(f *testing.F) {
 		for i := 0; i+2 < len(data); i += 3 {
 			index := int(data[i])
 			key := fmt.Sprintf("k%03d", index)
-			change := Mutation{Key: format.TextKey(key)}
+			change := Mutation{Key: format.TermKey(key, "body")}
 			if data[i+2]%3 != 0 {
 				row, e := term(key, 1+int(data[i+1])*100)
 				if e != nil {

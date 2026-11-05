@@ -58,7 +58,7 @@ func TestPostingAssemblySparseOracle(t *testing.T) {
 		t.Fatalf("fixture has only%d posting chunks", chunks)
 	}
 	checkTermOracle(t, docs, before)
-	termsCollection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
+	termsCollection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
 	postingCollection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: "w:common"}}
 	if err = tree.VerifyCanonical(ctx, fetchObjects(before), termsCollection, before.Root, nil); err != nil {
 		t.Fatal(err)

@@ -584,14 +584,14 @@ func (w *loadingWorld) fixture() error {
 		if field.Name != "body" {
 			continue
 		}
-		err = generationLeaves(w.generation, field.Terms, func(d layoutformat.Descriptor, record any) error {
+		err = generationLeaves(w.generation, w.generation.Generation.Manifest.Profiles[0].Terms, func(d layoutformat.Descriptor, record any) error {
 			leaf, ok := record.(*layoutformat.TermLeaf)
 			if !ok {
 				return fmt.Errorf("term leaf decoded as %T", record)
 			}
 			matching := false
 			for _, term := range leaf.Terms {
-				if strings.HasPrefix(term.Key, "fish") {
+				if term.Field == field.Name && strings.HasPrefix(term.Key, "fish") {
 					matching = true
 				}
 			}

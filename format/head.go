@@ -13,7 +13,7 @@ import (
 
 const HeadSchema = "tsuri-head-v1"
 const MaxHeadSize = 4 << 10
-const MaxManifestStoredSize = 256 << 10
+const MaxManifestStoredSize = 1 << 20
 const ClientSnapshotLifetime = 10 * time.Minute
 
 type FileRef struct {

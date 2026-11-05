@@ -26,6 +26,9 @@ func TestStreamAllRoles(t *testing.T) {
 	for _, role := range []format.Role{1, 2, 3, 4, 5, 6, 7, 64, 65, 66} {
 		t.Run(fmt.Sprint(role), func(t *testing.T) {
 			c := Collection{Role: role, Context: format.Context{Private: role >= format.RoleDocs, Analyser: format.Analyser, Profile: "en", Field: "body", Key: "term", Value: "fish"}, FieldCount: 3, SortType: 1}
+			if role == format.RoleTerms {
+				c.Context.Field = ""
+			}
 			count := 600
 			if role == format.RoleMembers {
 				count = 6000

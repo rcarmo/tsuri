@@ -83,7 +83,7 @@ func TestHeadRejectsInvalid(t *testing.T) {
 		{"string-size", replace(`"size":123`, `"size":"123"`), CodeMalformed},
 		{"overflow-size", replace(`"size":123`, `"size":4294967296`), CodeMalformed},
 		{"zero-size", replace(`"size":123`, `"size":0`), CodeInvalid},
-		{"manifest-limit", replace(`"size":123`, `"size":262145`), CodeSize},
+		{"manifest-limit", replace(`"size":123`, `"size":1048577`), CodeSize},
 		{"digest", replace(`"digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"`, `"digest":"bad"`), CodeDescriptor},
 		{"manifest-path", replace("manifests/", "objects/"), CodeInvalid},
 		{"client-path", replace("client/0123456789abcdef/tsuri.js", "client/0123456789ABCDEF/tsuri.js"), CodeInvalid},

@@ -31,10 +31,12 @@ func mixedPostingFixture(t testing.TB) *queryFixture {
 	}
 	f := queryFixtureFor(t, docs, nil)
 	terms := map[string]bool{}
-	field := f.generation.Manifest.Profiles[0].Fields[0]
-	c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en", Field: "body"}}
-	for _, row := range auditRows(t, f, c, field.Terms) {
+	c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
+	for _, row := range auditRows(t, f, c, f.generation.Manifest.Profiles[0].Terms) {
 		term := row.(format.Term)
+		if term.Field != "body" {
+			continue
+		}
 		terms[term.Key] = term.Body.Chunked
 	}
 	if !terms["red"] || terms["rare"] || len(terms) != 3 {
@@ -371,8 +373,8 @@ func TestPostingMatcherLateFailure(t *testing.T) {
 		f := canonicalPostingFixture(t)
 		paths := postingRouteOracle(f, 0, ^uint32(0))
 		last := paths[len(paths)-1]
-		collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
-		item, err := collection.Item(format.Term{Key: "common", DF: 4000, Body: format.PostingBody{Chunked: true, Root: f.root}})
+		collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
+		item, err := collection.Item(format.Term{Key: "common", Field: "body", DF: 4000, Body: format.PostingBody{Chunked: true, Root: f.root}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -389,7 +391,7 @@ func TestPostingMatcherLateFailure(t *testing.T) {
 		f.e.options.CacheBytes = -1
 		q := f.e.beginRequest()
 		words := map[uint32]uint32{}
-		c, err := newFieldMatcher(context.Background(), q, "en", format.Field{Name: "body", Documents: 4000, TotalWords: 4000 * 64, Terms: built.Root}, matchClause{words: []analysis.QueryWord{matchWord("common")}}, &words)
+		c, err := matcherFor(context.Background(), q, "en", testField{Field: format.Field{Name: "body", Documents: 4000, TotalWords: 4000 * 64}, Terms: built.Root}, matchClause{words: []analysis.QueryWord{matchWord("common")}}, &words)
 		if err != nil {
 			t.Fatal(err)
 		}

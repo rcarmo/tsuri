@@ -69,7 +69,7 @@ func TestRetainedPostingRoutes(t *testing.T) {
 }
 
 func LookupTerm(ctx context.Context, fetch tree.Fetch, profile, field string, root format.Root, key string) (format.Term, error) {
-	c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: profile, Field: field}}
+	c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: profile}}
 	item, ok, err := tree.Lookup(ctx, fetch, c, root, format.TextKey(key))
 	if err != nil {
 		return format.Term{}, err

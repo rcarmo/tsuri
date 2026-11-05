@@ -329,9 +329,9 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 }
 
 func emptyProfile(name string, names []string) format.Profile {
-	p := format.Profile{Name: name, Stats: format.Root{Role: format.RoleStats}, Values: format.Root{Role: format.RoleValues}, Filters: format.Root{Role: format.RoleFilters}, Fields: make([]format.Field, len(names)), Sorts: []format.SortRoot{}}
+	p := format.Profile{Name: name, Terms: format.Root{Role: format.RoleTerms}, Stats: format.Root{Role: format.RoleStats}, Values: format.Root{Role: format.RoleValues}, Filters: format.Root{Role: format.RoleFilters}, Fields: make([]format.Field, len(names)), Sorts: []format.SortRoot{}}
 	for i, name := range names {
-		p.Fields[i] = format.Field{Name: name, Terms: format.Root{Role: format.RoleTerms}}
+		p.Fields[i] = format.Field{Name: name}
 	}
 	return p
 }
@@ -350,6 +350,7 @@ func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names
 	statCollection := tree.Collection{Role: format.RoleStats, Context: format.Context{Profile: name}, FieldCount: uint32(len(names))}
 	valueCollection := tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: name}}
 	stats, values := make([]tree.Mutation, 0, len(changes)), make([]tree.Mutation, 0, len(changes))
+	pages := make([]index.PageChange, 0, len(changes))
 	fields := make([][]index.FieldChange, len(names))
 	filters := make([]index.FilterChange, 0, len(changes))
 	sorts := make([]index.SortChange, 0, len(changes))
@@ -393,6 +394,8 @@ func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names
 				return nil, err
 			}
 			valueMutation.Item = &value
+			fragment := change.after.Fragment.Descriptor
+			pages = append(pages, index.PageChange{ID: change.id, Fragment: &fragment})
 			filter.After = filterMap(change.after.Contribution.Filters)
 			sortChange.After = change.after.Contribution.Sorts
 		}
@@ -402,6 +405,9 @@ func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names
 			if old || new {
 				fields[i] = append(fields[i], index.FieldChange{ID: change.id, Before: before, After: after})
 			}
+		}
+		if change.after == nil {
+			pages = append(pages, index.PageChange{ID: change.id})
 		}
 		stats = append(stats, statMutation)
 		values = append(values, valueMutation)
@@ -443,33 +449,39 @@ func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names
 	p.Documents = count
 	p.Stats = statResult.Root
 	p.Values = valueResult.Root
+	if p.Pages, err = index.EditPages(parent.Pages, pages); err != nil {
+		return nil, err
+	}
 	p.Filters = filterResult.Root
 	p.Sorts = sortResult.Roots
 	if count != 0 && len(aggregate) != 2*len(names) {
 		return nil, invalid("statistics field aggregate length differs")
 	}
-	for i, field := range names {
-		var root format.Root
-		if initial {
-			root, err = initialTerms(ctx, name, field, scratch, spool, delta)
-		} else {
-			var result tree.Result
-			result, err = index.EditTerms(ctx, fetch, name, field, parent.Fields[i].Terms, fields[i])
-			root = result.Root
-			delta.add(result)
+	if initial {
+		p.Terms, err = initialTerms(ctx, name, names, scratch, spool, delta)
+	} else {
+		edits := make([]index.FieldChanges, len(names))
+		for i, field := range names {
+			edits[i] = index.FieldChanges{Field: field, Changes: fields[i]}
 		}
-		if err != nil {
-			return nil, err
-		}
-		p.Fields[i].Terms = root
+		var result tree.Result
+		result, err = index.EditProfileTerms(ctx, fetch, name, parent.Terms, edits)
+		p.Terms = result.Root
+		delta.add(result)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if count == 0 && len(p.Terms.Entries) != 0 {
+		return nil, invalid("empty profile retains term rows")
+	}
+	for i := range names {
 		if count > 0 {
 			if aggregate[2*i] > math.MaxUint32 {
 				return nil, invalid("field document count overflow")
 			}
 			p.Fields[i].Documents = uint32(aggregate[2*i])
 			p.Fields[i].TotalWords = aggregate[2*i+1]
-		} else if len(root.Entries) != 0 {
-			return nil, invalid("empty profile retains term rows")
 		}
 	}
 	if count == 0 {
@@ -483,21 +495,46 @@ func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names
 
 // initialTerms spools an empty parent's occurrences without building the
 // corpus-wide key-to-postings map used by the incremental editor.
-func initialTerms(ctx context.Context, profile, field, scratch string, spool *fieldSpool, delta *publicDelta) (root format.Root, resultErr error) {
+func initialTerms(ctx context.Context, profile string, fields []string, scratch string, spool *fieldSpool, delta *publicDelta) (root format.Root, resultErr error) {
 	if scratch == "" {
 		scratch = os.TempDir()
 	}
 	if spool == nil {
 		return format.Root{}, invalid("missing initial field spool")
 	}
-	next, closeSource, err := spool.source(profile, field)
-	if err != nil {
-		return format.Root{}, err
+	// Fields are read one after another; the sort orders them by key.
+	at := 0
+	var next func() (index.TermOccurrence, bool, error)
+	closeSource := func() error { return nil }
+	source := func() (index.TermOccurrence, bool, error) {
+		for at < len(fields) {
+			if next == nil {
+				var err error
+				next, closeSource, err = spool.source(profile, fields[at])
+				if err != nil {
+					return index.TermOccurrence{}, false, err
+				}
+			}
+			row, ok, err := next()
+			if err != nil || ok {
+				row.Field = fields[at]
+				return row, ok, err
+			}
+			err = closeSource()
+			next, closeSource = nil, func() error { return nil }
+			if err != nil {
+				return index.TermOccurrence{}, false, err
+			}
+			at++
+		}
+		return index.TermOccurrence{}, false, nil
 	}
-	root, resultErr = index.BuildTermsSorted(ctx, profile, field, scratch, 32768, next, delta.emit)
+	root, resultErr = index.BuildTermsSorted(ctx, profile, scratch, 32768, source, delta.emit)
 	resultErr = errors.Join(resultErr, closeSource())
-	if resultErr == nil {
-		resultErr = spool.discard(profile, field)
+	for _, field := range fields {
+		if resultErr == nil {
+			resultErr = spool.discard(profile, field)
+		}
 	}
 	if resultErr != nil {
 		return format.Root{}, resultErr

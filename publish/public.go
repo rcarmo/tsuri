@@ -73,9 +73,9 @@ func checkPublic(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelop
 	for _, name := range profileNames {
 		parent, exists := parents[name]
 		if !exists {
-			parent = format.Profile{Name: name, Stats: format.Root{Role: format.RoleStats}, Values: format.Root{Role: format.RoleValues}, Filters: format.Root{Role: format.RoleFilters}, Sorts: []format.SortRoot{}}
+			parent = format.Profile{Name: name, Terms: format.Root{Role: format.RoleTerms}, Stats: format.Root{Role: format.RoleStats}, Values: format.Root{Role: format.RoleValues}, Filters: format.Root{Role: format.RoleFilters}, Sorts: []format.SortRoot{}}
 			for _, field := range names {
-				parent.Fields = append(parent.Fields, format.Field{Name: field, Terms: format.Root{Role: format.RoleTerms}})
+				parent.Fields = append(parent.Fields, format.Field{Name: field})
 			}
 		}
 		if len(parent.Fields) != len(names) {
@@ -119,6 +119,7 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 	stats := tree.Collection{Role: format.RoleStats, Context: format.Context{Profile: name}, FieldCount: uint32(len(names))}
 	values := tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: name}}
 	statEdits, valueEdits := []tree.Mutation{}, []tree.Mutation{}
+	pages := []index.PageChange{}
 	filters := []index.FilterChange{}
 	sorts := []index.SortChange{}
 	terms := make([][]index.FieldChange, len(names))
@@ -144,6 +145,9 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 			if row.URL != change.Before.URL || row.Fragment != change.Before.Fragment {
 				return out, proof, invalid("published values differ from holder")
 			}
+		}
+		if page, ok := parent.PageOf(change.ID); ok != hasValue || ok && change.Before != nil && page != change.Before.Fragment {
+			return out, proof, invalid("published page table differs from holder")
 		}
 		sm, vm := tree.Mutation{Key: key}, tree.Mutation{Key: key}
 		fc, sc := index.FilterChange{ID: change.ID}, index.SortChange{ID: change.ID}
@@ -180,6 +184,10 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 			}
 			sm.Item = &stat
 			vm.Item = &value
+			fragment := change.After.Fragment
+			pages = append(pages, index.PageChange{ID: change.ID, Fragment: &fragment})
+		} else {
+			pages = append(pages, index.PageChange{ID: change.ID})
 			fc.After = contributionFilters(change.After.Filters)
 			sc.After = change.After.Sorts
 		}
@@ -211,6 +219,9 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 	}
 	add(vr)
 	out.Values = vr.Root
+	if out.Pages, err = index.EditPages(parent.Pages, pages); err != nil {
+		return out, proof, err
+	}
 	fr, err := index.EditFilters(ctx, fetch, name, parent.Filters, filters)
 	if err != nil {
 		return out, proof, err
@@ -236,28 +247,32 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 	}
 	out.Documents = count
 	out.Fields = make([]format.Field, len(names))
+	if initial {
+		out.Terms, err = verifyInitialTerms(ctx, name, names, changes, &proof, plan)
+	} else {
+		edits := make([]index.FieldChanges, len(names))
+		for i, field := range names {
+			edits[i] = index.FieldChanges{Field: field, Changes: terms[i]}
+		}
+		var tr tree.Result
+		tr, err = index.EditProfileTerms(ctx, fetch, name, parent.Terms, edits)
+		out.Terms = tr.Root
+		add(tr)
+	}
+	if err != nil {
+		return out, proof, err
+	}
+	if count == 0 && len(out.Terms.Entries) > 0 {
+		return out, proof, invalid("empty profile retains terms")
+	}
 	for i, field := range names {
-		var root format.Root
-		if initial {
-			root, err = verifyInitialTerms(ctx, name, field, names, changes, &proof, plan)
-		} else {
-			var tr tree.Result
-			tr, err = index.EditTerms(ctx, fetch, name, field, parent.Fields[i].Terms, terms[i])
-			root = tr.Root
-			add(tr)
-		}
-		if err != nil {
-			return out, proof, err
-		}
-		out.Fields[i] = format.Field{Name: field, Terms: root}
+		out.Fields[i] = format.Field{Name: field}
 		if count > 0 {
 			if aggregate[2*i] > math.MaxUint32 {
 				return out, proof, invalid("derived field count overflows")
 			}
 			out.Fields[i].Documents = uint32(aggregate[2*i])
 			out.Fields[i].TotalWords = aggregate[2*i+1]
-		} else if len(root.Entries) > 0 {
-			return out, proof, invalid("empty profile retains terms")
 		}
 	}
 	if count == 0 && (len(out.Filters.Entries) != 0 || len(out.Values.Entries) != 0 || len(out.Sorts) != 0) {
@@ -265,22 +280,29 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 	}
 	return out, proof, nil
 }
-func verifyInitialTerms(ctx context.Context, profile, field string, names []string, changes []verifiedChange, proof *publicProof, plan *build.Plan) (format.Root, error) {
-	document, term := 0, 0
+
+// verifyInitialTerms analyses each document once and rebuilds the shared
+// terms tree from every configured field.
+func verifyInitialTerms(ctx context.Context, profile string, names []string, changes []verifiedChange, proof *publicProof, plan *build.Plan) (format.Root, error) {
+	document, field, term := 0, 0, 0
 	var id uint32
-	var analysed *analysis.Analysis
+	var analysed []index.FieldAnalysis
 	metadata := make([]string, 0, len(names)-2)
 	for _, name := range names[2:] {
 		metadata = append(metadata, name[len("meta:"):])
 	}
-	return index.BuildTermsSorted(ctx, profile, field, os.TempDir(), 32768, func() (index.TermOccurrence, bool, error) {
+	return index.BuildTermsSorted(ctx, profile, os.TempDir(), 32768, func() (index.TermOccurrence, bool, error) {
 		for {
-			if analysed != nil && term < len(analysed.Terms) {
-				row := index.TermOccurrence{ID: id, WordCount: analysed.WordCount, Term: analysed.Terms[term]}
-				term++
-				return row, true, nil
+			for field < len(analysed) {
+				a := &analysed[field].Analysis
+				if term < len(a.Terms) {
+					row := index.TermOccurrence{ID: id, WordCount: a.WordCount, Field: analysed[field].Name, Term: a.Terms[term]}
+					term++
+					return row, true, nil
+				}
+				field, term = field+1, 0
 			}
-			analysed, term = nil, 0
+			analysed, field, term = nil, 0, 0
 			if document == len(changes) {
 				return index.TermOccurrence{}, false, nil
 			}
@@ -309,11 +331,9 @@ func verifyInitialTerms(ctx context.Context, profile, field string, names []stri
 				return index.TermOccurrence{}, false, err
 			}
 			id = change.ID
-			for i := range result.Fields {
-				if result.Fields[i].Name == field {
-					a := result.Fields[i].Analysis
-					analysed = &a
-					break
+			for _, f := range result.Fields {
+				if slices.Contains(names, f.Name) {
+					analysed = append(analysed, f)
 				}
 			}
 		}

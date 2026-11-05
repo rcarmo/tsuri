@@ -34,6 +34,9 @@ func (c Collection) validate() error {
 	if c.Role.LeafKind() == 0 || c.Role >= 64 && !c.Context.Private {
 		return fail(format.CodeInvalid, "collection role or visibility")
 	}
+	if c.Role == format.RoleTerms && c.Context.Field != "" {
+		return fail(format.CodeInvalid, "terms collection spans every field")
+	}
 	if c.Role == format.RoleStats && (c.FieldCount < 2 || c.FieldCount > math.MaxUint16+1) {
 		return fail(format.CodeInvalid, "statistics field count")
 	}
@@ -76,7 +79,7 @@ func (c Collection) single(value any) (format.Record, error) {
 	ctx := c.context()
 	switch c.Role {
 	case format.RoleTerms:
-		return format.TermLeaf{Analyser: ctx.Analyser, Profile: ctx.Profile, Field: ctx.Field, Terms: []format.Term{value.(format.Term)}}, nil
+		return format.TermLeaf{Analyser: ctx.Analyser, Profile: ctx.Profile, Terms: []format.Term{value.(format.Term)}}, nil
 	case format.RolePostings:
 		return format.PostingChunk{Analyser: ctx.Analyser, Profile: ctx.Profile, Field: ctx.Field, Key: ctx.Key, Postings: []format.Posting{value.(format.Posting)}}, nil
 	case format.RoleFilters:
@@ -118,7 +121,7 @@ func (c Collection) pack(value any) (Item, error) {
 		if !ok {
 			return Item{}, fail(format.CodeInvalid, "term row type")
 		}
-		key = format.TextKey(v.Key)
+		key = v.TreeKey()
 	case format.RolePostings:
 		v, ok := value.(format.Posting)
 		if !ok {
@@ -252,7 +255,7 @@ func (c Collection) leaf(items []Item) (format.Record, error) {
 	}
 	switch c.Role {
 	case format.RoleTerms:
-		r := format.TermLeaf{Analyser: ctx.Analyser, Profile: ctx.Profile, Field: ctx.Field}
+		r := format.TermLeaf{Analyser: ctx.Analyser, Profile: ctx.Profile}
 		for _, v := range values {
 			r.Terms = append(r.Terms, v.(format.Term))
 		}

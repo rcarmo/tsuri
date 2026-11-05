@@ -341,7 +341,7 @@ func TestComposeProfilesIdentityAndOwnership(t *testing.T) {
 	if got.Analysed != 0 || len(got.Records) != 0 {
 		t.Fatal("identity composition analysed a document")
 	}
-	got.Profiles[0].Fields[0].Terms.Entries[0].Count++
+	got.Profiles[0].Terms.Entries[0].Count++
 	after, _ := fingerprintEncoder.Marshal(before.Manifest.Profiles)
 	if !bytes.Equal(snapshot, after) {
 		t.Fatal("identity result borrows parent root entries")

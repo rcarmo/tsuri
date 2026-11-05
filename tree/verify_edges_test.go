@@ -14,6 +14,9 @@ import (
 func TestVerifyCanonicalAllRoles(t *testing.T) {
 	for _, role := range []format.Role{1, 2, 3, 4, 5, 6, 7, 64, 65, 66} {
 		c := Collection{Role: role, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "title", Key: "key", Value: "value"}, FieldCount: 2}
+		if role == format.RoleTerms {
+			c.Context.Field = ""
+		}
 		if role >= 64 {
 			c.Context.Private = true
 		}
@@ -26,7 +29,7 @@ func TestVerifyCanonicalAllRoles(t *testing.T) {
 			switch role {
 			case format.RoleTerms:
 				posting.DocDelta = 0
-				value = format.Term{Key: key, DF: 1, Body: format.PostingBody{Postings: []format.Posting{posting}}}
+				value = format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{posting}}}
 			case format.RolePostings:
 				value = posting
 			case format.RoleFilters:

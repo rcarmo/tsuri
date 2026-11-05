@@ -289,7 +289,7 @@ func (b *builder) collapse(l *loader, root format.Root) (format.Root, error) {
 			if e != nil {
 				return format.Root{}, e
 			}
-			if size > RootLimit {
+			if size > RootLimitFor(root.Role) {
 				fits = false
 				break
 			}

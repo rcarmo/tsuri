@@ -29,7 +29,7 @@ func requireTermsDelta(t *testing.T, before tree.Result, after []FieldDocument, 
 		t.Fatal(err)
 	}
 	combined := requireCollectionDelta(t, before, full, got)
-	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
+	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
 	if err := tree.Verify(context.Background(), fetchObjects(combined), collection, got.Root); err != nil {
 		t.Fatal(err)
 	}

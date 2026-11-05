@@ -28,7 +28,7 @@ func TestRouteAllPublicRoles(t *testing.T) {
 				var row any
 				switch role {
 				case format.RoleTerms:
-					row = format.Term{Key: key, DF: 1, Body: format.PostingBody{Postings: []format.Posting{posting}}}
+					row = format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{posting}}}
 				case format.RolePostings:
 					row = posting
 				case format.RoleFilters:

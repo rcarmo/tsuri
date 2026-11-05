@@ -194,9 +194,7 @@ func indexClosure(files map[string][]byte, manifest format.Descriptor) ([]string
 				add(p.Stats)
 				add(p.Values)
 				add(p.Filters)
-				for _, f := range p.Fields {
-					add(f.Terms)
-				}
+				add(p.Terms)
 				for _, sort := range p.Sorts {
 					add(sort.Root)
 				}
@@ -367,13 +365,7 @@ func (w *indexWorld) locality() error {
 		return e
 	}
 	p := gen.Manifest.Profiles[0]
-	var terms format.Root
-	for _, f := range p.Fields {
-		if f.Name == "body" {
-			terms = f.Terms
-		}
-	}
-	termRoute, _, e := indexRoute(w.localFiles, terms, format.TextKey("boat"))
+	termRoute, _, e := indexRoute(w.localFiles, p.Terms, format.TermKey("boat", "body"))
 	if e != nil {
 		return e
 	}

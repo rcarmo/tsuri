@@ -275,7 +275,7 @@ func (b *builder) finish(level uint8, entries []format.Entry) (format.Root, erro
 		if e != nil {
 			return format.Root{}, e
 		}
-		if size <= RootLimit {
+		if size <= RootLimitFor(root.Role) {
 			return root, root.Validate()
 		}
 		if root.Level >= format.MaxLevels-1 {
@@ -417,7 +417,7 @@ func checkRoot(c Collection, root format.Root) error {
 	if e != nil {
 		return e
 	}
-	if size > RootLimit {
+	if size > RootLimitFor(root.Role) {
 		return fail(format.CodeInvalid, "root exceeds embedded limit")
 	}
 	return nil

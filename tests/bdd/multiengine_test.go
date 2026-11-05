@@ -82,11 +82,11 @@ func multiEngineSearch(t *testing.T, fields bool) {
 		if field.Name != "body" {
 			continue
 		}
-		if field.Terms.Level != 1 {
+		if generation.Manifest.Profiles[0].Terms.Level != 1 {
 			t.Fatal("multi-engine fixture requires a leaf term root")
 		}
-		for _, entry := range field.Terms.Entries {
-			key := format.TextKey("heron")
+		for _, entry := range generation.Manifest.Profiles[0].Terms.Entries {
+			key := format.TermKey("heron", "body")
 			if format.Compare(entry.Low, key) <= 0 && format.Compare(entry.High, key) >= 0 {
 				fault = entry.Child.Path()
 			}

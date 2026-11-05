@@ -195,7 +195,7 @@ func (w *fieldCheckpointWorld) checkpoint() error {
 			if e != nil {
 				return e
 			}
-			if record.(*format.TermLeaf).Field == "meta:description" {
+			if slices.ContainsFunc(record.(*format.TermLeaf).Terms, func(t format.Term) bool { return t.Field == "meta:description" }) {
 				target = object
 				break
 			}

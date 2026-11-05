@@ -347,7 +347,7 @@ func (w *world) invalidEncode() error {
 		{nil, format.CodeInvalid}, {(*format.Fragment)(nil), format.CodeInvalid},
 		{format.Fragment{URL: "/", Title: string([]byte{255})}, format.CodeMalformed},
 		{format.Fragment{URL: "//evil/"}, format.CodeInvalid},
-		{format.TermLeaf{Analyser: format.Analyser, Profile: "en", Field: "body"}, format.CodeInvalid},
+		{format.TermLeaf{Analyser: format.Analyser, Profile: "en"}, format.CodeInvalid},
 	}
 	for _, c := range cases {
 		b, d, err := format.Encode(c.r)

@@ -19,7 +19,7 @@ const prefixTerms = 200
 func streamPrefixFixture(t testing.TB) (*matchFixture, []string) {
 	t.Helper()
 	f, _, _ := fixture(t)
-	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
+	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
 	var items []tree.Item
 	for i := range prefixTerms {
 		key := fmt.Sprintf("prefix%03d", i) + strings.Repeat("x", 1500)
@@ -27,7 +27,7 @@ func streamPrefixFixture(t testing.TB) (*matchFixture, []string) {
 			{DocDelta: 7, WordCount: prefixTerms, Surfaces: []string{"prefix000"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}},
 			{DocDelta: ^uint32(0) - 7, WordCount: prefixTerms, Surfaces: []string{"prefix000"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}},
 		}
-		item, err := collection.Item(format.Term{Key: key, DF: 2, Body: format.PostingBody{Postings: rows}})
+		item, err := collection.Item(format.Term{Key: key, Field: "body", DF: 2, Body: format.PostingBody{Postings: rows}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -76,7 +76,7 @@ func streamPrefixFixture(t testing.TB) (*matchFixture, []string) {
 	}
 	e.options.CacheBytes = -1
 	f.requests = nil
-	return &matchFixture{e: e, f: f, profile: "en", field: format.Field{Name: "body", Documents: 2, TotalWords: 2 * prefixTerms, Terms: built.Root}}, paths
+	return &matchFixture{e: e, f: f, profile: "en", field: testField{Field: format.Field{Name: "body", Documents: 2, TotalWords: 2 * prefixTerms}, Terms: built.Root}}, paths
 }
 
 func TestPrefixStreamConsumption(t *testing.T) {
@@ -92,7 +92,7 @@ func TestPrefixStreamConsumption(t *testing.T) {
 				}
 				q := f.e.beginRequest()
 				words := map[uint32]uint32{}
-				c, err := newFieldMatcher(context.Background(), q, "en", f.field, matchClause{prefix: "prefix", words: []analysis.QueryWord{matchWord("prefix")}}, &words)
+				c, err := matcherFor(context.Background(), q, "en", f.field, matchClause{prefix: "prefix", words: []analysis.QueryWord{matchWord("prefix")}}, &words)
 				if err != nil {
 					t.Fatal(err)
 				}

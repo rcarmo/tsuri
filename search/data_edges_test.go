@@ -22,7 +22,7 @@ func dataReference(t testing.TB, f *queryFixture) ResultReference {
 	return r.Results[0].Reference()
 }
 func TestDataFailureMatrix(t *testing.T) {
-	for _, kind := range []string{"metadata", "values", "fragment"} {
+	for _, kind := range []string{"metadata", "fragment"} {
 		for _, action := range []string{"transport", "foreign", "duplicate", "cancel", "close", "query", "data", "refresh"} {
 			t.Run(kind+"/"+action, func(t *testing.T) {
 				f := reviewedQueryFixture(t)
@@ -41,7 +41,7 @@ func TestDataFailureMatrix(t *testing.T) {
 						t.Fatal("no suspension", err)
 					}
 					n := *step.Need
-					match := kind == "metadata" && n.Path == "head.json" || kind == "values" && c.route != nil && c.phase == 0 || kind == "fragment" && c.record != nil
+					match := kind == "metadata" && n.Path == "head.json" || kind == "fragment" && c.record != nil
 					if !match {
 						raw, fe := f.f.Fetch(ctx, n.Path, n.Limit)
 						if err = c.Supply(ctx, n, raw, fe); err != nil {
@@ -106,7 +106,7 @@ func TestDataFailureMatrix(t *testing.T) {
 	}
 }
 func TestDataCachedReentrancy(t *testing.T) {
-	for _, phase := range []int{0, 1} {
+	for _, phase := range []int{0} {
 		for _, replace := range []bool{false, true} {
 			f := reviewedQueryFixture(t)
 			ref := dataReference(t, f)
@@ -117,7 +117,7 @@ func TestDataCachedReentrancy(t *testing.T) {
 			fired := false
 			var successor *QueryCursor
 			ctx := queryCallbackContext{Context: context.Background(), call: func() error {
-				if !fired && c.q != nil && c.phase == phase {
+				if !fired && c.q != nil {
 					fired = true
 					if replace {
 						successor = f.e.BeginQuery(Request{Text: "blue", Profile: "en"})

@@ -62,55 +62,56 @@ func termChanges(ctx context.Context, profile string, changes []FieldChange) (ma
 	return byKey, nil
 }
 
-// EditTerms returns the reachable terms/postings delta, not a complete closure.
+// FieldChanges is one field's document changes in a profile terms edit.
+type FieldChanges struct {
+	Field   string
+	Changes []FieldChange
+}
+
+// EditTerms edits the terms of one field; see EditProfileTerms.
 func EditTerms(ctx context.Context, fetch tree.Fetch, profile, field string, root format.Root, changes []FieldChange) (tree.Result, error) {
+	return EditProfileTerms(ctx, fetch, profile, root, []FieldChanges{{Field: field, Changes: changes}})
+}
+
+// EditProfileTerms returns the reachable terms/postings delta of a profile's
+// shared terms tree, not a complete closure. One tree edit covers every field.
+func EditProfileTerms(ctx context.Context, fetch tree.Fetch, profile string, root format.Root, fields []FieldChanges) (tree.Result, error) {
 	if err := ctx.Err(); err != nil {
 		return tree.Result{}, err
 	}
-	if !validName(profile) || !validName(field) {
+	if !validName(profile) {
 		return tree.Result{}, invalid(format.CodeInvalid, "invalid field context")
 	}
-	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: profile, Field: field}}
-	byKey, err := termChanges(ctx, profile, changes)
-	if err != nil {
-		return tree.Result{}, err
-	}
-	mutations := make([]tree.Mutation, 0, len(byKey))
+	collection := TermsCollection(profile)
+	mutations := make([]tree.Mutation, 0)
 	objects := make(map[format.Digest]tree.Object)
 	replaced := make(map[format.Digest]format.Descriptor)
-	for _, key := range mapKeys(byKey) {
-		item, exists, err := tree.Lookup(ctx, fetch, collection, root, format.TextKey(key))
+	seen := make(map[string]bool, len(fields))
+	for _, f := range fields {
+		field := f.Field
+		if !validName(field) || seen[field] {
+			return tree.Result{}, invalid(format.CodeInvalid, "invalid field context")
+		}
+		seen[field] = true
+		byKey, err := termChanges(ctx, profile, f.Changes)
 		if err != nil {
 			return tree.Result{}, err
 		}
-		old := format.Term{Key: key}
-		if exists {
-			value, err := collection.Value(item)
+		for _, key := range mapKeys(byKey) {
+			mutation, added, removed, err := editTermKey(ctx, fetch, collection, root, profile, field, key, byKey[key])
 			if err != nil {
 				return tree.Result{}, err
 			}
-			old = value.(format.Term)
-		}
-		next, added, removed, err := editFieldTerm(ctx, fetch, profile, field, old, byKey[key])
-		if err != nil {
-			return tree.Result{}, err
-		}
-		mutation := tree.Mutation{Key: format.TextKey(key)}
-		if next != nil {
-			value, err := collection.Item(*next)
-			if err != nil {
-				return tree.Result{}, err
+			mutations = append(mutations, mutation)
+			for _, object := range added {
+				objects[object.Descriptor.Digest] = object
 			}
-			mutation.Item = &value
-		}
-		mutations = append(mutations, mutation)
-		for _, object := range added {
-			objects[object.Descriptor.Digest] = object
-		}
-		for _, descriptor := range removed {
-			replaced[descriptor.Digest] = descriptor
+			for _, descriptor := range removed {
+				replaced[descriptor.Digest] = descriptor
+			}
 		}
 	}
+	sort.SliceStable(mutations, func(i, j int) bool { return format.Compare(mutations[i].Key, mutations[j].Key) < 0 })
 	result, err := tree.Edit(ctx, fetch, collection, root, mutations)
 	if err != nil {
 		return tree.Result{}, err
@@ -128,6 +129,35 @@ func EditTerms(ctx context.Context, fetch tree.Fetch, profile, field string, roo
 	}
 	sort.Slice(result.Replaced, func(i, j int) bool { return result.Replaced[i].Digest < result.Replaced[j].Digest })
 	return result, nil
+}
+
+func editTermKey(ctx context.Context, fetch tree.Fetch, collection tree.Collection, root format.Root, profile, field, key string, change *fieldTermChange) (tree.Mutation, []tree.Object, []format.Descriptor, error) {
+	treeKey := format.TermKey(key, field)
+	item, exists, err := tree.Lookup(ctx, fetch, collection, root, treeKey)
+	if err != nil {
+		return tree.Mutation{}, nil, nil, err
+	}
+	old := format.Term{Key: key, Field: field}
+	if exists {
+		value, err := collection.Value(item)
+		if err != nil {
+			return tree.Mutation{}, nil, nil, err
+		}
+		old = value.(format.Term)
+	}
+	next, added, removed, err := editFieldTerm(ctx, fetch, profile, field, old, change)
+	if err != nil {
+		return tree.Mutation{}, nil, nil, err
+	}
+	mutation := tree.Mutation{Key: treeKey}
+	if next != nil {
+		value, err := collection.Item(*next)
+		if err != nil {
+			return tree.Mutation{}, nil, nil, err
+		}
+		mutation.Item = &value
+	}
+	return mutation, added, removed, nil
 }
 
 func editedIDs(change *fieldTermChange) []uint32 {
@@ -265,7 +295,7 @@ func editFieldTerm(ctx context.Context, fetch tree.Fetch, profile, field string,
 		return nil, nil, nil, err
 	}
 	if !fits {
-		term := format.Term{Key: old.Key, DF: actual, Body: format.PostingBody{Chunked: true, Root: result.Root}}
+		term := format.Term{Key: old.Key, Field: field, DF: actual, Body: format.PostingBody{Chunked: true, Root: result.Root}}
 		return &term, result.Objects, result.Replaced, nil
 	}
 	term, objects, err := termFromPostings(ctx, profile, field, old.Key, postings)

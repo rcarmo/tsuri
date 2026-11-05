@@ -37,7 +37,7 @@ func TestSortedTermsCanonical(t *testing.T) {
 		t.Fatal(err)
 	}
 	objects := map[format.Digest]tree.Object{}
-	root, err := BuildTermsSorted(context.Background(), "en", "body", scratch, 8, occurrenceSource(rows), func(o tree.Object) error {
+	root, err := BuildTermsSorted(context.Background(), "en", scratch, 8, occurrenceSource(rows), func(o tree.Object) error {
 		objects[o.Descriptor.Digest] = o
 		return nil
 	})
@@ -67,7 +67,7 @@ func TestSortedTermsDirectFinalMerge(t *testing.T) {
 	}
 	batch := (len(rows) + 1) / 2
 	observed := false
-	_, err := BuildTermsSorted(context.Background(), "en", "body", scratch, batch, occurrenceSource(rows), func(tree.Object) error {
+	_, err := BuildTermsSorted(context.Background(), "en", scratch, batch, occurrenceSource(rows), func(tree.Object) error {
 		if observed {
 			return nil
 		}
@@ -118,7 +118,7 @@ func TestSortedTermsRemoveExhaustedFinalRuns(t *testing.T) {
 			}
 		}
 	})
-	_, err := BuildTermsSorted(ctx, "en", "body", scratch, batch, occurrenceSource(rows), func(tree.Object) error { return nil })
+	_, err := BuildTermsSorted(ctx, "en", scratch, batch, occurrenceSource(rows), func(tree.Object) error { return nil })
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestSortedTermsRetirementFailure(t *testing.T) {
 		removed = true
 		removeErr = os.Remove(filepath.Join(dir, files[0].Name()))
 	})
-	root, err := BuildTermsSorted(ctx, "en", "body", scratch, (len(rows)+1)/2, occurrenceSource(rows), func(tree.Object) error { return nil })
+	root, err := BuildTermsSorted(ctx, "en", scratch, (len(rows)+1)/2, occurrenceSource(rows), func(tree.Object) error { return nil })
 	if removeErr != nil || !removed || err == nil || !reflect.DeepEqual(root, format.Root{}) {
 		t.Fatalf("removed run accepted: removed=%v remove=%v root=%+v error=%v", removed, removeErr, root, err)
 	}
@@ -170,7 +170,7 @@ func TestSortedTermsFailures(t *testing.T) {
 			defer cancel()
 			next := occurrenceSource(rows)
 			count := 0
-			root, err := BuildTermsSorted(ctx, "en", "body", scratch, 2, func() (TermOccurrence, bool, error) {
+			root, err := BuildTermsSorted(ctx, "en", scratch, 2, func() (TermOccurrence, bool, error) {
 				count++
 				if at == "source" && count == 10 {
 					return TermOccurrence{}, false, failure

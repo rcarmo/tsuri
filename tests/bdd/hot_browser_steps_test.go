@@ -108,13 +108,13 @@ func (w *hotBrowserWorld) fixture() error {
 		if field.Name != "body" {
 			continue
 		}
-		err = generationLeaves(w.generation, field.Terms, func(_ format.Descriptor, record any) error {
+		err = generationLeaves(w.generation, w.generation.Generation.Manifest.Profiles[0].Terms, func(_ format.Descriptor, record any) error {
 			leaf, ok := record.(*format.TermLeaf)
 			if !ok {
 				return fmt.Errorf("term leaf decoded as %T", record)
 			}
 			for _, term := range leaf.Terms {
-				if !term.Body.Chunked {
+				if term.Field != field.Name || !term.Body.Chunked {
 					continue
 				}
 				if term.Key == "heron" && term.DF != hotDocuments {

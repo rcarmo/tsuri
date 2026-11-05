@@ -38,20 +38,13 @@ func TestInitialTermFieldSpoolConsumption(t *testing.T) {
 	body := spool.paths[spoolKey("en", "body")]
 	title := spool.paths[spoolKey("en", "title")]
 	delta := &publicDelta{objects: map[format.Digest]tree.Object{}, released: map[format.Digest]format.Descriptor{}}
-	if _, err := initialTerms(ctx, "en", "body", t.TempDir(), spool, delta); err != nil {
+	if _, err := initialTerms(ctx, "en", []string{"body", "title"}, t.TempDir(), spool, delta); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Lstat(body); !os.IsNotExist(err) {
-		t.Fatalf("consumed field scratch remains: %v", err)
-	}
-	if _, err := os.Lstat(title); err != nil {
-		t.Fatalf("unconsumed field scratch missing: %v", err)
-	}
-	if _, err := initialTerms(ctx, "en", "title", t.TempDir(), spool, delta); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Lstat(title); !os.IsNotExist(err) {
-		t.Fatalf("second field scratch remains: %v", err)
+	for _, path := range []string{body, title} {
+		if _, err := os.Lstat(path); !os.IsNotExist(err) {
+			t.Fatalf("consumed field scratch remains: %v", err)
+		}
 	}
 }
 
@@ -79,7 +72,7 @@ func TestInitialTermFieldSpoolDiscardFailure(t *testing.T) {
 		}
 	})
 	delta := &publicDelta{objects: map[format.Digest]tree.Object{}, released: map[format.Digest]format.Descriptor{}}
-	_, err = initialTerms(ctx, "en", "body", t.TempDir(), spool, delta)
+	_, err = initialTerms(ctx, "en", []string{"body"}, t.TempDir(), spool, delta)
 	if removeErr != nil || !removed || err == nil {
 		t.Fatalf("discard failure accepted: removed=%v remove=%v result=%v", removed, removeErr, err)
 	}

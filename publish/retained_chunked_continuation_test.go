@@ -57,10 +57,7 @@ func retainedChunkClosure(t testing.TB, s *state.Store, manifest format.Descript
 		switch r := record.(type) {
 		case *format.Manifest:
 			for _, p := range r.Profiles {
-				roots := []format.Root{p.Stats, p.Values, p.Filters}
-				for _, f := range p.Fields {
-					roots = append(roots, f.Terms)
-				}
+				roots := []format.Root{p.Stats, p.Values, p.Filters, p.Terms}
 				for _, sort := range p.Sorts {
 					roots = append(roots, sort.Root)
 				}

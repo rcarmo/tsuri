@@ -38,6 +38,7 @@ type fieldMatcher struct {
 	q               *objectRequest
 	profile         string
 	field           format.Field
+	root            format.Root // the profile's shared terms tree
 	clause          matchClause
 	words           *map[uint32]uint32
 	word, job, row  int
@@ -53,13 +54,13 @@ type fieldMatcher struct {
 	path            string
 }
 
-func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, field format.Field, cl matchClause, words *map[uint32]uint32) (*fieldMatcher, error) {
+func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, root format.Root, field format.Field, cl matchClause, words *map[uint32]uint32) (*fieldMatcher, error) {
 	fail := func(err error) (*fieldMatcher, error) { q.abort(); return nil, wrap(q.e.head.Manifest.Path, err) }
 	if err := q.guard(ctx); err != nil {
 		return fail(err)
 	}
-	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: profile, Field: field.Name}}
-	if err := tree.CheckRoot(collection, field.Terms); err != nil {
+	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: profile}}
+	if err := tree.CheckRoot(collection, root); err != nil {
 		return fail(err)
 	}
 	if len(cl.words) == 0 || cl.prefix != "" && len(cl.words) != 1 {
@@ -82,14 +83,14 @@ func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, fiel
 			}
 		}
 	}
-	field.Terms.Entries = append([]format.Entry(nil), field.Terms.Entries...)
-	for i, e := range field.Terms.Entries {
-		field.Terms.Entries[i] = cloneRouteEntry(e)
+	root.Entries = append([]format.Entry(nil), root.Entries...)
+	for i, e := range root.Entries {
+		root.Entries[i] = cloneRouteEntry(e)
 	}
 	if words == nil {
 		words = new(map[uint32]uint32)
 	}
-	c := &fieldMatcher{q: q, profile: profile, field: field, clause: owned, words: words, units: make([]matchUnit, len(cl.words)), path: q.e.head.Manifest.Path}
+	c := &fieldMatcher{q: q, profile: profile, field: field, root: root, clause: owned, words: words, units: make([]matchUnit, len(cl.words)), path: q.e.head.Manifest.Path}
 	if q.matchers == nil {
 		q.matchers = map[*fieldMatcher]struct{}{}
 	}
@@ -100,6 +101,7 @@ func (c *fieldMatcher) release() {
 	c.terms, c.postings, c.leaf, c.current = nil, nil, nil, nil
 	c.units, c.jobs, c.exact, c.words, c.need = nil, nil, nil, nil, nil
 	c.field = format.Field{}
+	c.root = format.Root{}
 	c.clause = matchClause{}
 	c.done = true
 	delete(c.q.matchers, c)
@@ -130,7 +132,7 @@ func (c *fieldMatcher) prepareWord() {
 	}
 	sort.Strings(keys)
 	for _, key := range keys {
-		k := format.TextKey(key)
+		k := format.TermKey(key, c.field.Name)
 		c.jobs = append(c.jobs, routeSpan{Low: &k, High: &k})
 	}
 	if p := c.clause.prefix; p != "" {
@@ -141,7 +143,7 @@ func (c *fieldMatcher) prepareWord() {
 			}
 			key := p[:offset]
 			if _, ok := c.exact[key]; !ok {
-				k := format.TextKey(key)
+				k := format.TermKey(key, c.field.Name)
 				c.jobs = append(c.jobs, routeSpan{Low: &k, High: &k})
 			}
 		}
@@ -150,7 +152,11 @@ func (c *fieldMatcher) prepareWord() {
 	c.row = 0
 }
 func (c *fieldMatcher) context(key string) format.Context {
-	return format.Context{Analyser: format.Analyser, Profile: c.profile, Field: c.field.Name, Key: key}
+	field := c.field.Name
+	if key == "" {
+		field = "" // the terms tree spans every field
+	}
+	return format.Context{Analyser: format.Analyser, Profile: c.profile, Field: field, Key: key}
 }
 func (c *fieldMatcher) waiting(n *Need) fieldMatchStep {
 	v := *n
@@ -202,6 +208,9 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 			term := &c.leaf.Terms[c.row]
 			c.row++
 			span := c.jobs[c.job]
+			if term.Field != c.field.Name {
+				continue
+			}
 			if span.Prefix != "" {
 				if !strings.HasPrefix(term.Key, span.Prefix) {
 					continue
@@ -209,7 +218,7 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 				if _, ok := c.exact[term.Key]; ok {
 					continue
 				} // exact route already counted it
-			} else if term.Key != span.Low.Text {
+			} else if term.TreeKey().Text != span.Low.Text {
 				continue
 			}
 			if term.DF > c.field.Documents {
@@ -273,7 +282,7 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 			c.exact = nil
 			continue
 		}
-		route, err := newRoute(ctx, c.q, tree.Collection{Role: format.RoleTerms, Context: c.context("")}, c.field.Terms, c.jobs[c.job])
+		route, err := newRoute(ctx, c.q, tree.Collection{Role: format.RoleTerms, Context: c.context("")}, c.root, c.jobs[c.job])
 		if err != nil {
 			return c.fail(err)
 		}

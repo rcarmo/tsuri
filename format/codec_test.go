@@ -136,7 +136,7 @@ func TestSC025EncodeRejectsInvalid(t *testing.T) {
 		{"nil", nil, CodeInvalid}, {"typed nil", (*Fragment)(nil), CodeInvalid},
 		{"UTF8", Fragment{URL: "/", Title: string([]byte{255})}, CodeMalformed},
 		{"URL", Fragment{URL: "//evil/"}, CodeInvalid},
-		{"empty leaf", TermLeaf{Analyser: Analyser, Profile: "en", Field: "body"}, CodeInvalid},
+		{"empty leaf", TermLeaf{Analyser: Analyser, Profile: "en"}, CodeInvalid},
 		{"bad interval", IntervalLeaf{Rows: []IntervalRow{{Digest: Digest(strings.Repeat("a", 64)), Intervals: []Interval{{Added: 2, Released: 1}}}}}, CodeInvalid},
 	}
 	for _, tt := range cases {

@@ -133,6 +133,9 @@ func (a *generationAudit) profile(ctx context.Context, p format.Profile) error {
 		}
 		a.urls[row.URL] = true
 		values[row.DocDelta] = true
+		if page, ok := p.PageOf(row.DocDelta); !ok || page != row.Fragment {
+			return a.inconsistent("page table differs from values")
+		}
 		raw, err := a.raw(ctx, row.Fragment)
 		if err != nil {
 			return err
@@ -158,9 +161,18 @@ func (a *generationAudit) profile(ctx context.Context, p format.Profile) error {
 	if len(values) != len(stats) {
 		return a.inconsistent("statistics and values IDs differ")
 	}
-	for fieldIndex, field := range p.Fields {
-		err = a.collection(ctx, tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: p.Name, Field: field.Name}}, field.Terms, func(value any) error {
+	fieldIndices := make(map[string]int, len(p.Fields))
+	for i, f := range p.Fields {
+		fieldIndices[f.Name] = i
+	}
+	{
+		err = a.collection(ctx, tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: p.Name}}, p.Terms, func(value any) error {
 			term := value.(format.Term)
+			fieldIndex, known := fieldIndices[term.Field]
+			if !known {
+				return a.inconsistent("term field is not configured")
+			}
+			field := p.Fields[fieldIndex]
 			count := uint64(0)
 			inlineSize := 2 + auditCBORWidth(term.DF)
 			var previous uint32

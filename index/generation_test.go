@@ -89,14 +89,12 @@ func verifyGenerationClosure(t testing.TB, result GenerationResult) {
 				t.Fatal("fragment identity differs")
 			}
 		})
-		for _, field := range p.Fields {
-			walk(tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: p.Name, Field: field.Name}}, field.Terms, func(value any) {
-				term := value.(format.Term)
-				if term.Body.Chunked {
-					walk(tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: p.Name, Field: field.Name, Key: term.Key}}, term.Body.Root, nil)
-				}
-			})
-		}
+		walk(tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: p.Name}}, p.Terms, func(value any) {
+			term := value.(format.Term)
+			if term.Body.Chunked {
+				walk(tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: p.Name, Field: term.Field, Key: term.Key}}, term.Body.Root, nil)
+			}
+		})
 		walk(tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: p.Name}}, p.Filters, func(value any) {
 			filter := value.(format.Membership)
 			if filter.Body.Chunked {

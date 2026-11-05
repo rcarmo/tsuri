@@ -8,7 +8,6 @@ import (
 	"unicode/utf8"
 
 	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/tree"
 )
 
 type DataStep struct {
@@ -20,21 +19,16 @@ type DataStep struct {
 
 // DataCursor owns refresh, reference validation, routed rows and fragment loading.
 type DataCursor struct {
-	e           *Engine
-	q           *objectRequest
-	ref         ResultReference
-	refresh     *SnapshotCursor
-	route       *routeCursor
-	record      *recordCursor
-	profile     format.Profile
-	result      Result
-	fragment    format.Descriptor
-	need        *Need
-	phase       int // values, fragment
-	resolveOnly bool
-	done        bool
-	terminal    error
-	found       bool
+	e        *Engine
+	q        *objectRequest
+	ref      ResultReference
+	refresh  *SnapshotCursor
+	record   *recordCursor
+	profile  format.Profile
+	fragment format.Descriptor
+	need     *Need
+	done     bool
+	terminal error
 }
 
 func cloneReference(ref ResultReference) ResultReference {
@@ -110,10 +104,8 @@ func (c *DataCursor) release() {
 	c.q = nil
 	c.ref = ResultReference{}
 	c.refresh = nil
-	c.route = nil
 	c.record = nil
 	c.profile = format.Profile{}
-	c.result = Result{}
 	c.fragment = format.Descriptor{}
 	c.need = nil
 	c.done = true
@@ -185,36 +177,22 @@ func (c *DataCursor) begin(ctx context.Context) error {
 			return c.invalid("unknown reference field")
 		}
 	}
-	c.q = c.e.startRequest()
-	key := format.IDKey(c.ref.DocID)
-	r, err := newRoute(ctx, c.q, tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: c.profile.Name}}, c.profile.Values, routeSpan{Low: &key, High: &key})
-	c.route = r
-	return err
-}
-func (c *DataCursor) values(ctx context.Context, leaf *format.ValuesLeaf) error {
-	var id uint32
-	for _, row := range leaf.Rows {
-		if err := c.guard(ctx); err != nil {
-			return err
-		}
-		id += row.DocDelta
-		if id != c.ref.DocID {
-			continue
-		}
-		c.found = true
-		c.fragment = row.Fragment
-		c.result = Result{DocID: id, URL: strings.Clone(row.URL), Positions: ownedSlice(c.ref.Positions), Weights: ownedSlice(c.ref.Weights), Locations: cloneReference(c.ref).Locations, profile: c.ref.Profile, generation: c.q.generation}
+	fragment, ok := c.profile.PageOf(c.ref.DocID)
+	if !ok {
+		return c.invalid("required result page is missing")
 	}
+	c.fragment = fragment
+	c.q = c.e.startRequest()
 	return nil
 }
 func (c *DataCursor) checkFragment(record format.Record) error {
 	f, ok := record.(*format.Fragment)
-	if !ok || f.DocID != c.ref.DocID || f.URL != c.result.URL {
-		return failure(c.fragment.Path(), CodeInconsistent, "fragment identity differs from values")
+	if !ok || f.DocID != c.ref.DocID {
+		return failure(c.fragment.Path(), CodeInconsistent, "fragment identity differs from page table")
 	}
 	// Reference field lengths come from verified postings; FieldDisplays
 	// rejects a fragment whose field lengths differ from them.
-	if _, err := FieldDisplays(f, c.result.Locations, c.profile.Name); err != nil {
+	if _, err := FieldDisplays(f, c.ref.Locations, c.profile.Name); err != nil {
 		return wrap(c.fragment.Path(), err)
 	}
 	return nil
@@ -234,7 +212,8 @@ func (c *DataCursor) finish(ctx context.Context, f *format.Fragment) (DataStep, 
 	if err := c.guard(ctx); err != nil {
 		return c.fail(err)
 	}
-	result := c.result
+	ref := cloneReference(c.ref)
+	result := Result{DocID: ref.DocID, URL: strings.Clone(f.URL), Positions: ref.Positions, Weights: ref.Weights, Locations: ref.Locations, profile: ref.Profile, generation: c.q.generation}
 	if err := c.q.finish(ctx); err != nil {
 		return c.fail(err)
 	}
@@ -270,37 +249,6 @@ func (c *DataCursor) Next(ctx context.Context) (DataStep, error) {
 			return c.fail(err)
 		}
 	}
-	for c.phase < 1 {
-		if err := c.guard(ctx); err != nil {
-			return c.fail(err)
-		}
-		step, err := c.route.Next(ctx)
-		if err != nil {
-			return c.fail(err)
-		}
-		if err = c.guard(ctx); err != nil {
-			return c.fail(err)
-		}
-		if step.Need != nil {
-			return c.waiting(step.Need), nil
-		}
-		if !step.Done {
-			err = c.values(ctx, step.Leaf.(*format.ValuesLeaf))
-			if err != nil {
-				return c.fail(err)
-			}
-			continue
-		}
-		c.route = nil
-		if !c.found {
-			return c.fail(c.invalid("required result row is missing"))
-		}
-		c.found = false
-		c.phase++
-	}
-	if c.resolveOnly {
-		return c.finish(ctx, nil)
-	}
 	if c.record == nil {
 		c.record = c.q.recordCursor(c.fragment, format.Context{}, c.checkFragment)
 	}
@@ -330,8 +278,6 @@ func (c *DataCursor) Supply(ctx context.Context, n Need, raw []byte, fetchErr er
 	var err error
 	if c.refresh != nil {
 		err = c.refresh.Supply(ctx, n, raw, fetchErr)
-	} else if c.route != nil {
-		err = c.route.Supply(ctx, n, raw, fetchErr)
 	} else if c.record != nil {
 		err = c.record.Supply(ctx, n, raw, fetchErr)
 	} else {
@@ -367,9 +313,7 @@ func (e *Engine) Data(ctx context.Context, ref ResultReference) (Result, *format
 	return e.BeginData(ref).run(ctx)
 }
 func (e *Engine) ResolveReference(ctx context.Context, ref ResultReference) (Result, error) {
-	c := e.BeginData(ref)
-	c.resolveOnly = true
-	r, _, err := c.run(ctx)
+	r, _, err := e.BeginData(ref).run(ctx)
 	return r, err
 }
 func (e *Engine) Fragment(ctx context.Context, r Result) (*format.Fragment, error) {

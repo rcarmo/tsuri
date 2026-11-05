@@ -13,9 +13,9 @@ import (
 )
 
 func TestSC071VariableSizedRows(t *testing.T) {
-	c := Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en", Field: "body"}}
+	c := Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
 	makeTerm := func(key string, size int) Item {
-		item, e := c.Item(format.Term{Key: key, DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: 9999, WordCount: 1, Surfaces: []string{strings.Repeat("a", size)}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}})
+		item, e := c.Item(format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: 9999, WordCount: 1, Surfaces: []string{strings.Repeat("a", size)}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -32,7 +32,7 @@ func TestSC071VariableSizedRows(t *testing.T) {
 	root, objects := built.Root, built.Objects
 	for iteration := 0; iteration < 45; iteration++ {
 		index := (iteration * 137) % len(items)
-		key := items[index].Key().Text
+		key, _, _ := strings.Cut(items[index].Key().Text, "\x00")
 		size := 10
 		if iteration%2 == 0 {
 			size = 22000

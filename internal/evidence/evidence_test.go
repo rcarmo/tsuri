@@ -67,7 +67,7 @@ func TestInvalidRecords(t *testing.T) {
 		"dirty tree":        {func(_ string, r *Record) { r.Runs[1].Clean = false }, "clean tree"},
 		"short revision":    {func(_ string, r *Record) { r.Runs[1].Revision = "abc" }, "full commit"},
 		"foreign assertion": {func(_ string, r *Record) { r.Runs[1].Assertions = map[string]string{"A-SC001-001": "passed"} }, "does not belong"},
-		"wrong schema": {func(_ string, r *Record) { r.Schema = "other" }, "schema"},
+		"wrong schema":      {func(_ string, r *Record) { r.Schema = "other" }, "schema"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

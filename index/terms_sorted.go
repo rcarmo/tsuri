@@ -19,7 +19,8 @@ import (
 const termMergeFanIn = 32
 
 func lessOccurrence(a, b TermOccurrence) bool {
-	return a.Term.Key < b.Term.Key || a.Term.Key == b.Term.Key && a.ID < b.ID
+	c := compareOccurrences(a, b)
+	return c < 0 || c == 0 && a.ID < b.ID
 }
 
 type termRun struct {
@@ -84,11 +85,12 @@ func mergeTermRuns(ctx context.Context, paths []string, consume func(TermOccurre
 }
 
 // BuildTermsSorted orders occurrences using disposable scratch before assembly.
-func BuildTermsSorted(ctx context.Context, profile, field, scratch string, batch int, next func() (TermOccurrence, bool, error), sink func(tree.Object) error) (root format.Root, err error) {
+// Occurrences may arrive in any order and carry their own fields.
+func BuildTermsSorted(ctx context.Context, profile, scratch string, batch int, next func() (TermOccurrence, bool, error), sink func(tree.Object) error) (root format.Root, err error) {
 	if err = ctx.Err(); err != nil {
 		return format.Root{}, err
 	}
-	if !validName(profile) || !validName(field) || scratch == "" || batch <= 0 || next == nil || sink == nil {
+	if !validName(profile) || scratch == "" || batch <= 0 || next == nil || sink == nil {
 		return format.Root{}, invalid(format.CodeInvalid, "invalid sort context or input")
 	}
 	dir, err := os.MkdirTemp(scratch, "terms-sort-")
@@ -222,7 +224,7 @@ func BuildTermsSorted(ctx context.Context, profile, field, scratch string, batch
 			return format.Root{}, e
 		}
 	}
-	return BuildTermsStream(ctx, profile, field, func() (TermOccurrence, bool, error) {
+	return BuildTermsStream(ctx, profile, func() (TermOccurrence, bool, error) {
 		if err := ctx.Err(); err != nil {
 			return TermOccurrence{}, false, err
 		}

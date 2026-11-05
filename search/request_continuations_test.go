@@ -71,7 +71,7 @@ func TestObjectRequestTeardown(t *testing.T) {
 	ctx := context.Background()
 	f := reviewedMatchFixture(t)
 	q := f.e.beginRequest()
-	matcher, err := newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, nil)
+	matcher, err := matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,7 +98,7 @@ func TestObjectRequestTeardown(t *testing.T) {
 	if err := matcher.Supply(ctx, *step.Need, nil, errors.New("late old failure")); CodeOf(err) != CodeInconsistent || f.e.request != next || !next.live {
 		t.Fatalf("A-SC026-012: stale failure damaged successor: %v", err)
 	}
-	nextMatcher, err := newFieldMatcher(ctx, next, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, nil)
+	nextMatcher, err := matcherFor(ctx, next, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

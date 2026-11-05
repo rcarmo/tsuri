@@ -141,7 +141,7 @@ func VerifyCanonical(ctx context.Context, fetch Fetch, c Collection, root format
 			if err != nil {
 				return err
 			}
-			if uint64(size)+a.bytes+arrayWidth(a.count)-1 <= RootLimit {
+			if uint64(size)+a.bytes+arrayWidth(a.count)-1 <= uint64(RootLimitFor(c.Role)) {
 				return fail(format.CodeInvalid, "unnecessary root level")
 			}
 		}

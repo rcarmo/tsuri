@@ -77,8 +77,8 @@ func TestNativeRejectsContextualForgeries(t *testing.T) {
 			profile := &p.Manifest.Profiles[0]
 			switch mode {
 			case "posting-length", "posting-id", "nested-context":
-				c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en", Field: "body"}}
-				terms := rows(c, profile.Fields[0].Terms)
+				c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
+				terms := rows(c, profile.Terms)
 				term := terms[0].(format.Term)
 				if mode == "posting-length" {
 					term.Body.Postings[0].WordCount++
@@ -90,7 +90,7 @@ func TestNativeRejectsContextualForgeries(t *testing.T) {
 					term.Body = format.PostingBody{Chunked: true, Root: makeRoot(pc, []any{posting})}
 				}
 				terms[0] = term
-				profile.Fields[0].Terms = makeRoot(c, terms)
+				profile.Terms = makeRoot(c, terms)
 			case "member-id":
 				c := tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}
 				values := rows(c, profile.Filters)

@@ -240,11 +240,7 @@ func (w *retentionWorld) retiredPaths() ([]string, error) {
 	var root format.Root
 	for _, p := range r.(*format.Manifest).Profiles {
 		if p.Name == "en" {
-			for _, f := range p.Fields {
-				if f.Name == "body" {
-					root = f.Terms
-				}
-			}
+			root = p.Terms
 		}
 	}
 	entries := root.Entries

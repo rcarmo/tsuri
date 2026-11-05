@@ -96,6 +96,7 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 	valueCollection := tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: name}}
 	stats := make([]tree.Item, 0, len(docs))
 	values := make([]tree.Item, 0, len(docs))
+	pages := make([]PageChange, 0, len(docs))
 	filters := make([]FilterDocument, 0, len(docs))
 	sortRows := make(map[string][]format.SortRow)
 	contributions := make([]Contribution, 0, len(docs))
@@ -131,6 +132,8 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 			return ProfileResult{}, err
 		}
 		values = append(values, item)
+		fragment := analysed.Fragment.Descriptor
+		pages = append(pages, PageChange{ID: doc.ID, Fragment: &fragment})
 		filter := FilterDocument{ID: doc.ID, Filters: make(map[string][]string, len(analysed.Contribution.Filters))}
 		for _, entry := range analysed.Contribution.Filters {
 			filter.Filters[entry.Field] = entry.Values
@@ -152,6 +155,9 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 	}
 	p.Values = valueResult.Root
 	addObjects(valueResult.Objects)
+	if p.Pages, err = EditPages(nil, pages); err != nil {
+		return ProfileResult{}, err
+	}
 	filterResult, err := BuildFilters(ctx, name, filters)
 	if err != nil {
 		return ProfileResult{}, err
@@ -166,17 +172,20 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 		return ProfileResult{}, invalid(format.CodeInvalid, "statistics totals differ from profile")
 	}
 	p.Documents = count
+	termFields := make([]FieldDocuments, len(names))
 	for i, field := range names {
-		result, err := BuildTerms(ctx, name, field, fieldDocs[i])
-		if err != nil {
-			return ProfileResult{}, err
-		}
-		addObjects(result.Objects)
+		termFields[i] = FieldDocuments{Field: field, Documents: fieldDocs[i]}
 		if aggregate[2*i] > math.MaxUint32 {
 			return ProfileResult{}, invalid(format.CodeOverflow, "field document count overflow")
 		}
-		p.Fields[i] = format.Field{Name: field, Documents: uint32(aggregate[2*i]), TotalWords: aggregate[2*i+1], Terms: result.Root}
+		p.Fields[i] = format.Field{Name: field, Documents: uint32(aggregate[2*i]), TotalWords: aggregate[2*i+1]}
 	}
+	terms, err := BuildProfileTerms(ctx, name, termFields)
+	if err != nil {
+		return ProfileResult{}, err
+	}
+	addObjects(terms.Objects)
+	p.Terms = terms.Root
 	for _, field := range mapKeys(sortRows) {
 		kind := sortTypes[field]
 		collection := tree.Collection{Role: format.RoleSorts, Context: format.Context{Profile: name, Field: field}, SortType: kind}

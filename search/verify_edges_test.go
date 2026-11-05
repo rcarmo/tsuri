@@ -110,8 +110,8 @@ func TestVerifyInlineBoundaries(t *testing.T) {
 			root := selectionTree(t, f, tree.Collection{Role: format.RoleMembers, Context: format.Context{Profile: "en", Field: "tag", Value: "tiny"}}, []any{uint32(0)}).Root
 			p.Filters = selectionTree(t, f, tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}, []any{format.Membership{Field: "tag", Value: "tiny", Count: 1, Body: format.MemberBody{Chunked: true, Root: root}}}).Root
 		} else {
-			c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en", Field: "body"}}
-			rows := auditRows(t, f, c, p.Fields[0].Terms)
+			c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
+			rows := auditRows(t, f, c, p.Terms)
 			term := rows[0].(format.Term)
 			postings := make([]any, len(term.Body.Postings))
 			var id uint32
@@ -120,10 +120,10 @@ func TestVerifyInlineBoundaries(t *testing.T) {
 				row.DocDelta = id
 				postings[i] = row
 			}
-			root := selectionTree(t, f, tree.Collection{Role: format.RolePostings, Context: format.Context{Profile: "en", Field: "body", Key: term.Key}}, postings).Root
+			root := selectionTree(t, f, tree.Collection{Role: format.RolePostings, Context: format.Context{Profile: "en", Field: term.Field, Key: term.Key}}, postings).Root
 			term.Body = format.PostingBody{Chunked: true, Root: root}
 			rows[0] = term
-			p.Fields[0].Terms = selectionTree(t, f, c, rows).Root
+			p.Terms = selectionTree(t, f, c, rows).Root
 		}
 		installAuditManifest(t, f, m)
 		paths, err := Verify(context.Background(), f.f)

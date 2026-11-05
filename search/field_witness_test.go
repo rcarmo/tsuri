@@ -87,8 +87,13 @@ func TestVerifySparsePunctuationMetadata(t *testing.T) {
 	f := queryFixtureFor(t, []index.Document{a, b}, []string{"description"})
 	profile := f.e.manifest.Profiles[0]
 	field := profile.Fields[2]
-	if field.Name != "meta:description" || field.Documents != 1 || field.TotalWords != 0 || len(field.Terms.Entries) != 0 {
+	if field.Name != "meta:description" || field.Documents != 1 || field.TotalWords != 0 {
 		t.Fatalf("A-SC029-033 punctuation-only field: %+v", field)
+	}
+	for _, row := range auditRows(t, f, tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}, profile.Terms) {
+		if row.(format.Term).Field == field.Name {
+			t.Fatalf("A-SC029-033 punctuation-only field has term %+v", row)
+		}
 	}
 	rows := auditRows(t, f, tree.Collection{Role: format.RoleStats, FieldCount: uint32(len(profile.Fields)), Context: format.Context{Profile: "en"}}, profile.Stats)
 	want := []any{format.StatRow{DocDelta: 0, Fields: []format.FieldWords{{Field: 0, Words: 1}, {Field: 1, Words: 0}, {Field: 2, Words: 0}}}, format.StatRow{DocDelta: 7, Fields: []format.FieldWords{{Field: 0, Words: 1}, {Field: 1, Words: 0}}}}

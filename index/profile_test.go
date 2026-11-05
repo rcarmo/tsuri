@@ -69,8 +69,8 @@ func TestBuildProfileCollections(t *testing.T) {
 		if field.Name != names[i] || field.Documents != counts[i] || field.TotalWords != words[i] {
 			t.Fatalf("wrong field %+v", field)
 		}
-		profileRows(t, result, tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: field.Name}}, field.Terms)
 	}
+	profileRows(t, result, tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}, p.Terms)
 	stats := profileRows(t, result, tree.Collection{Role: format.RoleStats, Context: format.Context{Profile: "en"}, FieldCount: 4}, p.Stats)
 	wantStats := []any{format.StatRow{DocDelta: 2, Fields: []format.FieldWords{{Field: 0, Words: 1}, {Field: 1}}}, format.StatRow{DocDelta: 7, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}, {Field: 2, Words: 1}}}}
 	if !reflect.DeepEqual(stats, wantStats) {

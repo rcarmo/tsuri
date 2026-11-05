@@ -18,8 +18,18 @@ const sparseID uint32 = 2147483647
 type matchFixture struct {
 	e       *Engine
 	f       *metadataFixture
-	field   format.Field
+	field   testField
 	profile string
+}
+
+// testField pairs a field with the profile terms root that holds its rows.
+type testField struct {
+	format.Field
+	Terms format.Root
+}
+
+func matcherFor(ctx context.Context, q *objectRequest, profile string, field testField, cl matchClause, words *map[uint32]uint32) (*fieldMatcher, error) {
+	return newFieldMatcher(ctx, q, profile, field.Terms, field.Field, cl, words)
 }
 
 func matchTerm(key, surface string, pos uint32, weight uint8, variant bool) analysis.Term {
@@ -47,7 +57,7 @@ func matchFixtureFor(t testing.TB, profile, field string, docs []index.FieldDocu
 		total += uint64(d.Analysis.WordCount)
 	}
 	f.requests = nil
-	return &matchFixture{e: e, f: f, profile: profile, field: format.Field{Name: field, Documents: uint32(len(docs)), TotalWords: total, Terms: result.Root}}
+	return &matchFixture{e: e, f: f, profile: profile, field: testField{Field: format.Field{Name: field, Documents: uint32(len(docs)), TotalWords: total}, Terms: result.Root}}
 }
 func reviewedMatchFixture(t testing.TB) *matchFixture {
 	docs := []index.FieldDocument{
@@ -111,7 +121,7 @@ func matching(t testing.TB, f *matchFixture, cl matchClause, staged bool) ([]mat
 	f.f.requests = nil
 	q := f.e.beginRequest()
 	words := map[uint32]uint32{}
-	c, err := newFieldMatcher(context.Background(), q, f.profile, f.field, cl, &words)
+	c, err := matcherFor(context.Background(), q, f.profile, f.field, cl, &words)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +276,7 @@ func TestFieldMatchingOwnership(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			f := reviewedMatchFixture(t)
 			q := f.e.beginRequest()
-			c, err := newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
+			c, err := matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -304,7 +314,7 @@ func TestFieldMatchingOwnership(t *testing.T) {
 			case "foreign":
 				other := reviewedMatchFixture(t)
 				oq := other.e.beginRequest()
-				oc, e := newFieldMatcher(ctx, oq, other.profile, other.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
+				oc, e := matcherFor(ctx, oq, other.profile, other.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
 				if e != nil {
 					t.Fatal(e)
 				}
@@ -347,7 +357,7 @@ func TestFieldMatchingLengths(t *testing.T) {
 	ctx := context.Background()
 	q := f.e.beginRequest()
 	words := map[uint32]uint32{0: 9}
-	c, err := newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &words)
+	c, err := matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &words)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -361,7 +371,7 @@ func TestFieldMatchingLengths(t *testing.T) {
 	matching(t, f, matchClause{words: []analysis.QueryWord{matchWord("run")}}, true)
 	f.field.Documents = 1
 	q = f.e.beginRequest()
-	c, err = newFieldMatcher(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
+	c, err = matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
 	if err != nil {
 		t.Fatal(err)
 	}

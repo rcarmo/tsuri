@@ -119,7 +119,7 @@ func (r Root) validate(role format.Role) error {
 		if e != nil {
 			return corrupt(e)
 		}
-		if len(b) > tree.RootLimit {
+		if len(b) > tree.RootLimitFor(role) {
 			return fail(CodeCorruptState, "embedded root size limit")
 		}
 	}

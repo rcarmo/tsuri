@@ -64,16 +64,12 @@ func reusedPostingFixture(t *testing.T) (*state.Store, *build.Plan, []build.Docu
 	opts.Client = nil
 	docs[200].Title = "changed title"
 	p := nextPrivate(t, s, build.ChangeSet{Changes: []build.Change{{Upsert: &docs[200]}}}, opts)
-	parentBody, err := format.PayloadCBOR(format.Node(p.ParentManifest.Profiles[0].Fields[0].Terms))
-	if err != nil {
-		t.Fatal(err)
+	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
+	parentItem, ok, err := tree.Lookup(ctx, s.Fetch, collection, p.ParentManifest.Profiles[0].Terms, format.TermKey("alpha", "body"))
+	if err != nil || !ok || p.Counters.DocumentsAnalysed != 1 {
+		t.Fatalf("fixture did not analyse one title-only edit: counters=%+v err=%v", p.Counters, err)
 	}
-	candidateBody, err := format.PayloadCBOR(format.Node(p.Manifest.Profiles[0].Fields[0].Terms))
-	if err != nil || !bytes.Equal(parentBody, candidateBody) || p.Counters.DocumentsAnalysed != 1 {
-		t.Fatalf("fixture did not retain body on title-only edit: counters=%+v err=%v", p.Counters, err)
-	}
-	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
-	item, ok, err := tree.Lookup(ctx, s.Fetch, collection, p.Manifest.Profiles[0].Fields[0].Terms, format.TextKey("alpha"))
+	item, ok, err := tree.Lookup(ctx, s.Fetch, collection, p.Manifest.Profiles[0].Terms, format.TermKey("alpha", "body"))
 	if err != nil || !ok {
 		t.Fatal("missing common term", err)
 	}
@@ -82,6 +78,10 @@ func reusedPostingFixture(t *testing.T) (*state.Store, *build.Plan, []build.Docu
 		t.Fatal(err)
 	}
 	term := value.(format.Term)
+	parentValue, err := collection.Value(parentItem)
+	if err != nil || !reflect.DeepEqual(parentValue, value) {
+		t.Fatal("title-only edit changed the body term", err)
+	}
 	if !term.Body.Chunked || term.DF != 400 {
 		t.Fatal("fixture has no canonical chunked posting term")
 	}
@@ -168,15 +168,15 @@ func TestReusedPostingPlanRejection(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					oldRoot, oldErr := format.PayloadCBOR(format.Node(p.Manifest.Profiles[0].Fields[0].Terms))
+					oldRoot, oldErr := format.PayloadCBOR(format.Node(p.Manifest.Profiles[0].Terms))
 					forgedRoot, forgedErr := format.PayloadCBOR(format.Node(built.Root))
 					if oldErr != nil || forgedErr != nil || bytes.Equal(oldRoot, forgedRoot) {
 						t.Fatal("stale weight did not change the canonical body root", oldErr, forgedErr)
 					}
-					p.Manifest.Profiles[0].Fields[0].Terms = built.Root
+					p.Manifest.Profiles[0].Terms = built.Root
 					addPostingObjects(p, built.Objects)
 				} else {
-					p.Manifest.Profiles[0].Fields[0].Terms = p.Manifest.Profiles[0].Fields[1].Terms
+					p.Manifest.Profiles[0].Terms = p.ParentManifest.Profiles[0].Terms
 				}
 				resealPublicManifest(t, p)
 			}

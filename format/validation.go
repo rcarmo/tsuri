@@ -343,9 +343,9 @@ func validate(r Record) error {
 				if f.Documents > p.Documents || j < 2 && f.Documents != p.Documents {
 					return fail(CodeInvalid, "field document count")
 				}
-				if e := root(f.Terms, RoleTerms, true); e != nil {
-					return e
-				}
+			}
+			if e := root(p.Terms, RoleTerms, true); e != nil {
+				return e
 			}
 			if e := fieldOrder(names); e != nil {
 				return e
@@ -358,8 +358,16 @@ func validate(r Record) error {
 					return e
 				}
 			}
-			if rootCount(p.Stats) != uint64(p.Documents) || rootCount(p.Values) != uint64(p.Documents) {
+			if rootCount(p.Stats) != uint64(p.Documents) || rootCount(p.Values) != uint64(p.Documents) || len(p.Pages) != int(p.Documents) {
 				return fail(CodeInvalid, "profile document totals")
+			}
+			for j, page := range p.Pages {
+				if j > 0 && p.Pages[j-1].ID >= page.ID {
+					return fail(CodeInvalid, "page table order")
+				}
+				if e := fragmentDescriptor(page.Fragment()); e != nil {
+					return e
+				}
 			}
 			for _, e := range p.Stats.Entries {
 				if len(e.Aggregate) != 2*len(p.Fields) {
@@ -392,19 +400,20 @@ func validate(r Record) error {
 		if e := text(v.Profile); e != nil {
 			return e
 		}
-		if e := text(v.Field); e != nil {
-			return e
-		}
 		if len(v.Terms) == 0 {
 			return fail(CodeInvalid, "empty term leaf")
 		}
 		for i, t := range v.Terms {
-			prev := ""
-			if i > 0 {
-				prev = v.Terms[i-1].Key
-			}
-			if e := order(prev, t.Key, i == 0); e != nil {
+			if e := text(t.Key); e != nil {
 				return e
+			}
+			if e := text(t.Field); e != nil {
+				return e
+			}
+			if i > 0 {
+				if e := orderComposite(v.Terms[i-1].TreeKey().Text, t.TreeKey().Text, false); e != nil {
+					return e
+				}
 			}
 			if t.DF == 0 {
 				return fail(CodeInvalid, "empty term")
@@ -727,7 +736,7 @@ func CheckContext(r Record, ctx Context) error {
 	case *Manifest:
 		analyser = v.Analyser
 	case *TermLeaf:
-		analyser, profile, field = v.Analyser, v.Profile, v.Field
+		analyser, profile = v.Analyser, v.Profile
 	case *PostingChunk:
 		analyser, profile, field, key = v.Analyser, v.Profile, v.Field, v.Key
 	case *FilterLeaf:

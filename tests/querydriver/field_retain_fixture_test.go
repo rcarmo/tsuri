@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -91,9 +92,18 @@ func fieldTitlePostingAssembly() error {
 		return fmt.Errorf("A-SC029-057 caller/parent/host changed")
 	}
 	p0, p1 := parent.Manifest.Profiles[0], next.Manifest.Profiles[0]
+	objects := append(slices.Clone(parent.Public), next.Public...)
 	for _, i := range []int{0, 2} {
-		if !reflect.DeepEqual(p0.Fields[i].Terms, p1.Fields[i].Terms) {
-			return fmt.Errorf("A-SC029-057 unchanged field root%d changed", i)
+		before, err := fieldTerms(p0, parent.Public, p0.Fields[i].Name)
+		if err != nil {
+			return err
+		}
+		after, err := fieldTerms(p1, objects, p1.Fields[i].Name)
+		if err != nil {
+			return err
+		}
+		if !reflect.DeepEqual(before, after) {
+			return fmt.Errorf("A-SC029-057 unchanged field %d terms changed", i)
 		}
 	}
 	full, err := index.BuildGeneration(ctx, index.GenerationOptions{Lineage: next.Manifest.Lineage, Revision: next.Manifest.Revision, Metadata: config.Config.Metadata}, []index.Document{{ID: 0, URL: a.URL, Title: a.Title, Extraction: a.Extraction}, {ID: 1, URL: b.URL, Title: b.Title, Extraction: b.Extraction}})

@@ -165,8 +165,9 @@ func PublicReferences(record format.Record) ([]format.Descriptor, error) {
 			root(profile.Stats)
 			root(profile.Values)
 			root(profile.Filters)
-			for _, field := range profile.Fields {
-				root(field.Terms)
+			root(profile.Terms)
+			for _, page := range profile.Pages {
+				refs = append(refs, page.Fragment())
 			}
 			for _, sort := range profile.Sorts {
 				root(sort.Root)

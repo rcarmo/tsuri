@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/search"
@@ -297,6 +298,29 @@ func (a *nativeAudit) posting(ctx context.Context, p format.Profile, field int, 
 	}
 	return nativeFailure("posting length differs from candidate statistics")
 }
+
+// pages checks every page row that differs from the parent against the
+// candidate values; validation already ties the table length to the profile.
+func (a *nativeAudit) pages(ctx context.Context, old, p format.Profile) error {
+	values := nativeCollection(format.RoleValues, p)
+	i := 0
+	for _, page := range p.Pages {
+		for i < len(old.Pages) && old.Pages[i].ID < page.ID {
+			i++
+		}
+		if i < len(old.Pages) && old.Pages[i] == page {
+			continue
+		}
+		v, ok, err := a.lookup(ctx, values, p.Values, format.IDKey(page.ID))
+		if err != nil {
+			return err
+		}
+		if !ok || v.(format.ValueRow).Fragment != page.Fragment() {
+			return nativeFailure("candidate page differs from values")
+		}
+	}
+	return nil
+}
 func (a *nativeAudit) profile(ctx context.Context, old, p format.Profile) error {
 	stats := nativeCollection(format.RoleStats, p)
 	oldStats := old.Stats
@@ -378,48 +402,54 @@ func (a *nativeAudit) profile(ctx context.Context, old, p format.Profile) error 
 	}); err != nil {
 		return err
 	}
-	for index, field := range p.Fields {
-		previous := format.Field{Name: field.Name}
-		for _, f := range old.Fields {
-			if f.Name == field.Name {
-				previous = f
-				break
-			}
+	fieldIndices := make(map[string]int, len(p.Fields))
+	for i, f := range p.Fields {
+		fieldIndices[f.Name] = i
+	}
+	oldTerms := old.Terms
+	if !slices.EqualFunc(old.Fields, p.Fields, func(a, b format.Field) bool { return a.Name == b.Name }) {
+		oldTerms = emptyNative(format.RoleTerms)
+	}
+	terms := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: p.Name}}
+	err = a.changed(ctx, terms, oldTerms, p.Terms, func(value any) error {
+		term := value.(format.Term)
+		index, known := fieldIndices[term.Field]
+		if !known {
+			return nativeFailure("term field is not configured")
 		}
-		c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: p.Name, Field: field.Name}}
-		err = a.changed(ctx, c, previous.Terms, field.Terms, func(value any) error {
-			term := value.(format.Term)
-			if term.DF > field.Documents {
-				return nativeFailure("term DF exceeds field documents")
-			}
-			prior, ok, err := a.lookup(ctx, c, previous.Terms, format.TextKey(term.Key))
-			if err != nil {
-				return err
-			}
-			oldRoot := emptyNative(format.RolePostings)
-			if ok {
-				t := prior.(format.Term)
-				if t.Body.Chunked {
-					oldRoot = t.Body.Root
-				}
-			}
-			if !term.Body.Chunked {
-				var id uint32
-				for _, row := range term.Body.Postings {
-					id += row.DocDelta
-					row.DocDelta = id
-					if err = a.posting(ctx, p, index, row); err != nil {
-						return err
-					}
-				}
-				return nil
-			}
-			c := tree.Collection{Role: format.RolePostings, Context: format.Context{Profile: p.Name, Field: field.Name, Key: term.Key}}
-			return a.changed(ctx, c, oldRoot, term.Body.Root, func(v any) error { return a.posting(ctx, p, index, v.(format.Posting)) })
-		})
+		if term.DF > p.Fields[index].Documents {
+			return nativeFailure("term DF exceeds field documents")
+		}
+		prior, ok, err := a.lookup(ctx, terms, oldTerms, term.TreeKey())
 		if err != nil {
 			return err
 		}
+		oldRoot := emptyNative(format.RolePostings)
+		if ok {
+			t := prior.(format.Term)
+			if t.Body.Chunked {
+				oldRoot = t.Body.Root
+			}
+		}
+		if !term.Body.Chunked {
+			var id uint32
+			for _, row := range term.Body.Postings {
+				id += row.DocDelta
+				row.DocDelta = id
+				if err = a.posting(ctx, p, index, row); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		c := tree.Collection{Role: format.RolePostings, Context: format.Context{Profile: p.Name, Field: term.Field, Key: term.Key}}
+		return a.changed(ctx, c, oldRoot, term.Body.Root, func(v any) error { return a.posting(ctx, p, index, v.(format.Posting)) })
+	})
+	if err != nil {
+		return err
+	}
+	if err = a.pages(ctx, old, p); err != nil {
+		return err
 	}
 	filters := nativeCollection(format.RoleFilters, p)
 	if err = a.changed(ctx, filters, old.Filters, p.Filters, func(value any) error {

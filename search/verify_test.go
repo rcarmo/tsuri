@@ -68,7 +68,7 @@ func TestVerifyCrossCollection(t *testing.T) {
 			case "field-documents":
 				c := tree.Collection{Role: format.RoleStats, FieldCount: uint32(len(p.Fields)), Context: format.Context{Profile: "en"}}
 				rows := auditRows(t, f, c, p.Stats)
-				p.Fields = append(p.Fields, format.Field{Name: "meta:absent", Documents: 1, Terms: format.Root{Role: format.RoleTerms, Entries: []format.Entry{}}})
+				p.Fields = append(p.Fields, format.Field{Name: "meta:absent", Documents: 1})
 				c.FieldCount++
 				p.Stats = selectionTree(t, f, c, rows).Root
 			case "field-words":
@@ -81,15 +81,15 @@ func TestVerifyCrossCollection(t *testing.T) {
 				rows[1] = v
 				p.Stats = selectionTree(t, f, c, rows).Root
 			case "posting-length":
-				c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en", Field: "body"}}
-				rows := auditRows(t, f, c, p.Fields[0].Terms)
+				c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
+				rows := auditRows(t, f, c, p.Terms)
 				v := rows[0].(format.Term)
 				if v.Body.Chunked {
 					t.Fatal("expected inline fixture")
 				}
 				v.Body.Postings[0].WordCount++
 				rows[0] = v
-				p.Fields[0].Terms = selectionTree(t, f, c, rows).Root
+				p.Terms = selectionTree(t, f, c, rows).Root
 			case "filter-member":
 				p.Filters = selectionTree(t, f, tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}, []any{format.Membership{Field: "tag", Value: "forged", Count: 1, Body: format.MemberBody{Docs: []uint32{88}}}}).Root
 			case "sort-member":
@@ -142,7 +142,7 @@ func TestVerifyCrossCollection(t *testing.T) {
 				}
 				p.Values = format.Root{Role: format.RoleValues, Level: 1, Entries: entries}
 			case "missing-object":
-				delete(f.f.files, p.Fields[0].Terms.Entries[0].Child.Path())
+				delete(f.f.files, p.Terms.Entries[0].Child.Path())
 			}
 			installAuditManifest(t, f, m)
 			paths, err := Verify(context.Background(), f.f)

@@ -166,7 +166,10 @@ func fieldUpdate(mode string) error {
 	if err != nil {
 		return err
 	}
-	o.beforeBody = beforeEN.Fields[0].Terms
+	o.beforeBody, err = fieldTerms(beforeEN, parent.Public, "body")
+	if err != nil {
+		return err
+	}
 	if mode == "profile" {
 		o.beforePT, err = fieldUpdateProfile(parent.Manifest, "pt")
 		if err != nil {
@@ -216,7 +219,10 @@ func fieldUpdate(mode string) error {
 	if err != nil {
 		return err
 	}
-	o.afterBody = afterEN.Fields[0].Terms
+	o.afterBody, err = fieldTerms(afterEN, append(slices.Clone(parent.Public), candidate.Public...), "body")
+	if err != nil {
+		return err
+	}
 	if mode == "profile" {
 		o.afterPT, err = fieldUpdateProfile(candidate.Manifest, "pt")
 		if err != nil {
@@ -229,10 +235,6 @@ func fieldUpdate(mode string) error {
 			return e
 		}
 		switch r := record.(type) {
-		case *format.TermLeaf:
-			if r.Field == "body" {
-				o.bodyInstalls++
-			}
 		case *format.PostingChunk:
 			if r.Field == "body" {
 				o.bodyInstalls++

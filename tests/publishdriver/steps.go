@@ -424,11 +424,7 @@ func (w *world) unrelated() error {
 	var body format.Root
 	for _, p := range r.(*format.Manifest).Profiles {
 		if p.Name == "en" {
-			for _, f := range p.Fields {
-				if f.Name == "body" {
-					body = f.Terms
-				}
-			}
+			body = p.Terms
 		}
 	}
 	objects, e := closure(w.store, format.Descriptor{}, state.Root(body))

@@ -69,7 +69,7 @@ func fieldPrepareRetained(before, after map[format.Digest]tree.Object) int {
 }
 
 func fieldPreparePostings(ctx context.Context, fetch tree.Fetch, root format.Root) (map[string][]format.Posting, map[string]format.Root, error) {
-	terms := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
+	terms := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
 	if err := tree.Verify(ctx, fetch, terms, root); err != nil {
 		return nil, nil, err
 	}
@@ -81,6 +81,9 @@ func fieldPreparePostings(ctx context.Context, fetch tree.Fetch, root format.Roo
 			return false, err
 		}
 		term := value.(format.Term)
+		if term.Field != "body" {
+			return true, nil
+		}
 		if term.Body.Chunked {
 			collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: term.Key}}
 			if err = tree.Verify(ctx, fetch, collection, term.Body.Root); err != nil {
@@ -191,11 +194,11 @@ func fieldPrepareReuse(mode string) error {
 	if err != nil {
 		return err
 	}
-	_, oldChunks, err := fieldPreparePostings(ctx, store.Fetch, oldProfile.Fields[0].Terms)
+	_, oldChunks, err := fieldPreparePostings(ctx, store.Fetch, oldProfile.Terms)
 	if err != nil {
 		return err
 	}
-	oldLeaves, err := fieldPrepareLeaves(ctx, store.Fetch, oldProfile.Fields[0].Terms)
+	oldLeaves, err := fieldPrepareLeaves(ctx, store.Fetch, oldProfile.Terms)
 	if err != nil {
 		return err
 	}
@@ -269,11 +272,11 @@ func fieldPrepareReuse(mode string) error {
 		return err
 	}
 	var chunks map[string]format.Root
-	o.postings, chunks, err = fieldPreparePostings(ctx, fetch, profile.Fields[0].Terms)
+	o.postings, chunks, err = fieldPreparePostings(ctx, fetch, profile.Terms)
 	if err != nil {
 		return err
 	}
-	leaves, err := fieldPrepareLeaves(ctx, fetch, profile.Fields[0].Terms)
+	leaves, err := fieldPrepareLeaves(ctx, fetch, profile.Terms)
 	if err != nil {
 		return err
 	}

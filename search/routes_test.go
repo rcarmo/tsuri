@@ -30,7 +30,7 @@ func routedFixture(t testing.TB) *routeFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
+	c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
 	var keys []string
 	for _, prefix := range []string{"alpha", "βήτα", "魚", "\U0010ffff"} {
 		for i := range 3000 {
@@ -40,7 +40,7 @@ func routedFixture(t testing.TB) *routeFixture {
 	sort.Strings(keys)
 	var items []tree.Item
 	for i, key := range keys {
-		item, err := c.Item(format.Term{Key: key, DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: uint32(i), WordCount: 1, Surfaces: []string{key}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}})
+		item, err := c.Item(format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: uint32(i), WordCount: 1, Surfaces: []string{key}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}})
 		if err != nil {
 			t.Fatal(err)
 		}

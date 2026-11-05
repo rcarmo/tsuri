@@ -97,7 +97,7 @@ func resealPublicManifest(t testing.TB, p *build.Plan) {
 	p.Pointer.HeadTag = hash(p.Head)
 }
 func TestPublicRejectsCanonicalForgeries(t *testing.T) {
-	for _, mode := range []string{"values-row", "reused-child", "manifest-total", "cross-field"} {
+	for _, mode := range []string{"values-row", "reused-child", "manifest-total", "stale-terms"} {
 		t.Run(mode, func(t *testing.T) {
 			s, p, doc, o := preparedEnvelope(t)
 			fixtureCommit(t, s, p)
@@ -134,8 +134,8 @@ func TestPublicRejectsCanonicalForgeries(t *testing.T) {
 			case "manifest-total":
 				profile.Fields[0].TotalWords++
 				profile.Stats.Entries[0].Aggregate[1]++
-			case "cross-field":
-				profile.Fields[0].Terms = profile.Fields[1].Terms
+			case "stale-terms":
+				profile.Terms = p.ParentManifest.Profiles[0].Terms
 			}
 			resealPublicManifest(t, p)
 			e, err := checkEnvelope(context.Background(), s, p)

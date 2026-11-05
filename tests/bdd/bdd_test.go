@@ -13,6 +13,7 @@ import (
 	"github.com/cucumber/godog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -60,6 +61,22 @@ func initializeScenario(ctx *godog.ScenarioContext) {
 	releasedriver.Initialise(ctx)
 }
 
+// bddPaths returns the feature paths in TSURI_BDD_PATHS (comma-separated,
+// relative to specs/features), or the whole feature directory. Separate runs
+// keep each process, and its shared browser, within a smaller memory limit.
+func bddPaths() []string {
+	root := filepath.Join("..", "..", "specs", "features")
+	env := os.Getenv("TSURI_BDD_PATHS")
+	if env == "" {
+		return []string{root}
+	}
+	var paths []string
+	for _, name := range strings.Split(env, ",") {
+		paths = append(paths, filepath.Join(root, strings.TrimSpace(name)))
+	}
+	return paths
+}
+
 func TestFeatures(t *testing.T) {
 	tags := os.Getenv("TSURI_BDD_TAGS")
 	if tags == "" {
@@ -70,7 +87,7 @@ func TestFeatures(t *testing.T) {
 		ScenarioInitializer: initializeScenario,
 		Options: &godog.Options{
 			Format:   "pretty",
-			Paths:    []string{filepath.Join("..", "..", "specs", "features")},
+			Paths:    bddPaths(),
 			Tags:     tags,
 			Strict:   true,
 			TestingT: t,

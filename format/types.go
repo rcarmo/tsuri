@@ -3,9 +3,11 @@ package format
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/fxamacker/cbor/v2"
@@ -264,17 +266,43 @@ type Profile struct {
 	Name      string
 	Documents uint32
 	Fields    []Field
+	Terms     Root // one terms tree for every field, keyed by TermKey
 	Stats     Root
 	Values    Root
 	Filters   Root
 	Sorts     []SortRoot
+	Pages     []Page
 }
+
+// Page maps one profile document to its fragment, so result data loads the
+// fragment without a values read. Rows ascend by ID and mirror the values rows.
+type Page struct {
+	_           struct{} `cbor:",toarray"`
+	ID          uint32
+	Digest      Digest
+	StoredSize  uint32
+	DecodedSize uint32
+}
+
+// Fragment returns the fragment descriptor of p.
+func (p Page) Fragment() Descriptor {
+	return Descriptor{Kind: KindFragment, Digest: p.Digest, StoredSize: p.StoredSize, DecodedSize: p.DecodedSize}
+}
+
+// PageOf returns the fragment of the document id, if the profile holds it.
+func (p Profile) PageOf(id uint32) (Descriptor, bool) {
+	i, ok := slices.BinarySearchFunc(p.Pages, id, func(row Page, id uint32) int { return cmp.Compare(row.ID, id) })
+	if !ok {
+		return Descriptor{}, false
+	}
+	return p.Pages[i].Fragment(), true
+}
+
 type Field struct {
 	_          struct{} `cbor:",toarray"`
 	Name       string
 	Documents  uint32
 	TotalWords uint64
-	Terms      Root
 }
 type SortRoot struct {
 	_     struct{} `cbor:",toarray"`
@@ -286,15 +314,26 @@ type TermLeaf struct {
 	_        struct{} `cbor:",toarray"`
 	Analyser string
 	Profile  string
-	Field    string
 	Terms    []Term
 }
+
+// Term is one retrieval key in one field. A profile's terms tree orders terms
+// by TermKey, so every field's entry for a key shares a leaf.
 type Term struct {
-	_    struct{} `cbor:",toarray"`
-	Key  string
-	DF   uint32
-	Body PostingBody
+	_     struct{} `cbor:",toarray"`
+	Key   string
+	Field string
+	DF    uint32
+	Body  PostingBody
 }
+
+// TermKey is the tree key of a retrieval key in a field. NUL sorts below every
+// key byte, so a key prefix still routes to all of its fields.
+func TermKey(key, field string) Key { return TextKey(key + "\x00" + field) }
+
+// TreeKey returns the terms tree key of t.
+func (t Term) TreeKey() Key { return TermKey(t.Key, t.Field) }
+
 type PostingChunk struct {
 	_        struct{} `cbor:",toarray"`
 	Analyser string

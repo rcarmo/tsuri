@@ -46,7 +46,7 @@ func fetchObjects(result tree.Result) tree.Fetch {
 }
 func readTerms(t testing.TB, result tree.Result) []format.Term {
 	t.Helper()
-	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
+	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
 	var terms []format.Term
 	if err := tree.Walk(context.Background(), fetchObjects(result), collection, result.Root, nil, func(item tree.Item) (bool, error) {
 		value, err := collection.Value(item)
@@ -265,7 +265,7 @@ func TestBuildTermsNativeAnalyses(t *testing.T) {
 			if err != nil {
 				t.Fatal(language, field, err)
 			}
-			collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: analysed.Profile, Field: field}}
+			collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: analysed.Profile}}
 			if err := tree.Verify(context.Background(), fetchObjects(result), collection, result.Root); err != nil {
 				t.Fatal(language, field, err)
 			}

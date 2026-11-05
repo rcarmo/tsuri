@@ -170,12 +170,7 @@ func deletionProfile(s *state.Store, d format.Descriptor) (format.Profile, error
 	return format.Profile{}, fmt.Errorf("missing en profile")
 }
 func deletionBody(p format.Profile) format.Root {
-	for _, f := range p.Fields {
-		if f.Name == "body" {
-			return f.Terms
-		}
-	}
-	return format.Root{}
+	return p.Terms
 }
 
 // deletionRoute follows inclusive canonical bounds and returns the actual leaf, without a one-key assumption.

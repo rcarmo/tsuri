@@ -45,9 +45,9 @@ func recordBytes(rec format.Record) int64 {
 	case *format.Node:
 		return int64(unsafe.Sizeof(*r)) + entriesBytes(r.Entries)
 	case *format.TermLeaf:
-		n := int64(unsafe.Sizeof(*r)) + int64(len(r.Analyser)+len(r.Profile)+len(r.Field)) + sliceBytes(r.Terms)
+		n := int64(unsafe.Sizeof(*r)) + int64(len(r.Analyser)+len(r.Profile)) + sliceBytes(r.Terms)
 		for _, term := range r.Terms {
-			n += int64(len(term.Key)) + postingsBytes(term.Body.Postings) + entriesBytes(term.Body.Root.Entries)
+			n += int64(len(term.Key)+len(term.Field)) + postingsBytes(term.Body.Postings) + entriesBytes(term.Body.Root.Entries)
 		}
 		return n
 	case *format.PostingChunk:

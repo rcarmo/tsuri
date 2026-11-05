@@ -172,6 +172,21 @@ func fieldRows(root format.Root, objects []tree.Object, c format.Context, fields
 	return rows, err
 }
 
+// fieldTerms returns the rows of one field in a profile's shared terms tree.
+func fieldTerms(p format.Profile, objects []tree.Object, field string) ([]format.Term, error) {
+	rows, err := fieldRows(p.Terms, objects, format.Context{Analyser: format.Analyser, Profile: p.Name}, 0)
+	if err != nil {
+		return nil, err
+	}
+	terms := []format.Term{}
+	for _, row := range rows {
+		if term := row.(format.Term); term.Field == field {
+			terms = append(terms, term)
+		}
+	}
+	return terms, nil
+}
+
 func (w *plainFieldWorld) derive() error {
 	e, err := analysis.ExtractHTML("a", []byte(`<html lang="en"><body>heron marsh</body></html>`))
 	if err != nil {
@@ -234,22 +249,25 @@ func (w *plainFieldWorld) manifest() error {
 	if p.Name != "en" || p.Documents != 2 || len(p.Fields) != 4 {
 		return fmt.Errorf("A-SC029-007 profile %+v", p)
 	}
-	roots := []format.Root{}
+	if p.Terms.Role != format.RoleTerms {
+		return fmt.Errorf("A-SC029-007 terms root %+v", p.Terms)
+	}
 	for i, want := range []struct {
 		name  string
 		docs  uint32
 		words uint64
 	}{{"body", 2, 4}, {"title", 2, 4}, {"meta:absent", 0, 0}, {"meta:description", 1, 2}} {
 		f := p.Fields[i]
-		if f.Name != want.name || f.Documents != want.docs || f.TotalWords != want.words || f.Terms.Role != format.RoleTerms {
+		if f.Name != want.name || f.Documents != want.docs || f.TotalWords != want.words {
 			return fmt.Errorf("A-SC029-007 field %+v", f)
 		}
-		for _, root := range roots {
-			if want.docs != 0 && reflect.DeepEqual(root, f.Terms) {
-				return fmt.Errorf("A-SC029-007 merged field roots")
-			}
+		terms, err := fieldTerms(p, w.generation.Objects, f.Name)
+		if err != nil {
+			return err
 		}
-		roots = append(roots, f.Terms)
+		if (want.docs != 0) != (len(terms) != 0) {
+			return fmt.Errorf("A-SC029-007 field %s has %d terms", f.Name, len(terms))
+		}
 	}
 	for _, mode := range []string{"duplicate", "body-count", "metadata-count", "stats-role", "name", "stats-width"} {
 		bad, err := format.DecodeManifest(format.FileRef{Path: d.Path(), Digest: d.Digest, Size: d.StoredSize}, w.generation.ManifestObject.Stored)
@@ -324,13 +342,12 @@ func (w *plainFieldWorld) reader() error {
 func (w *plainFieldWorld) emission() error {
 	p := w.generation.Manifest.Profiles[0]
 	for _, field := range p.Fields {
-		rows, err := fieldRows(field.Terms, w.generation.Objects, format.Context{Analyser: format.Analyser, Profile: "en", Field: field.Name}, 0)
+		rows, err := fieldTerms(p, w.generation.Objects, field.Name)
 		if err != nil {
 			return err
 		}
 		count := 0
-		for _, row := range rows {
-			term := row.(format.Term)
+		for _, term := range rows {
 			if term.Key != "heron" {
 				continue
 			}

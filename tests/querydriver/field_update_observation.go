@@ -14,7 +14,7 @@ type fieldUpdateObservation struct {
 	beforeHost, afterHost           map[string][]byte
 	beforeInput, afterInput         []byte
 	beforePT, afterPT               format.Profile
-	beforeBody, afterBody           format.Root
+	beforeBody, afterBody           []format.Term // body rows of the shared terms tree
 	fullManifest, candidateManifest format.Descriptor
 	fullBytes, candidateBytes       []byte
 	beforeHolders, afterHolders     []format.DocRecord
@@ -42,7 +42,7 @@ func checkFieldUpdate(o fieldUpdateObservation) error {
 		}
 	case "body":
 		if !reflect.DeepEqual(o.beforeBody, o.afterBody) || o.bodyInstalls != 0 {
-			return fmt.Errorf("%s body root or installed term/posting objects changed", id)
+			return fmt.Errorf("%s body terms or installed posting objects changed", id)
 		}
 	case "stats":
 		expected := []format.StatRow{{DocDelta: 0, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 2}}}, {DocDelta: 1, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}}}, {DocDelta: 2, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}}}}

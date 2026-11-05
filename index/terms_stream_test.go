@@ -17,7 +17,7 @@ func occurrences(docs []FieldDocument) []TermOccurrence {
 	var rows []TermOccurrence
 	for _, d := range docs {
 		for _, term := range d.Analysis.Terms {
-			rows = append(rows, TermOccurrence{ID: d.ID, WordCount: d.Analysis.WordCount, Term: term})
+			rows = append(rows, TermOccurrence{ID: d.ID, WordCount: d.Analysis.WordCount, Field: "body", Term: term})
 		}
 	}
 	sort.SliceStable(rows, func(i, j int) bool {
@@ -59,7 +59,7 @@ func TestStreamTermsCanonical(t *testing.T) {
 			rows := occurrences(docs)
 			original := append([]TermOccurrence(nil), rows...)
 			objects := map[format.Digest]tree.Object{}
-			root, err := BuildTermsStream(context.Background(), "en", "body", occurrenceSource(rows), func(o tree.Object) error {
+			root, err := BuildTermsStream(context.Background(), "en", occurrenceSource(rows), func(o tree.Object) error {
 				objects[o.Descriptor.Digest] = o
 				return nil
 			})
@@ -98,7 +98,7 @@ func TestStreamTermsInlineBoundary(t *testing.T) {
 			t.Fatalf("boundary fixture chunked=%v", chunked)
 		}
 		objects := map[format.Digest]tree.Object{}
-		root, err := BuildTermsStream(context.Background(), "en", "body", occurrenceSource(occurrences(documents)), func(o tree.Object) error {
+		root, err := BuildTermsStream(context.Background(), "en", occurrenceSource(occurrences(documents)), func(o tree.Object) error {
 			objects[o.Descriptor.Digest] = o
 			return nil
 		})
@@ -116,7 +116,7 @@ func TestStreamTermsEarlyEmission(t *testing.T) {
 	rows := occurrences(largeTerms(5000))
 	next := occurrenceSource(rows)
 	read, first := 0, -1
-	_, err := BuildTermsStream(context.Background(), "en", "body", func() (TermOccurrence, bool, error) {
+	_, err := BuildTermsStream(context.Background(), "en", func() (TermOccurrence, bool, error) {
 		r, ok, err := next()
 		if ok {
 			read++
@@ -140,7 +140,7 @@ func TestStreamTermsCancellation(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			next := occurrenceSource(rows)
-			root, err := BuildTermsStream(ctx, "en", "body", func() (TermOccurrence, bool, error) {
+			root, err := BuildTermsStream(ctx, "en", func() (TermOccurrence, bool, error) {
 				row, ok, err := next()
 				if at == "source" && !ok {
 					cancel()
@@ -177,7 +177,7 @@ func TestStreamTermsFailures(t *testing.T) {
 	}{
 		{name: "profile", profile: "", source: occurrenceSource(rows), code: format.CodeInvalid},
 		{name: "order", profile: "en", source: occurrenceSource(bad(func(r []TermOccurrence) { r[1], r[2] = r[2], r[1] })), code: format.CodeOrder},
-		{name: "word count", profile: "en", source: occurrenceSource([]TermOccurrence{rows[0], {ID: rows[0].ID, WordCount: 3, Term: rows[0].Term}}), code: format.CodeInvalid},
+		{name: "word count", profile: "en", source: occurrenceSource([]TermOccurrence{rows[0], {ID: rows[0].ID, WordCount: 3, Field: "body", Term: rows[0].Term}}), code: format.CodeInvalid},
 		{name: "position", profile: "en", source: occurrenceSource(bad(func(r []TermOccurrence) { r[0].Term.Position = 2 })), code: format.CodeInvalidSpan},
 		{name: "flags", profile: "en", source: occurrenceSource(bad(func(r []TermOccurrence) { r[0].Term.Origin = "bad" })), code: format.CodeInvalid},
 		{name: "source", profile: "en", source: func() (TermOccurrence, bool, error) { return TermOccurrence{}, false, sentinel }, want: sentinel},
@@ -189,7 +189,7 @@ func TestStreamTermsFailures(t *testing.T) {
 			if sink == nil {
 				sink = func(tree.Object) error { return nil }
 			}
-			root, err := BuildTermsStream(context.Background(), tc.profile, "body", tc.source, sink)
+			root, err := BuildTermsStream(context.Background(), tc.profile, tc.source, sink)
 			if err == nil || tc.want != nil && !errors.Is(err, tc.want) || tc.code != "" && format.CodeOf(err) != tc.code || !reflect.DeepEqual(root, format.Root{}) {
 				t.Fatalf("got root %+v and error %v", root, err)
 			}

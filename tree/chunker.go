@@ -12,8 +12,24 @@ import (
 	"github.com/fxamacker/cbor/v2"
 )
 
+// RootLimit bounds an embedded root for every role except terms.
 const RootLimit = 4096
-const InlineLimit = 4096
+
+// TermsRootLimit bounds an embedded terms root, so the manifest routes a
+// term lookup straight to its leaf (docs/decisions/pagefind-application.md).
+const TermsRootLimit = 128 << 10
+
+// InlineLimit bounds a posting or membership body stored inside its leaf.
+// It is a format parameter; tests lower it to exercise chunked bodies.
+var InlineLimit = 4 << 20
+
+// RootLimitFor returns the embedded-root limit of role.
+func RootLimitFor(role format.Role) int {
+	if role == format.RoleTerms {
+		return TermsRootLimit
+	}
+	return RootLimit
+}
 
 type Bounds struct{ Target, Min, Max uint32 }
 type Point struct {
@@ -45,9 +61,9 @@ func Parameters(role format.Role, level uint8) (Bounds, error) {
 }
 func keyValid(role format.Role, k format.Key) bool {
 	switch role {
-	case format.RoleTerms, format.RoleKeys:
+	case format.RoleKeys:
 		return k.Type == format.TextKeyType && k.Text != "" && utf8.ValidString(k.Text) && !strings.ContainsRune(k.Text, 0)
-	case format.RoleFilters:
+	case format.RoleTerms, format.RoleFilters:
 		return k.Type == format.TextKeyType && utf8.ValidString(k.Text) && strings.Count(k.Text, "\x00") == 1 && !strings.HasPrefix(k.Text, "\x00") && !strings.HasSuffix(k.Text, "\x00")
 	case format.RoleIntervals:
 		return k.Type == format.DigestKeyType && k.Digest.Valid()

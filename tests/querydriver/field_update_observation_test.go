@@ -9,7 +9,7 @@ import (
 
 func goodFieldUpdateObservation(mode string) fieldUpdateObservation {
 	d := format.Descriptor{Digest: format.Digest(strings.Repeat("a", 64))}
-	return fieldUpdateObservation{mode: mode, beforeRoot: []byte("root"), afterRoot: []byte("root"), beforeHost: map[string][]byte{"head.json": []byte("head")}, afterHost: map[string][]byte{"head.json": []byte("head")}, beforeInput: []byte("input"), afterInput: []byte("input"), beforePT: format.Profile{Name: "pt", Documents: 1}, afterPT: format.Profile{Name: "pt", Documents: 1}, beforeBody: format.Root{Role: format.RoleTerms}, afterBody: format.Root{Role: format.RoleTerms}, fullManifest: d, candidateManifest: d, fullBytes: []byte("manifest"), candidateBytes: []byte("manifest"), beforeHolders: []format.DocRecord{{DocID: 1, SourceKey: "b", Fingerprint: d.Digest}}, afterHolders: []format.DocRecord{{DocID: 1, SourceKey: "b", Fingerprint: d.Digest}}, stats: format.Root{Role: format.RoleStats}, expectedStats: format.Root{Role: format.RoleStats}, rows: []format.StatRow{{DocDelta: 0, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 2}}}, {DocDelta: 1, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}}}, {DocDelta: 2, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}}}}, documentsAnalysed: 1}
+	return fieldUpdateObservation{mode: mode, beforeRoot: []byte("root"), afterRoot: []byte("root"), beforeHost: map[string][]byte{"head.json": []byte("head")}, afterHost: map[string][]byte{"head.json": []byte("head")}, beforeInput: []byte("input"), afterInput: []byte("input"), beforePT: format.Profile{Name: "pt", Documents: 1}, afterPT: format.Profile{Name: "pt", Documents: 1}, beforeBody: []format.Term{}, afterBody: []format.Term{}, fullManifest: d, candidateManifest: d, fullBytes: []byte("manifest"), candidateBytes: []byte("manifest"), beforeHolders: []format.DocRecord{{DocID: 1, SourceKey: "b", Fingerprint: d.Digest}}, afterHolders: []format.DocRecord{{DocID: 1, SourceKey: "b", Fingerprint: d.Digest}}, stats: format.Root{Role: format.RoleStats}, expectedStats: format.Root{Role: format.RoleStats}, rows: []format.StatRow{{DocDelta: 0, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 2}}}, {DocDelta: 1, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}}}, {DocDelta: 2, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}}}}, documentsAnalysed: 1}
 }
 
 func TestFieldUpdateReviewedMismatches(t *testing.T) {
@@ -61,7 +61,7 @@ func TestFieldUpdateReviewedMismatches(t *testing.T) {
 			}
 			o := goodFieldUpdateObservation(mode)
 			if fault == "body-root" {
-				o.afterBody.Level = 1
+				o.afterBody = append(o.afterBody, format.Term{Key: "heron", Field: "body"})
 			} else if fault == "stats-root" {
 				o.stats.Level = 1
 			} else {

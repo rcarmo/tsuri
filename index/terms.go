@@ -58,48 +58,69 @@ func termFlags(term analysis.Term) (uint8, error) {
 	return flags, nil
 }
 
-// BuildTerms emits the complete terms/postings closure for a field. It never
-// analyses a document or changes the caller's analyses. Incremental callers
-// must route affected terms instead of rebuilding an unchanged field.
+// FieldDocuments is one searchable field's documents in a profile build.
+type FieldDocuments struct {
+	Field     string
+	Documents []FieldDocument
+}
+
+// TermsCollection is a profile's terms tree. All fields share it.
+func TermsCollection(profile string) tree.Collection {
+	return tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: profile}}
+}
+
+// BuildTerms emits the complete terms/postings closure for a profile holding
+// only field. Profiles with several fields use BuildProfileTerms.
 func BuildTerms(ctx context.Context, profile, field string, documents []FieldDocument) (tree.Result, error) {
+	return BuildProfileTerms(ctx, profile, []FieldDocuments{{Field: field, Documents: documents}})
+}
+
+// BuildProfileTerms emits the complete terms/postings closure for every field
+// of a profile. It never analyses a document or changes the caller's analyses.
+// Incremental callers must route affected terms instead of rebuilding.
+func BuildProfileTerms(ctx context.Context, profile string, fields []FieldDocuments) (tree.Result, error) {
 	if err := ctx.Err(); err != nil {
 		return tree.Result{}, err
 	}
-	if !validName(profile) || !validName(field) {
+	if !validName(profile) {
 		return tree.Result{}, invalid(format.CodeInvalid, "invalid field context")
 	}
-	if uint64(len(documents)) > math.MaxUint32 {
-		return tree.Result{}, invalid(format.CodeOverflow, "too many documents")
-	}
-	groups, err := collectFieldTerms(ctx, profile, documents)
-	if err != nil {
-		return tree.Result{}, err
-	}
-	keys := make([]string, 0, len(groups))
-	for key := range groups {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: profile, Field: field}}
-	items := make([]tree.Item, 0, len(keys))
+	collection := TermsCollection(profile)
+	items := make([]tree.Item, 0)
 	objects := make(map[format.Digest]tree.Object)
-	for _, key := range keys {
-		if err := ctx.Err(); err != nil {
-			return tree.Result{}, err
+	seen := make(map[string]bool, len(fields))
+	for _, f := range fields {
+		field, documents := f.Field, f.Documents
+		if !validName(field) || seen[field] {
+			return tree.Result{}, invalid(format.CodeInvalid, "invalid field context")
 		}
-		term, emitted, err := assembleTerm(ctx, profile, field, key, groups[key])
+		seen[field] = true
+		if uint64(len(documents)) > math.MaxUint32 {
+			return tree.Result{}, invalid(format.CodeOverflow, "too many documents")
+		}
+		groups, err := collectFieldTerms(ctx, profile, documents)
 		if err != nil {
 			return tree.Result{}, err
 		}
-		item, err := collection.Item(term)
-		if err != nil {
-			return tree.Result{}, err
-		}
-		items = append(items, item)
-		for _, object := range emitted {
-			objects[object.Descriptor.Digest] = object
+		for _, key := range mapKeys(groups) {
+			if err := ctx.Err(); err != nil {
+				return tree.Result{}, err
+			}
+			term, emitted, err := assembleTerm(ctx, profile, field, key, groups[key])
+			if err != nil {
+				return tree.Result{}, err
+			}
+			item, err := collection.Item(term)
+			if err != nil {
+				return tree.Result{}, err
+			}
+			items = append(items, item)
+			for _, object := range emitted {
+				objects[object.Descriptor.Digest] = object
+			}
 		}
 	}
+	sort.SliceStable(items, func(i, j int) bool { return format.Compare(items[i].Key(), items[j].Key()) < 0 })
 	return finishCollection(ctx, collection, items, objects)
 }
 
@@ -201,7 +222,7 @@ func termFromPostings(ctx context.Context, profile, field, key string, postings 
 		inline[i].DocDelta = absolute - previous
 		previous = absolute
 	}
-	term := format.Term{Key: key, DF: uint32(len(postings)), Body: format.PostingBody{Postings: inline}}
+	term := format.Term{Key: key, Field: field, DF: uint32(len(postings)), Body: format.PostingBody{Postings: inline}}
 	raw, err := term.Body.MarshalCBOR()
 	if err != nil {
 		return format.Term{}, nil, err
