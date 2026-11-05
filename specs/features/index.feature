@@ -49,4 +49,4 @@ Feature: TSURI-006 native index build and query
     And every file reachable from the head exists with its declared digest and no other file is written
     And the reviewed queries in "testdata/fixtures/index/expected.json" return the reviewed URLs, positions and scores
     And a cold locality query reads exactly its descriptor-routed terms without statistics, values or fragments
-    And requesting the first result's data reads exactly its statistics route, values route and fragment
+    And requesting the first result's data reads exactly its values route and fragment

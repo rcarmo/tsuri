@@ -394,10 +394,6 @@ func (w *indexWorld) dataFetchesFragment() error {
 		return fmt.Errorf("A-SC026-005 locality query has no unique result")
 	}
 	p := w.localManifest.Profiles[0]
-	stats, _, e := indexRoute(w.localFiles, p.Stats, format.IDKey(0))
-	if e != nil {
-		return e
-	}
 	values, record, e := indexRoute(w.localFiles, p.Values, format.IDKey(0))
 	if e != nil {
 		return e
@@ -414,7 +410,7 @@ func (w *indexWorld) dataFetchesFragment() error {
 	if fragment.Digest == "" {
 		return fmt.Errorf("missing independently routed holder")
 	}
-	w.observation.route = append(stats, values...)
+	w.observation.route = append([]string{}, values...)
 	w.observation.route = append(w.observation.route, fragment.Path())
 	w.fetcher.requests = nil
 	w.observation.data, w.observation.fragment, w.observation.err = w.engine.Data(context.Background(), w.observation.response.Results[0].Reference())
@@ -435,5 +431,5 @@ func InitialiseIndex(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^every file reachable from the head exists with its declared digest and no other file is written$`, w.reachable)
 	ctx.Step(`^the reviewed queries in "([^"]+)" return the reviewed URLs, positions and scores$`, w.reviewedQueries)
 	ctx.Step(`^a cold locality query reads exactly its descriptor-routed terms without statistics, values or fragments$`, w.locality)
-	ctx.Step(`^requesting the first result's data reads exactly its statistics route, values route and fragment$`, w.dataFetchesFragment)
+	ctx.Step(`^requesting the first result's data reads exactly its values route and fragment$`, w.dataFetchesFragment)
 }

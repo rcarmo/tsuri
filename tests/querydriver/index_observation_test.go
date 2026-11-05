@@ -54,16 +54,16 @@ func TestIndexReviewedMismatches(t *testing.T) {
 		{"repeated-read", "A-SC026-004", checkIndexQueryRoute, nil, func(o *indexObservation) { o.requests = append(o.requests, "terms") }},
 		{"no-routing-proof", "A-SC026-004", checkIndexQueryRoute, nil, func(o *indexObservation) { o.termsLeaves = 1 }},
 		{"eager-term-data", "A-SC026-005", checkIndexDataRoute, func(o *indexObservation) {
-			o.route = []string{"stats", "values", "fragment"}
-			o.requests = []string{"stats", "values", "fragment"}
+			o.route = []string{"values", "fragment"}
+			o.requests = []string{"values", "fragment"}
 		}, func(o *indexObservation) { o.requests = append(o.requests, "terms") }},
 		{"wrong-fragment", "A-SC026-005", checkIndexDataRoute, func(o *indexObservation) {
-			o.route = []string{"stats", "values", "fragment"}
-			o.requests = []string{"stats", "values", "fragment"}
+			o.route = []string{"values", "fragment"}
+			o.requests = []string{"values", "fragment"}
 		}, func(o *indexObservation) { o.fragment.DocID = 1 }},
 		{"wrong-resolved-url", "A-SC026-005", checkIndexDataRoute, func(o *indexObservation) {
-			o.route = []string{"stats", "values", "fragment"}
-			o.requests = []string{"stats", "values", "fragment"}
+			o.route = []string{"values", "fragment"}
+			o.requests = []string{"values", "fragment"}
 		}, func(o *indexObservation) { o.data.URL = "/other/" }},
 	}
 	for _, tt := range cases {
