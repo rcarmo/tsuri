@@ -125,15 +125,22 @@ func runSearch(ctx context.Context, args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
+	openEnd := len(fetcher.fetched)
 	response, err := engine.Query(ctx, request)
 	if err != nil {
 		return err
 	}
+	queryEnd := len(fetcher.fetched)
+	dataPhases := make([][]fetchedPath, 0, len(response.Results))
 	hits := make([]map[string]any, 0, len(response.Results))
 	for _, hit := range response.Results {
+		dataStart := len(fetcher.fetched)
 		_, fragment, err := engine.Data(ctx, hit.BorrowedReference())
 		if err != nil {
 			return err
+		}
+		if *trace {
+			dataPhases = append(dataPhases, append([]fetchedPath{}, fetcher.fetched[dataStart:]...))
 		}
 		excerpt := hit.Excerpt(fragment, search.DefaultWindow)
 		displayed := make([]map[string]any, 0, len(hit.Locations))
@@ -158,6 +165,11 @@ func runSearch(ctx context.Context, args []string, stdout io.Writer) error {
 	}
 	if *trace {
 		result["fetched"] = fetcher.fetched
+		result["fetch_phases"] = map[string]any{
+			"open":  append([]fetchedPath{}, fetcher.fetched[:openEnd]...),
+			"query": append([]fetchedPath{}, fetcher.fetched[openEnd:queryEnd]...),
+			"data":  dataPhases,
+		}
 	}
 	return emit(stdout, result)
 }
