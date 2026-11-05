@@ -227,6 +227,16 @@ func checkNativeExecution(pkg string, names []string, raw []byte) error {
 // Initialise registers the same callbacks in the root feature runner.
 func Initialise(ctx *godog.ScenarioContext, root string) {
 	w := newWorld(func(pkg string, tests []string) error { return runNative(root, pkg, tests) })
+	r65 := newR65World(validateR65Environment, func() error {
+		return runNative(root, "./internal/refcorpus", []string{"TestR65kAcceptanceRejectsIncompleteEvidence"})
+	})
+	ctx.Step(`^the complete seeded 65536-page R65k corpus with its reproducible digest$`, r65.corpus)
+	ctx.Step(`^the initial build eight mutation batches and seven queries are measured$`, r65.measure)
+	ctx.Step(`^the corpus binary commands resources and required request traces are identified$`, r65.identities)
+	ctx.Step(`^retained head manifest and cold query and data phase traces bind the measured generation$`, r65.generation)
+	ctx.Step(`^stored manifest query data and one-page edit costs meet the ratified budgets$`, r65.budgets)
+	ctx.Step(`^no-op adds zero public objects or bytes and retains the exact head$`, r65.noop)
+	ctx.Step(`^slices missing measurements mismatched identities and unratified budgets fail acceptance$`, r65.rejectIncomplete)
 	ctx.Step(`^reviewed fixtures for all ten ordered collection roles$`, w.roleFixtures)
 	ctx.Step(`^random upserts and removals retain the same document ID assignment$`, w.transitionEdits)
 	ctx.Step(`^incremental roots and reachable object bytes equal a full rebuild after every generation$`, w.rootsAndBytes)
