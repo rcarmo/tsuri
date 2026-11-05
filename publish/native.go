@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"math"
 
@@ -18,9 +19,24 @@ func (f nativeFetcher) Fetch(ctx context.Context, path string, limit int64) ([]b
 	return f(ctx, path, limit)
 }
 
+type statsIdentity struct {
+	profile string
+	fields  int
+	root    [32]byte
+}
+
+func statsRootIdentity(p format.Profile) (statsIdentity, error) {
+	raw, err := json.Marshal(p.Stats)
+	if err != nil {
+		return statsIdentity{}, err
+	}
+	return statsIdentity{profile: p.Name, fields: len(p.Fields), root: sha256.Sum256(raw)}, nil
+}
+
 type nativeAudit struct {
-	old   format.Manifest
-	fetch tree.Fetch
+	old          format.Manifest
+	fetch        tree.Fetch
+	statsLookups map[statsIdentity]*tree.StatsLookup
 }
 
 func nativeFailure(message string) error { return protocolError("verification", message, nil) }
@@ -239,14 +255,35 @@ func (a *nativeAudit) lookup(ctx context.Context, c tree.Collection, root format
 	return v, err == nil, err
 }
 func (a *nativeAudit) stats(ctx context.Context, p format.Profile, id uint32) (format.StatRow, error) {
-	v, ok, err := a.lookup(ctx, nativeCollection(format.RoleStats, p), p.Stats, format.IDKey(id))
+	if err := ctx.Err(); err != nil {
+		return format.StatRow{}, err
+	}
+	identity, err := statsRootIdentity(p)
+	if err != nil {
+		return format.StatRow{}, err
+	}
+	if a.statsLookups == nil {
+		a.statsLookups = make(map[statsIdentity]*tree.StatsLookup)
+	}
+	lookup := a.statsLookups[identity]
+	if lookup == nil {
+		lookup, err = tree.NewStatsLookup(ctx, a.fetch, nativeCollection(format.RoleStats, p), p.Stats)
+		if err != nil {
+			return format.StatRow{}, err
+		}
+		if len(a.statsLookups) >= 8 {
+			clear(a.statsLookups)
+		}
+		a.statsLookups[identity] = lookup
+	}
+	row, ok, err := lookup.Lookup(ctx, id)
 	if err != nil {
 		return format.StatRow{}, err
 	}
 	if !ok {
 		return format.StatRow{}, nativeFailure("candidate ID has no statistics")
 	}
-	return v.(format.StatRow), nil
+	return row, nil
 }
 func (a *nativeAudit) posting(ctx context.Context, p format.Profile, field int, row format.Posting) error {
 	stats, err := a.stats(ctx, p, row.DocDelta)
