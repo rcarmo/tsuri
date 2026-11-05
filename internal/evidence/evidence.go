@@ -72,7 +72,8 @@ var (
 )
 
 // Load reads and checks one record. root is the repository root.
-// The latest passing run's fixture digests must match the files under root.
+// Fixture digests record the inputs at the run's revision; they are not
+// compared with the working tree, which moves on after the run.
 func Load(root, path string) (Record, error) {
 	var rec Record
 	b, err := os.ReadFile(path)
@@ -113,15 +114,6 @@ func Load(root, path string) (Record, error) {
 	}
 	if red == nil || green == nil {
 		return rec, fmt.Errorf("%s: need a failed run before a passed run", path)
-	}
-	for file, want := range green.Fixtures {
-		got, err := digest(filepath.Join(root, file))
-		if err != nil {
-			return rec, fmt.Errorf("%s: %w", path, err)
-		}
-		if got != want {
-			return rec, fmt.Errorf("%s: stale evidence: %s digest changed since %s", path, file, green.Revision[:12])
-		}
 	}
 	return rec, nil
 }

@@ -118,9 +118,14 @@ func ValidateRelease(root string, contracts []specseed.ScenarioContract, report 
 		if latest == nil || latest.Result != "passed" || latest.Revision != report.Revision || !latest.Clean || !passedSteps(latest.Steps) {
 			return fmt.Errorf("%s has no passing evidence at release revision", receipt.ID)
 		}
-		for fixture := range latest.Fixtures {
-			if _, err := containedPath(root, fixture); err != nil {
+		for fixture, want := range latest.Fixtures {
+			path, err := containedPath(root, fixture)
+			if err != nil {
 				return err
+			}
+			// At the release revision the recorded inputs must still match.
+			if got, err := digest(path); err != nil || got != want {
+				return fmt.Errorf("%s stale evidence: %s differs from the release tree", receipt.ID, fixture)
 			}
 		}
 		if len(receipt.Assertions) == 0 || len(receipt.Assertions) != len(latest.Assertions) {
