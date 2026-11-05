@@ -97,9 +97,10 @@ func TestSortedTermsRemoveExhaustedFinalRuns(t *testing.T) {
 		t.Fatal("fixture needs multiple occurrences")
 	}
 	batch := (len(rows) + 1) / 2
+	lastID := rows[len(rows)-1].ID
 	observedRuns := -1
 	ctx := ObservePostings(context.Background(), func(_ string, _ string, id uint32) {
-		if id != 999 || observedRuns >= 0 {
+		if id != lastID || observedRuns >= 0 {
 			return
 		}
 		dirs, err := os.ReadDir(scratch)
@@ -123,6 +124,39 @@ func TestSortedTermsRemoveExhaustedFinalRuns(t *testing.T) {
 	}
 	if observedRuns != 0 {
 		t.Fatalf("final posting observed %d live runs; want 0", observedRuns)
+	}
+}
+
+func TestSortedTermsRetirementFailure(t *testing.T) {
+	scratch := t.TempDir()
+	rows := occurrences(largeTerms(1000))
+	removed := false
+	var removeErr error
+	ctx := ObservePostings(context.Background(), func(_ string, _ string, id uint32) {
+		if id != rows[0].ID || removed {
+			return
+		}
+		dirs, err := os.ReadDir(scratch)
+		if err != nil || len(dirs) != 1 {
+			removeErr = fmt.Errorf("sort scratch: %v %v", dirs, err)
+			return
+		}
+		dir := filepath.Join(scratch, dirs[0].Name())
+		files, err := os.ReadDir(dir)
+		if err != nil || len(files) == 0 {
+			removeErr = fmt.Errorf("sort runs: %v %v", files, err)
+			return
+		}
+		removed = true
+		removeErr = os.Remove(filepath.Join(dir, files[0].Name()))
+	})
+	root, err := BuildTermsSorted(ctx, "en", "body", scratch, (len(rows)+1)/2, occurrenceSource(rows), func(tree.Object) error { return nil })
+	if removeErr != nil || !removed || err == nil || !reflect.DeepEqual(root, format.Root{}) {
+		t.Fatalf("removed run accepted: removed=%v remove=%v root=%+v error=%v", removed, removeErr, root, err)
+	}
+	entries, readErr := os.ReadDir(scratch)
+	if readErr != nil || len(entries) != 0 {
+		t.Fatalf("scratch cleanup: %v %v", entries, readErr)
 	}
 }
 

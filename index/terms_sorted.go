@@ -24,6 +24,7 @@ func lessOccurrence(a, b TermOccurrence) bool {
 
 type termRun struct {
 	file *os.File
+	path string
 	dec  *gob.Decoder
 	row  TermOccurrence
 }
@@ -189,12 +190,19 @@ func BuildTermsSorted(ctx context.Context, profile, field, scratch string, batch
 	var readers []*termRun
 	defer func() {
 		for _, r := range readers {
-			if e := r.file.Close(); e != nil {
-				root = format.Root{}
-				err = errors.Join(err, e)
+			if r.file != nil {
+				if e := r.file.Close(); e != nil {
+					root = format.Root{}
+					err = errors.Join(err, e)
+				}
 			}
 		}
 	}()
+	retire := func(r *termRun) error {
+		e := r.file.Close()
+		r.file = nil
+		return errors.Join(e, os.Remove(r.path))
+	}
 	q := termHeap{}
 	for _, path := range paths {
 		if err = ctx.Err(); err != nil {
@@ -204,11 +212,13 @@ func BuildTermsSorted(ctx context.Context, profile, field, scratch string, batch
 		if e != nil {
 			return format.Root{}, e
 		}
-		r := &termRun{file: f, dec: gob.NewDecoder(bufio.NewReader(f))}
+		r := &termRun{file: f, path: path, dec: gob.NewDecoder(bufio.NewReader(f))}
 		readers = append(readers, r)
 		if e = r.dec.Decode(&r.row); e == nil {
 			heap.Push(&q, r)
 		} else if !errors.Is(e, io.EOF) {
+			return format.Root{}, e
+		} else if e = retire(r); e != nil {
 			return format.Root{}, e
 		}
 	}
@@ -225,6 +235,8 @@ func BuildTermsSorted(ctx context.Context, profile, field, scratch string, batch
 		if e := r.dec.Decode(&r.row); e == nil {
 			heap.Push(&q, r)
 		} else if !errors.Is(e, io.EOF) {
+			return TermOccurrence{}, false, e
+		} else if e = retire(r); e != nil {
 			return TermOccurrence{}, false, e
 		}
 		return row, true, nil
