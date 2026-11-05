@@ -13,7 +13,11 @@ import (
 )
 
 func makePlan(ctx context.Context, s *state.Store, parent *state.Snapshot, input ChangeSet, o Options) (*Plan, error) {
-	p := &Plan{Parent: parent, Changes: input, DryRun: o.DryRun, source: s, Counters: Counters{ObjectsRead: map[string]uint64{}, ObjectsWritten: map[string]uint64{}}}
+	return makePlanFromInput(ctx, s, parent, input, o, nil)
+}
+
+func makePlanFromInput(ctx context.Context, s *state.Store, parent *state.Snapshot, input ChangeSet, o Options, spool *ChangeSpool) (*Plan, error) {
+	p := &Plan{Parent: parent, Changes: input, DryRun: o.DryRun, source: s, spool: spool, Counters: Counters{ObjectsRead: map[string]uint64{}, ObjectsWritten: map[string]uint64{}}}
 	ctx = tree.Observe(ctx, tree.Observer{Read: func(r format.Role, d format.Descriptor) { p.Counters.ObjectsRead[roleName(r)]++ }, Chunk: func(r format.Role, d format.Descriptor) { p.Counters.ChunksRecut++ }})
 	old, client, err := parentGeneration(ctx, s, parent, p)
 	if err != nil {
@@ -55,12 +59,32 @@ func makePlan(ctx context.Context, s *state.Store, parent *state.Snapshot, input
 		}
 	}
 	inputs := map[string]Change{}
-	for _, c := range input.Changes {
-		key := c.Remove
-		if c.Upsert != nil {
-			key = c.Upsert.SourceKey
+	fingerprints := map[string]format.Digest{}
+	if spool != nil {
+		if err := spool.Walk(ctx, func(c Change) error {
+			key := c.Remove
+			if c.Upsert != nil {
+				key = c.Upsert.SourceKey
+				fp, e := Fingerprint(o.Config, *c.Upsert)
+				if e != nil {
+					return e
+				}
+				fingerprints[key] = fp
+				c.Upsert = &Document{SourceKey: key, URL: c.Upsert.URL, Title: c.Upsert.Title}
+			}
+			inputs[key] = c
+			return nil
+		}); err != nil {
+			return nil, err
 		}
-		inputs[key] = c
+	} else {
+		for _, c := range input.Changes {
+			key := c.Remove
+			if c.Upsert != nil {
+				key = c.Upsert.SourceKey
+			}
+			inputs[key] = c
+		}
 	}
 	kc, dc := privateCollection(format.RoleKeys), privateCollection(format.RoleDocs)
 	enumerated := map[string]uint32{}
@@ -116,16 +140,20 @@ func makePlan(ctx context.Context, s *state.Store, parent *state.Snapshot, input
 			before = &row
 			p.Counters.DocumentsRead++
 		}
-		edit := documentEdit{ID: id, Before: before, After: c.Upsert}
+		edit := documentEdit{ID: id, Before: before, After: c.Upsert, spool: spool}
 		if c.Upsert == nil {
 			if before == nil {
 				continue
 			}
 			removed[key] = id
 		} else {
-			fp, e := Fingerprint(o.Config, *c.Upsert)
-			if e != nil {
-				return nil, e
+			fp := fingerprints[key]
+			if spool == nil {
+				var e error
+				fp, e = Fingerprint(o.Config, *c.Upsert)
+				if e != nil {
+					return nil, e
+				}
 			}
 			edit.Fingerprint = fp
 			if found {

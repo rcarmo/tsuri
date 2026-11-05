@@ -43,7 +43,7 @@ func planDescriptors(objects []tree.Object) []format.Descriptor {
 // EncodePlan encodes a durable preparation handoff without immutable object bytes.
 // Delta verification remains the publication controller's responsibility.
 func EncodePlan(p *Plan) ([]byte, error) {
-	if p == nil || p.DryRun {
+	if p == nil || p.DryRun || p.spool != nil {
 		return nil, invalid("only durable preparation plans can be saved")
 	}
 	parent := format.Digest("")

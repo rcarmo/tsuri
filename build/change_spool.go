@@ -162,6 +162,20 @@ func (s *ChangeSpool) Walk(ctx context.Context, visit func(Change) error) error 
 	return ctx.Err()
 }
 
+// Get returns an independently owned winner for a source key.
+func (s *ChangeSpool) Get(ctx context.Context, key string) (Change, error) {
+	if err := ctx.Err(); err != nil {
+		return Change{}, err
+	}
+	if s == nil || s.closed || !s.sealed {
+		return Change{}, invalid("change spool is not readable")
+	}
+	if _, ok := s.winners[key]; !ok {
+		return Change{}, invalid("change spool key is absent")
+	}
+	return s.read(key)
+}
+
 // Complete reports whether the submitted input represents a complete set.
 func (s *ChangeSpool) Complete() bool { return s != nil && s.complete }
 

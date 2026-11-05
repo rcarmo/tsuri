@@ -51,7 +51,11 @@ type Plan struct {
 	Counters          Counters
 	Unchanged, DryRun bool
 	source            *state.Store
+	spool             *ChangeSpool
 }
+
+// Spooled reports whether this plan still depends on disposable input scratch.
+func (p *Plan) Spooled() bool { return p != nil && p.spool != nil }
 
 // Prepare computes and stores an unpublished candidate; dry runs use scratch only.
 func Prepare(ctx context.Context, store *state.Store, changes ChangeSet, options Options) (*Plan, error) {

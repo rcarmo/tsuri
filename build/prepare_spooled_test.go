@@ -48,6 +48,20 @@ func TestPrepareSpooledInitial(t *testing.T) {
 	if _, err := got.Reader()(ctx, got.ManifestObject.Descriptor); err != nil {
 		t.Fatal(err)
 	}
+	dryOpts := opts
+	dryOpts.DryRun = true
+	dryOpts.ScratchDir = t.TempDir()
+	dryStore := prepareStore(t)
+	dry, err := PrepareSpooled(ctx, dryStore, spool, dryOpts)
+	if err != nil || !dry.DryRun || !reflect.DeepEqual(dry.Pointer, got.Pointer) {
+		t.Fatalf("dry plan differs: %v", err)
+	}
+	if _, err := EncodePlan(dry); err == nil {
+		t.Fatal("encoded dry spooled plan")
+	}
+	if root, err := dryStore.Root(ctx); err != nil || root != nil {
+		t.Fatalf("dry source root changed: %v %v", root, err)
+	}
 }
 
 func TestPrepareSpooledFailure(t *testing.T) {

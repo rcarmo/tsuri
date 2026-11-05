@@ -20,6 +20,9 @@ func CheckPlan(ctx context.Context, s *state.Store, p *build.Plan) error {
 	if s == nil || p == nil {
 		return invalid("missing store or plan")
 	}
+	if p.Spooled() {
+		return invalid("spooled plan requires independent verification support")
+	}
 	e, err := checkEnvelope(ctx, s, p)
 	if err == nil {
 		var private privateProof

@@ -21,6 +21,7 @@ type documentEdit struct {
 	Before      *format.DocRecord
 	After       *Document
 	Fingerprint format.Digest
+	spool       *ChangeSpool
 }
 
 type profileDelta struct {
@@ -186,9 +187,27 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 			if !edit.Fingerprint.Valid() {
 				return profileDelta{}, invalid("missing canonical changed-document fingerprint")
 			}
-			doc, err = normaliseDocument(*edit.After)
-			if err != nil {
-				return profileDelta{}, err
+			if edit.spool != nil {
+				change, e := edit.spool.Get(ctx, edit.After.SourceKey)
+				if e != nil {
+					return profileDelta{}, e
+				}
+				if change.Upsert == nil || change.Upsert.URL != edit.After.URL || change.Upsert.Title != edit.After.Title {
+					return profileDelta{}, invalid("spooled document identity changed")
+				}
+				doc = *change.Upsert
+				fp, e := Fingerprint(config, doc)
+				if e != nil {
+					return profileDelta{}, e
+				}
+				if fp != edit.Fingerprint {
+					return profileDelta{}, invalid("spooled document changed during preparation")
+				}
+			} else {
+				doc, err = normaliseDocument(*edit.After)
+				if err != nil {
+					return profileDelta{}, err
+				}
 			}
 			if edit.Before != nil && edit.Before.SourceKey != doc.SourceKey {
 				return profileDelta{}, invalid("source key changed for a live assigned ID")
