@@ -9,10 +9,48 @@ import (
 	"strings"
 	"testing"
 
+	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
 	"gitea.local/rcarmo/tsuri/tree"
 )
+
+func TestInitialTermFieldSpoolConsumption(t *testing.T) {
+	ctx := context.Background()
+	spool, err := newFieldSpool(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer spool.close()
+	fields := []index.FieldAnalysis{
+		{Name: "body", Analysis: analysis.Analysis{WordCount: 1, Terms: []analysis.Term{{Key: "alpha", Surface: "alpha", Position: 0, Origin: "body", Kind: "word"}}}},
+		{Name: "title", Analysis: analysis.Analysis{WordCount: 1, Terms: []analysis.Term{{Key: "beta", Surface: "beta", Position: 0, Origin: "body", Kind: "word"}}}},
+	}
+	if err := spool.append(ctx, "en", 0, fields); err != nil {
+		t.Fatal(err)
+	}
+	if err := spool.seal(); err != nil {
+		t.Fatal(err)
+	}
+	body := spool.paths[spoolKey("en", "body")]
+	title := spool.paths[spoolKey("en", "title")]
+	delta := &publicDelta{objects: map[format.Digest]tree.Object{}, released: map[format.Digest]format.Descriptor{}}
+	if _, err := initialTerms(ctx, "en", "body", t.TempDir(), spool, delta); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(body); !os.IsNotExist(err) {
+		t.Fatalf("consumed field scratch remains: %v", err)
+	}
+	if _, err := os.Lstat(title); err != nil {
+		t.Fatalf("unconsumed field scratch missing: %v", err)
+	}
+	if _, err := initialTerms(ctx, "en", "title", t.TempDir(), spool, delta); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(title); !os.IsNotExist(err) {
+		t.Fatalf("second field scratch remains: %v", err)
+	}
+}
 
 func TestPrepareInitialExternalTerms(t *testing.T) {
 	s := prepareStore(t)
