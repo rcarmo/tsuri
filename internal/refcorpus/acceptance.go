@@ -10,6 +10,7 @@ import (
 	"math"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"time"
 
@@ -144,6 +145,14 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 	lastManifest, lastHeadTag := "", ""
 	state, out, site := filepath.Join(work, "state"), filepath.Join(work, "public"), filepath.Join(work, "site")
 	names := []string{"initial", "body:1", "body:10", "body:100", "meta:1", "tag:1", "add:1", "remove:1", "noop:1"}
+	generator, err := New(R65k())
+	if err != nil {
+		return err
+	}
+	mutator, err := NewMutator(R65k(), R65k().Seed)
+	if err != nil {
+		return err
+	}
 	if len(report.Operations) != len(names) {
 		return invalidAcceptance("operation set incomplete")
 	}
@@ -159,7 +168,11 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 		if i == 0 {
 			args = append(args, "--site", site, "--complete", "--lineage", "refcorpus", "--metadata", "description,summary")
 		} else {
-			args = append(args, "--records", filepath.Join(work, "inputs", fmt.Sprintf("%03d.jsonl", i-1)), "--lineage", "refcorpus")
+			input := filepath.Join(work, "inputs", fmt.Sprintf("%03d.jsonl", i-1))
+			if err := validateMutationInput(ctx, input, names[i], generator, mutator); err != nil {
+				return err
+			}
+			args = append(args, "--records", input, "--lineage", "refcorpus")
 		}
 		raw, e := readCommand(op.Commands[0], args)
 		if e != nil {
@@ -260,6 +273,70 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 	}
 	if int64(len(cold.Open)+len(cold.Query)) > budget.QueryRequests || int64(len(cold.Data)) > budget.DataRequests {
 		return invalidAcceptance("cold query or data exceeds budget")
+	}
+	return nil
+}
+
+// validateMutationInput regenerates the ordered final records of a batch.
+func validateMutationInput(ctx context.Context, path, name string, g *Generator, m *Mutator) error {
+	batches, err := ParseBatches(name)
+	if err != nil || len(batches) != 1 {
+		return invalidAcceptance("invalid mutation batch")
+	}
+	batch := batches[0]
+	changes := make(map[int]Op)
+	if batch.Kind == "noop" {
+		live := m.Snapshot()
+		if len(live) == 0 {
+			return invalidAcceptance("no live page for no-op")
+		}
+		changes[live[0].Index] = live[0]
+	} else {
+		for range batch.Count {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			change, err := m.Apply(batch.Kind)
+			if err != nil {
+				return err
+			}
+			changes[change.Index] = change
+		}
+	}
+	ids := make([]int, 0, len(changes))
+	for id := range changes {
+		ids = append(ids, id)
+	}
+	sort.Ints(ids)
+	var expected bytes.Buffer
+	enc := json.NewEncoder(&expected)
+	enc.SetEscapeHTML(false)
+	for _, id := range ids {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		change := changes[id]
+		var rec Record
+		if change.Kind == "remove" {
+			rec = Record{Remove: change.Key}
+		} else {
+			page, err := g.Page(id, change.Rev)
+			if err != nil {
+				return err
+			}
+			rec = PageRecord(page)
+		}
+		if err := enc.Encode(rec); err != nil {
+			return err
+		}
+	}
+	canonical, err := filepath.EvalSymlinks(path)
+	if err != nil || canonical != path {
+		return invalidAcceptance("mutation input missing or symbolic")
+	}
+	actual, err := readBoundedFile(path, int64(expected.Len()))
+	if err != nil || !bytes.Equal(actual, expected.Bytes()) {
+		return invalidAcceptance("mutation input differs from seeded batch")
 	}
 	return nil
 }

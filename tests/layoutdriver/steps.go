@@ -233,6 +233,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^the complete seeded 65536-page R65k corpus with its reproducible digest$`, r65.corpus)
 	ctx.Step(`^the initial build eight mutation batches and seven queries are measured$`, r65.measure)
 	ctx.Step(`^the corpus binary commands resources and required request traces are identified$`, r65.identities)
+	ctx.Step(`^the retained mutation inputs match the seeded operation stream$`, r65.mutationInputs)
 	ctx.Step(`^retained head manifest and cold query and data phase traces bind the measured generation$`, r65.generation)
 	ctx.Step(`^stored manifest query data and one-page edit costs meet the ratified budgets$`, r65.budgets)
 	ctx.Step(`^no-op adds zero public objects or bytes and retains the exact head$`, r65.noop)

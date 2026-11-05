@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -110,8 +111,76 @@ func TestR65kAcceptanceRejectsMissingMutationInput(t *testing.T) {
 	}
 }
 
+// writeSyntheticInputs reproduces the measurement's JSONL output for admission tests.
+// This fixture remains synthetic and is not an execution receipt.
+func writeSyntheticInputs(t *testing.T, work string, profile Profile) {
+	t.Helper()
+	g, err := New(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := NewMutator(profile, profile.Seed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(work, "inputs")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	batches, err := ParseBatches("body:1,body:10,body:100,meta:1,tag:1,add:1,remove:1,noop:1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for j, batch := range batches {
+		changes := map[int]Op{}
+		if batch.Kind == "noop" {
+			live := m.Snapshot()[0]
+			changes[live.Index] = live
+		} else {
+			for range batch.Count {
+				op, err := m.Apply(batch.Kind)
+				if err != nil {
+					t.Fatal(err)
+				}
+				changes[op.Index] = op
+			}
+		}
+		ids := make([]int, 0, len(changes))
+		for id := range changes {
+			ids = append(ids, id)
+		}
+		sort.Ints(ids)
+		f, err := os.Create(filepath.Join(dir, fmt.Sprintf("%03d.jsonl", j)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		enc := json.NewEncoder(f)
+		enc.SetEscapeHTML(false)
+		for _, id := range ids {
+			op := changes[id]
+			var rec Record
+			if op.Kind == "remove" {
+				rec.Remove = op.Key
+			} else {
+				page, err := g.Page(id, op.Rev)
+				if err != nil {
+					t.Fatal(err)
+				}
+				rec = PageRecord(page)
+			}
+			if err := enc.Encode(rec); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestR65kAcceptanceRejectsIncompleteEvidence(t *testing.T) {
 	r, b, work, binary, digest := syntheticAcceptance(t)
+	writeSyntheticInputs(t, work, R65k())
 	if err := validateR65k(context.Background(), r, b, work, binary, digest); err != nil {
 		t.Fatalf("complete synthetic fixture: %v", err)
 	}
@@ -141,6 +210,39 @@ func TestR65kAcceptanceRejectsIncompleteEvidence(t *testing.T) {
 			tc.mutate(&copyReport, &copyBudget)
 			if err := validateR65k(context.Background(), copyReport, copyBudget, work, binary, digest); err == nil {
 				t.Fatal("accepted incomplete or mismatched evidence")
+			}
+		})
+	}
+	input := filepath.Join(work, "inputs", "001.jsonl")
+	original, err := os.ReadFile(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name   string
+		change func() error
+	}{
+		{"missing", func() error { return os.Remove(input) }},
+		{"modified", func() error { return os.WriteFile(input, append([]byte(nil), original[:len(original)-1]...), 0600) }},
+		{"symlink", func() error {
+			if err := os.Remove(input); err != nil {
+				return err
+			}
+			return os.Symlink(filepath.Join(work, "inputs", "000.jsonl"), input)
+		}},
+	} {
+		t.Run("input "+tc.name, func(t *testing.T) {
+			if err := tc.change(); err != nil {
+				t.Fatal(err)
+			}
+			if err := validateR65k(context.Background(), r, b, work, binary, digest); err == nil {
+				t.Fatal("accepted missing or altered mutation input")
+			}
+			if err := os.Remove(input); err != nil && !os.IsNotExist(err) {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(input, original, 0600); err != nil {
+				t.Fatal(err)
 			}
 		})
 	}

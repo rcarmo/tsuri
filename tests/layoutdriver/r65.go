@@ -37,13 +37,14 @@ func (w *r65World) corpus() error {
 	w.stage = 1
 	return nil
 }
-func (w *r65World) measure() error    { return w.advance(1, "A-SC072-001") }
-func (w *r65World) identities() error { return w.advance(2, "A-SC072-001") }
-func (w *r65World) generation() error { return w.advance(3, "A-SC072-002") }
-func (w *r65World) budgets() error    { return w.advance(4, "A-SC072-003") }
-func (w *r65World) noop() error       { return w.advance(5, "A-SC072-004") }
+func (w *r65World) measure() error        { return w.advance(1, "A-SC072-001") }
+func (w *r65World) identities() error     { return w.advance(2, "A-SC072-001") }
+func (w *r65World) mutationInputs() error { return w.advance(3, "A-SC072-001") }
+func (w *r65World) generation() error     { return w.advance(4, "A-SC072-002") }
+func (w *r65World) budgets() error        { return w.advance(5, "A-SC072-003") }
+func (w *r65World) noop() error           { return w.advance(6, "A-SC072-004") }
 func (w *r65World) rejectIncomplete() error {
-	if w.stage != 6 {
+	if w.stage != 7 {
 		return fmt.Errorf("A-SC072-005: missing previous SC-072 observation")
 	}
 	if err := w.witness(); err != nil {

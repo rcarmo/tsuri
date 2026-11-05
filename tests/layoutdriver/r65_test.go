@@ -11,7 +11,7 @@ func TestR65WorldRequiresValidatedEvidence(t *testing.T) {
 	if err := w.measure(); err == nil {
 		t.Fatal("accepted missing corpus prerequisite")
 	}
-	for _, step := range []func() error{w.corpus, w.measure, w.identities, w.generation, w.budgets, w.noop, w.rejectIncomplete} {
+	for _, step := range []func() error{w.corpus, w.measure, w.identities, w.mutationInputs, w.generation, w.budgets, w.noop, w.rejectIncomplete} {
 		if err := step(); err != nil {
 			t.Fatal(err)
 		}
@@ -27,7 +27,7 @@ func TestR65WorldRequiresValidatedEvidence(t *testing.T) {
 		t.Fatal("continued after failed evidence")
 	}
 	failedWitness := newR65World(func() error { return nil }, func() error { return errors.New("witness failed") })
-	for _, step := range []func() error{failedWitness.corpus, failedWitness.measure, failedWitness.identities, failedWitness.generation, failedWitness.budgets, failedWitness.noop} {
+	for _, step := range []func() error{failedWitness.corpus, failedWitness.measure, failedWitness.identities, failedWitness.mutationInputs, failedWitness.generation, failedWitness.budgets, failedWitness.noop} {
 		if err := step(); err != nil {
 			t.Fatal(err)
 		}
