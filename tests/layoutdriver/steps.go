@@ -245,6 +245,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^independent initial publication verification externally sorts analysed occurrences$`, w.initialSortedVerification)
 	ctx.Step(`^independent verification retains no corpus-wide analysed term arrays$`, w.initialVerificationTermLifetime)
 	ctx.Step(`^a change spool snapshots inputs selects last winners and validates them before ordered bounded walks$`, w.changeSpool)
+	ctx.Step(`^a complete site scan spools each page and seals only after successful enumeration$`, w.spooledScan)
 	ctx.Step(`^independent role-specific chunk boundary vectors and a tree of at least 10000 rows$`, w.boundaryFixtures)
 	ctx.Step(`^I apply 1000 deterministic random single-row edits and separate edit windows$`, w.editWindows)
 	ctx.Step(`^cuts match the reviewed role level keys and canonical row bytes$`, w.reviewedCuts)
@@ -309,6 +310,10 @@ func (w *world) initialVerificationTermLifetime() error {
 
 func (w *world) changeSpool() error {
 	return w.observe("change-spool", "./build", "TestChangeSpoolWinnersAndOwnership", "TestChangeSpoolFailureAndCancellation")
+}
+
+func (w *world) spooledScan() error {
+	return w.observe("spooled-scan", "./cmd/tsuri", "TestSpooledSiteScan", "TestSpooledSiteScanFailure")
 }
 
 func (w *world) sparseFixture() error {

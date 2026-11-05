@@ -19,6 +19,7 @@ Feature: One content-defined layout supports updates and reads
     And independent initial publication verification externally sorts analysed occurrences
     And independent verification retains no corpus-wide analysed term arrays
     And a change spool snapshots inputs selects last winners and validates them before ordered bounded walks
+    And a complete site scan spools each page and seals only after successful enumeration
 
   @TSURI-006 @SC-071 @native
   Scenario: Content-defined edits preserve canonical shape and bounded windows
