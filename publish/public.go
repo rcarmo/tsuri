@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"math"
+	"os"
 	"slices"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -85,7 +86,7 @@ func checkPublic(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelop
 				return proof, invalid("published field index differs")
 			}
 		}
-		expected, delta, err := deriveProfile(ctx, fetch, parent, work[name], names)
+		expected, delta, err := deriveProfile(ctx, fetch, parent, work[name], names, p.Parent == nil)
 		if err != nil {
 			return proof, err
 		}
@@ -101,7 +102,7 @@ func checkPublic(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelop
 	return proof, nil
 }
 
-func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile, changes []verifiedChange, names []string) (format.Profile, publicProof, error) {
+func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile, changes []verifiedChange, names []string, initial bool) (format.Profile, publicProof, error) {
 	proof := publicProof{}
 	out := parent
 	name := parent.Name
@@ -236,19 +237,26 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 	out.Documents = count
 	out.Fields = make([]format.Field, len(names))
 	for i, field := range names {
-		tr, err := index.EditTerms(ctx, fetch, name, field, parent.Fields[i].Terms, terms[i])
+		var root format.Root
+		if initial {
+			root, err = verifyInitialTerms(ctx, name, field, terms[i], &proof)
+		} else {
+			var tr tree.Result
+			tr, err = index.EditTerms(ctx, fetch, name, field, parent.Fields[i].Terms, terms[i])
+			root = tr.Root
+			add(tr)
+		}
 		if err != nil {
 			return out, proof, err
 		}
-		add(tr)
-		out.Fields[i] = format.Field{Name: field, Terms: tr.Root}
+		out.Fields[i] = format.Field{Name: field, Terms: root}
 		if count > 0 {
 			if aggregate[2*i] > math.MaxUint32 {
 				return out, proof, invalid("derived field count overflows")
 			}
 			out.Fields[i].Documents = uint32(aggregate[2*i])
 			out.Fields[i].TotalWords = aggregate[2*i+1]
-		} else if len(tr.Root.Entries) > 0 {
+		} else if len(root.Entries) > 0 {
 			return out, proof, invalid("empty profile retains terms")
 		}
 	}
@@ -257,6 +265,33 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 	}
 	return out, proof, nil
 }
+func verifyInitialTerms(ctx context.Context, profile, field string, changes []index.FieldChange, proof *publicProof) (format.Root, error) {
+	document, term := 0, 0
+	return index.BuildTermsSorted(ctx, profile, field, os.TempDir(), 32768, func() (index.TermOccurrence, bool, error) {
+		for document < len(changes) {
+			change := changes[document]
+			if change.Before != nil || change.After == nil {
+				return index.TermOccurrence{}, false, invalid("initial verification requires new fields")
+			}
+			a := change.After
+			if a.Version != format.Analyser || a.Profile != profile {
+				return index.TermOccurrence{}, false, invalid("verified field analysis differs")
+			}
+			if term < len(a.Terms) {
+				row := index.TermOccurrence{ID: change.ID, WordCount: a.WordCount, Term: a.Terms[term]}
+				term++
+				return row, true, nil
+			}
+			document++
+			term = 0
+		}
+		return index.TermOccurrence{}, false, nil
+	}, func(object tree.Object) error {
+		proof.Objects = append(proof.Objects, object)
+		return nil
+	})
+}
+
 func contributionFilters(rows []format.Filter) map[string][]string {
 	out := map[string][]string{}
 	for _, row := range rows {

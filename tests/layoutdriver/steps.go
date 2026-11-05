@@ -242,6 +242,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^initial preparation uses external term sorting and preserves complete-generation bytes$`, w.initialSortedTerms)
 	ctx.Step(`^initial preparation spools analysed fields without retaining corpus term arrays$`, w.initialSpooledFields)
 	ctx.Step(`^initial scratch is disjoint and a new dry run scratch directory is created safely$`, w.initialScratchSafety)
+	ctx.Step(`^independent initial publication verification externally sorts analysed occurrences$`, w.initialSortedVerification)
 	ctx.Step(`^independent role-specific chunk boundary vectors and a tree of at least 10000 rows$`, w.boundaryFixtures)
 	ctx.Step(`^I apply 1000 deterministic random single-row edits and separate edit windows$`, w.editWindows)
 	ctx.Step(`^cuts match the reviewed role level keys and canonical row bytes$`, w.reviewedCuts)
@@ -294,6 +295,10 @@ func (w *world) initialSpooledFields() error {
 
 func (w *world) initialScratchSafety() error {
 	return w.observe("initial-scratch-safety", "./build", "TestPrepareInitialScratchSafety")
+}
+
+func (w *world) initialSortedVerification() error {
+	return w.observe("initial-sorted-verification", "./publish", "TestInitialVerificationExternalTerms")
 }
 
 func (w *world) sparseFixture() error {

@@ -1,0 +1,57 @@
+package publish
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"gitea.local/rcarmo/tsuri/index"
+)
+
+func TestInitialVerificationExternalTerms(t *testing.T) {
+	s, p, _, _ := preparedEnvelope(t)
+	scratch := t.TempDir()
+	t.Setenv("TMPDIR", scratch)
+	before := objectFiles(t, s)
+	observed := false
+	ctx := index.ObservePostings(context.Background(), func(string, string, uint32) {
+		entries, err := os.ReadDir(scratch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, entry := range entries {
+			if entry.IsDir() && strings.HasPrefix(entry.Name(), "terms-sort-") {
+				observed = true
+			}
+		}
+	})
+	if err := CheckPlan(ctx, s, p); err != nil {
+		t.Fatal(err)
+	}
+	if !observed {
+		t.Fatal("initial verification did not externally sort occurrences")
+	}
+	if entries, err := os.ReadDir(scratch); err != nil || len(entries) != 0 {
+		t.Fatalf("verification scratch not removed: %v %v", entries, err)
+	}
+	if !reflect.DeepEqual(before, objectFiles(t, s)) {
+		t.Fatal("verification changed private files")
+	}
+
+	t.Setenv("TMPDIR", filepath.Join(scratch, "missing"))
+	if err := CheckPlan(context.Background(), s, p); err == nil {
+		t.Fatal("unavailable external sort scratch accepted")
+	}
+	if !reflect.DeepEqual(before, objectFiles(t, s)) {
+		t.Fatal("failed verification changed private files")
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := CheckPlan(ctx, s, p); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancellation returned %v", err)
+	}
+}
