@@ -81,6 +81,24 @@ func (s *fieldSpool) close() error {
 	return errors.Join(s.seal(), os.RemoveAll(s.dir))
 }
 
+func (s *fieldSpool) discard(profile, field string) error {
+	key := spoolKey(profile, field)
+	path := s.paths[key]
+	if path == "" {
+		return nil
+	}
+	if s.files[key] != nil {
+		return invalid("field scratch is not sealed")
+	}
+	if err := os.Remove(path); err != nil {
+		return err
+	}
+	delete(s.paths, key)
+	delete(s.buffers, key)
+	delete(s.encoders, key)
+	return nil
+}
+
 func (s *fieldSpool) source(profile, field string) (func() (index.TermOccurrence, bool, error), func() error, error) {
 	path := s.paths[spoolKey(profile, field)]
 	if path == "" {

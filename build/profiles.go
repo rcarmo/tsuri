@@ -469,16 +469,18 @@ func initialTerms(ctx context.Context, profile, field, scratch string, spool *fi
 	if err != nil {
 		return format.Root{}, err
 	}
-	defer func() {
-		if err := closeSource(); err != nil {
-			root = format.Root{}
-			resultErr = errors.Join(resultErr, err)
-		}
-	}()
-	return index.BuildTermsSorted(ctx, profile, field, scratch, 32768, next, func(object tree.Object) error {
+	root, resultErr = index.BuildTermsSorted(ctx, profile, field, scratch, 32768, next, func(object tree.Object) error {
 		delta.objects[object.Descriptor.Digest] = object
 		return nil
 	})
+	resultErr = errors.Join(resultErr, closeSource())
+	if resultErr == nil {
+		resultErr = spool.discard(profile, field)
+	}
+	if resultErr != nil {
+		return format.Root{}, resultErr
+	}
+	return root, nil
 }
 
 func filterMap(rows []format.Filter) map[string][]string {

@@ -260,6 +260,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^a change spool snapshots inputs selects last winners and validates them before ordered bounded walks$`, w.changeSpool)
 	ctx.Step(`^a complete site scan spools each page and seals only after successful enumeration$`, w.spooledScan)
 	ctx.Step(`^spooled initial preparation reads one extracted document at a time and preserves canonical output and failure safety$`, w.spooledPrepare)
+	ctx.Step(`^completed initial field occurrence streams are removed before the next field is sorted$`, w.consumedFieldStreams)
 	ctx.Step(`^spooled initial document records are streamed from disposable scratch into the private tree$`, w.spooledDocumentRecords)
 	ctx.Step(`^independent verification reads spooled inputs and rejects altered or missing inputs before publication$`, w.spooledVerification)
 	ctx.Step(`^independent verification streams derived initial document records without retaining their field keys$`, w.spooledVerificationRecords)
@@ -344,6 +345,10 @@ func (w *world) spooledScan() error {
 
 func (w *world) spooledPrepare() error {
 	return w.observe("spooled-prepare", "./build", "TestPrepareSpooledInitial", "TestPrepareSpooledFailure")
+}
+
+func (w *world) consumedFieldStreams() error {
+	return w.observe("consumed-field-streams", "./build", "TestInitialTermFieldSpoolConsumption", "TestInitialTermFieldSpoolDiscardFailure")
 }
 
 func (w *world) spooledDocumentRecords() error {

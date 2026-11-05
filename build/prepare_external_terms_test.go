@@ -29,6 +29,9 @@ func TestInitialTermFieldSpoolConsumption(t *testing.T) {
 	if err := spool.append(ctx, "en", 0, fields); err != nil {
 		t.Fatal(err)
 	}
+	if err := spool.discard("en", "body"); err == nil {
+		t.Fatal("discarded an unsealed field stream")
+	}
 	if err := spool.seal(); err != nil {
 		t.Fatal(err)
 	}
@@ -49,6 +52,36 @@ func TestInitialTermFieldSpoolConsumption(t *testing.T) {
 	}
 	if _, err := os.Lstat(title); !os.IsNotExist(err) {
 		t.Fatalf("second field scratch remains: %v", err)
+	}
+}
+
+func TestInitialTermFieldSpoolDiscardFailure(t *testing.T) {
+	ctx := context.Background()
+	spool, err := newFieldSpool(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer spool.close()
+	fields := []index.FieldAnalysis{{Name: "body", Analysis: analysis.Analysis{WordCount: 1, Terms: []analysis.Term{{Key: "alpha", Surface: "alpha", Origin: "body", Kind: "word"}}}}}
+	if err := spool.append(ctx, "en", 0, fields); err != nil {
+		t.Fatal(err)
+	}
+	if err := spool.seal(); err != nil {
+		t.Fatal(err)
+	}
+	path := spool.paths[spoolKey("en", "body")]
+	removed := false
+	var removeErr error
+	ctx = index.ObservePostings(ctx, func(string, string, uint32) {
+		if !removed {
+			removed = true
+			removeErr = os.Remove(path)
+		}
+	})
+	delta := &publicDelta{objects: map[format.Digest]tree.Object{}, released: map[format.Digest]format.Descriptor{}}
+	_, err = initialTerms(ctx, "en", "body", t.TempDir(), spool, delta)
+	if removeErr != nil || !removed || err == nil {
+		t.Fatalf("discard failure accepted: removed=%v remove=%v result=%v", removed, removeErr, err)
 	}
 }
 
