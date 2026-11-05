@@ -77,38 +77,11 @@ func TestDataColdRoutes(t *testing.T) {
 	f.e.resetObjects()
 	f.e.options.CacheBytes = -1
 	f.f.requests = nil
-	records := map[format.Digest]format.Record{}
-	for _, o := range f.generation.Objects {
-		r, e := format.DecodeRecord(o.Stored, o.Descriptor, format.Context{})
-		if e != nil {
-			t.Fatal(e)
-		}
-		records[o.Descriptor.Digest] = r
+	page, ok := f.e.manifest.Profiles[0].PageOf(ref.DocID)
+	if !ok {
+		t.Fatal("missing page")
 	}
-	want := map[string]bool{}
-	var walk func([]format.Entry)
-	walk = func(entries []format.Entry) {
-		for _, e := range entries {
-			if ref.DocID < e.Low.ID || ref.DocID > e.High.ID {
-				continue
-			}
-			want[e.Child.Path()] = true
-			switch r := records[e.Child.Digest].(type) {
-			case *format.Node:
-				walk(r.Entries)
-			case *format.ValuesLeaf:
-				var id uint32
-				for _, row := range r.Rows {
-					id += row.DocDelta
-					if id == ref.DocID {
-						want[row.Fragment.Path()] = true
-					}
-				}
-			}
-		}
-	}
-	p := f.e.manifest.Profiles[0]
-	walk(p.Values.Entries)
+	want := map[string]bool{page.Path(): true}
 	step, err := driveData(t, f.e.BeginData(ref))
 	if err != nil || step.Fragment == nil {
 		t.Fatal(err)

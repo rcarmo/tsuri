@@ -15,7 +15,7 @@ Package `format` implements the codec.
 | TSURI-005.5 | Limits: stored size at most 8 MiB and decoded size at most 16 MiB, except as TSURI-006.4 bounds tree chunks more tightly. Nesting depth at most 10; at most 2²⁰ elements per array. Decompression stops after `decoded_size` + 1 bytes. |
 | TSURI-005.6 | A reader rejects every major other than 2 and every unknown kind before decoding the payload. Before decoding, it rejects every other CBOR major type and simple value, indefinite lengths, tags, maps, negative integers, floats, invalid UTF-8 and data after the item. |
 | TSURI-005.7 | Every failure has one code under [Failure codes](#failure-codes). A failed decode returns no record. |
-| TSURI-005.8 | Term leaves, posting chunks and the manifest name the analyser version; term leaves and chunks also name the profile and field. A reader rejects a mismatch with its own analyser (`incompatible_analyser`). |
+| TSURI-005.8 | Term leaves, posting chunks and the manifest name the analyser version; term leaves name the profile; posting chunks also name the field. A reader rejects a mismatch with its own analyser (`incompatible_analyser`). |
 | TSURI-005.9 | Postings keep each occurrence's surface, weight, origin, kind, variant flag, document and position. Ranking counts distinct `(document, position)` occurrences. |
 | TSURI-005.10 | `Encode` validates a record and writes the canonical envelope. Empty slices are empty arrays. Encoding a decoded record gives the same CBOR bytes. Gzip output is deterministic for one pinned toolchain: no timestamp, name or OS byte, fixed compression level. The digest covers the stored bytes actually written. Returned stored bytes are independently owned and their backing allocation equals their length. |
 | TSURI-005.11 | Private kinds (64 and above) are only valid in a private store. A publication plan, export or public reader that meets a private kind fails with `descriptor`. |
@@ -32,7 +32,7 @@ Gzip reader and writer reuse keeps at most one idle reader and one idle compress
 |---:|---|---|---|
 | 1 | Manifest | `[lineage, revision u64, analyser, ranking, [asset…], [profile…]]` | yes |
 | 2 | Node | `[role u8, level u8, [entry…]]` | yes |
-| 3 | TermLeaf | `[analyser, profile, field, [term…]]` | yes |
+| 3 | TermLeaf | `[analyser, profile, [term…]]` | yes |
 | 4 | PostingChunk | `[analyser, profile, field, key, [posting…]]` | yes |
 | 5 | FilterLeaf | `[profile, [membership…]]` | yes |
 | 6 | MemberChunk | `[profile, field, value, [doc_delta…]]` | yes |
@@ -54,7 +54,7 @@ Strings are UTF-8 text. Integers are unsigned and must fit the stated width (`ov
 
 | Role | Key | Leaf kind | Entry aggregate |
 |---:|---|---|---|
-| 1 terms | text retrieval key | 3 | none |
+| 1 terms | text `retrieval_key U+0000 field` | 3 | none |
 | 2 postings | `u32` document ID | 4 | none |
 | 3 filters | text `field U+0000 value` | 5 | none |
 | 4 members | `u32` document ID | 6 | none |
@@ -77,7 +77,7 @@ A *root* is `[role u8, level u8, [entry…]]`, the same shape as a node payload,
 
 ### Terms and postings
 
-- `term` is `[key, df u32, body]`. Keys are non-empty, unique and ascending; `df` is the number of distinct documents.
+- `term` is `[key, field, df u32, body]`. Key and field are non-empty and contain no U+0000; `(key, field)` pairs are unique and ascending by UTF-8 bytes; `df` is the number of distinct documents.
 - `body` is either `[0, [posting…]]` (inline) or `[1, root]`, where `root` has role 2 and describes the term's posting chunks. The inline/chunked choice follows TSURI-006.5.
 - `posting` is `[doc_delta u32, word_count u32, [surface…], [run…]]`, and `run` is `[weight u8, flags u8, surface u32, [position…]]`, where `surface` indexes this posting's dictionary. Dictionary strings are non-empty, unique and in ascending UTF-8 byte order; every entry is referenced by a run. The dictionary contains only this document's surfaces for this retrieval key, so changing another document cannot renumber its runs. A posting has at least one run and a run at least one position. Runs are ordered by weight, flags and surface, with no two equal. The first position is absolute and later ones are positive differences; every position is below `word_count`, the document's length in this field. Different runs may share a position, but no complete occurrence appears twice.
 - `flags` bits 0–1 are the origin (0 body, 1 heading, 2 attribute), bits 2–3 the kind (0 word, 1 compound, 2 emoji) and bit 4 the variant flag. Other bits are zero.
@@ -110,8 +110,9 @@ Rows are in ascending document-ID order, unique.
 ### Manifest
 
 - `asset` is `[path, digest bytes32, size u32]` for each browser client file (TSURI-012.3).
-- `profile` is `[name, documents u32, [field…], stats_root, values_root, filters_root, [sort…]]`.
-- `field` is `[name, documents u32, total_words u64, terms_root]`. Field names are unique and follow this order: `body`, `title`, then `meta:<name>` ordered by metadata name. Body and title are always present.
+- `profile` is `[name, documents u32, [field…], terms_root, stats_root, values_root, filters_root, [sort…], [page…]]`.
+- `field` is `[name, documents u32, total_words u64]`. Field names are unique and follow this order: `body`, `title`, then `meta:<name>` ordered by metadata name. Body and title are always present.
+- `page` is `[doc_id u32, digest bytes32, stored_size u32, decoded_size u32]`, ordered by unique ascending absolute document ID. It describes a kind-10 fragment. The page table and values rows must have identical IDs and fragment descriptors; its length equals profile documents.
 - `sort` is `[field, type u8, root]`.
 - Profiles are sorted by name.
 - Roots are embedded (`[role, level, [entry…]]`). Their roles must match their position in the record.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/tree"
@@ -95,7 +96,7 @@ func newRoute(ctx context.Context, q *objectRequest, c tree.Collection, root for
 		return fail(failure(path, format.CodeInvalid, "inverted route bounds"))
 	}
 	if span.Prefix != "" {
-		if c.Role != format.RoleTerms || span.Low != nil || span.High != nil {
+		if c.Role != format.RoleTerms || span.Low != nil || span.High != nil || !utf8.ValidString(span.Prefix) || strings.ContainsRune(span.Prefix, 0) {
 			return fail(failure(path, format.CodeInvalid, "prefix requires an unbounded terms route"))
 		}
 		if err := tree.CheckKey(c, format.TextKey(span.Prefix)); err != nil {

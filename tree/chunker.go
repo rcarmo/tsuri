@@ -17,11 +17,16 @@ const RootLimit = 4096
 
 // TermsRootLimit bounds an embedded terms root, so the manifest routes a
 // term lookup straight to its leaf (docs/decisions/pagefind-application.md).
-const TermsRootLimit = 128 << 10
+const DefaultTermsRootLimit = 128 << 10
 
-// InlineLimit bounds a posting or membership body stored inside its leaf.
+var TermsRootLimit = DefaultTermsRootLimit
+
+// InlineLimit bounds a posting body stored inside its leaf.
+// Membership bodies use RootLimit.
 // It is a format parameter; tests lower it to exercise chunked bodies.
-var InlineLimit = 4 << 20
+const DefaultInlineLimit = 4 << 20
+
+var InlineLimit = DefaultInlineLimit
 
 // RootLimitFor returns the embedded-root limit of role.
 func RootLimitFor(role format.Role) int {

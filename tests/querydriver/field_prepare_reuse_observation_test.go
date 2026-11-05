@@ -40,9 +40,9 @@ func goodFieldPrepareReuseObservation(mode string) fieldPrepareReuseObservation 
 		}
 	}
 	if mode == "lexical" {
-		for i := 0; i < 4096; i++ {
+		for i := 0; i < 8192; i++ {
 			word := fieldPrepareReuseWord(i)
-			o.postings[word] = []format.Posting{{DocDelta: 1, WordCount: 4096, Surfaces: []string{word}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}}}
+			o.postings[word] = []format.Posting{{DocDelta: 1, WordCount: 8192, Surfaces: []string{word}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}}}
 		}
 	}
 	return o
@@ -136,7 +136,7 @@ func TestFieldPrepareReuseReviewedMismatches(t *testing.T) {
 
 func TestFieldPrepareReuseIndependentWords(t *testing.T) {
 	seen := map[string]bool{}
-	for i := 0; i < 4096; i++ {
+	for i := 0; i < 8192; i++ {
 		s := fieldPrepareReuseWord(i)
 		if seen[s] || len(s) != 11 {
 			t.Fatal(fmt.Sprint(i, s))

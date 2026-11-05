@@ -216,7 +216,7 @@ func deletionPostings(term format.Term) ([]uint32, error) {
 	return ids, nil
 }
 func deletionTerm(s *state.Store, p format.Profile, key string) (string, []uint32, error) {
-	d, r, e := deletionRoute(s, deletionBody(p), format.TextKey(key))
+	d, r, e := deletionRoute(s, deletionBody(p), format.TermKey(key, "body"))
 	if e != nil {
 		return "", nil, e
 	}
@@ -225,7 +225,7 @@ func deletionTerm(s *state.Store, p format.Profile, key string) (string, []uint3
 		return "", nil, fmt.Errorf("body route is not a term leaf")
 	}
 	for _, t := range leaf.Terms {
-		if t.Key == key {
+		if t.Key == key && t.Field == "body" {
 			ids, e := deletionPostings(t)
 			return d.Path(), ids, e
 		}
@@ -280,7 +280,7 @@ func (w *deletionWorld) initialise(key string) error {
 		return e
 	}
 	var padding strings.Builder
-	for i := 0; i < 4096; i++ {
+	for i := 0; i < 8192; i++ {
 		padding.WriteString(" dawnzz")
 		n := i
 		for j := 0; j < 4; j++ {
@@ -367,7 +367,7 @@ func (w *deletionWorld) initialise(key string) error {
 			keys = append(keys, term.Key)
 		}
 		if len(keys) > 1 && (w.observation.solePath == "" || d.Path() < w.observation.solePath) {
-			route, _, e := deletionRoute(w.site.store, deletionBody(w.oldProfile), format.TextKey(keys[0]))
+			route, _, e := deletionRoute(w.site.store, deletionBody(w.oldProfile), format.TermKey(keys[0], "body"))
 			if e != nil {
 				return e
 			}

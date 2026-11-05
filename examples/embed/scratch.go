@@ -12,6 +12,7 @@ import (
 // exampleScratch selects disposable storage without invoking repository tools.
 func exampleScratch(protected ...string) (string, error) {
 	root := os.Getenv("TSURI_TMP_ROOT")
+	ephemeral := root == ""
 	fallback := false
 	if root == "" {
 		base := os.Getenv("WORKSPACE_TMP_BASE")
@@ -38,6 +39,21 @@ func exampleScratch(protected ...string) (string, error) {
 			return "", fmt.Errorf("scratch root must be absolute")
 		}
 		parent := filepath.Join(root, "build", "embed")
+		if ephemeral {
+			// An unconfigured consumer owns one disposable directory, without
+			// leaving an empty maintainer hierarchy in its temporary directory.
+			scratch, err := os.MkdirTemp(filepath.Dir(root), "tsuri-embed-")
+			if err != nil {
+				return "", err
+			}
+			for _, dir := range protected {
+				if _, err := state.Open(scratch, dir); err != nil {
+					_ = os.RemoveAll(scratch)
+					return "", err
+				}
+			}
+			return scratch, nil
+		}
 		for _, dir := range protected {
 			if _, err := state.Open(parent, dir); err != nil {
 				return "", err

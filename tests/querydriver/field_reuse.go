@@ -35,8 +35,8 @@ func fieldReuseFetch(objects []tree.Object) tree.Fetch {
 }
 
 func fieldReusePostingRows(ctx context.Context, fetch tree.Fetch, root format.Root) ([]format.Posting, error) {
-	terms := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
-	item, ok, err := tree.Lookup(ctx, fetch, terms, root, format.TextKey("heron"))
+	terms := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
+	item, ok, err := tree.Lookup(ctx, fetch, terms, root, format.TermKey("heron", "body"))
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +136,7 @@ func fieldReuse() error {
 	if err != nil {
 		return err
 	}
-	terms := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
+	terms := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
 	if err = tree.Verify(ctx, fetch, terms, o.delta.Root); err != nil {
 		return err
 	}

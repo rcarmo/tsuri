@@ -132,7 +132,7 @@ func fieldPrepareReuse(mode string) error {
 		body := "heron marsh"
 		if mode == "lexical" && i == 1 {
 			var padding strings.Builder
-			for n := 0; n < 4096; n++ {
+			for n := 0; n < 8192; n++ {
 				padding.WriteString(" kingzz")
 				v := n
 				for j := 0; j < 4; j++ {

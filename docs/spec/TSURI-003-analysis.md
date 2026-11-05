@@ -103,7 +103,7 @@ Document analysis reserves term storage for the display-token count before appen
 - Fields use the body's language profile and appear in manifest index order: body, title, then present selected metadata names in byte order. Their display coordinates and lengths are independent; no separator positions join fields.
 - Empty, duplicate, malformed UTF-8 or NUL-bearing metadata names fail without partial output. Malformed UTF-8 in selected values or the effective title also fails without partial output.
 
-`index.BuildTerms` assembles one field at a time; the field name is its context. Repeated document IDs, invalid field contexts and out-of-range positions return a typed error and no partial tree. The same retrieval key in body and title keeps its independent positions, weights and posting-local word count. Statistics rows hold sparse field-index/word-count pairs without URLs; values rows hold URLs and fragment descriptors (TSURI-006).
+`index.BuildProfileTerms` assembles fields into one profile-wide terms tree; `index.BuildTerms` is its single-field wrapper. Each term row identifies its field. Repeated document IDs, invalid field contexts and out-of-range positions return a typed error and no partial tree. The same retrieval key in body and title keeps its independent positions, weights and posting-local word count. Statistics rows hold sparse field-index/word-count pairs without URLs; values rows hold URLs and fragment descriptors (TSURI-006).
 
 ## Stemmer provenance
 

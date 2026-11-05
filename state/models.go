@@ -258,7 +258,7 @@ func manifest(d format.Descriptor) error {
 	if e := d.Validate(false); e != nil {
 		return corrupt(e)
 	}
-	if d.Kind != format.KindManifest || d.StoredSize > 256<<10 {
+	if d.Kind != format.KindManifest || d.StoredSize > format.MaxManifestStoredSize {
 		return fail(CodeCorruptState, "manifest descriptor")
 	}
 	return nil

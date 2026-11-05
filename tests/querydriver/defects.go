@@ -180,6 +180,10 @@ func (w *defectWorld) generation(cases map[string]defectCase, defect *defectCase
 		}
 		v.Rows[0].Fragment = d3
 		v.Rows[1].Fragment = d7
+		profile.Pages = []format.Page{
+			{ID: 3, Digest: d3.Digest, StoredSize: d3.StoredSize, DecodedSize: d3.DecodedSize},
+			{ID: 7, Digest: d7.Digest, StoredSize: d7.StoredSize, DecodedSize: d7.DecodedSize},
+		}
 		valuesEntry.Child, e = encode(*v)
 		if e != nil {
 			return nil, e

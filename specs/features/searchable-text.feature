@@ -11,7 +11,7 @@ Feature: Searchable fields use independent plain-text token coordinates
     Then body, metadata title and selected metadata have independent weighted positions
     And absent or unselected metadata creates no searchable field
     And invalid selections and malformed selected text fail without partial fields
-    And the manifest preserves independent term roots and rejects invalid field membership
+    And the manifest preserves field isolation in a shared terms root and rejects invalid field membership
     And the field-aware reader admits the canonical field generation and rejects an unsupported major
     And field tree emission preserves local postings and URL-free sparse statistics
     And private field checkpoints reconstruct exact roots and reject corrupted closure without changing published state
@@ -20,7 +20,7 @@ Feature: Searchable fields use independent plain-text token coordinates
     And a disposable host publishes, commits and verifies the exact public field closure with lazy title and metadata results
     And an English edit preserves Portuguese profile roots and analyses only the changed document
     And a title edit within one profile preserves unchanged holder fingerprints and matches a complete generation
-    And a title-only edit preserves body term roots without installing body terms or postings
+    And a title-only edit preserves body term rows without installing body posting chunks
     And sparse profile statistics change only the edited title length and match an independent tree
     And canonical field term edits preserve distant posting chunks and exact full-build bytes
     And durable field preparation preserves distant canonical posting chunks and exact full-build bytes

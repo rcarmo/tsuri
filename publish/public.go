@@ -186,10 +186,10 @@ func deriveProfile(ctx context.Context, fetch tree.Fetch, parent format.Profile,
 			vm.Item = &value
 			fragment := change.After.Fragment
 			pages = append(pages, index.PageChange{ID: change.ID, Fragment: &fragment})
-		} else {
-			pages = append(pages, index.PageChange{ID: change.ID})
 			fc.After = contributionFilters(change.After.Filters)
 			sc.After = change.After.Sorts
+		} else {
+			pages = append(pages, index.PageChange{ID: change.ID})
 		}
 		statEdits = append(statEdits, sm)
 		valueEdits = append(valueEdits, vm)

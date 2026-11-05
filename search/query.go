@@ -249,6 +249,12 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 			c.clause++
 			continue
 		}
+		// A field with no words cannot match a text clause. Its shared terms
+		// root may still hold other fields; avoid a redundant scan of those.
+		if c.fields[c.field].field.TotalWords == 0 {
+			c.field++
+			continue
+		}
 		if c.matcher == nil {
 			state := &c.fields[c.field]
 			matcher, err := newFieldMatcher(ctx, c.q, c.profile.Name, c.profile.Terms, state.field, c.clauses[c.clause], &state.words)

@@ -231,16 +231,11 @@ func (w *compactWorld) dataOwnedByRequester() error {
 	if result.URL != "/alpha.html" || result.Reference().WordCount != 3 || w.r.URL != "" || fragment == nil || fragment.Text != "heron bird heron" || len(fragment.Spans) != 3 {
 		return fmt.Errorf("A-SC030-003 requested page data: %+v, fragment %+v", result, fragment)
 	}
-	paths, value, err := w.valuesRoute(w.r.DocID)
-	if err != nil {
-		return err
+	descriptor, ok := w.manifest.Profiles[0].PageOf(w.r.DocID)
+	if !ok {
+		return errors.New("A-SC030-003 missing page")
 	}
-	statsPaths, _, err := w.numericLeaf(w.manifest.Profiles[0].Stats, w.r.DocID)
-	if err != nil {
-		return err
-	}
-	paths = append(paths, statsPaths...)
-	paths = append(paths, value.Fragment.Path())
+	paths := []string{descriptor.Path()}
 	got := append([]string(nil), w.f.calls...)
 	sort.Strings(paths)
 	sort.Strings(got)
@@ -311,6 +306,6 @@ func Initialise(ctx *godog.ScenarioContext) {
 	ctx.Step(`^initial results contain document IDs scores and owned body and field-local matching locations but no URLs$`, w.compactAndOwned)
 	ctx.Step(`^equal scores are ordered by document ID ascending$`, w.ties)
 	ctx.Step(`^a filter-only engine page reads membership without stats values or fragments$`, w.membershipOnly)
-	ctx.Step(`^requesting one result fetches only its stats and values routes and fragment with the original generation reference$`, w.dataOwnedByRequester)
+	ctx.Step(`^requesting one result fetches only its fragment with the original generation reference$`, w.dataOwnedByRequester)
 	ctx.Step(`^an explicit engine page returns only selected matching locations while retaining the exact total$`, w.explicitPage)
 }

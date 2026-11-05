@@ -9,10 +9,16 @@ import (
 
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/tree"
 )
 
 func suspendedQuery(t *testing.T, f *queryFixture) *QueryCursor {
 	t.Helper()
+	old := tree.InlineLimit
+	tree.InlineLimit = 1
+	fresh := reviewedQueryFixture(t)
+	tree.InlineLimit = old
+	*f = *fresh
 	c := f.e.BeginQuery(Request{Text: "red blue", Profile: "en"})
 	ctx := context.Background()
 	step, err := c.Next(ctx)

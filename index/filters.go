@@ -119,7 +119,7 @@ func membershipFromIDs(ctx context.Context, profile string, key membershipKey, a
 	if err != nil {
 		return format.Membership{}, nil, err
 	}
-	if len(raw) > tree.InlineLimit {
+	if len(raw) > tree.RootLimit {
 		memberCollection := tree.Collection{Role: format.RoleMembers, Context: format.Context{Profile: profile, Field: key.field, Value: key.value}}
 		memberItems := make([]tree.Item, 0, len(absolute))
 		for _, id := range absolute {

@@ -80,8 +80,8 @@ func BuildGeneration(ctx context.Context, options GenerationOptions, documents [
 	if err != nil {
 		return GenerationResult{}, err
 	}
-	if descriptor.StoredSize > 256<<10 {
-		return GenerationResult{}, invalid(format.CodeSize, "stored manifest exceeds 256 KiB")
+	if descriptor.StoredSize > format.MaxManifestStoredSize {
+		return GenerationResult{}, invalid(format.CodeSize, "stored manifest exceeds 1 MiB")
 	}
 	object := tree.Object{Descriptor: descriptor, Stored: stored}
 	objects[descriptor.Digest] = object

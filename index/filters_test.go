@@ -122,7 +122,7 @@ func TestBuildFiltersInlineBoundary(t *testing.T) {
 			}
 			if count == 4091 {
 				raw, err := rows[0].Body.MarshalCBOR()
-				if err != nil || len(raw) != tree.InlineLimit {
+				if err != nil || len(raw) != tree.RootLimit {
 					t.Fatal("fixture not exactly inline limit", len(raw), err)
 				}
 			}

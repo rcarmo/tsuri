@@ -10,7 +10,6 @@ import (
 
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/tree"
 )
 
 func dataReference(t testing.TB, f *queryFixture) ResultReference {
@@ -158,13 +157,13 @@ func TestDataInvalidPreservesWork(t *testing.T) {
 	}
 }
 func TestDataMissingRowsAndFragment(t *testing.T) {
-	for _, kind := range []string{"values", "fragment", "identity", "length", "field-display"} {
+	for _, kind := range []string{"page", "fragment", "identity", "length", "field-display"} {
 		f := reviewedQueryFixture(t)
 		ref := dataReference(t, f)
 		p := &f.e.manifest.Profiles[0]
 		switch kind {
-		case "values":
-			p.Values = selectionTree(t, f, tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: "en"}}, []any{}).Root
+		case "page":
+			p.Pages = nil
 		default:
 			for _, o := range f.generation.Objects {
 				if o.Descriptor.Kind != format.KindFragment {
@@ -184,7 +183,7 @@ func TestDataMissingRowsAndFragment(t *testing.T) {
 				}
 				switch kind {
 				case "identity":
-					frag.URL = "/forged"
+					frag.DocID++
 				case "length":
 					frag.Spans = frag.Spans[:1]
 				case "field-display":
@@ -195,7 +194,11 @@ func TestDataMissingRowsAndFragment(t *testing.T) {
 					t.Fatal(e)
 				}
 				f.f.files[d.Path()] = raw
-				p.Values = selectionTree(t, f, tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: "en"}}, []any{format.ValueRow{DocDelta: ref.DocID, URL: "/0", Fragment: d}}).Root
+				for i := range p.Pages {
+					if p.Pages[i].ID == ref.DocID {
+						p.Pages[i] = format.Page{ID: ref.DocID, Digest: d.Digest, StoredSize: d.StoredSize, DecodedSize: d.DecodedSize}
+					}
+				}
 				break
 			}
 		}

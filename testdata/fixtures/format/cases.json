@@ -65,8 +65,8 @@
       "file": "manifest.cbor.gz",
       "descriptor": {
         "kind": 1,
-        "digest": "3ae3440c05e4a1219f01f695b526a0fad5cff4c62c742aecfbdb5d42b3efc7aa",
-        "stored_size": 151,
+        "digest": "8a915d2927f93ce9d735a84843ba957450c8d35e4a1c37dcb628b4f2c54eac07",
+        "stored_size": 149,
         "decoded_size": 274
       },
       "record": {
@@ -151,7 +151,7 @@
                 "DecodedSize": 200
               },
               {
-                "ID": 4,
+                "ID": 7,
                 "Digest": "0707070707070707070707070707070707070707070707070707070707070707",
                 "StoredSize": 100,
                 "DecodedSize": 200
@@ -160,7 +160,7 @@
           }
         ]
       },
-      "cbor_sha256": "7e04940241801078806a788a490970e6a84f6142f8e3f5cba017cf16048e44ef"
+      "cbor_sha256": "c0f6a24aac26a5fe8d3d230f9e699f941f5d7d75c078e253bb1f68a68bef75ec"
     },
     {
       "name": "node",

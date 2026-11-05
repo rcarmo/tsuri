@@ -328,8 +328,8 @@ func makePlanFromInput(ctx context.Context, s *state.Store, parent *state.Snapsh
 	if err != nil {
 		return nil, err
 	}
-	if descriptor.StoredSize > 256<<10 {
-		return nil, invalid("stored manifest exceeds 256 KiB")
+	if descriptor.StoredSize > format.MaxManifestStoredSize {
+		return nil, invalid("stored manifest exceeds 1 MiB")
 	}
 	p.ManifestObject = tree.Object{Descriptor: descriptor, Stored: stored}
 	public = append(public, p.ManifestObject)

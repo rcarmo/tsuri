@@ -325,7 +325,7 @@ func indexRoute(files map[string][]byte, root format.Root, key format.Key) ([]st
 }
 func (w *indexWorld) locality() error {
 	var padding strings.Builder
-	for i := 0; i < 4096; i++ {
+	for i := 0; i < 8192; i++ {
 		padding.WriteString(" kingzz")
 		n := i
 		for j := 0; j < 4; j++ {
@@ -386,7 +386,7 @@ func (w *indexWorld) dataFetchesFragment() error {
 		return fmt.Errorf("A-SC026-005 locality query has no unique result")
 	}
 	p := w.localManifest.Profiles[0]
-	values, record, e := indexRoute(w.localFiles, p.Values, format.IDKey(0))
+	_, record, e := indexRoute(w.localFiles, p.Values, format.IDKey(0))
 	if e != nil {
 		return e
 	}
@@ -402,8 +402,7 @@ func (w *indexWorld) dataFetchesFragment() error {
 	if fragment.Digest == "" {
 		return fmt.Errorf("missing independently routed holder")
 	}
-	w.observation.route = append([]string{}, values...)
-	w.observation.route = append(w.observation.route, fragment.Path())
+	w.observation.route = []string{fragment.Path()}
 	w.fetcher.requests = nil
 	w.observation.data, w.observation.fragment, w.observation.err = w.engine.Data(context.Background(), w.observation.response.Results[0].Reference())
 	w.observation.requests = slices.Clone(w.fetcher.requests)

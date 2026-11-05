@@ -47,7 +47,7 @@ func (head Head) validate() error {
 		}
 	}
 	if head.Manifest.Size > MaxManifestStoredSize {
-		return fail(CodeSize, "stored manifest exceeds 256 KiB")
+		return fail(CodeSize, "stored manifest exceeds 1 MiB")
 	}
 	if head.Manifest.Path != "manifests/"+string(head.Manifest.Digest)+".cbor.gz" {
 		return fail(CodeInvalid, "invalid manifest path")

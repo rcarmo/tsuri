@@ -83,7 +83,7 @@ Use **immutable copy-on-write trees**. Every collection is a content-defined chu
 - Key document records by document ID, and filter memberships by profile and `field U+0000 value`, with large member sets chunked by document ID. Use sparse sorted ID sets, not arrays allocated to the maximum possible ID.
 - Address fields by name. Adding a field must not renumber existing postings. Keep language assignment explicit; never reassign unknown-language pages when the corpus-majority language changes.
 
-Sizing target: a reference corpus of 65,536 pages (R65k). Chunk parameters are in TSURI-006.4 (64 KiB targets for every role and level, 4 KiB inline and root limits). They are tuning inputs, ratified by measurement on R65k, not promises that one query needs only one segment.
+Sizing target: 10,000 pages averaging about 2,000 source words (R10k), with staged R1k/R5k checkpoints. Chunk parameters are in TSURI-006.4: 64 KiB targets, terms roots 128 KiB, other roots 4 KiB, inline postings 4 MiB and members 4 KiB. The manifest embeds a profile-wide terms root and page table; `data()` fetches only the fragment. Representative R10k validation remains pending; the 2,500-page comparison does not establish a production budget.
 
 ### Update algorithm
 

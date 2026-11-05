@@ -137,7 +137,7 @@ func InitialiseFields(ctx *godog.ScenarioContext) {
 	ctx.Step(`^body, metadata title and selected metadata have independent weighted positions$`, w.derivedLocal)
 	ctx.Step(`^absent or unselected metadata creates no searchable field$`, w.absent)
 	ctx.Step(`^invalid selections and malformed selected text fail without partial fields$`, w.invalidSelections)
-	ctx.Step(`^the manifest preserves independent term roots and rejects invalid field membership$`, w.manifest)
+	ctx.Step(`^the manifest preserves field isolation in a shared terms root and rejects invalid field membership$`, w.manifest)
 	ctx.Step(`^the field-aware reader admits the canonical field generation and rejects an unsupported major$`, w.reader)
 	ctx.Step(`^field tree emission preserves local postings and URL-free sparse statistics$`, w.emission)
 }
@@ -160,6 +160,9 @@ func fieldRows(root format.Root, objects []tree.Object, c format.Context, fields
 		return slices.Clone(o.Stored), nil
 	})
 	rows := []any{}
+	if root.Role == format.RoleTerms {
+		c.Field = ""
+	}
 	collection := tree.Collection{Role: root.Role, Context: c, FieldCount: fields}
 	err := tree.Walk(context.Background(), fetch, collection, root, nil, func(item tree.Item) (bool, error) {
 		value, err := collection.Value(item)

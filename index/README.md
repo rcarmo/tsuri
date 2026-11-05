@@ -1,12 +1,13 @@
 # Collection assembly
 
-`BuildTerms` assembles a field's terms and postings from assigned IDs and
-analyser output. It uses the shared tree builder for both roles.
+`BuildProfileTerms` assembles one profile-wide terms tree from assigned IDs and
+field-labelled analyser output. Rows use `key + U+0000 + field`; posting chunks
+retain field/key context. `BuildTerms` is the single-field wrapper.
 
 Each posting owns its byte-sorted surface dictionary; no run index depends on
 another document's surfaces. Dictionaries, runs, positions and document IDs are
 canonical and input-order independent. The complete inline body stays inline
-at 4 KiB and uses a contextual postings tree above it. Returned objects form the complete
+at 4 MiB and uses a contextual postings tree above it. Returned objects form the complete
 terms/postings closure, unique and digest ordered. Caller analyses are never
 mutated; cancelled or invalid inputs return no partial result.
 
@@ -18,7 +19,7 @@ over-limit row; large document counts skip probing entirely.
 
 `BuildFilters` assembles filters and member sets from assigned IDs. Repeated
 values count once per document; empty sets contribute no row. Member bodies use
-the same exact inline limit and shared tree builder. Context names and values
+a 4 KiB inline limit and the shared tree builder. Context names and values
 are non-empty UTF-8 without NUL, including empty-collection context names.
 `EditFilters` applies changed documents' previous and replacement sets through
 field-value and member-ID routes. Reordered or repeated set values preserve
@@ -32,7 +33,7 @@ Unchanged fields require no reads. Prepare applies statistics and values edits
 directly through the shared tree editor, then combines all profile roots.
 
 Tests cover literal run/flag/delta expectations, duplicate occurrences, exact
-4 KiB and one-byte-over boundaries for both bodies, complete chunked closures,
+small structural inline boundaries, production-limit regression coverage, complete chunked closures,
 real EN/PT analyses and maximum IDs, concurrent callers, and separate occurrence
 and membership-map oracles with permutation fuzzing. A 10,000-document surface
 change also checks distant chunk reuse and bounded one-row editing against a
@@ -56,7 +57,7 @@ has no statistics row.
 manifest, its encoded object, the complete public object closure and globally
 ID-ordered contributions. IDs and URLs are unique across profiles; a live sort
 field has one type. Empty generations contain only a manifest. The stored
-manifest limit is 256 KiB, regardless of its decoded size. Ordered asset
+manifest limit is 1 MiB, regardless of its decoded size. Ordered asset
 descriptors are caller-supplied; assembly does not read asset files.
 
 `NewOutput` validates and snapshots the complete public closure and declared

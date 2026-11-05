@@ -100,7 +100,7 @@ func checkFieldPrepareReuse(o fieldPrepareReuseObservation) error {
 	expectedTerms := 2
 	count := 4096
 	if o.mode == "lexical" {
-		expectedTerms += 4096
+		expectedTerms += 8192
 		count = 1
 	}
 	if len(o.postings) != expectedTerms {
@@ -126,7 +126,7 @@ func checkFieldPrepareReuse(o fieldPrepareReuseObservation) error {
 		}
 	}
 	if o.mode == "lexical" {
-		for i := 0; i < 4096; i++ {
+		for i := 0; i < 8192; i++ {
 			word := "kingzz"
 			n := i
 			for j := 0; j < 4; j++ {
@@ -134,7 +134,7 @@ func checkFieldPrepareReuse(o fieldPrepareReuseObservation) error {
 				n /= 26
 			}
 			word += "q"
-			expected := []format.Posting{{DocDelta: 1, WordCount: 4096, Surfaces: []string{word}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}}}
+			expected := []format.Posting{{DocDelta: 1, WordCount: 8192, Surfaces: []string{word}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}}}
 			if !reflect.DeepEqual(o.postings[word], expected) {
 				return fail(fmt.Sprintf("padding posting %d differs from independent vector", i))
 			}

@@ -8,9 +8,12 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/internal/clientsrc"
+	"gitea.local/rcarmo/tsuri/tree"
 )
 
 func TestMain(m *testing.M) {
+	tree.InlineLimit = 4 << 10
+	tree.TermsRootLimit = tree.RootLimit
 	if os.Getenv("TSURI_HARNESS") != "query-bdd" {
 		repo, err := filepath.Abs("../..")
 		if err != nil {

@@ -107,11 +107,16 @@ func fieldStorageDependencies() error {
 func fieldStorageRun(id, pkg, name string) error {
 	cmd := exec.Command("go", "test", pkg, "-count=1", "-json", "-run", "^"+name+"$")
 	cmd.Dir = "../.."
-	raw, err := cmd.CombinedOutput()
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	raw, err := cmd.Output()
 	if err != nil {
-		return fmt.Errorf("%s native storage check: %w\n%s", id, err, raw)
+		return fmt.Errorf("%s native storage check: %w\n%s%s", id, err, raw, stderr.Bytes())
 	}
-	return checkFieldStorageRun(id, pkg, name, raw)
+	if err := checkFieldStorageRun(id, pkg, name, raw); err != nil {
+		return fmt.Errorf("%w\n%s", err, raw)
+	}
+	return nil
 }
 
 // checkFieldStorageRun admits the required native test's complete event stream.

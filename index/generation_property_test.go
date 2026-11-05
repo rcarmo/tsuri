@@ -16,7 +16,7 @@ import (
 )
 
 func TestBuildGenerationStoredManifestLimit(t *testing.T) {
-	for _, count := range []int{6000, 10000} {
+	for _, count := range []int{24000, 40000} {
 		t.Run(fmt.Sprint(count), func(t *testing.T) {
 			assets := make([]format.Asset, count)
 			for i := range assets {
@@ -30,15 +30,15 @@ func TestBuildGenerationStoredManifestLimit(t *testing.T) {
 				t.Fatal(err)
 			}
 			result, err := BuildGeneration(context.Background(), options, nil)
-			if count == 6000 {
-				if descriptor.DecodedSize <= 256<<10 || descriptor.StoredSize > 256<<10 {
+			if count == 24000 {
+				if descriptor.DecodedSize <= format.MaxManifestStoredSize || descriptor.StoredSize > format.MaxManifestStoredSize {
 					t.Fatalf("fixture does not distinguish stored/decoded limits: %+v", descriptor)
 				}
 				if err != nil || result.ManifestObject.Descriptor != descriptor {
 					t.Fatal("valid stored manifest rejected", err)
 				}
 			} else {
-				if descriptor.StoredSize <= 256<<10 {
+				if descriptor.StoredSize <= format.MaxManifestStoredSize {
 					t.Fatal("fixture does not exceed stored limit")
 				}
 				if format.CodeOf(err) != format.CodeSize || !reflect.DeepEqual(result, GenerationResult{}) {

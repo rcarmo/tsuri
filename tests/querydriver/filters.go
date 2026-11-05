@@ -315,7 +315,7 @@ func (w *filterWorld) onlyNamedLeaf(field, value string) error {
 		return err
 	}
 	values := []string{value}
-	for i := 0; i < 4096; i++ {
+	for i := 0; i < 8192; i++ {
 		values = append(values, fmt.Sprintf("padding-%06d", i))
 	}
 	x.Fields = &analysis.Fields{Filters: map[string][]string{field: values}}

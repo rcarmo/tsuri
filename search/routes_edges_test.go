@@ -20,6 +20,9 @@ func TestRouteAllPublicRoles(t *testing.T) {
 			}
 			f.files[fd.Path()] = fragment
 			c := tree.Collection{Role: role, Context: format.Context{Profile: "en", Field: "body", Key: "key", Value: "set"}, FieldCount: 2, SortType: 1}
+			if role == format.RoleTerms {
+				c.Context.Field = ""
+			}
 			var items []tree.Item
 			for i := range 120 {
 				id := uint32(i * 2)

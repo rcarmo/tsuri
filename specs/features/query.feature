@@ -25,5 +25,5 @@ Feature: TSURI-009 filters, negation, facets and typed sorts
     Then initial results contain document IDs scores and owned body and field-local matching locations but no URLs
     And equal scores are ordered by document ID ascending
     And a filter-only engine page reads membership without stats values or fragments
-    And requesting one result fetches only its stats and values routes and fragment with the original generation reference
+    And requesting one result fetches only its fragment with the original generation reference
     And an explicit engine page returns only selected matching locations while retaining the exact total

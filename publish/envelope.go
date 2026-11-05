@@ -213,7 +213,7 @@ func checkEnvelope(ctx context.Context, s *state.Store, p *build.Plan) (envelope
 func hash(data []byte) format.Digest { return format.Digest(fmt.Sprintf("%x", sha256.Sum256(data))) }
 func manifestBytes(m format.Manifest, object tree.Object) error {
 	d := object.Descriptor
-	if d.Kind != format.KindManifest || d.StoredSize > 256<<10 {
+	if d.Kind != format.KindManifest || d.StoredSize > format.MaxManifestStoredSize {
 		return invalid("invalid manifest descriptor or stored size")
 	}
 	stored, expected, err := format.Encode(m)

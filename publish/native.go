@@ -35,9 +35,10 @@ func statsRootIdentity(p format.Profile) (statsIdentity, error) {
 }
 
 type nativeAudit struct {
-	old          format.Manifest
-	fetch        tree.Fetch
-	statsLookups map[statsIdentity]*tree.StatsLookup
+	old           format.Manifest
+	fetch         tree.Fetch
+	statsLookups  map[statsIdentity]*tree.StatsLookup
+	valuesLookups map[statsIdentity]*tree.ValuesLookup
 }
 
 func nativeFailure(message string) error { return protocolError("verification", message, nil) }
@@ -129,9 +130,9 @@ func VerifyCandidate(ctx context.Context, candidate Candidate) error {
 	} else if manifest.Revision != 1 {
 		return nativeFailure("initial candidate revision differs")
 	}
-	// This cache is operation-local and bounded independently of corpus size.
-	// Contextual checks still run on every use. Clearing evicts all raw entries;
-	// no decoded records or ancestors survive outside an individual tree read.
+	// This raw cache is operation-local and bounded independently of corpus
+	// size. Tree readers still check referencing contexts. The separate point
+	// lookups retain bounded, fully contextualised statistics/values leaves.
 	const budget = 8 << 20
 	cache := map[format.Descriptor][]byte{}
 	used := 0
@@ -248,6 +249,30 @@ func (a *nativeAudit) changed(ctx context.Context, c tree.Collection, old, next 
 	return nil
 }
 func (a *nativeAudit) lookup(ctx context.Context, c tree.Collection, root format.Root, key format.Key) (any, bool, error) {
+	if c.Role == format.RoleValues {
+		root = nativeRoot(root, c.Role)
+		raw, err := json.Marshal(root)
+		if err != nil {
+			return nil, false, err
+		}
+		identity := statsIdentity{profile: c.Context.Profile, root: sha256.Sum256(raw)}
+		if a.valuesLookups == nil {
+			a.valuesLookups = make(map[statsIdentity]*tree.ValuesLookup)
+		}
+		lookup := a.valuesLookups[identity]
+		if lookup == nil {
+			lookup, err = tree.NewValuesLookup(ctx, a.fetch, c, root)
+			if err != nil {
+				return nil, false, err
+			}
+			if len(a.valuesLookups) >= 8 {
+				clear(a.valuesLookups)
+			}
+			a.valuesLookups[identity] = lookup
+		}
+		row, ok, err := lookup.Lookup(ctx, key.ID)
+		return row, ok, err
+	}
 	item, ok, err := tree.Lookup(ctx, a.fetch, c, nativeRoot(root, c.Role), key)
 	if err != nil || !ok {
 		return nil, ok, err

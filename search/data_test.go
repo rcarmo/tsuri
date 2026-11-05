@@ -51,12 +51,8 @@ func TestDataResolution(t *testing.T) {
 			if err != nil || r.DocID != hit.DocID || r.URL == "" || !reflect.DeepEqual(r.Reference(), ref) {
 				t.Fatalf("resolution %+v %v", r, err)
 			}
-			for _, n := range f.f.requests {
-				for _, o := range f.generation.Objects {
-					if n.Path == o.Descriptor.Path() && o.Descriptor.Kind == format.KindFragment {
-						t.Fatal("reference resolution loaded fragment")
-					}
-				}
+			if len(f.f.requests) != 1 {
+				t.Fatalf("reference resolution requests: %v", f.f.requests)
 			}
 			step, err := driveData(t, f.e.BeginData(ref))
 			if err != nil || step.Fragment == nil || step.Fragment.DocID != hit.DocID || step.Fragment.URL != r.URL || !reflect.DeepEqual(step.Result.Reference(), ref) {

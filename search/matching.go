@@ -67,6 +67,9 @@ func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, root
 		return fail(failure(q.e.head.Manifest.Path, format.CodeInvalid, "invalid matching clause"))
 	}
 	if cl.prefix != "" {
+		if !utf8.ValidString(cl.prefix) || strings.ContainsRune(cl.prefix, 0) {
+			return fail(failure(q.e.head.Manifest.Path, format.CodeInvalid, "invalid term prefix"))
+		}
 		if err := tree.CheckKey(collection, format.TextKey(cl.prefix)); err != nil {
 			return fail(err)
 		}
@@ -77,6 +80,9 @@ func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, root
 		for j := range owned.words[i].Terms {
 			term := &owned.words[i].Terms[j]
 			if term.Kind != analysis.KindCompound {
+				if !utf8.ValidString(term.Key) || strings.ContainsRune(term.Key, 0) {
+					return fail(failure(q.e.head.Manifest.Path, format.CodeInvalid, "invalid term key"))
+				}
 				if err := tree.CheckKey(collection, format.TextKey(term.Key)); err != nil {
 					return fail(err)
 				}

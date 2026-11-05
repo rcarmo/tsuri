@@ -65,7 +65,7 @@ func routedFixture(t testing.TB) *routeFixture {
 	f.requests = nil
 	return &routeFixture{e: e, f: f, c: c, root: b.Root, keys: keys, records: records}
 }
-func textKey(s string) *format.Key { k := format.TextKey(s); return &k }
+func textKey(s string) *format.Key { k := format.TermKey(s, "body"); return &k }
 func oracleIntersects(e format.Entry, s routeSpan) bool {
 	if s.Low != nil && format.Compare(e.High, *s.Low) < 0 {
 		return false
@@ -240,7 +240,7 @@ func TestStagedRouteForgeries(t *testing.T) {
 				want = format.CodeAnalyser
 			case "field":
 				c.Context.Field = "title"
-				want = format.CodeAnalyser
+				noFetch = true
 			case "role":
 				c.Role = format.RoleFilters
 				noFetch = true
@@ -386,7 +386,7 @@ func TestStagedRouteOwnership(t *testing.T) {
 	q := f.e.beginRequest()
 	root := f.root
 	root.Entries = append([]format.Entry(nil), root.Entries...)
-	low, high := format.TextKey(f.keys[0]), format.TextKey(f.keys[800])
+	low, high := format.TermKey(f.keys[0], "body"), format.TermKey(f.keys[800], "body")
 	span := routeSpan{Low: &low, High: &high}
 	r, err := newRoute(ctx, q, f.c, root, span)
 	if err != nil {

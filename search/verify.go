@@ -254,7 +254,7 @@ func (a *generationAudit) profile(ctx context.Context, p format.Profile) error {
 			if !values[id] {
 				return a.inconsistent("filter member has no values")
 			}
-			if size <= tree.InlineLimit {
+			if size <= tree.RootLimit {
 				size += auditCBORWidth(id - previous)
 			}
 			previous = id
@@ -265,7 +265,7 @@ func (a *generationAudit) profile(ctx context.Context, p format.Profile) error {
 			if err != nil {
 				return err
 			}
-			if size <= tree.InlineLimit {
+			if size <= tree.RootLimit {
 				return a.inconsistent("chunked members fit inline")
 			}
 		} else {
@@ -279,7 +279,7 @@ func (a *generationAudit) profile(ctx context.Context, p format.Profile) error {
 					return err
 				}
 			}
-			if size > tree.InlineLimit {
+			if size > tree.RootLimit {
 				return a.inconsistent("inline members exceed limit")
 			}
 		}

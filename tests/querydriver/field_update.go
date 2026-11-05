@@ -20,7 +20,7 @@ import (
 func InitialiseFieldUpdate(ctx *godog.ScenarioContext) {
 	ctx.Step(`^an English edit preserves Portuguese profile roots and analyses only the changed document$`, func() error { return fieldUpdate("profile") })
 	ctx.Step(`^a title edit within one profile preserves unchanged holder fingerprints and matches a complete generation$`, func() error { return fieldUpdate("title") })
-	ctx.Step(`^a title-only edit preserves body term roots without installing body terms or postings$`, func() error { return fieldUpdate("body") })
+	ctx.Step(`^a title-only edit preserves body term rows without installing body posting chunks$`, func() error { return fieldUpdate("body") })
 	ctx.Step(`^sparse profile statistics change only the edited title length and match an independent tree$`, func() error { return fieldUpdate("stats") })
 }
 

@@ -152,6 +152,7 @@ func identifiers(s *state.Store) (map[string]uint32, error) {
 	return ids, nil
 }
 func termRoute(s *state.Store, r format.Root, key string) (format.Descriptor, error) {
+	key = format.TermKey(key, "body").Text
 	entries := r.Entries
 	for len(entries) > 0 {
 		var d format.Descriptor
@@ -305,7 +306,7 @@ func (w *world) record(key, file string, padding bool) (build.Change, error) {
 	}
 	if padding {
 		var words strings.Builder
-		for i := 0; i < 4096; i++ {
+		for i := 0; i < 8192; i++ {
 			words.WriteString(" kingzz")
 			n := i
 			for j := 0; j < 4; j++ {

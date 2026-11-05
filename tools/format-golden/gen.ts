@@ -51,7 +51,7 @@ const spans = [[0, 4], [5, 12], [13, 17], [18, 23]];
 const fragment: Value[] = [7, "/fish/", "Fish 🐟", "Gone fishing 🐟 today", spans, [["catch", "h2", "Fishing", 1, 3]], [["image", "/fish.png"]], [["tag", ["fish", "water"]]]];
 const statsRoot = root(5, [entry(3, 7, 7, 7, 2, [2, 27, 2, 2])]);
 const valuesRoot = root(6, [entry(3, 7, 8, 8, 2)]);
-const manifest: Value[] = ["fixture", 1, A, "tsuri-ranking-v1", [], [["pt", 2, [["body", 2, 27], ["title", 2, 2]], root(1), statsRoot, valuesRoot, root(3), [], [[3, digest(3), 100, 200], [4, digest(7), 100, 200]]]]];
+const manifest: Value[] = ["fixture", 1, A, "tsuri-ranking-v1", [], [["pt", 2, [["body", 2, 27], ["title", 2, 2]], root(1), statsRoot, valuesRoot, root(3), [], [[3, digest(3), 100, 200], [7, digest(7), 100, 200]]]]];
 const privateDoc: Value[] = [[ [3, "post/3", digest(9), "pt", "/pt/maos/", [["body", ["ma"]], ["title", []]], [["tag", ["fish"]]], [["date", 0, "-2.5"]], desc(10, 10)] ]];
 
 type Context = { Private?: boolean; Analyser?: string; Profile?: string; Field?: string; Key?: string; Value?: string };
@@ -67,7 +67,7 @@ function envelope(name: string, kind: number, value: Value, record?: unknown, co
 function altered(name: string, source: Fixture, code: string, overrides: Partial<Fixture>): Fixture { const f = { ...source, name, record: undefined, code, ...overrides }; cases.push(f); return f; }
 
 const goodFragment = add("fragment", 10, fragment, { DocID: 7, URL: "/fish/", Title: "Fish 🐟", Text: "Gone fishing 🐟 today", Spans: spans.map(([Start, End]) => ({ Start, End })), Anchors: [{ ID: "catch", Element: "h2", Text: "Fishing", Start: 1, End: 3 }], Meta: [{ Key: "image", Value: "/fish.png" }], Filters: [{ Field: "tag", Values: ["fish", "water"] }] });
-add("manifest", 1, manifest, { Lineage: "fixture", Revision: 1, Analyser: A, Ranking: "tsuri-ranking-v1", Assets: [], Profiles: [{ Name: "pt", Documents: 2, Fields: [{ Name: "body", Documents: 2, TotalWords: 27 }, { Name: "title", Documents: 2, TotalWords: 2 }], Terms: rootJSON(1), Stats: rootJSON(5, [entryJSON(3, 7, 7, 7, 2, [2, 27, 2, 2])]), Values: rootJSON(6, [entryJSON(3, 7, 8, 8, 2)]), Filters: rootJSON(3), Sorts: [], Pages: [{ ID: 3, Digest: hex(3), StoredSize: 100, DecodedSize: 200 }, { ID: 4, Digest: hex(7), StoredSize: 100, DecodedSize: 200 }] }] });
+add("manifest", 1, manifest, { Lineage: "fixture", Revision: 1, Analyser: A, Ranking: "tsuri-ranking-v1", Assets: [], Profiles: [{ Name: "pt", Documents: 2, Fields: [{ Name: "body", Documents: 2, TotalWords: 27 }, { Name: "title", Documents: 2, TotalWords: 2 }], Terms: rootJSON(1), Stats: rootJSON(5, [entryJSON(3, 7, 7, 7, 2, [2, 27, 2, 2])]), Values: rootJSON(6, [entryJSON(3, 7, 8, 8, 2)]), Filters: rootJSON(3), Sorts: [], Pages: [{ ID: 3, Digest: hex(3), StoredSize: 100, DecodedSize: 200 }, { ID: 7, Digest: hex(7), StoredSize: 100, DecodedSize: 200 }] }] });
 add("node", 2, [1, 1, [entry("ma", "ma", 3, 3, 1)]], { Role: 1, Level: 1, Entries: [entryJSON("ma", "ma", 3, 3, 1)] });
 const goodTerm = add("term-leaf", 3, termLeaf, { Analyser: A, Profile: "pt", Terms: [{ Key: "ma", Field: "body", DF: 2, Body: { Chunked: false, Postings: postingsJSON } }] });
 add("posting-chunk", 4, chunk, { Analyser: A, Profile: "pt", Field: "body", Key: "ma", Postings: postingsJSON });

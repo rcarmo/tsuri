@@ -31,7 +31,11 @@ func inlineItems(ctx context.Context, fetch tree.Fetch, collection tree.Collecti
 	if collection.Role != format.RolePostings && collection.Role != format.RoleMembers {
 		return nil, false, invalid(format.CodeInvalid, "inline probe role")
 	}
-	if uint64(count)+uint64(2+cborWidth(count)) > uint64(tree.InlineLimit) {
+	limit := tree.InlineLimit
+	if collection.Role == format.RoleMembers {
+		limit = tree.RootLimit
+	}
+	if uint64(count)+uint64(2+cborWidth(count)) > uint64(limit) {
 		return nil, false, nil
 	}
 	size := 2 + cborWidth(count)
@@ -41,7 +45,7 @@ func inlineItems(ctx context.Context, fetch tree.Fetch, collection tree.Collecti
 	err := tree.Walk(ctx, fetch, collection, root, nil, func(item tree.Item) (bool, error) {
 		id := item.Key().ID
 		size += len(item.CBOR()) - cborWidth(id) + cborWidth(id-previous)
-		if size > tree.InlineLimit {
+		if size > limit {
 			fits = false
 			return false, nil
 		}

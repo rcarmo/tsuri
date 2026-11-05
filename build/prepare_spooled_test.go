@@ -46,7 +46,7 @@ func TestPrepareSpooledInstallsDuringComposition(t *testing.T) {
 		t.Fatal(err)
 	}
 	observed := false
-	fieldInstalled := false
+	titleObserved := false
 	ctx = index.ObservePostings(ctx, func(_ string, field string, _ uint32) {
 		if !observed {
 			observed = true
@@ -54,15 +54,15 @@ func TestPrepareSpooledInstallsDuringComposition(t *testing.T) {
 				t.Error("no fragments installed before field assembly")
 			}
 		}
-		if field == "title" && installed > len(docs) {
-			fieldInstalled = true
+		if field == "title" {
+			titleObserved = true
 		}
 	})
 	options := prepareOptions()
 	options.ScratchDir = scratch
 	plan, err := PrepareSpooled(ctx, store, spool, options)
-	if err != nil || !observed || !fieldInstalled {
-		t.Fatalf("initial composition: observed=%v fieldInstalled=%v error=%v", observed, fieldInstalled, err)
+	if err != nil || !observed || !titleObserved {
+		t.Fatalf("initial composition: observed=%v titleObserved=%v error=%v", observed, titleObserved, err)
 	}
 	var publicFields int
 	for _, object := range plan.Public {

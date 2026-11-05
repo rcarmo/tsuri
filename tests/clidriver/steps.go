@@ -702,7 +702,7 @@ func (w *cliWorld) noExternalProcessOrSite() error {
 			return err
 		}
 		if len(entries) != 0 {
-			return fmt.Errorf("A-SC020-002 the example left %d entries in %s", len(entries), d)
+			return fmt.Errorf("A-SC020-002 the example left %d entries in %s: %v", len(entries), d, entries)
 		}
 	}
 	work, err := os.ReadDir(filepath.Join(w.tmp, "work"))

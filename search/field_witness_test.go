@@ -34,7 +34,7 @@ func TestQueryRepeatedClauseLocations(t *testing.T) {
 }
 
 func TestFieldReferenceValidationAndRetry(t *testing.T) {
-	for _, fault := range []string{"length", "position", "unknown", "duplicate", "order", "weights", "missing-values"} {
+	for _, fault := range []string{"length", "position", "unknown", "duplicate", "order", "weights", "missing-fragment"} {
 		t.Run(fault, func(t *testing.T) {
 			f := queryFixtureFor(t, []index.Document{queryDocument(t, 7, "body only", "heron marsh", nil)}, nil)
 			ctx := context.Background()
@@ -58,15 +58,16 @@ func TestFieldReferenceValidationAndRetry(t *testing.T) {
 				bad.Locations = append(bad.Locations, FieldLocation{Field: "body"})
 			case "weights":
 				bad.Locations[0].Weights = nil
-			case "missing-values":
-				missing = f.e.manifest.Profiles[0].Values.Entries[0].Child
+			case "missing-fragment":
+				page, _ := f.e.manifest.Profiles[0].PageOf(ref.DocID)
+				missing = page
 				delete(f.f.files, missing.Path())
 			}
 			r, fragment, err := f.e.Data(ctx, bad)
 			if err == nil || r.URL != "" || fragment != nil || f.e.CacheStats().PendingObjects != 0 {
 				t.Fatalf("A-SC029-026 admitted %s: %+v %v", fault, r, err)
 			}
-			if fault == "missing-values" {
+			if fault == "missing-fragment" {
 				for _, object := range f.generation.Objects {
 					if object.Descriptor == missing {
 						f.f.files[missing.Path()] = object.Stored

@@ -10,6 +10,7 @@ import (
 	"gitea.local/rcarmo/tsuri/tests/querydriver"
 	"gitea.local/rcarmo/tsuri/tests/releasedriver"
 	"gitea.local/rcarmo/tsuri/tests/retentiondriver"
+	"gitea.local/rcarmo/tsuri/tree"
 	"github.com/cucumber/godog"
 	"os"
 	"path/filepath"
@@ -78,6 +79,13 @@ func bddPaths() []string {
 }
 
 func TestFeatures(t *testing.T) {
+	// Structural fixtures exercise chunked routes with small corpora. Production
+	// limits have separate regression coverage in search.TestProductionProfileLayout.
+	if os.Getenv("TSURI_TEST_SMALL_LAYOUT") == "1" {
+		oldInline, oldRoot := tree.InlineLimit, tree.TermsRootLimit
+		tree.InlineLimit, tree.TermsRootLimit = 4<<10, tree.RootLimit
+		t.Cleanup(func() { tree.InlineLimit, tree.TermsRootLimit = oldInline, oldRoot })
+	}
 	tags := os.Getenv("TSURI_BDD_TAGS")
 	if tags == "" {
 		tags = "~@consumer-external"
