@@ -251,6 +251,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^a durable private input snapshot is streamed verified and never replaces an existing handoff on failure$`, w.durableInputSnapshot)
 	ctx.Step(`^a saved spooled plan reopens and verifies from its private snapshot without retaining all extracted inputs$`, w.spooledHandoff)
 	ctx.Step(`^the initial CLI site build uses the spooled path through a separate prepare and publish$`, w.spooledCLI)
+	ctx.Step(`^repeated native statistics lookups use bounded validated rows without weakening contextual checks$`, w.nativeStatsCache)
 	ctx.Step(`^independent role-specific chunk boundary vectors and a tree of at least 10000 rows$`, w.boundaryFixtures)
 	ctx.Step(`^I apply 1000 deterministic random single-row edits and separate edit windows$`, w.editWindows)
 	ctx.Step(`^cuts match the reviewed role level keys and canonical row bytes$`, w.reviewedCuts)
@@ -335,6 +336,10 @@ func (w *world) durableInputSnapshot() error {
 
 func (w *world) spooledHandoff() error {
 	return w.observe("spooled-handoff", "./publish", "TestSpooledPlanHandoff", "TestSpooledPlanHandoffCorruption")
+}
+
+func (w *world) nativeStatsCache() error {
+	return w.observe("native-stats-cache", "./publish", "TestNativeStatsCache")
 }
 
 func (w *world) spooledCLI() error {
