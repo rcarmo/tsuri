@@ -144,15 +144,31 @@ func gunzip(stored []byte, size uint32) ([]byte, *decompressor, error) {
 		return nil, nil, fail(CodeTruncated, "gzip header: %v", e)
 	}
 	c.reader.Multistream(false)
-	raw, e := io.ReadAll(io.LimitReader(c.reader, int64(size)+1))
-	if len(raw) > int(size) {
+	// Avoid reserving the full declared size for a short or corrupt stream.
+	// Small objects use one exact allocation; larger ones grow geometrically.
+	capacity := min(int(size), 4096)
+	raw := make([]byte, capacity)
+	for used := 0; ; {
+		n, err := io.ReadFull(c.reader, raw[used:])
+		used += n
+		if err != nil {
+			return nil, nil, fail(CodeTruncated, "gzip: %v", err)
+		}
+		if used == int(size) {
+			break
+		}
+		capacity = min(int(size), capacity*2)
+		grown := make([]byte, capacity)
+		copy(grown, raw)
+		raw = grown
+	}
+	var extra [1]byte
+	n, e := c.reader.Read(extra[:])
+	if n != 0 {
 		return nil, nil, fail(CodeSize, "decompression exceeds descriptor")
 	}
-	if e != nil {
+	if e != io.EOF {
 		return nil, nil, fail(CodeTruncated, "gzip: %v", e)
-	}
-	if len(raw) != int(size) {
-		return nil, nil, fail(CodeTruncated, "short decompression")
 	}
 	if c.input.Len() != 0 {
 		return nil, nil, fail(CodeMalformed, "data after gzip member")

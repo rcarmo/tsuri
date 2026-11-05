@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"unsafe"
 )
 
 func terms(e Extraction) []string {
@@ -242,5 +243,25 @@ func TestExcludedMarksDoNotSuppressFields(t *testing.T) {
 	want := &Fields{Meta: map[string]string{"author": "Jane"}, Filters: map[string][]string{"kind": {"note"}}, Sorts: map[string]SortValue{"rank": {Type: SortNumber, Value: "2"}}}
 	if e.DisplayText != "Keep" || !reflect.DeepEqual(e.Fields, want) {
 		t.Fatalf("display = %q, fields = %+v, want Keep and %+v", e.DisplayText, e.Fields, want)
+	}
+}
+
+func TestTextStyleStorage(t *testing.T) {
+	var accumulator text
+	accumulator.add(strings.Repeat("a", 100000), style{weight: 24, origin: originBody})
+	if got := cap(accumulator.styles) * int(unsafe.Sizeof(accumulator.styles[0])); got > 4*len(accumulator.runes)+1024 {
+		t.Fatalf("temporary style capacity = %d bytes for %d runes", got, len(accumulator.runes))
+	}
+	e := extract(t, `<body><span data-tsuri-weight="2">!<b>é</b></span><i data-tsuri-weight="3">cho</i> <h2 id="a">🐟 <span data-tsuri-weight="0">zero</span></h2></body>`)
+	want := []Token{
+		{Text: "!écho", Start: 0, End: 6, Position: 0, Weight: 48, Origin: originBody},
+		{Text: "🐟", Start: 7, End: 11, Position: 1, Weight: 144, Origin: originHeading},
+		{Text: "zero", Start: 12, End: 16, Position: 2, Weight: 0, Origin: originHeading},
+	}
+	if !reflect.DeepEqual(e.Tokens, want) {
+		t.Fatalf("tokens = %+v, want %+v", e.Tokens, want)
+	}
+	if len(e.Anchors) != 1 || e.Anchors[0] != (Anchor{ID: "a", Element: "h2", Text: "🐟 zero", StartPosition: 1, EndPosition: 3}) {
+		t.Fatalf("anchors = %+v", e.Anchors)
 	}
 }

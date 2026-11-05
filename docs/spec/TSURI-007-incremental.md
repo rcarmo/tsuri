@@ -89,7 +89,7 @@ SC-029 measures scalar input ownership through `build.Normalise`: one document w
  metadata, filters, sorts]
 ```
 
-Tokens are `[text, start, end, position, weight, origin]`; anchors are `[id, element, text, start_position, end_position]`. Metadata rows are `[key, value]`, filter rows `[key, sorted_unique_values]`, and sort rows `[key, type, value]`. These rows are ordered by key bytes, and absent collections encode as empty arrays, never null. Extraction text, coordinates, weights, origins, anchors and all metadata participate, including metadata not selected for search. Source keys identify the document and do not participate in its search fingerprint. This operation does not analyse terms or read the store. Both functions return `invalid_plan` for malformed inputs.
+Tokens are `[text, start, end, position, weight, origin]`; anchors are `[id, element, text, start_position, end_position]`. Metadata rows are `[key, value]`, filter rows `[key, sorted_unique_values]`, and sort rows `[key, type, value]`. These rows are ordered by key bytes, and absent collections encode as empty arrays, never null. Extraction text, coordinates, weights, origins, anchors and all metadata participate, including metadata not selected for search. Source keys identify the document and do not participate in its search fingerprint. Fingerprinting one valid document with 300 scalar tokens and 300 anchors uses at most 100 allocations per call and preserves the caller's data. This operation does not analyse terms or read the store. Both functions return `invalid_plan` for malformed inputs.
 
 ## Reused posting and delta acceptance
 

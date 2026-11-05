@@ -3,10 +3,12 @@ package build
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"reflect"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/state"
 )
 
@@ -154,5 +156,73 @@ func TestFingerprintBindsContent(t *testing.T) {
 		if _, err := Fingerprint(config, d); state.CodeOf(err) != state.CodeInvalidPlan {
 			t.Fatal("invalid configuration accepted", err)
 		}
+	}
+}
+func referenceFingerprint(config state.Config, document Document) (format.Digest, error) {
+	if err := config.Validate(); err != nil {
+		return "", &state.Error{Code: state.CodeInvalidPlan, Message: "invalid fingerprint configuration", Cause: err}
+	}
+	doc, err := normaliseDocument(document)
+	if err != nil {
+		return "", err
+	}
+	e := doc.Extraction
+	tokens := make([]any, 0, len(e.Tokens))
+	for _, t := range e.Tokens {
+		tokens = append(tokens, []any{t.Text, t.Start, t.End, t.Position, t.Weight, t.Origin})
+	}
+	anchors := make([]any, 0, len(e.Anchors))
+	for _, a := range e.Anchors {
+		anchors = append(anchors, []any{a.ID, a.Element, a.Text, a.StartPosition, a.EndPosition})
+	}
+	fields := e.Fields
+	if fields == nil {
+		fields = &analysis.Fields{}
+	}
+	metadata := make([]any, 0, len(fields.Meta))
+	for _, key := range ordered(fields.Meta) {
+		metadata = append(metadata, []any{key, fields.Meta[key]})
+	}
+	filters := make([]any, 0, len(fields.Filters))
+	for _, key := range ordered(fields.Filters) {
+		filters = append(filters, []any{key, fields.Filters[key]})
+	}
+	sorts := make([]any, 0, len(fields.Sorts))
+	for _, key := range ordered(fields.Sorts) {
+		value := fields.Sorts[key]
+		sorts = append(sorts, []any{key, value.Type, value.Value})
+	}
+	raw, err := fingerprintEncoder.Marshal([]any{format.Analyser, []any{config.FormatMinor, append([]string{}, config.Metadata...)}, doc.URL, doc.Title, []any{e.Profile, e.Language, e.DisplayText, tokens, anchors}, metadata, filters, sorts})
+	if err != nil {
+		return "", &state.Error{Code: state.CodeInvalidPlan, Message: "cannot encode fingerprint", Cause: err}
+	}
+	digest := sha256.Sum256(raw)
+	return format.Digest(hex.EncodeToString(digest[:])), nil
+}
+
+func TestFingerprintReferenceEncoding(t *testing.T) {
+	for _, n := range []int{0, 1, 23, 24, 255, 256, 300} {
+		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			d := document(t, "identity")
+			d.Extraction.DisplayText = "garça 🐟 café"
+			d.Extraction.Tokens = make([]analysis.Token, n)
+			d.Extraction.Anchors = make([]analysis.Anchor, n)
+			for i := 0; i < n; i++ {
+				d.Extraction.Tokens[i] = analysis.Token{Text: "garça", Start: uint32(i * 257), End: uint32(i*257 + 5), Position: uint32(i), Weight: uint8(i), Origin: "heading"}
+				d.Extraction.Anchors[i] = analysis.Anchor{ID: "â", Element: "h1", Text: "garça 🐟", StartPosition: uint32(i), EndPosition: uint32(i + 1)}
+			}
+			if n == 0 {
+				d.Extraction.Fields = nil
+			}
+			cfg := state.Config{Metadata: []string{"a", "z"}}
+			want, err := referenceFingerprint(cfg, d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := Fingerprint(cfg, d)
+			if err != nil || got != want {
+				t.Fatalf("got %s, want %s: %v", got, want, err)
+			}
+		})
 	}
 }

@@ -24,7 +24,7 @@ Result URLs in value rows, fragments and private records are non-empty HTTP(S) U
 
 Field names, metadata keys and values, filter values and sort values are non-empty and contain no U+0000 (TSURI-009.16).
 
-Gzip reader and writer reuse keeps at most one idle reader and one idle compressor. Reuse preserves failure precedence, CRC and single-member checks, detaches caller input and output, and never overwrites previously returned output. Failed or panicking operations do not return a codec to the idle cache. Each encode resets the compressor once to start a canonical member.
+Gzip reader and writer reuse keeps at most one idle reader and one idle compressor. Reuse preserves failure precedence, CRC and single-member checks, detaches caller input and output, and never overwrites previously returned output. Failed or panicking operations do not return a codec to the idle cache. Each encode resets the compressor once to start a canonical member. Gzip decoding grows output only as bytes are produced, limits each allocation to the declared size, and reads at most one extra decompressed byte to detect an undersized descriptor. It returns an exact-size output buffer on success. Canonical posting and membership body parsing validates the entire CBOR value without copying its payload; decoded records remain independently owned.
 
 ## Kinds
 

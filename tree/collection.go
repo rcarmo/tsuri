@@ -54,7 +54,10 @@ func (c Collection) Item(value any) (Item, error) {
 	if e != nil {
 		return Item{}, e
 	}
-	record, e := c.leaf([]Item{item})
+	if e = cbor.Wellformed(item.data); e != nil {
+		return Item{}, fail(format.CodeMalformed, "row decoding: %v", e)
+	}
+	record, e := c.single(value)
 	if e != nil {
 		return Item{}, e
 	}
@@ -66,6 +69,37 @@ func (c Collection) Item(value any) (Item, error) {
 	}
 	return item, nil
 }
+
+// single constructs the same one-row record as leaf without decoding the
+// freshly packed item. Validation still runs on the complete record.
+func (c Collection) single(value any) (format.Record, error) {
+	ctx := c.context()
+	switch c.Role {
+	case format.RoleTerms:
+		return format.TermLeaf{Analyser: ctx.Analyser, Profile: ctx.Profile, Field: ctx.Field, Terms: []format.Term{value.(format.Term)}}, nil
+	case format.RolePostings:
+		return format.PostingChunk{Analyser: ctx.Analyser, Profile: ctx.Profile, Field: ctx.Field, Key: ctx.Key, Postings: []format.Posting{value.(format.Posting)}}, nil
+	case format.RoleFilters:
+		return format.FilterLeaf{Profile: ctx.Profile, Memberships: []format.Membership{value.(format.Membership)}}, nil
+	case format.RoleMembers:
+		return format.MemberChunk{Profile: ctx.Profile, Field: ctx.Field, Value: ctx.Value, Docs: []uint32{value.(uint32)}}, nil
+	case format.RoleStats:
+		return format.StatsLeaf{Profile: ctx.Profile, Rows: []format.StatRow{value.(format.StatRow)}}, nil
+	case format.RoleValues:
+		return format.ValuesLeaf{Profile: ctx.Profile, Rows: []format.ValueRow{value.(format.ValueRow)}}, nil
+	case format.RoleSorts:
+		return format.SortLeaf{Profile: ctx.Profile, Field: ctx.Field, Type: c.SortType, Rows: []format.SortRow{value.(format.SortRow)}}, nil
+	case format.RoleDocs:
+		return format.DocLeaf{Docs: []format.DocRecord{value.(format.DocRecord)}}, nil
+	case format.RoleKeys:
+		return format.KeyLeaf{Rows: []format.KeyRow{value.(format.KeyRow)}}, nil
+	case format.RoleIntervals:
+		return format.IntervalLeaf{Rows: []format.IntervalRow{value.(format.IntervalRow)}}, nil
+	default:
+		return nil, fail(format.CodeInvalid, "collection role")
+	}
+}
+
 func (c Collection) checkItem(item Item) error {
 	if item.role != c.Role {
 		return fail(format.CodeInvalid, "item role differs")

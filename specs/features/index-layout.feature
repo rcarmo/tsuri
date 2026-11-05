@@ -9,6 +9,7 @@ Feature: One content-defined layout supports updates and reads
     And unchanged effective documents emit no object or release delta and retain the head
     And full verification accepts each incremental generation and its rebuild
     And a streamed build preserves the canonical roots and object bytes for every collection role
+    And collection items validate typed rows without decoding their newly encoded bytes
     And streamed builds reject invalid ordering source errors sink errors and cancellation
     And streamed occurrence assembly preserves canonical term and posting bytes
     And invalid occurrence order word counts and callbacks fail without a root
@@ -21,6 +22,10 @@ Feature: One content-defined layout supports updates and reads
     And independent initial publication verification externally sorts analysed occurrences
     And independent verification retains no corpus-wide analysed term arrays
     And a change spool snapshots inputs selects last winners and validates them before ordered bounded walks
+    And fingerprinting preserves canonical bytes and caller data within one hundred allocations for 300 tokens and anchors
+    And extraction bounds temporary style storage and preserves styled inline tokens and anchors
+    And gzip decoding allocates exact-size output and preserves bounded failure precedence
+    And posting and membership body parsing validates malformed input without copying canonical payload bytes
     And a complete site scan spools each page and seals only after successful enumeration
     And spooled initial preparation reads one extracted document at a time and preserves canonical output and failure safety
     And spooled initial preparation installs emitted fragments and field objects before profile composition finishes

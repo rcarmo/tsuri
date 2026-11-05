@@ -46,6 +46,8 @@ Each `data-tsuri-<name>` attribute below has a `data-pagefind-<name>` alias. Whe
 
 The numeric sort grammar is recognised by an ASCII scanner rather than a runtime regexp. Syntax and finite-double canonicalisation remain exactly TSURI-002.14, including rejection of a leading plus, whitespace, incomplete decimals/exponents and non-ASCII digits. The browser core dependency gate rejects linked `regexp` and `regexp/syntax` packages; test-only grammar comparisons do not enter the production graph.
 
+Extraction retains at most four bytes of temporary style data per display rune, including unused capacity and a fixed 1024-byte allowance. Token and anchor coordinates and weights follow the rules above across inline style changes.
+
 ## Acceptance
 
 | Scenario | Fixture | Expected result |

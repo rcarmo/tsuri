@@ -88,7 +88,7 @@ The result contains the manifest, its encoded kind-1 object, every reachable pub
 
 ## Content-defined chunking
 
-`tree.BuildStream` accepts ascending collection rows and sends each immutable object to a caller-supplied sink as soon as its chunk is complete. It retains one leaf and the routing entries needed to construct the embedded root, without retaining emitted object bytes. Its root, descriptors and object bytes equal `tree.Build` for the same rows. Empty input returns the empty root. Duplicate, unordered or invalid rows, cancellation, a failed input source or a failed sink return an error and no root; objects already sent to the sink are not a committed generation. Input and sink retain ownership of their values.
+`tree.BuildStream` accepts ascending collection rows and sends each immutable object to a caller-supplied sink as soon as its chunk is complete. It retains one leaf and the routing entries needed to construct the embedded root, without retaining emitted object bytes. Its root, descriptors and object bytes equal `tree.Build` for the same rows. Empty input returns the empty root. Duplicate, unordered or invalid rows, cancellation, a failed input source or a failed sink return an error and no root; objects already sent to the sink are not a committed generation. Input and sink retain ownership of their values. `Collection.Item` validates its supplied typed row without decoding the newly encoded row. Encoded item bytes and subsequently decoded values are independently owned.
 
 Each tree level is a sequence of *rows* (at level 0) or node entries (above), in ascending key order. The chunker cuts it into chunks:
 

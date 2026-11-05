@@ -390,6 +390,14 @@ func (b *MemberBody) UnmarshalCBOR(raw []byte) error {
 	return typedError(decMode.Unmarshal(value, &b.Root))
 }
 func bodyParts(raw []byte) (uint8, cbor.RawMessage, error) {
+	// The common two-element form can borrow its payload after validating the
+	// complete item. Decoders copy all data that survives the call.
+	if len(raw) >= 3 && raw[0] == 0x82 && raw[1] <= 1 {
+		if err := decMode.Wellformed(raw); err != nil {
+			return 0, nil, typedError(err)
+		}
+		return raw[1], raw[2:], nil
+	}
 	var parts []cbor.RawMessage
 	if err := decMode.Unmarshal(raw, &parts); err != nil {
 		return 0, nil, typedError(err)

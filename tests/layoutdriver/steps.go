@@ -247,6 +247,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^unchanged effective documents emit no object or release delta and retain the head$`, w.noopHead)
 	ctx.Step(`^full verification accepts each incremental generation and its rebuild$`, w.generationVerified)
 	ctx.Step(`^a streamed build preserves the canonical roots and object bytes for every collection role$`, w.streamedBuild)
+	ctx.Step(`^collection items validate typed rows without decoding their newly encoded bytes$`, w.itemTypedValidation)
 	ctx.Step(`^streamed builds reject invalid ordering source errors sink errors and cancellation$`, w.streamedFailures)
 	ctx.Step(`^streamed occurrence assembly preserves canonical term and posting bytes$`, w.streamedTerms)
 	ctx.Step(`^invalid occurrence order word counts and callbacks fail without a root$`, w.streamedTermsFailures)
@@ -259,6 +260,10 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^independent initial publication verification externally sorts analysed occurrences$`, w.initialSortedVerification)
 	ctx.Step(`^independent verification retains no corpus-wide analysed term arrays$`, w.initialVerificationTermLifetime)
 	ctx.Step(`^a change spool snapshots inputs selects last winners and validates them before ordered bounded walks$`, w.changeSpool)
+	ctx.Step(`^fingerprinting preserves canonical bytes and caller data within one hundred allocations for 300 tokens and anchors$`, w.fingerprintAllocation)
+	ctx.Step(`^extraction bounds temporary style storage and preserves styled inline tokens and anchors$`, w.extractionStyleStorage)
+	ctx.Step(`^gzip decoding allocates exact-size output and preserves bounded failure precedence$`, w.gzipAllocation)
+	ctx.Step(`^posting and membership body parsing validates malformed input without copying canonical payload bytes$`, w.bodyParsingAllocation)
 	ctx.Step(`^a complete site scan spools each page and seals only after successful enumeration$`, w.spooledScan)
 	ctx.Step(`^spooled initial preparation reads one extracted document at a time and preserves canonical output and failure safety$`, w.spooledPrepare)
 	ctx.Step(`^spooled initial preparation installs emitted fragments and field objects before profile composition finishes$`, w.earlyObjectInstall)
@@ -343,6 +348,26 @@ func (w *world) initialVerificationTermLifetime() error {
 
 func (w *world) changeSpool() error {
 	return w.observe("change-spool", "./build", "TestChangeSpoolWinnersAndOwnership", "TestChangeSpoolFailureAndCancellation")
+}
+
+func (w *world) fingerprintAllocation() error {
+	return w.observe("fingerprint-allocation", "./build", "TestFingerprintCanonicalVector", "TestFingerprintCanonicalSets", "TestFingerprintReferenceEncoding", "TestFingerprintScalarAllocations")
+}
+
+func (w *world) extractionStyleStorage() error {
+	return w.observe("extraction-style-storage", "./analysis", "TestTextStyleStorage", "TestTokens", "TestHeadingWeights", "TestIndexAttributes", "TestAnchors")
+}
+
+func (w *world) itemTypedValidation() error {
+	return w.observe("item-typed-validation", "./tree", "TestItemTypedValidationAllocations", "TestItemInactiveBodyRejected", "TestItemRejectsOversizedNestedArray", "TestSC070ItemOwnership", "TestStreamAllRoles")
+}
+
+func (w *world) gzipAllocation() error {
+	return w.observe("gzip-allocation", "./format", "TestGunzipExactAllocationAndFailures", "TestSC025IndependentGoldens", "TestSC025CodecOwnership")
+}
+
+func (w *world) bodyParsingAllocation() error {
+	return w.observe("body-parsing-allocation", "./format", "TestBodyPartsCanonicalAndMalformed", "TestSC025IndependentGoldens", "TestSC025CodecOwnership")
 }
 
 func (w *world) spooledScan() error {

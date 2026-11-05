@@ -286,15 +286,45 @@ type anchorRef struct {
 	start, end  int
 }
 
+// runeStyle stores only the weight and origin needed by finished tokens.
+type runeStyle uint16
+
+func packStyle(st style) runeStyle {
+	var origin runeStyle
+	switch st.origin {
+	case originBody:
+		origin = 1
+	case originHeading:
+		origin = 2
+	case originAttribute:
+		origin = 3
+	}
+	return runeStyle(st.weight) | origin<<8
+}
+
+func (s runeStyle) unpack() (uint8, string) {
+	var origin string
+	switch s >> 8 {
+	case 1:
+		origin = originBody
+	case 2:
+		origin = originHeading
+	case 3:
+		origin = originAttribute
+	}
+	return uint8(s), origin
+}
+
 // text accumulates runes with their style. Whitespace collapses as it is added.
 type text struct {
 	runes   []rune
-	styles  []style
+	styles  []runeStyle
 	anchors []anchorRef
 	space   bool
 }
 
 func (t *text) add(s string, st style) {
+	packed := packStyle(st)
 	for _, r := range s {
 		if unicode.IsSpace(r) {
 			t.space = true
@@ -305,11 +335,11 @@ func (t *text) add(s string, st style) {
 		}
 		if t.space && len(t.runes) > 0 {
 			t.runes = append(t.runes, ' ')
-			t.styles = append(t.styles, style{})
+			t.styles = append(t.styles, 0)
 		}
 		t.space = false
 		t.runes = append(t.runes, r)
-		t.styles = append(t.styles, st)
+		t.styles = append(t.styles, packed)
 	}
 }
 
@@ -405,14 +435,14 @@ func (t *text) finish(out *Extraction) {
 			j++
 		}
 		if first >= 0 {
-			st := t.styles[first]
+			weight, origin := t.styles[first].unpack()
 			out.Tokens = append(out.Tokens, Token{
 				Text:     string(t.runes[i:j]),
 				Start:    uint32(offsets[i]),
 				End:      uint32(offsets[j]),
 				Position: uint32(len(tokenStarts)),
-				Weight:   st.weight,
-				Origin:   st.origin,
+				Weight:   weight,
+				Origin:   origin,
 			})
 			tokenStarts = append(tokenStarts, i)
 		}

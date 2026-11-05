@@ -161,6 +161,41 @@ var fingerprintEncoder = func() cbor.EncMode {
 	return encoder
 }()
 
+type fingerprintToken struct {
+	_        struct{} `cbor:",toarray"`
+	Text     string
+	Start    uint32
+	End      uint32
+	Position uint32
+	Weight   uint8
+	Origin   string
+}
+
+type fingerprintAnchor struct {
+	_             struct{} `cbor:",toarray"`
+	ID            string
+	Element       string
+	Text          string
+	StartPosition uint32
+	EndPosition   uint32
+}
+
+type fingerprintMetadata struct {
+	_          struct{} `cbor:",toarray"`
+	Key, Value string
+}
+
+type fingerprintFilter struct {
+	_      struct{} `cbor:",toarray"`
+	Key    string
+	Values []string
+}
+
+type fingerprintSort struct {
+	_                struct{} `cbor:",toarray"`
+	Key, Type, Value string
+}
+
 // Fingerprint binds all supplied extraction content without analysing terms.
 func Fingerprint(config state.Config, document Document) (format.Digest, error) {
 	if err := config.Validate(); err != nil {
@@ -171,30 +206,30 @@ func Fingerprint(config state.Config, document Document) (format.Digest, error) 
 		return "", err
 	}
 	e := doc.Extraction
-	tokens := make([]any, 0, len(e.Tokens))
-	for _, t := range e.Tokens {
-		tokens = append(tokens, []any{t.Text, t.Start, t.End, t.Position, t.Weight, t.Origin})
+	tokens := make([]fingerprintToken, len(e.Tokens))
+	for i, t := range e.Tokens {
+		tokens[i] = fingerprintToken{Text: t.Text, Start: t.Start, End: t.End, Position: t.Position, Weight: t.Weight, Origin: t.Origin}
 	}
-	anchors := make([]any, 0, len(e.Anchors))
-	for _, a := range e.Anchors {
-		anchors = append(anchors, []any{a.ID, a.Element, a.Text, a.StartPosition, a.EndPosition})
+	anchors := make([]fingerprintAnchor, len(e.Anchors))
+	for i, a := range e.Anchors {
+		anchors[i] = fingerprintAnchor{ID: a.ID, Element: a.Element, Text: a.Text, StartPosition: a.StartPosition, EndPosition: a.EndPosition}
 	}
 	fields := e.Fields
 	if fields == nil {
 		fields = &analysis.Fields{}
 	}
-	metadata := make([]any, 0, len(fields.Meta))
+	metadata := make([]fingerprintMetadata, 0, len(fields.Meta))
 	for _, key := range ordered(fields.Meta) {
-		metadata = append(metadata, []any{key, fields.Meta[key]})
+		metadata = append(metadata, fingerprintMetadata{Key: key, Value: fields.Meta[key]})
 	}
-	filters := make([]any, 0, len(fields.Filters))
+	filters := make([]fingerprintFilter, 0, len(fields.Filters))
 	for _, key := range ordered(fields.Filters) {
-		filters = append(filters, []any{key, fields.Filters[key]})
+		filters = append(filters, fingerprintFilter{Key: key, Values: fields.Filters[key]})
 	}
-	sorts := make([]any, 0, len(fields.Sorts))
+	sorts := make([]fingerprintSort, 0, len(fields.Sorts))
 	for _, key := range ordered(fields.Sorts) {
 		value := fields.Sorts[key]
-		sorts = append(sorts, []any{key, value.Type, value.Value})
+		sorts = append(sorts, fingerprintSort{Key: key, Type: value.Type, Value: value.Value})
 	}
 	raw, err := fingerprintEncoder.Marshal([]any{format.Analyser, []any{config.FormatMinor, append([]string{}, config.Metadata...)}, doc.URL, doc.Title, []any{e.Profile, e.Language, e.DisplayText, tokens, anchors}, metadata, filters, sorts})
 	if err != nil {

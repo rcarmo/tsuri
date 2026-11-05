@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
+	"gitea.local/rcarmo/tsuri/state"
 )
 
 func TestNormaliseScalarStorage(t *testing.T) {
@@ -41,4 +42,33 @@ func TestNormaliseScalarStorage(t *testing.T) {
 		t.Fatal("A-SC029-059 normalised slices alias input/peer")
 	}
 	t.Logf("scalar normalisation %g allocations", allocs)
+}
+
+func TestFingerprintScalarAllocations(t *testing.T) {
+	doc := document(t, "fingerprint")
+	doc.Extraction.Tokens = make([]analysis.Token, 300)
+	doc.Extraction.Anchors = make([]analysis.Anchor, 300)
+	for i := range doc.Extraction.Tokens {
+		doc.Extraction.Tokens[i] = analysis.Token{Text: "marsh", Start: uint32(i * 6), End: uint32(i*6 + 5), Position: uint32(i), Weight: 24, Origin: "body"}
+		doc.Extraction.Anchors[i] = analysis.Anchor{ID: "anchor", Element: "p", Text: "marsh", StartPosition: uint32(i), EndPosition: uint32(i + 1)}
+	}
+	before := doc.Extraction.Tokens[0]
+	anchor := doc.Extraction.Anchors[0]
+	first, err := Fingerprint(state.Config{}, doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	allocs := testing.AllocsPerRun(30, func() {
+		got, err := Fingerprint(state.Config{}, doc)
+		if err != nil || got != first {
+			t.Fatalf("fingerprint changed: %s, %v", got, err)
+		}
+	})
+	if doc.Extraction.Tokens[0] != before || doc.Extraction.Anchors[0] != anchor || !reflect.DeepEqual(doc.Extraction.Fields.Filters["tag"], []string{"two", "one", "one"}) {
+		t.Fatal("fingerprint changed caller data")
+	}
+	t.Logf("fingerprint allocations = %.0f", allocs)
+	if allocs > 100 {
+		t.Fatalf("fingerprint allocations = %.0f, want <= 100", allocs)
+	}
 }
