@@ -3,6 +3,7 @@ package build
 import (
 	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"os"
@@ -146,15 +147,84 @@ func TestInitialDocumentRecordSpoolFailures(t *testing.T) {
 			t.Fatal(err)
 		}
 		next, closeSource, err := spool.source(ctx)
+		if err == nil {
+			_, err = tree.BuildStream(ctx, privateCollection(format.RoleDocs), next, func(tree.Object) error { return nil })
+			if closeErr := closeSource(); closeErr != nil {
+				t.Fatal(closeErr)
+			}
+		}
+		if err == nil {
+			t.Fatal("accepted corrupt scratch")
+		}
+	})
+	t.Run("same-size-tamper", func(t *testing.T) {
+		spool, err := newDocumentRecordSpool(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer spool.close()
+		if err := spool.append(ctx, rows[0]); err != nil {
+			t.Fatal(err)
+		}
+		if err := spool.seal(); err != nil {
+			t.Fatal(err)
+		}
+		data, err := os.ReadFile(spool.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		oldKey := []byte(rows[0].SourceKey)
+		if !bytes.Contains(data, oldKey) {
+			t.Fatal("source key not found in encoded row")
+		}
+		newKey := append([]byte(nil), oldKey...)
+		newKey[len(newKey)-1] = '9'
+		data = bytes.Replace(data, oldKey, newKey, 1)
+		if err := os.WriteFile(spool.path, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		next, closeSource, err := spool.source(ctx)
 		if err != nil {
 			t.Fatal(err)
 		}
 		_, err = tree.BuildStream(ctx, privateCollection(format.RoleDocs), next, func(tree.Object) error { return nil })
-		if err == nil {
-			t.Fatal("accepted corrupt scratch")
+		if closeErr := closeSource(); closeErr != nil {
+			t.Fatal(closeErr)
 		}
-		if err := closeSource(); err != nil {
+		if err == nil {
+			t.Fatal("accepted canonical same-size scratch tampering")
+		}
+	})
+	t.Run("oversized-frame", func(t *testing.T) {
+		spool, err := newDocumentRecordSpool(t.TempDir())
+		if err != nil {
 			t.Fatal(err)
+		}
+		defer spool.close()
+		if err := spool.append(ctx, rows[0]); err != nil {
+			t.Fatal(err)
+		}
+		if err := spool.seal(); err != nil {
+			t.Fatal(err)
+		}
+		data, err := os.ReadFile(spool.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		binary.BigEndian.PutUint32(data[:4], ^uint32(0))
+		if err := os.WriteFile(spool.path, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		next, closeSource, err := spool.source(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = tree.BuildStream(ctx, privateCollection(format.RoleDocs), next, func(tree.Object) error { return nil })
+		if closeErr := closeSource(); closeErr != nil {
+			t.Fatal(closeErr)
+		}
+		if err == nil {
+			t.Fatal("accepted oversized scratch row")
 		}
 	})
 	t.Run("preparation", func(t *testing.T) {

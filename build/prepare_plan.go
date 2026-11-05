@@ -2,6 +2,7 @@ package build
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 
@@ -16,7 +17,21 @@ func makePlan(ctx context.Context, s *state.Store, parent *state.Snapshot, input
 	return makePlanFromInput(ctx, s, parent, input, o, nil)
 }
 
-func makePlanFromInput(ctx context.Context, s *state.Store, parent *state.Snapshot, input ChangeSet, o Options, spool *ChangeSpool) (*Plan, error) {
+func makePlanFromInput(ctx context.Context, s *state.Store, parent *state.Snapshot, input ChangeSet, o Options, spool *ChangeSpool) (plan *Plan, resultErr error) {
+	var recordSpool *documentRecordSpool
+	if spool != nil {
+		var err error
+		recordSpool, err = newDocumentRecordSpool(o.ScratchDir)
+		if err != nil {
+			return nil, err
+		}
+		defer func() {
+			if err := recordSpool.close(); err != nil {
+				plan = nil
+				resultErr = errors.Join(resultErr, err)
+			}
+		}()
+	}
 	p := &Plan{Parent: parent, Changes: input, DryRun: o.DryRun, source: s, spool: spool, Counters: Counters{ObjectsRead: map[string]uint64{}, ObjectsWritten: map[string]uint64{}}}
 	ctx = tree.Observe(ctx, tree.Observer{Read: func(r format.Role, d format.Descriptor) { p.Counters.ObjectsRead[roleName(r)]++ }, Chunk: func(r format.Role, d format.Descriptor) { p.Counters.ChunksRecut++ }})
 	old, client, err := parentGeneration(ctx, s, parent, p)
@@ -286,7 +301,7 @@ func makePlanFromInput(ctx context.Context, s *state.Store, parent *state.Snapsh
 		if old != nil {
 			prior = old.Profiles
 		}
-		delta, e := composeProfilesWithScratch(ctx, s.Fetch, o.Config, prior, edits, o.ScratchDir, parent == nil)
+		delta, e := composeProfilesWithScratch(ctx, s.Fetch, o.Config, prior, edits, o.ScratchDir, parent == nil, recordSpool)
 		if e != nil {
 			return nil, e
 		}
@@ -316,7 +331,7 @@ func makePlanFromInput(ctx context.Context, s *state.Store, parent *state.Snapsh
 	p.Pointer.IDs = registry
 	p.Pointer.Manifest = descriptor
 	p.Pointer.HeadTag = hashBytes(p.Head)
-	if err = editPrivate(ctx, s.Fetch, p, base, edits, records, urlChanges, public, released); err != nil {
+	if err = editPrivate(ctx, s.Fetch, p, base, edits, records, recordSpool, urlChanges, public, released); err != nil {
 		return nil, err
 	}
 	if err = p.Pointer.Validate(false); err != nil {

@@ -3,6 +3,7 @@ package build
 import (
 	"bytes"
 	"context"
+	"errors"
 	"slices"
 	"strings"
 
@@ -11,7 +12,7 @@ import (
 	"gitea.local/rcarmo/tsuri/tree"
 )
 
-func editPrivate(ctx context.Context, fetch tree.Fetch, p *Plan, base state.Pointer, edits []documentEdit, records []format.DocRecord, urls []tree.Mutation, public []tree.Object, released []format.Descriptor) error {
+func editPrivate(ctx context.Context, fetch tree.Fetch, p *Plan, base state.Pointer, edits []documentEdit, records []format.DocRecord, recordSpool *documentRecordSpool, urls []tree.Mutation, public []tree.Object, released []format.Descriptor) error {
 	dc, kc := privateCollection(format.RoleDocs), privateCollection(format.RoleKeys)
 	rows := map[uint32]format.DocRecord{}
 	for _, row := range records {
@@ -19,19 +20,21 @@ func editPrivate(ctx context.Context, fetch tree.Fetch, p *Plan, base state.Poin
 	}
 	docs, keys := []tree.Mutation{}, []tree.Mutation{}
 	for _, edit := range edits {
-		m := tree.Mutation{Key: format.IDKey(edit.ID)}
-		if edit.After != nil {
-			row, ok := rows[edit.ID]
-			if !ok {
-				return invalid("missing composed private record")
+		if recordSpool == nil {
+			m := tree.Mutation{Key: format.IDKey(edit.ID)}
+			if edit.After != nil {
+				row, ok := rows[edit.ID]
+				if !ok {
+					return invalid("missing composed private record")
+				}
+				item, err := dc.Item(row)
+				if err != nil {
+					return err
+				}
+				m.Item = &item
 			}
-			item, err := dc.Item(row)
-			if err != nil {
-				return err
-			}
-			m.Item = &item
+			docs = append(docs, m)
 		}
-		docs = append(docs, m)
 		if edit.After == nil {
 			keys = append(keys, tree.Mutation{Key: format.TextKey(edit.Before.SourceKey)})
 		} else if edit.Before == nil {
@@ -44,7 +47,25 @@ func editPrivate(ctx context.Context, fetch tree.Fetch, p *Plan, base state.Poin
 	}
 	sortMutations(docs)
 	sortMutations(keys)
-	dr, err := tree.Edit(ctx, fetch, dc, base.Docs.Native(), docs)
+	var dr tree.Result
+	var err error
+	if recordSpool == nil {
+		dr, err = tree.Edit(ctx, fetch, dc, base.Docs.Native(), docs)
+	} else {
+		if base.Docs.Native().Level != 0 {
+			return invalid("document record spool requires an empty parent")
+		}
+		var next func() (tree.Item, bool, error)
+		var closeSource func() error
+		next, closeSource, err = recordSpool.source(ctx)
+		if err == nil {
+			dr.Root, err = tree.BuildStream(ctx, dc, next, func(object tree.Object) error {
+				dr.Objects = append(dr.Objects, object)
+				return nil
+			})
+			err = errors.Join(err, closeSource())
+		}
+	}
 	if err != nil {
 		return err
 	}

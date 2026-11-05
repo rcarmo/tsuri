@@ -99,10 +99,10 @@ func validateProfileSet(profiles []format.Profile) error {
 // composeProfiles derives the public delta. URL ownership and ID allocation
 // belong to the private controller.
 func composeProfiles(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit) (profileDelta, error) {
-	return composeProfilesWithScratch(ctx, fetch, config, parents, edits, "", false)
+	return composeProfilesWithScratch(ctx, fetch, config, parents, edits, "", false, nil)
 }
 
-func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit, scratch string, initial bool) (output profileDelta, resultErr error) {
+func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit, scratch string, initial bool, records *documentRecordSpool) (output profileDelta, resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return profileDelta{}, err
 	}
@@ -156,10 +156,17 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 		}
 		return work[name]
 	}
-	out := profileDelta{Profiles: make([]format.Profile, 0, len(work)), Records: make([]format.DocRecord, 0, len(edits))}
+	out := profileDelta{Profiles: make([]format.Profile, 0, len(work))}
+	if records == nil {
+		out.Records = make([]format.DocRecord, 0, len(edits))
+	}
 	delta := publicDelta{objects: make(map[format.Digest]tree.Object), released: make(map[format.Digest]format.Descriptor)}
 	ids := make(map[uint32]bool, len(edits))
 	private := tree.Collection{Role: format.RoleDocs, Context: format.Context{Private: true}}
+	if records != nil {
+		edits = slices.Clone(edits)
+		sort.Slice(edits, func(i, j int) bool { return edits[i].ID < edits[j].ID })
+	}
 	for _, edit := range edits {
 		if err := ctx.Err(); err != nil {
 			return profileDelta{}, err
@@ -229,7 +236,16 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 			if _, err := private.Item(row); err != nil {
 				return profileDelta{}, err
 			}
-			out.Records = append(out.Records, row)
+			if records != nil {
+				if err := records.append(ctx, row); err != nil {
+					return profileDelta{}, err
+				}
+				// Profile composition needs counts, filters, sorts and the fragment
+				// descriptor; document field keys now belong to scratch.
+				result.Contribution.FieldKeys = nil
+			} else {
+				out.Records = append(out.Records, row)
+			}
 			delta.objects[result.Fragment.Descriptor.Digest] = result.Fragment
 		}
 		if edit.Before != nil && (analysed == nil || edit.Before.Profile != profile) {
@@ -247,6 +263,11 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 	}
 	if spool != nil {
 		if err := spool.seal(); err != nil {
+			return profileDelta{}, err
+		}
+	}
+	if records != nil {
+		if err := records.seal(); err != nil {
 			return profileDelta{}, err
 		}
 	}
