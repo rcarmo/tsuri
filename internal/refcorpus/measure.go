@@ -124,6 +124,7 @@ type MetricsReport struct {
 	CorpusDigest      string              `json:"corpus_digest"`
 	BinaryDigest      string              `json:"binary_digest"`
 	Version           json.RawMessage     `json:"version"`
+	VersionCommand    CommandMetrics      `json:"version_command"`
 	OS                string              `json:"os"`
 	Arch              string              `json:"arch"`
 	CPUs              int                 `json:"cpus"`
@@ -206,7 +207,8 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 		return
 	}
 	runner := metricRunner{binary: o.Binary, prefix: o.Arguments, work: o.Work}
-	_, version, runErr := runner.run(ctx, "version")
+	versionCommand, version, runErr := runner.run(ctx, "version")
+	report.VersionCommand = versionCommand
 	if runErr != nil {
 		err = runErr
 		return
@@ -231,9 +233,10 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 		err = opErr
 		return
 	}
-	// The retained bytes are acceptance evidence only when they form a valid
-	// published generation. Other measurements still report their operation.
-	report.InitialGeneration, _ = captureGeneration(out)
+	report.InitialGeneration, err = captureGeneration(out)
+	if err != nil {
+		return
+	}
 	g, _ := New(o.Profile)
 	m, _ := NewMutator(o.Profile, o.Profile.Seed)
 	for j, batch := range o.Batches {
