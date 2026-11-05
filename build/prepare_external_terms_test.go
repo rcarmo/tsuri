@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/format"
@@ -38,7 +39,7 @@ func TestPrepareInitialExternalTerms(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, entry := range entries {
-			if entry.IsDir() {
+			if entry.IsDir() && strings.HasPrefix(entry.Name(), "terms-sort-") {
 				used = true
 			}
 		}

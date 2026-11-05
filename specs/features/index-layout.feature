@@ -14,6 +14,7 @@ Feature: One content-defined layout supports updates and reads
     And invalid occurrence order word counts and callbacks fail without a root
     And bounded external sorting preserves occurrence output and removes its scratch on every exit
     And initial preparation uses external term sorting and preserves complete-generation bytes
+    And initial preparation spools analysed fields without retaining corpus term arrays
 
   @TSURI-006 @SC-071 @native
   Scenario: Content-defined edits preserve canonical shape and bounded windows

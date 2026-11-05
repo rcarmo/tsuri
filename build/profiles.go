@@ -2,6 +2,7 @@ package build
 
 import (
 	"context"
+	"errors"
 	"math"
 	"os"
 	"slices"
@@ -100,9 +101,23 @@ func composeProfiles(ctx context.Context, fetch tree.Fetch, config state.Config,
 	return composeProfilesWithScratch(ctx, fetch, config, parents, edits, "", false)
 }
 
-func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit, scratch string, initial bool) (profileDelta, error) {
+func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit, scratch string, initial bool) (output profileDelta, resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return profileDelta{}, err
+	}
+	var spool *fieldSpool
+	if initial && len(edits) > 0 {
+		var err error
+		spool, err = newFieldSpool(scratch)
+		if err != nil {
+			return profileDelta{}, err
+		}
+		defer func() {
+			if err := spool.close(); err != nil {
+				output = profileDelta{}
+				resultErr = errors.Join(resultErr, err)
+			}
+		}()
 	}
 	names, err := configuredFields(config)
 	if err != nil {
@@ -183,6 +198,11 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 			if err != nil {
 				return profileDelta{}, err
 			}
+			if spool != nil {
+				if err := spool.append(ctx, profile, edit.ID, result.Fields); err != nil {
+					return profileDelta{}, err
+				}
+			}
 			analysed = &result
 			out.Analysed++
 			c := result.Contribution
@@ -206,8 +226,13 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 			w.changes = append(w.changes, change)
 		}
 	}
+	if spool != nil {
+		if err := spool.seal(); err != nil {
+			return profileDelta{}, err
+		}
+	}
 	for _, name := range ordered(work) {
-		p, err := composeOneProfile(ctx, fetch, name, names, work[name], &delta, scratch, initial)
+		p, err := composeOneProfile(ctx, fetch, name, names, work[name], &delta, scratch, initial, spool)
 		if err != nil {
 			return profileDelta{}, err
 		}
@@ -245,7 +270,7 @@ func emptyProfile(name string, names []string) format.Profile {
 	return p
 }
 
-func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names []string, work *profileWork, delta *publicDelta, scratch string, initial bool) (*format.Profile, error) {
+func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names []string, work *profileWork, delta *publicDelta, scratch string, initial bool, spool *fieldSpool) (*format.Profile, error) {
 	parent := emptyProfile(name, names)
 	if work.parent != nil {
 		parent = *work.parent
@@ -360,7 +385,7 @@ func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names
 	for i, field := range names {
 		var root format.Root
 		if initial {
-			root, err = initialTerms(ctx, name, field, scratch, fields[i], delta)
+			root, err = initialTerms(ctx, name, field, scratch, spool, delta)
 		} else {
 			var result tree.Result
 			result, err = index.EditTerms(ctx, fetch, name, field, parent.Fields[i].Terms, fields[i])
@@ -392,31 +417,24 @@ func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names
 
 // initialTerms spools an empty parent's occurrences without building the
 // corpus-wide key-to-postings map used by the incremental editor.
-func initialTerms(ctx context.Context, profile, field, scratch string, changes []index.FieldChange, delta *publicDelta) (format.Root, error) {
+func initialTerms(ctx context.Context, profile, field, scratch string, spool *fieldSpool, delta *publicDelta) (root format.Root, resultErr error) {
 	if scratch == "" {
 		scratch = os.TempDir()
 	}
-	document, term := 0, 0
-	return index.BuildTermsSorted(ctx, profile, field, scratch, 32768, func() (index.TermOccurrence, bool, error) {
-		for document < len(changes) {
-			change := changes[document]
-			if change.Before != nil || change.After == nil {
-				return index.TermOccurrence{}, false, invalid("initial terms require new fields")
-			}
-			a := change.After
-			if a.Version != format.Analyser || a.Profile != profile {
-				return index.TermOccurrence{}, false, &format.Error{Code: format.CodeAnalyser, Message: "analysis differs from field context"}
-			}
-			if term < len(a.Terms) {
-				row := index.TermOccurrence{ID: change.ID, WordCount: a.WordCount, Term: a.Terms[term]}
-				term++
-				return row, true, nil
-			}
-			document++
-			term = 0
+	if spool == nil {
+		return format.Root{}, invalid("missing initial field spool")
+	}
+	next, closeSource, err := spool.source(profile, field)
+	if err != nil {
+		return format.Root{}, err
+	}
+	defer func() {
+		if err := closeSource(); err != nil {
+			root = format.Root{}
+			resultErr = errors.Join(resultErr, err)
 		}
-		return index.TermOccurrence{}, false, nil
-	}, func(object tree.Object) error {
+	}()
+	return index.BuildTermsSorted(ctx, profile, field, scratch, 32768, next, func(object tree.Object) error {
 		delta.objects[object.Descriptor.Digest] = object
 		return nil
 	})
