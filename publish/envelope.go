@@ -31,7 +31,7 @@ func invalid(message string) error {
 // checkEnvelope validates identities and declarations. Contextual tree and row
 // verification must succeed separately before a plan can be published.
 func checkEnvelope(ctx context.Context, s *state.Store, p *build.Plan) (envelope, error) {
-	result := envelope{objects: map[format.Digest]tree.Object{}, records: map[format.Digest]format.Record{}}
+	result := envelope{objects: map[format.Digest]tree.Object{}}
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
@@ -188,7 +188,6 @@ func checkEnvelope(ctx context.Context, s *state.Store, p *build.Plan) (envelope
 				}
 			}
 			result.objects[d.Digest] = object
-			result.records[d.Digest] = record
 		}
 	}
 	if manifests != 1 {
