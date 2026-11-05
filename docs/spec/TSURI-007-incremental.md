@@ -13,6 +13,7 @@ A store is one directory, outside the public output after symbolic links are res
 | `root.json` | Published state pointer, schema `tsuri-state-2` |
 | `candidate.json` | Prepared, unpublished state pointer, same schema |
 | `plan.json` | Optional short-lived `tsuri-plan-2` preparation handoff |
+| `plan-inputs/<sha256>` | Immutable private change snapshots named by their exact SHA-256 |
 | `journal.json` | Publication journal |
 | `gc.json` | Private GC intent and completion identity (TSURI-008) |
 | `objects/<hex>.cbor.gz` | Content-addressed public and private objects of every retained generation and candidate |
@@ -115,6 +116,8 @@ Counters count actual successful object fetches by collection role, including re
 A dry run requires an explicit scratch directory disjoint from source and public output in both directions after symlink resolution. It reads source snapshots without locking, settling or creating the source store. Its scratch candidate may refer to unchanged immutable objects in the source snapshot; it is not an independent store for commit. A changed source pointer during planning invalidates the dry-run snapshot. An active GC intent blocks a dry run before planning and is rechecked after source reads, including after a failed read, so partial collection cannot be misreported as immutable-source corruption. The caller runs delta verification against the source plus scratch objects; no publication or receipt promotion is implied.
 
 ## Persisted preparation plans
+
+A large input snapshot is stored as a private `plan-inputs/<sha256>` file, separate from immutable index objects. The store installs it by streaming at most 16 GiB into a private temporary file, computing its SHA-256, syncing the file, linking it under the digest, then syncing the directory. An identical existing file is validated and reused. The store reads and hashes it in bounded buffers, checks the expected byte length and digest, rejects links and non-regular files, and returns a read-only handle. A failed or cancelled installation cannot replace `plan.json`; an installed but unreferenced snapshot may remain after an interruption. Only the exact plan handoff that references a snapshot may consume it.
 
 `build.EncodePlan(plan)` produces canonical compact JSON with schema `tsuri-plan-2`. The envelope records the parent pointer digest, candidate pointer, object-addition descriptors, released descriptors, new client bytes, normalised changes and counters. Candidate and parent manifests, heads and immutable object bytes are reconstructed from the private store rather than duplicated in JSON. A dry-run plan cannot be encoded. The envelope is limited to 256 MiB; larger input, unknown or duplicate properties, missing properties, non-canonical encodings and trailing values are `invalid_plan`.
 
