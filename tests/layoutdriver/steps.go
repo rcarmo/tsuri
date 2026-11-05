@@ -247,6 +247,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^a change spool snapshots inputs selects last winners and validates them before ordered bounded walks$`, w.changeSpool)
 	ctx.Step(`^a complete site scan spools each page and seals only after successful enumeration$`, w.spooledScan)
 	ctx.Step(`^spooled initial preparation reads one extracted document at a time and preserves canonical output and failure safety$`, w.spooledPrepare)
+	ctx.Step(`^independent verification reads spooled inputs and rejects altered or missing inputs before publication$`, w.spooledVerification)
 	ctx.Step(`^independent role-specific chunk boundary vectors and a tree of at least 10000 rows$`, w.boundaryFixtures)
 	ctx.Step(`^I apply 1000 deterministic random single-row edits and separate edit windows$`, w.editWindows)
 	ctx.Step(`^cuts match the reviewed role level keys and canonical row bytes$`, w.reviewedCuts)
@@ -319,6 +320,10 @@ func (w *world) spooledScan() error {
 
 func (w *world) spooledPrepare() error {
 	return w.observe("spooled-prepare", "./build", "TestPrepareSpooledInitial", "TestPrepareSpooledFailure")
+}
+
+func (w *world) spooledVerification() error {
+	return w.observe("spooled-verification", "./publish", "TestSpooledPlanVerification")
 }
 
 func (w *world) sparseFixture() error {
