@@ -105,8 +105,8 @@ check: lint spec-check assertion-driver-test capture-input-test test
 # Replace blockers with real suites and assertions, never success stubs.
 FUZZ_TIME ?= 10s
 fuzz:
-	$(HARNESS) fuzz-format tests $(GO) test ./format -run '^$$' -fuzz '^FuzzDecodeRecord$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
-	$(HARNESS) fuzz-analysis tests $(GO) test ./analysis -run '^$$' -fuzz '^FuzzAnalyseText$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
+	$(HARNESS) fuzz-format tests $(GO) test ./format -json=false -run '^$$' -fuzz '^FuzzDecodeRecord$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
+	$(HARNESS) fuzz-analysis tests $(GO) test ./analysis -json=false -run '^$$' -fuzz '^FuzzAnalyseText$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
 
 # tools/gate-execution.ts requires TestQueryRankingOracle,
 # TestFieldMatchingAnalysedLanguages, TestFieldMatchingPhrases,

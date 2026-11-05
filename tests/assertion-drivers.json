@@ -5006,10 +5006,12 @@
           "path": "tests/querydriver/field_gates_test.go",
           "package": "./tests/querydriver",
           "tests": [
-            "TestFieldFuzzGateExecution"
+            "TestFieldFuzzGateExecution",
+            "TestFieldFuzzCommandsDisableInheritedJSON"
           ]
         }
-      ]
+      ],
+      "review": "Reviewed actual Make gate execution shared with root and explicit2-step partialSC029. Clean tooling red9c3de04 detects absent matching target/omitted reviewed browser test and inherited race in CGO-free cross-build. Canonical differential requires6 named native tests and3 real-WASM tests with chromium/firefox/webkit success reports;JSON event admission rejects missing/skipped/failed/unordered tests and incomplete engines. Cross-build5 targets uses-race=false;assets require current provenance/exact bytes/WASI deps. Actual assets red detected stale sources;TinyGo build635249571001e696 frozen read-only overlay supplies5 current generated assets without source changes. Fuzz1x produced seed-only output;1s now requires active execs from both targets;8 native sensitivity cases. Clean gates and2-step BDD pass with explicit asset overlay. FullSC029/release acceptance excluded;no outcomes generated. Fuzz commands explicitly use -json=false after inherited wrapper flags. Named dry-run regression inspects exactly one command per target without starting fuzzing; existing active-execution checks and mandatory fuzz suite remain unchanged. No fresh suite execution inferred."
     },
     {
       "id": "A-SC029-061",

@@ -69,6 +69,12 @@ test("single-clause allocation witness pins the current ranking test", async () 
     expect(driver!.bodies.some(body => Buffer.from(bytes.subarray(body.start, body.end)).toString().startsWith(`func ${name}(`))).toBe(true);
   }
 });
+test("fuzz witnesses require inherited JSON output regression coverage", async () => {
+  const manifest: DriverManifest = await Bun.file("tests/assertion-execution.json").json();
+  const entry = manifest.assertions.find(row => row.id === "A-SC029-060")!;
+  expect(entry.native.some(driver => driver.path === "tests/querydriver/field_gates_test.go" && driver.tests.includes("TestFieldFuzzCommandsDisableInheritedJSON"))).toBe(true);
+  expect(entry.native.some(driver => driver.tests.includes("TestFieldFuzzGateExecution"))).toBe(true);
+});
 test("field witnesses use current single-layout native tests", async () => {
   const manifest: DriverManifest = await Bun.file("tests/assertion-execution.json").json();
   const required: Record<string, string[]> = {

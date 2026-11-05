@@ -39576,7 +39576,7 @@
     },
     {
       "id": "A-SC029-060",
-      "review": "Reviewed actual Make gate execution shared with root and explicit2-step partialSC029. Clean tooling red9c3de04 detects absent matching target/omitted reviewed browser test and inherited race in CGO-free cross-build. Canonical differential requires6 named native tests and3 real-WASM tests with chromium/firefox/webkit success reports;JSON event admission rejects missing/skipped/failed/unordered tests and incomplete engines. Cross-build5 targets uses-race=false;assets require current provenance/exact bytes/WASI deps. Actual assets red detected stale sources;TinyGo build635249571001e696 frozen read-only overlay supplies5 current generated assets without source changes. Fuzz1x produced seed-only output;1s now requires active execs from both targets;8 native sensitivity cases. Clean gates and2-step BDD pass with explicit asset overlay. FullSC029/release acceptance excluded;no outcomes generated.",
+      "review": "Reviewed actual Make gate execution shared with root and explicit2-step partialSC029. Clean tooling red9c3de04 detects absent matching target/omitted reviewed browser test and inherited race in CGO-free cross-build. Canonical differential requires6 named native tests and3 real-WASM tests with chromium/firefox/webkit success reports;JSON event admission rejects missing/skipped/failed/unordered tests and incomplete engines. Cross-build5 targets uses-race=false;assets require current provenance/exact bytes/WASI deps. Actual assets red detected stale sources;TinyGo build635249571001e696 frozen read-only overlay supplies5 current generated assets without source changes. Fuzz1x produced seed-only output;1s now requires active execs from both targets;8 native sensitivity cases. Clean gates and2-step BDD pass with explicit asset overlay. FullSC029/release acceptance excluded;no outcomes generated. Fuzz commands explicitly use -json=false after inherited wrapper flags. Named dry-run regression inspects exactly one command per target without starting fuzzing; existing active-execution checks and mandatory fuzz suite remain unchanged. No fresh suite execution inferred.",
       "bdd": [
         {
           "path": "tests/querydriver/field_gates.go",
@@ -39603,12 +39603,12 @@
           "checks": [
             {
               "path": "Makefile",
-              "source_sha256": "cc0c8c8cbbac57e1d6cf98c12e5d3d3687962ebce4c7d9c3b397fbcedc099c14",
+              "source_sha256": "706f3836ba531faac5d460536fd5f5eb09ab46a085469b8d1c421e498e3e65e7",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 12136,
-                  "sha256": "cc0c8c8cbbac57e1d6cf98c12e5d3d3687962ebce4c7d9c3b397fbcedc099c14"
+                  "end": 12160,
+                  "sha256": "706f3836ba531faac5d460536fd5f5eb09ab46a085469b8d1c421e498e3e65e7"
                 }
               ]
             },
@@ -39684,17 +39684,18 @@
       "native": [
         {
           "path": "tests/querydriver/field_gates_test.go",
-          "source_sha256": "3323444a9724e3aa8c805a72614e64bb7ec051cad5fd386f6cfe751b61d478d2",
+          "source_sha256": "983c8d164537b1e4b026e766875aa1383e65900cd4e0df2f7fa6bd1f609afc93",
           "bodies": [
             {
               "start": 0,
-              "end": 1036,
-              "sha256": "3323444a9724e3aa8c805a72614e64bb7ec051cad5fd386f6cfe751b61d478d2"
+              "end": 1942,
+              "sha256": "983c8d164537b1e4b026e766875aa1383e65900cd4e0df2f7fa6bd1f609afc93"
             }
           ],
           "package": "./tests/querydriver",
           "tests": [
-            "TestFieldFuzzGateExecution"
+            "TestFieldFuzzGateExecution",
+            "TestFieldFuzzCommandsDisableInheritedJSON"
           ]
         }
       ],
@@ -39726,12 +39727,12 @@
           "checks": [
             {
               "path": "Makefile",
-              "source_sha256": "cc0c8c8cbbac57e1d6cf98c12e5d3d3687962ebce4c7d9c3b397fbcedc099c14",
+              "source_sha256": "706f3836ba531faac5d460536fd5f5eb09ab46a085469b8d1c421e498e3e65e7",
               "bodies": [
                 {
                   "start": 0,
-                  "end": 12136,
-                  "sha256": "cc0c8c8cbbac57e1d6cf98c12e5d3d3687962ebce4c7d9c3b397fbcedc099c14"
+                  "end": 12160,
+                  "sha256": "706f3836ba531faac5d460536fd5f5eb09ab46a085469b8d1c421e498e3e65e7"
                 }
               ]
             },
