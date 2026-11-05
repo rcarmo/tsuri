@@ -1,4 +1,4 @@
-package build
+package documentrecord
 
 import (
 	"bufio"
@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/state"
 	"gitea.local/rcarmo/tsuri/tree"
 	"github.com/fxamacker/cbor/v2"
 )
@@ -25,9 +26,9 @@ var documentSpoolDecoder = func() cbor.DecMode {
 	return mode
 }()
 
-// documentRecordSpool holds the initial private records in assigned ID order.
-// It is owned by a single preparation and removed before the candidate is written.
-type documentRecordSpool struct {
+// Spool holds initial private records in assigned ID order. Its owner must
+// remove it before the candidate is written or verification is accepted.
+type Spool struct {
 	dir, path string
 	file      *os.File
 	buffer    *bufio.Writer
@@ -39,7 +40,11 @@ type documentRecordSpool struct {
 	digest    [sha256.Size]byte
 }
 
-func newDocumentRecordSpool(scratch string) (*documentRecordSpool, error) {
+func invalid(message string) error {
+	return &state.Error{Code: state.CodeInvalidPlan, Message: message}
+}
+
+func New(scratch string) (*Spool, error) {
 	if scratch == "" {
 		scratch = os.TempDir()
 	}
@@ -54,10 +59,10 @@ func newDocumentRecordSpool(scratch string) (*documentRecordSpool, error) {
 	}
 	h := sha256.New()
 	buffer := bufio.NewWriterSize(io.MultiWriter(file, h), 64<<10)
-	return &documentRecordSpool{dir: dir, path: path, file: file, buffer: buffer, hash: h}, nil
+	return &Spool{dir: dir, path: path, file: file, buffer: buffer, hash: h}, nil
 }
 
-func (s *documentRecordSpool) append(ctx context.Context, row format.DocRecord) error {
+func (s *Spool) Append(ctx context.Context, row format.DocRecord) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -67,7 +72,7 @@ func (s *documentRecordSpool) append(ctx context.Context, row format.DocRecord) 
 	if s.count != 0 && row.DocID <= s.last {
 		return invalid("document record IDs are not ordered and unique")
 	}
-	item, err := privateCollection(format.RoleDocs).Item(row)
+	item, err := (tree.Collection{Role: format.RoleDocs, Context: format.Context{Private: true}}).Item(row)
 	if err != nil {
 		return err
 	}
@@ -89,7 +94,7 @@ func (s *documentRecordSpool) append(ctx context.Context, row format.DocRecord) 
 	return ctx.Err()
 }
 
-func (s *documentRecordSpool) seal() error {
+func (s *Spool) Seal() error {
 	if s == nil || s.file == nil || s.sealed {
 		return invalid("document record spool is unavailable")
 	}
@@ -112,7 +117,7 @@ func (s *documentRecordSpool) seal() error {
 	return nil
 }
 
-func (s *documentRecordSpool) source(ctx context.Context) (func() (tree.Item, bool, error), func() error, error) {
+func (s *Spool) Source(ctx context.Context) (func() (tree.Item, bool, error), func() error, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
@@ -136,7 +141,7 @@ func (s *documentRecordSpool) source(ctx context.Context) (func() (tree.Item, bo
 	}
 	h := sha256.New()
 	reader := bufio.NewReaderSize(io.TeeReader(io.LimitReader(file, s.size), h), 64<<10)
-	collection := privateCollection(format.RoleDocs)
+	collection := tree.Collection{Role: format.RoleDocs, Context: format.Context{Private: true}}
 	var seen uint64
 	var last uint32
 	var consumed int64
@@ -150,9 +155,14 @@ func (s *documentRecordSpool) source(ctx context.Context) (func() (tree.Item, bo
 		}
 		if seen == s.count {
 			done = true
+			current, statErr := os.Lstat(s.path)
+			openedNow, fileErr := file.Stat()
+			if statErr != nil || fileErr != nil {
+				return tree.Item{}, false, errors.Join(invalid("document record scratch is unavailable"), statErr, fileErr)
+			}
 			var digest [sha256.Size]byte
 			copy(digest[:], h.Sum(nil))
-			if consumed != s.size || digest != s.digest {
+			if !current.Mode().IsRegular() || !openedNow.Mode().IsRegular() || !os.SameFile(opened, current) || current.Size() != s.size || openedNow.Size() != s.size || consumed != s.size || digest != s.digest {
 				return tree.Item{}, false, invalid("document record scratch is truncated or changed")
 			}
 			return tree.Item{}, false, nil
@@ -191,7 +201,7 @@ func (s *documentRecordSpool) source(ctx context.Context) (func() (tree.Item, bo
 	}, file.Close, nil
 }
 
-func (s *documentRecordSpool) close() error {
+func (s *Spool) Close() error {
 	if s == nil {
 		return nil
 	}

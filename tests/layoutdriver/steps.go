@@ -262,6 +262,7 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^spooled initial preparation reads one extracted document at a time and preserves canonical output and failure safety$`, w.spooledPrepare)
 	ctx.Step(`^spooled initial document records are streamed from disposable scratch into the private tree$`, w.spooledDocumentRecords)
 	ctx.Step(`^independent verification reads spooled inputs and rejects altered or missing inputs before publication$`, w.spooledVerification)
+	ctx.Step(`^independent verification streams derived initial document records without retaining their field keys$`, w.spooledVerificationRecords)
 	ctx.Step(`^a durable private input snapshot is streamed verified and never replaces an existing handoff on failure$`, w.durableInputSnapshot)
 	ctx.Step(`^a saved spooled plan reopens and verifies from its private snapshot without retaining all extracted inputs$`, w.spooledHandoff)
 	ctx.Step(`^the initial CLI site build uses the spooled path through a separate prepare and publish$`, w.spooledCLI)
@@ -346,11 +347,18 @@ func (w *world) spooledPrepare() error {
 }
 
 func (w *world) spooledDocumentRecords() error {
-	return w.observe("spooled-document-records", "./build", "TestInitialDocumentRecordSpool", "TestInitialDocumentRecordSpoolFailures")
+	if err := w.observe("spooled-document-records", "./internal/documentrecord", "TestInitialDocumentRecordSpool", "TestInitialDocumentRecordSpoolFailures"); err != nil {
+		return err
+	}
+	return w.observe("spooled-document-records", "./build", "TestInitialDocumentRecordPreparationFailure")
 }
 
 func (w *world) spooledVerification() error {
 	return w.observe("spooled-verification", "./publish", "TestSpooledPlanVerification")
+}
+
+func (w *world) spooledVerificationRecords() error {
+	return w.observe("spooled-verification-records", "./publish", "TestSpooledVerificationDocumentLifetime", "TestSpooledVerificationDocumentScratchFailures")
 }
 
 func (w *world) durableInputSnapshot() error {

@@ -4,12 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/internal/documentrecord"
 	"gitea.local/rcarmo/tsuri/state"
 	"gitea.local/rcarmo/tsuri/tree"
 )
@@ -29,10 +31,20 @@ type privateProof struct {
 
 // checkPrivate derives document contributions and private roots from the
 // published parent and owned changes. It does not certify the public delta.
-func checkPrivate(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelope) (privateProof, error) {
-	proof := privateProof{}
+func checkPrivate(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelope) (proof privateProof, resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return proof, err
+	}
+	var records *documentrecord.Spool
+	if p.Spooled() && p.Parent == nil {
+		var err error
+		records, err = documentrecord.New("")
+		if err != nil {
+			return proof, err
+		}
+		defer func() {
+			resultErr = errors.Join(resultErr, records.Close())
+		}()
 	}
 	base := state.Pointer{Docs: state.Root(format.Root{Role: format.RoleDocs}), Keys: state.Root(format.Root{Role: format.RoleKeys}), URLs: state.Root(format.Root{Role: format.RoleKeys})}
 	if p.Parent != nil {
@@ -203,15 +215,26 @@ func checkPrivate(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelo
 			c := a.Contribution
 			change.After = &format.DocRecord{DocID: change.ID, SourceKey: r.key, Fingerprint: r.fp, Profile: analysis.ProfileFor(doc.Extraction.Language).Name, URL: doc.URL, FieldKeys: c.FieldKeys, Filters: c.Filters, Sorts: c.Sorts, Fragment: c.Fragment}
 		}
-		m := tree.Mutation{Key: format.IDKey(change.ID)}
-		if change.After != nil {
-			item, err := dc.Item(*change.After)
-			if err != nil {
+		if records != nil {
+			if change.After == nil {
+				return proof, invalid("initial verification requires new input")
+			}
+			if err := records.Append(ctx, *change.After); err != nil {
 				return proof, err
 			}
-			m.Item = &item
+			change.After.FieldKeys = nil
+			change.Analysis.Contribution.FieldKeys = nil
+		} else {
+			m := tree.Mutation{Key: format.IDKey(change.ID)}
+			if change.After != nil {
+				item, err := dc.Item(*change.After)
+				if err != nil {
+					return proof, err
+				}
+				m.Item = &item
+			}
+			docEdits = append(docEdits, m)
 		}
-		docEdits = append(docEdits, m)
 		if change.After == nil {
 			keyEdits = append(keyEdits, tree.Mutation{Key: format.TextKey(r.key)})
 		} else if change.Before == nil {
@@ -230,7 +253,22 @@ func checkPrivate(ctx context.Context, fetch tree.Fetch, p *build.Plan, e envelo
 	for _, m := range [][]tree.Mutation{docEdits, keyEdits, urls} {
 		slices.SortFunc(m, func(a, b tree.Mutation) int { return format.Compare(a.Key, b.Key) })
 	}
-	proof.Docs, err = tree.Edit(ctx, fetch, dc, base.Docs.Native(), docEdits)
+	if records == nil {
+		proof.Docs, err = tree.Edit(ctx, fetch, dc, base.Docs.Native(), docEdits)
+	} else {
+		if err = records.Seal(); err == nil {
+			var next func() (tree.Item, bool, error)
+			var closeSource func() error
+			next, closeSource, err = records.Source(ctx)
+			if err == nil {
+				proof.Docs.Root, err = tree.BuildStream(ctx, dc, next, func(object tree.Object) error {
+					proof.Docs.Objects = append(proof.Docs.Objects, object)
+					return nil
+				})
+				err = errors.Join(err, closeSource())
+			}
+		}
+	}
 	if err != nil {
 		return proof, err
 	}

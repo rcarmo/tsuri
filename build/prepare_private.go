@@ -8,11 +8,12 @@ import (
 	"strings"
 
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/internal/documentrecord"
 	"gitea.local/rcarmo/tsuri/state"
 	"gitea.local/rcarmo/tsuri/tree"
 )
 
-func editPrivate(ctx context.Context, fetch tree.Fetch, p *Plan, base state.Pointer, edits []documentEdit, records []format.DocRecord, recordSpool *documentRecordSpool, urls []tree.Mutation, public []tree.Object, released []format.Descriptor) error {
+func editPrivate(ctx context.Context, fetch tree.Fetch, p *Plan, base state.Pointer, edits []documentEdit, records []format.DocRecord, recordSpool *documentrecord.Spool, urls []tree.Mutation, public []tree.Object, released []format.Descriptor) error {
 	dc, kc := privateCollection(format.RoleDocs), privateCollection(format.RoleKeys)
 	rows := map[uint32]format.DocRecord{}
 	for _, row := range records {
@@ -57,7 +58,7 @@ func editPrivate(ctx context.Context, fetch tree.Fetch, p *Plan, base state.Poin
 		}
 		var next func() (tree.Item, bool, error)
 		var closeSource func() error
-		next, closeSource, err = recordSpool.source(ctx)
+		next, closeSource, err = recordSpool.Source(ctx)
 		if err == nil {
 			dr.Root, err = tree.BuildStream(ctx, dc, next, func(object tree.Object) error {
 				dr.Objects = append(dr.Objects, object)

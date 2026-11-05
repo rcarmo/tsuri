@@ -3,6 +3,7 @@ package publish
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -13,6 +14,11 @@ import (
 )
 
 func spooledPlanFixture(t *testing.T) (*state.Store, *build.Plan, *build.ChangeSpool, string) {
+	t.Helper()
+	return spooledPlanFixtureWithCount(t, 2)
+}
+
+func spooledPlanFixtureWithCount(t *testing.T, count int) (*state.Store, *build.Plan, *build.ChangeSpool, string) {
 	t.Helper()
 	ctx := context.Background()
 	base := t.TempDir()
@@ -26,7 +32,8 @@ func spooledPlanFixture(t *testing.T) (*state.Store, *build.Plan, *build.ChangeS
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = spool.Close() })
-	for _, key := range []string{"a", "b"} {
+	for i := 0; i < count; i++ {
+		key := fmt.Sprintf("%06d", i)
 		extraction, err := analysis.ExtractText("alpha beta "+key, "en", 24)
 		if err != nil {
 			t.Fatal(err)

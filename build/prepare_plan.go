@@ -9,6 +9,7 @@ import (
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/internal/documentrecord"
 	"gitea.local/rcarmo/tsuri/state"
 	"gitea.local/rcarmo/tsuri/tree"
 )
@@ -18,15 +19,15 @@ func makePlan(ctx context.Context, s *state.Store, parent *state.Snapshot, input
 }
 
 func makePlanFromInput(ctx context.Context, s *state.Store, parent *state.Snapshot, input ChangeSet, o Options, spool *ChangeSpool) (plan *Plan, resultErr error) {
-	var recordSpool *documentRecordSpool
+	var recordSpool *documentrecord.Spool
 	if spool != nil {
 		var err error
-		recordSpool, err = newDocumentRecordSpool(o.ScratchDir)
+		recordSpool, err = documentrecord.New(o.ScratchDir)
 		if err != nil {
 			return nil, err
 		}
 		defer func() {
-			if err := recordSpool.close(); err != nil {
+			if err := recordSpool.Close(); err != nil {
 				plan = nil
 				resultErr = errors.Join(resultErr, err)
 			}

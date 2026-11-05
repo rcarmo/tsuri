@@ -11,6 +11,7 @@ import (
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
+	"gitea.local/rcarmo/tsuri/internal/documentrecord"
 	"gitea.local/rcarmo/tsuri/state"
 	"gitea.local/rcarmo/tsuri/tree"
 )
@@ -102,7 +103,7 @@ func composeProfiles(ctx context.Context, fetch tree.Fetch, config state.Config,
 	return composeProfilesWithScratch(ctx, fetch, config, parents, edits, "", false, nil)
 }
 
-func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit, scratch string, initial bool, records *documentRecordSpool) (output profileDelta, resultErr error) {
+func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit, scratch string, initial bool, records *documentrecord.Spool) (output profileDelta, resultErr error) {
 	if err := ctx.Err(); err != nil {
 		return profileDelta{}, err
 	}
@@ -237,7 +238,7 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 				return profileDelta{}, err
 			}
 			if records != nil {
-				if err := records.append(ctx, row); err != nil {
+				if err := records.Append(ctx, row); err != nil {
 					return profileDelta{}, err
 				}
 				// Profile composition needs counts, filters, sorts and the fragment
@@ -267,7 +268,7 @@ func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config st
 		}
 	}
 	if records != nil {
-		if err := records.seal(); err != nil {
+		if err := records.Seal(); err != nil {
 			return profileDelta{}, err
 		}
 	}
