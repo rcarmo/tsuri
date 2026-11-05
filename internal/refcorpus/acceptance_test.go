@@ -103,6 +103,13 @@ func syntheticAcceptance(t *testing.T) (MetricsReport, LayoutBudget, string, str
 	return r, b, work, binary, corpus
 }
 
+func TestR65kAcceptanceRejectsMissingMutationInput(t *testing.T) {
+	r, b, work, binary, digest := syntheticAcceptance(t)
+	if err := validateR65k(context.Background(), r, b, work, binary, digest); err == nil {
+		t.Fatal("accepted a report whose mutation inputs do not exist")
+	}
+}
+
 func TestR65kAcceptanceRejectsIncompleteEvidence(t *testing.T) {
 	r, b, work, binary, digest := syntheticAcceptance(t)
 	if err := validateR65k(context.Background(), r, b, work, binary, digest); err != nil {

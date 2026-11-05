@@ -44,6 +44,7 @@ Feature: One content-defined layout supports updates and reads
     Given the complete seeded 65536-page R65k corpus with its reproducible digest
     When the initial build eight mutation batches and seven queries are measured
     Then the corpus binary commands resources and required request traces are identified
+    And the retained mutation inputs match the seeded operation stream
     And retained head manifest and cold query and data phase traces bind the measured generation
     And stored manifest query data and one-page edit costs meet the ratified budgets
     And no-op adds zero public objects or bytes and retains the exact head
