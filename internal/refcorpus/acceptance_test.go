@@ -64,7 +64,12 @@ func syntheticAcceptance(t *testing.T) (MetricsReport, LayoutBudget, string, str
 	}
 	headTag := fmt.Sprintf("%x", sha256.Sum256(head))
 	version := json.RawMessage(fmt.Sprintf(`{"version":"test","format":{"major":%d,"minor":%d},"analyser":%q,"ranking":%q}`, format.Major, format.Minor, format.Analyser, format.Ranking))
-	r := MetricsReport{Schema: "tsuri-metrics-v1", Status: "passed", Profile: R65k(), CorpusDigest: corpus, BinaryDigest: digest, Version: version, OS: "linux", Arch: "amd64", CPUs: 2, InitialGeneration: &GenerationEvidence{Head: head, Manifest: stored}, NoopHeadBefore: head, NoopHeadAfter: append([]byte(nil), head...)}
+	profile := R65k()
+	profile.Pages = 16
+	if err := WriteSite(context.Background(), site, profile); err != nil {
+		t.Fatal(err)
+	}
+	r := MetricsReport{Schema: "tsuri-metrics-v1", Status: "passed", Profile: profile, CorpusDigest: corpus, BinaryDigest: digest, Version: version, OS: "linux", Arch: "amd64", CPUs: 2, InitialGeneration: &GenerationEvidence{Head: head, Manifest: stored}, NoopHeadBefore: head, NoopHeadAfter: append([]byte(nil), head...)}
 	r.VersionCommand = command([]string{"version"}, json.RawMessage(version))
 	names := []string{"initial", "body:1", "body:10", "body:100", "meta:1", "tag:1", "add:1", "remove:1", "noop:1"}
 	for i, name := range names {
@@ -164,7 +169,7 @@ func TestR65kRetainedInitialSite(t *testing.T) {
 
 func TestR65kAcceptanceRejectsMissingMutationInput(t *testing.T) {
 	r, b, work, binary, digest := syntheticAcceptance(t)
-	if err := validateR65k(context.Background(), r, b, work, binary, digest); err == nil {
+	if err := validateR65k(context.Background(), r, b, work, binary, digest, r.Profile); err == nil {
 		t.Fatal("accepted a report whose mutation inputs do not exist")
 	}
 }
@@ -238,9 +243,23 @@ func writeSyntheticInputs(t *testing.T, work string, profile Profile) {
 
 func TestR65kAcceptanceRejectsIncompleteEvidence(t *testing.T) {
 	r, b, work, binary, digest := syntheticAcceptance(t)
-	writeSyntheticInputs(t, work, R65k())
-	if err := validateR65k(context.Background(), r, b, work, binary, digest); err != nil {
+	writeSyntheticInputs(t, work, r.Profile)
+	if err := validateR65k(context.Background(), r, b, work, binary, digest, r.Profile); err != nil {
 		t.Fatalf("complete synthetic fixture: %v", err)
+	}
+	sitePage := filepath.Join(work, "site", "p", "000001", "index.html")
+	originalPage, err := os.ReadFile(sitePage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(sitePage, []byte("altered"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateR65k(context.Background(), r, b, work, binary, digest, r.Profile); err == nil {
+		t.Fatal("accepted changed initial site")
+	}
+	if err := os.WriteFile(sitePage, originalPage, 0600); err != nil {
+		t.Fatal(err)
 	}
 	for _, tc := range []struct {
 		name   string
@@ -266,7 +285,7 @@ func TestR65kAcceptanceRejectsIncompleteEvidence(t *testing.T) {
 			_ = json.Unmarshal(copyRaw, &copyReport)
 			copyBudget := b
 			tc.mutate(&copyReport, &copyBudget)
-			if err := validateR65k(context.Background(), copyReport, copyBudget, work, binary, digest); err == nil {
+			if err := validateR65k(context.Background(), copyReport, copyBudget, work, binary, digest, r.Profile); err == nil {
 				t.Fatal("accepted incomplete or mismatched evidence")
 			}
 		})
@@ -293,7 +312,7 @@ func TestR65kAcceptanceRejectsIncompleteEvidence(t *testing.T) {
 			if err := tc.change(); err != nil {
 				t.Fatal(err)
 			}
-			if err := validateR65k(context.Background(), r, b, work, binary, digest); err == nil {
+			if err := validateR65k(context.Background(), r, b, work, binary, digest, r.Profile); err == nil {
 				t.Fatal("accepted missing or altered mutation input")
 			}
 			if err := os.Remove(input); err != nil && !os.IsNotExist(err) {
@@ -307,7 +326,7 @@ func TestR65kAcceptanceRejectsIncompleteEvidence(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(work, r.Queries[0].Command.Stdout), []byte(`{"total":0}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := validateR65k(context.Background(), r, b, work, binary, digest); err == nil {
+	if err := validateR65k(context.Background(), r, b, work, binary, digest, r.Profile); err == nil {
 		t.Fatal("accepted changed query log")
 	}
 }

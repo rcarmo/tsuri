@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"math"
+	"os"
 	"path/filepath"
 	"reflect"
 	"sort"
@@ -43,14 +44,14 @@ func ValidateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 	if err != nil {
 		return err
 	}
-	return validateR65k(ctx, report, budget, work, binary, digest)
+	return validateR65k(ctx, report, budget, work, binary, digest, R65k())
 }
 
-func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget, work, binary, corpusDigest string) error {
+func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget, work, binary, corpusDigest string, profile Profile) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if report.Schema != "tsuri-metrics-v1" || report.Status != "passed" || report.Error != "" || !reflect.DeepEqual(report.Profile, R65k()) || report.OS == "" || report.Arch == "" || report.CPUs < 1 {
+	if report.Schema != "tsuri-metrics-v1" || report.Status != "passed" || report.Error != "" || !reflect.DeepEqual(report.Profile, profile) || report.OS == "" || report.Arch == "" || report.CPUs < 1 {
 		return invalidAcceptance("report or full profile is invalid")
 	}
 	if !validDigest(corpusDigest) || report.CorpusDigest != corpusDigest || budget.CorpusDigest != corpusDigest || !validDigest(report.BinaryDigest) || budget.BinaryDigest != report.BinaryDigest {
@@ -74,6 +75,9 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 	}
 	work, err = filepath.EvalSymlinks(work)
 	if err != nil {
+		return err
+	}
+	if err := validateInitialSite(ctx, filepath.Join(work, "site"), profile); err != nil {
 		return err
 	}
 	seenLogs := map[string]bool{}
@@ -145,11 +149,11 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 	lastManifest, lastHeadTag := "", ""
 	state, out, site := filepath.Join(work, "state"), filepath.Join(work, "public"), filepath.Join(work, "site")
 	names := []string{"initial", "body:1", "body:10", "body:100", "meta:1", "tag:1", "add:1", "remove:1", "noop:1"}
-	generator, err := New(R65k())
+	generator, err := New(profile)
 	if err != nil {
 		return err
 	}
-	mutator, err := NewMutator(R65k(), R65k().Seed)
+	mutator, err := NewMutator(profile, profile.Seed)
 	if err != nil {
 		return err
 	}
@@ -224,7 +228,7 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 	if lastManifest != string(finalHead.Manifest.Digest) || lastHeadTag != finalHeadTag {
 		return invalidAcceptance("final publication identity differs")
 	}
-	g, _ := New(R65k())
+	g, _ := New(profile)
 	queries := measurementQueries(g)
 	if len(report.Queries) != len(queries) {
 		return invalidAcceptance("query set incomplete")
@@ -278,7 +282,56 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 }
 
 func validateInitialSite(ctx context.Context, site string, profile Profile) error {
-	return nil
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	canonical, err := filepath.EvalSymlinks(site)
+	if err != nil || canonical != site {
+		return invalidAcceptance("initial site missing or symbolic")
+	}
+	generator, err := New(profile)
+	if err != nil {
+		return err
+	}
+	index := 0
+	err = filepath.WalkDir(site, func(path string, entry fs.DirEntry, walkErr error) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if walkErr != nil {
+			return walkErr
+		}
+		if entry.Type()&os.ModeSymlink != 0 {
+			return invalidAcceptance("symbolic initial site entry")
+		}
+		if entry.IsDir() {
+			return nil
+		}
+		if !entry.Type().IsRegular() || index >= profile.Pages {
+			return invalidAcceptance("unexpected initial site entry")
+		}
+		page, err := generator.Page(index, Rev{})
+		if err != nil {
+			return err
+		}
+		rel, err := filepath.Rel(site, path)
+		if err != nil || filepath.ToSlash(rel) != page.Key {
+			return invalidAcceptance("initial site paths differ")
+		}
+		data, err := readBoundedFile(path, int64(len(page.HTML)))
+		if err != nil || !bytes.Equal(data, []byte(page.HTML)) {
+			return invalidAcceptance("initial site contents differ")
+		}
+		index++
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if index != profile.Pages {
+		return invalidAcceptance("initial site is incomplete")
+	}
+	return ctx.Err()
 }
 
 // validateMutationInput regenerates the ordered final records of a batch.
