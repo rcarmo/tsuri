@@ -2,12 +2,15 @@ package refcorpus
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"gitea.local/rcarmo/tsuri/format"
 )
 
 // TestMetricsCLIHelper runs as a child process, allowing the harness to be
@@ -55,7 +58,21 @@ func TestMetricsCLIHelper(t *testing.T) {
 		b, _ := os.ReadFile(filepath.Join(state, "candidate"))
 		os.MkdirAll(filepath.Join(out, "objects"), 0755)
 		os.WriteFile(filepath.Join(out, "objects", string(b)), []byte("object-"+string(b)), 0644)
-		os.WriteFile(filepath.Join(out, "head.json"), b, 0644)
+		manifest, d, err := format.Encode(format.Manifest{Lineage: "synthetic", Revision: 1, Analyser: format.Analyser, Ranking: format.Ranking})
+		if err != nil {
+			os.Exit(3)
+		}
+		head, err := format.EncodeHead(format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: format.FileRef{Path: d.Path(), Digest: d.Digest, Size: d.StoredSize}})
+		if err != nil {
+			os.Exit(3)
+		}
+		os.MkdirAll(filepath.Join(out, "manifests"), 0755)
+		os.WriteFile(filepath.Join(out, filepath.FromSlash(d.Path())), manifest, 0644)
+		// The synthetic generation marker preserves an observable head change.
+		if string(b) == "B" {
+			head = append(head, '\n')
+		}
+		os.WriteFile(filepath.Join(out, "head.json"), head, 0644)
 		os.WriteFile(filepath.Join(state, "current"), b, 0644)
 		fmt.Println(`{}`)
 	case "search":
@@ -104,7 +121,7 @@ func TestMeasureOutputChangesAndMissingTraces(t *testing.T) {
 		t.Fatal(err)
 	}
 	initial, edit, noop := r.Operations[0], r.Operations[1], r.Operations[2]
-	if initial.AddedObjects != 1 || initial.AddedBytes != 8 || !initial.HeadChanged || edit.AddedObjects != 1 || edit.AddedBytes != 8 || !edit.HeadChanged || noop.HeadChanged || noop.AddedObjects != 0 || noop.AddedBytes != 0 {
+	if initial.AddedObjects != 2 || initial.AddedBytes <= 8 || !initial.HeadChanged || edit.AddedObjects != 1 || edit.AddedBytes != 8 || !edit.HeadChanged || noop.HeadChanged || noop.AddedObjects != 0 || noop.AddedBytes != 0 {
 		t.Fatalf("wrong deltas: %+v", r.Operations)
 	}
 	for i, op := range r.Operations {
@@ -208,6 +225,42 @@ func TestMeasureColdExactTrace(t *testing.T) {
 type fetchedPathForTest struct {
 	Path  string `json:"path"`
 	Bytes int64  `json:"stored_bytes"`
+}
+
+func TestMeasureRetainsGenerationEvidence(t *testing.T) {
+	r, err := helperMeasure(t, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var evidence struct {
+		Initial struct {
+			Head     []byte `json:"head"`
+			Manifest []byte `json:"manifest"`
+		} `json:"initial_generation"`
+		Before []byte `json:"noop_head_before"`
+		After  []byte `json:"noop_head_after"`
+	}
+	if err := json.Unmarshal(raw, &evidence); err != nil {
+		t.Fatal(err)
+	}
+	if len(evidence.Initial.Head) == 0 || len(evidence.Initial.Manifest) == 0 || len(evidence.Before) == 0 || string(evidence.Before) != string(evidence.After) {
+		t.Fatalf("missing retained generation bytes: %s", raw)
+	}
+	head, err := format.DecodeHead(evidence.Initial.Head)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := format.DecodeManifest(head.Manifest, evidence.Initial.Manifest); err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(evidence.Initial.Manifest)
+	if fmt.Sprintf("%x", sum) != string(head.Manifest.Digest) {
+		t.Fatal("manifest identity differs")
+	}
 }
 
 func TestParseBatchesRejectsInvalidInput(t *testing.T) {

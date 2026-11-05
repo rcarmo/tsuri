@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -91,6 +92,21 @@ type QueryMetrics struct {
 	Bytes    *int64         `json:"stored_bytes"`
 }
 
+// FetchTrace records one successful public read.
+type FetchTrace struct {
+	Path  string `json:"path"`
+	Bytes int64  `json:"stored_bytes"`
+}
+
+// ColdExactMetrics records the phases of one fresh, one-result search.
+type ColdExactMetrics struct {
+	Command CommandMetrics `json:"command"`
+	Total   int            `json:"total"`
+	Open    []FetchTrace   `json:"open"`
+	Query   []FetchTrace   `json:"query"`
+	Data    []FetchTrace   `json:"data"`
+}
+
 // MetricsReport is the portable, layout-independent measurement record.
 type MetricsReport struct {
 	Schema       string             `json:"schema"`
@@ -105,6 +121,7 @@ type MetricsReport struct {
 	CPUs         int                `json:"cpus"`
 	Operations   []OperationMetrics `json:"operations"`
 	Queries      []QueryMetrics     `json:"queries"`
+	ColdExact    *ColdExactMetrics  `json:"cold_exact,omitempty"`
 }
 
 // WriteReport publishes a report atomically on its destination filesystem.
@@ -330,6 +347,48 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 		}
 		report.Queries = append(report.Queries, metric)
 	}
+	if o.Trace {
+		q := measurementQueries(g)[0]
+		args := []string{"search", "--out", out, "--profile", q.profile, "--limit", "1", "--trace", q.text}
+		cmd, raw, e := runner.run(ctx, args...)
+		if e != nil {
+			err = e
+			return
+		}
+		report.ColdExact, err = parseColdExact(cmd, raw)
+		if err != nil {
+			return
+		}
+	}
 	report.Status = "passed"
 	return
+}
+
+func parseColdExact(command CommandMetrics, raw []byte) (*ColdExactMetrics, error) {
+	var response struct {
+		Total   *int              `json:"total"`
+		Results []json.RawMessage `json:"results"`
+		Fetched []FetchTrace      `json:"fetched"`
+		Phases  *struct {
+			Open  []FetchTrace   `json:"open"`
+			Query []FetchTrace   `json:"query"`
+			Data  [][]FetchTrace `json:"data"`
+		} `json:"fetch_phases"`
+	}
+	if err := json.Unmarshal(raw, &response); err != nil || response.Total == nil || *response.Total < 1 || len(response.Results) != 1 || response.Fetched == nil || response.Phases == nil || response.Phases.Open == nil || response.Phases.Query == nil || len(response.Phases.Data) != 1 || response.Phases.Data[0] == nil {
+		return nil, fmt.Errorf("refcorpus: incomplete cold exact trace")
+	}
+	phases := response.Phases
+	joined := append(append(append([]FetchTrace{}, phases.Open...), phases.Query...), phases.Data[0]...)
+	if len(joined) != len(response.Fetched) {
+		return nil, fmt.Errorf("refcorpus: cold trace phases do not partition fetches")
+	}
+	var total int64
+	for i, fetch := range joined {
+		if fetch.Path == "" || fetch.Bytes < 0 || total > math.MaxInt64-fetch.Bytes || fetch != response.Fetched[i] {
+			return nil, fmt.Errorf("refcorpus: invalid cold trace fetch")
+		}
+		total += fetch.Bytes
+	}
+	return &ColdExactMetrics{Command: command, Total: *response.Total, Open: phases.Open, Query: phases.Query, Data: phases.Data[0]}, nil
 }
