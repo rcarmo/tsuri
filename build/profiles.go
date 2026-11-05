@@ -3,6 +3,7 @@ package build
 import (
 	"context"
 	"math"
+	"os"
 	"slices"
 	"sort"
 
@@ -93,9 +94,13 @@ func validateProfileSet(profiles []format.Profile) error {
 	return (format.Manifest{Lineage: "profiles", Revision: 1, Analyser: format.Analyser, Ranking: format.Ranking, Profiles: profiles}).Validate()
 }
 
-// composeProfiles is Prepare's pure public-collection stage. URL ownership and
-// ID allocation belong to the private controller, not to this stage.
+// composeProfiles derives the public delta. URL ownership and ID allocation
+// belong to the private controller.
 func composeProfiles(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit) (profileDelta, error) {
+	return composeProfilesWithScratch(ctx, fetch, config, parents, edits, "", false)
+}
+
+func composeProfilesWithScratch(ctx context.Context, fetch tree.Fetch, config state.Config, parents []format.Profile, edits []documentEdit, scratch string, initial bool) (profileDelta, error) {
 	if err := ctx.Err(); err != nil {
 		return profileDelta{}, err
 	}
@@ -202,7 +207,7 @@ func composeProfiles(ctx context.Context, fetch tree.Fetch, config state.Config,
 		}
 	}
 	for _, name := range ordered(work) {
-		p, err := composeOneProfile(ctx, fetch, name, names, work[name], &delta)
+		p, err := composeOneProfile(ctx, fetch, name, names, work[name], &delta, scratch, initial)
 		if err != nil {
 			return profileDelta{}, err
 		}
@@ -240,7 +245,7 @@ func emptyProfile(name string, names []string) format.Profile {
 	return p
 }
 
-func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names []string, work *profileWork, delta *publicDelta) (*format.Profile, error) {
+func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names []string, work *profileWork, delta *publicDelta, scratch string, initial bool) (*format.Profile, error) {
 	parent := emptyProfile(name, names)
 	if work.parent != nil {
 		parent = *work.parent
@@ -353,19 +358,26 @@ func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names
 		return nil, invalid("statistics field aggregate length differs")
 	}
 	for i, field := range names {
-		result, err := index.EditTerms(ctx, fetch, name, field, parent.Fields[i].Terms, fields[i])
+		var root format.Root
+		if initial {
+			root, err = initialTerms(ctx, name, field, scratch, fields[i], delta)
+		} else {
+			var result tree.Result
+			result, err = index.EditTerms(ctx, fetch, name, field, parent.Fields[i].Terms, fields[i])
+			root = result.Root
+			delta.add(result)
+		}
 		if err != nil {
 			return nil, err
 		}
-		delta.add(result)
-		p.Fields[i].Terms = result.Root
+		p.Fields[i].Terms = root
 		if count > 0 {
 			if aggregate[2*i] > math.MaxUint32 {
 				return nil, invalid("field document count overflow")
 			}
 			p.Fields[i].Documents = uint32(aggregate[2*i])
 			p.Fields[i].TotalWords = aggregate[2*i+1]
-		} else if len(result.Root.Entries) != 0 {
+		} else if len(root.Entries) != 0 {
 			return nil, invalid("empty profile retains term rows")
 		}
 	}
@@ -376,6 +388,38 @@ func composeOneProfile(ctx context.Context, fetch tree.Fetch, name string, names
 		return nil, nil
 	}
 	return &p, nil
+}
+
+// initialTerms spools an empty parent's occurrences without building the
+// corpus-wide key-to-postings map used by the incremental editor.
+func initialTerms(ctx context.Context, profile, field, scratch string, changes []index.FieldChange, delta *publicDelta) (format.Root, error) {
+	if scratch == "" {
+		scratch = os.TempDir()
+	}
+	document, term := 0, 0
+	return index.BuildTermsSorted(ctx, profile, field, scratch, 32768, func() (index.TermOccurrence, bool, error) {
+		for document < len(changes) {
+			change := changes[document]
+			if change.Before != nil || change.After == nil {
+				return index.TermOccurrence{}, false, invalid("initial terms require new fields")
+			}
+			a := change.After
+			if a.Version != format.Analyser || a.Profile != profile {
+				return index.TermOccurrence{}, false, &format.Error{Code: format.CodeAnalyser, Message: "analysis differs from field context"}
+			}
+			if term < len(a.Terms) {
+				row := index.TermOccurrence{ID: change.ID, WordCount: a.WordCount, Term: a.Terms[term]}
+				term++
+				return row, true, nil
+			}
+			document++
+			term = 0
+		}
+		return index.TermOccurrence{}, false, nil
+	}, func(object tree.Object) error {
+		delta.objects[object.Descriptor.Digest] = object
+		return nil
+	})
 }
 
 func filterMap(rows []format.Filter) map[string][]string {

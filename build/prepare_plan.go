@@ -258,7 +258,7 @@ func makePlan(ctx context.Context, s *state.Store, parent *state.Snapshot, input
 		if old != nil {
 			prior = old.Profiles
 		}
-		delta, e := composeProfiles(ctx, s.Fetch, o.Config, prior, edits)
+		delta, e := composeProfilesWithScratch(ctx, s.Fetch, o.Config, prior, edits, o.ScratchDir, parent == nil)
 		if e != nil {
 			return nil, e
 		}
