@@ -68,9 +68,9 @@ func TestSelectionRouteIDInputs(t *testing.T) {
 }
 func TestSelectionNamedFilterPaths(t *testing.T) {
 	f := selectionFixture(t)
-	rows := make([]any, 1200)
+	rows := make([]any, 20000)
 	for i := range rows {
-		rows[i] = format.Membership{Field: "tag", Value: fmt.Sprintf("v%04d", i), Count: 1, Body: format.MemberBody{Docs: []uint32{7}}}
+		rows[i] = format.Membership{Field: "tag", Value: fmt.Sprintf("v%05d", i), Count: 1, Body: format.MemberBody{Docs: []uint32{7}}}
 	}
 	col := tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}
 	built := selectionTree(t, f, col, rows)
@@ -86,7 +86,7 @@ func TestSelectionNamedFilterPaths(t *testing.T) {
 		}
 		records[o.Descriptor.Digest] = r
 	}
-	key := "tag\x00v0400"
+	key := "tag\x00v00400"
 	var walk func([]format.Entry)
 	walk = func(entries []format.Entry) {
 		for _, e := range entries {
@@ -99,7 +99,7 @@ func TestSelectionNamedFilterPaths(t *testing.T) {
 		}
 	}
 	walk(built.Root.Entries)
-	out, err := driveQuery(t, f.e.BeginQuery(Request{Profile: "en", Filters: []Filter{{Field: "tag", All: []string{"v0400"}}}}))
+	out, err := driveQuery(t, f.e.BeginQuery(Request{Profile: "en", Filters: []Filter{{Field: "tag", All: []string{"v00400"}}}}))
 	if err != nil || !reflect.DeepEqual(queryIDs(out), []uint32{7}) {
 		t.Fatal(out, err)
 	}

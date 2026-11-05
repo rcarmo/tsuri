@@ -126,12 +126,12 @@ func canonicalPostingFixture(t *testing.T) *postingRouteFixture {
 	c := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: "common"}}
 	var items []tree.Item
 	var rows []format.Posting
-	for i := range 420 {
+	for i := range 4000 {
 		id := uint32(i * 1000000)
 		if i == 1 {
 			id = 7
 		}
-		if i == 419 {
+		if i == 3999 {
 			id = ^uint32(0)
 		}
 		positions := make([]uint32, 64)
@@ -372,7 +372,7 @@ func TestPostingMatcherLateFailure(t *testing.T) {
 		paths := postingRouteOracle(f, 0, ^uint32(0))
 		last := paths[len(paths)-1]
 		collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
-		item, err := collection.Item(format.Term{Key: "common", DF: 420, Body: format.PostingBody{Chunked: true, Root: f.root}})
+		item, err := collection.Item(format.Term{Key: "common", DF: 4000, Body: format.PostingBody{Chunked: true, Root: f.root}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -389,13 +389,13 @@ func TestPostingMatcherLateFailure(t *testing.T) {
 		f.e.options.CacheBytes = -1
 		q := f.e.beginRequest()
 		words := map[uint32]uint32{}
-		c, err := newFieldMatcher(context.Background(), q, "en", format.Field{Name: "body", Documents: 420, TotalWords: 420 * 64, Terms: built.Root}, matchClause{words: []analysis.QueryWord{matchWord("common")}}, &words)
+		c, err := newFieldMatcher(context.Background(), q, "en", format.Field{Name: "body", Documents: 4000, TotalWords: 4000 * 64, Terms: built.Root}, matchClause{words: []analysis.QueryWord{matchWord("common")}}, &words)
 		if err != nil {
 			t.Fatal(err)
 		}
 		units, err := driveField(t, c, staged)
 		var typed *Error
-		if !errors.As(err, &typed) || typed.Code != format.CodeDigest || typed.Path != last || units != nil || len(words) == 0 || len(words) >= 420 || q.live || len(q.seen) != 0 {
+		if !errors.As(err, &typed) || typed.Code != format.CodeDigest || typed.Path != last || units != nil || len(words) == 0 || len(words) >= 4000 || q.live || len(q.seen) != 0 {
 			t.Fatalf("A-SC026-020: late failure=%v consumed%d", err, len(words))
 		}
 		var got []string

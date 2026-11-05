@@ -137,7 +137,7 @@ func TestPrepareSharedLookupIntervals(t *testing.T) {
 	o := prepareOptions()
 	docs := []Document{}
 	for i := 0; i < 500; i++ {
-		key := fmt.Sprintf("/key/%04d/%s", i, strings.Repeat("k", 400))
+		key := fmt.Sprintf("/key/%04d/%s", i, strings.Repeat("k", 1800))
 		doc := document(t, key)
 		doc.URL = key
 		docs = append(docs, doc)

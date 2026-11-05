@@ -64,7 +64,7 @@ func TestStreamAllRoles(t *testing.T) {
 
 func TestStreamEarlyEmission(t *testing.T) {
 	c := keyCollection()
-	items := keyItems(t, 600)
+	items := keyItems(t, 4000)
 	next := streamItems(items)
 	read := 0
 	first := -1

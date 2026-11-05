@@ -14,9 +14,9 @@ import (
 )
 
 func sparsePostingDocuments() []FieldDocument {
-	docs := make([]FieldDocument, 2400)
+	docs := make([]FieldDocument, 9600)
 	for i := range docs {
-		id := uint32(i * 1000000)
+		id := uint32(i * 400000)
 		if i == 1 {
 			id = 7
 		}
@@ -45,7 +45,7 @@ func TestPostingAssemblySparseOracle(t *testing.T) {
 		t.Fatal(err)
 	}
 	terms := readTerms(t, before)
-	if len(terms) != 2 || terms[0].Key != "w:common" || terms[0].DF != 2400 || !terms[0].Body.Chunked || terms[1].Key != "w:rare" || terms[1].DF != 2 || terms[1].Body.Chunked {
+	if len(terms) != 2 || terms[0].Key != "w:common" || terms[0].DF != 9600 || !terms[0].Body.Chunked || terms[1].Key != "w:rare" || terms[1].DF != 2 || terms[1].Body.Chunked {
 		t.Fatal("A-SC026-017: fixture is not mixed sparse canonical postings")
 	}
 	chunks := 0

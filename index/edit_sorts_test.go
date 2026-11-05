@@ -212,7 +212,7 @@ func TestEditSortsTypeChanges(t *testing.T) {
 }
 
 func TestEditSortsBoundedPoint(t *testing.T) {
-	docs := make([]sortDocument, 10000)
+	docs := make([]sortDocument, 40000)
 	for i := range docs {
 		docs[i] = sortDocument{id: uint32(i), rows: []format.DocSort{{Field: "n", Type: 0, Value: strconv.Itoa(i)}}}
 	}

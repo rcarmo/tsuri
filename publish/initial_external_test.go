@@ -48,7 +48,7 @@ func TestInitialVerificationTermLifetime(t *testing.T) {
 }
 
 func TestSpooledVerificationDocumentLifetime(t *testing.T) {
-	s, p, _, _ := spooledPlanFixtureWithCount(t, 180)
+	s, p, _, _ := spooledPlanFixtureWithCount(t, 1440)
 	scratch := t.TempDir()
 	t.Setenv("TMPDIR", scratch)
 	before := objectFiles(t, s)
@@ -82,7 +82,7 @@ func TestSpooledVerificationDocumentLifetime(t *testing.T) {
 func TestSpooledVerificationDocumentScratchFailures(t *testing.T) {
 	for _, mode := range []string{"unavailable", "removed", "altered", "cancelled"} {
 		t.Run(mode, func(t *testing.T) {
-			s, p, _, _ := spooledPlanFixtureWithCount(t, 180)
+			s, p, _, _ := spooledPlanFixtureWithCount(t, 1440)
 			scratch := t.TempDir()
 			if mode == "unavailable" {
 				t.Setenv("TMPDIR", filepath.Join(scratch, "missing"))

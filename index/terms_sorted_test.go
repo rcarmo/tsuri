@@ -57,11 +57,11 @@ func TestSortedTermsCanonical(t *testing.T) {
 	}
 }
 
-// The 4,000 ordered rows span exactly two initial runs. During the first
+// The 8,000 ordered rows span exactly two initial runs. During the first
 // posting emission, direct merge keeps only those runs in scratch.
 func TestSortedTermsDirectFinalMerge(t *testing.T) {
 	scratch := t.TempDir()
-	rows := occurrences(largeTerms(1000))
+	rows := occurrences(largeTerms(8000))
 	if len(rows) < 2 {
 		t.Fatal("fixture needs multiple occurrences")
 	}

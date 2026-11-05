@@ -33,7 +33,7 @@ func routedFixture(t testing.TB) *routeFixture {
 	c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
 	var keys []string
 	for _, prefix := range []string{"alpha", "βήτα", "魚", "\U0010ffff"} {
-		for i := range 400 {
+		for i := range 3000 {
 			keys = append(keys, fmt.Sprintf("%s%04d-", prefix, i)+strings.Repeat("x", 64))
 		}
 	}

@@ -152,7 +152,7 @@ func TestBuildTermsChunked(t *testing.T) {
 }
 
 func TestBuildTermsSurfaceLocality(t *testing.T) {
-	documents := largeTerms(10000)
+	documents := largeTerms(40000)
 	before, err := BuildTerms(context.Background(), "en", "body", documents)
 	if err != nil {
 		t.Fatal(err)

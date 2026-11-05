@@ -109,8 +109,8 @@ func TestSC070ChunkEdges(t *testing.T) {
 		code   format.Code
 	}{
 		{"empty", format.RoleKeys, 0, nil, nil, ""},
-		{"oversized item", format.RoleKeys, 0, []Point{{format.TextKey("a"), 100000}, {format.TextKey("b"), 1}}, []int{1, 2}, ""},
-		{"max lookahead", format.RoleKeys, 0, []Point{{format.TextKey("a"), 18000}, {format.TextKey("b"), 18000}}, []int{1, 2}, ""},
+		{"oversized item", format.RoleKeys, 0, []Point{{format.TextKey("a"), 300000}, {format.TextKey("b"), 1}}, []int{1, 2}, ""},
+		{"max lookahead", format.RoleKeys, 0, []Point{{format.TextKey("a"), 140000}, {format.TextKey("b"), 140000}}, []int{1, 2}, ""},
 		{"zero size", format.RoleKeys, 0, []Point{{format.TextKey("a"), 0}}, nil, format.CodeInvalid},
 		{"duplicate", format.RoleKeys, 0, []Point{{format.TextKey("a"), 1}, {format.TextKey("a"), 1}}, nil, format.CodeDuplicate},
 		{"unordered", format.RoleKeys, 0, []Point{{format.TextKey("z"), 1}, {format.TextKey("a"), 1}}, nil, format.CodeOrder},

@@ -32,7 +32,7 @@ func TestSC075FreeIDAllocationWithoutScan(t *testing.T) {
 	const count = 4096
 	docs := make([]build.Document, count)
 	changes := make([]build.Change, count)
-	padding := strings.Repeat("x", 140)
+	padding := strings.Repeat("x", 700)
 	for i := range docs {
 		docs[i] = build.Document{SourceKey: fmt.Sprintf("key-%05d-%s", i, padding), URL: fmt.Sprintf("/doc-%05d", i), Title: "Title", Extraction: text}
 		changes[i] = build.Change{Upsert: &docs[i]}

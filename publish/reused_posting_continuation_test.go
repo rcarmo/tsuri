@@ -43,7 +43,7 @@ func reusedPostingFixture(t *testing.T) (*state.Store, *build.Plan, []build.Docu
 	t.Helper()
 	ctx := context.Background()
 	s, _, doc, opts := preparedEnvelope(t)
-	extraction, err := analysis.ExtractText(strings.Repeat("alpha beta ", 160), "en", 24)
+	extraction, err := analysis.ExtractText(strings.Repeat("alpha beta ", 640), "en", 24)
 	if err != nil {
 		t.Fatal(err)
 	}

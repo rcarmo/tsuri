@@ -57,7 +57,7 @@ func TestBuildGenerationChunkedClosure(t *testing.T) {
 	extraction.Fields = &analysis.Fields{Filters: map[string][]string{"tag": {"all"}}}
 	docs := make([]Document, 4200)
 	for i := range docs {
-		docs[i] = Document{ID: uint32(i), URL: fmt.Sprintf("/doc/%d/%s", i, strings.Repeat("x", 200)), Extraction: extraction}
+		docs[i] = Document{ID: uint32(i), URL: fmt.Sprintf("/doc/%d/%s", i, strings.Repeat("x", 2000)), Extraction: extraction}
 	}
 	result, err := BuildGeneration(context.Background(), GenerationOptions{Lineage: "chunks", Revision: 1}, docs)
 	if err != nil {

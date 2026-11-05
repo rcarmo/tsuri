@@ -208,7 +208,7 @@ func TestDataFailurePreservesQueryAdmission(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if f.e.CacheStats().PendingObjects < 2 {
+	if f.e.CacheStats().PendingObjects < 1 {
 		t.Fatal("data dependencies were not pending before fragment failure")
 	}
 	if err := c.Supply(ctx, need, nil, errors.New("missing fragment")); CodeOf(err) != CodeFetch {
@@ -223,7 +223,7 @@ func TestDataFailurePreservesQueryAdmission(t *testing.T) {
 	if err != nil || fragment == nil || result.DocID != ref.DocID || !reflect.DeepEqual(result.Reference(), ref) || f.e.CacheStats().PendingObjects != 0 {
 		t.Fatalf("A-SC026-014: repaired data=%+v %v", result, err)
 	}
-	if len(f.f.requests) != 3 || f.f.requests[2].Path != need.Path {
+	if len(f.f.requests) != 2 || f.f.requests[1].Path != need.Path {
 		t.Fatalf("A-SC026-014: failed dependencies were not refetched: %v", f.f.requests)
 	}
 	for d, cached := range committed {
@@ -251,7 +251,7 @@ func TestDataRefreshCheckpoints(t *testing.T) {
 	f.f.files["head.json"] = head
 	f.f.requests = nil
 	result, fragment, err = f.e.Data(ctx, ref)
-	if err != nil || fragment == nil || result.DocID != ref.DocID || f.e.Generation() != generation || f.e.opened != f.now || len(f.f.requests) != 4 || f.f.requests[0].Path != "head.json" {
+	if err != nil || fragment == nil || result.DocID != ref.DocID || f.e.Generation() != generation || f.e.opened != f.now || len(f.f.requests) != 3 || f.f.requests[0].Path != "head.json" {
 		t.Fatalf("A-SC026-014: same-head repair failed: %+v %v %v", result, err, f.f.requests)
 	}
 	m := f.generation.Manifest

@@ -22,7 +22,7 @@ func dataReference(t testing.TB, f *queryFixture) ResultReference {
 	return r.Results[0].Reference()
 }
 func TestDataFailureMatrix(t *testing.T) {
-	for _, kind := range []string{"metadata", "stats", "values", "fragment"} {
+	for _, kind := range []string{"metadata", "values", "fragment"} {
 		for _, action := range []string{"transport", "foreign", "duplicate", "cancel", "close", "query", "data", "refresh"} {
 			t.Run(kind+"/"+action, func(t *testing.T) {
 				f := reviewedQueryFixture(t)
@@ -41,7 +41,7 @@ func TestDataFailureMatrix(t *testing.T) {
 						t.Fatal("no suspension", err)
 					}
 					n := *step.Need
-					match := kind == "metadata" && n.Path == "head.json" || kind == "stats" && c.route != nil && c.phase == 0 || kind == "values" && c.route != nil && c.phase == 1 || kind == "fragment" && c.record != nil
+					match := kind == "metadata" && n.Path == "head.json" || kind == "values" && c.route != nil && c.phase == 0 || kind == "fragment" && c.record != nil
 					if !match {
 						raw, fe := f.f.Fetch(ctx, n.Path, n.Limit)
 						if err = c.Supply(ctx, n, raw, fe); err != nil {
@@ -106,7 +106,7 @@ func TestDataFailureMatrix(t *testing.T) {
 	}
 }
 func TestDataCachedReentrancy(t *testing.T) {
-	for _, phase := range []int{0, 1, 2} {
+	for _, phase := range []int{0, 1} {
 		for _, replace := range []bool{false, true} {
 			f := reviewedQueryFixture(t)
 			ref := dataReference(t, f)
@@ -158,13 +158,11 @@ func TestDataInvalidPreservesWork(t *testing.T) {
 	}
 }
 func TestDataMissingRowsAndFragment(t *testing.T) {
-	for _, kind := range []string{"stats", "values", "fragment", "identity", "length", "field-display"} {
+	for _, kind := range []string{"values", "fragment", "identity", "length", "field-display"} {
 		f := reviewedQueryFixture(t)
 		ref := dataReference(t, f)
 		p := &f.e.manifest.Profiles[0]
 		switch kind {
-		case "stats":
-			p.Stats = selectionTree(t, f, tree.Collection{Role: format.RoleStats, FieldCount: uint32(len(p.Fields)), Context: format.Context{Profile: "en"}}, []any{format.StatRow{DocDelta: 8, Fields: []format.FieldWords{{Field: 0, Words: 3}, {Field: 1, Words: 1}}}}).Root
 		case "values":
 			p.Values = selectionTree(t, f, tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: "en"}}, []any{}).Root
 		default:

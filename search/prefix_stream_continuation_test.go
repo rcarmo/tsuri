@@ -13,16 +13,19 @@ import (
 	"gitea.local/rcarmo/tsuri/tree"
 )
 
+// prefixTerms exceeds one 64 KiB term leaf with 1.5 KiB keys.
+const prefixTerms = 200
+
 func streamPrefixFixture(t testing.TB) (*matchFixture, []string) {
 	t.Helper()
 	f, _, _ := fixture(t)
 	collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body"}}
 	var items []tree.Item
-	for i := range 32 {
-		key := fmt.Sprintf("prefix%02d", i) + strings.Repeat("x", 256)
+	for i := range prefixTerms {
+		key := fmt.Sprintf("prefix%03d", i) + strings.Repeat("x", 1500)
 		rows := []format.Posting{
-			{DocDelta: 7, WordCount: 32, Surfaces: []string{"prefix00"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}},
-			{DocDelta: ^uint32(0) - 7, WordCount: 32, Surfaces: []string{"prefix00"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}},
+			{DocDelta: 7, WordCount: prefixTerms, Surfaces: []string{"prefix000"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}},
+			{DocDelta: ^uint32(0) - 7, WordCount: prefixTerms, Surfaces: []string{"prefix000"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}},
 		}
 		item, err := collection.Item(format.Term{Key: key, DF: 2, Body: format.PostingBody{Postings: rows}})
 		if err != nil {
@@ -73,7 +76,7 @@ func streamPrefixFixture(t testing.TB) (*matchFixture, []string) {
 	}
 	e.options.CacheBytes = -1
 	f.requests = nil
-	return &matchFixture{e: e, f: f, profile: "en", field: format.Field{Name: "body", Documents: 2, TotalWords: 64, Terms: built.Root}}, paths
+	return &matchFixture{e: e, f: f, profile: "en", field: format.Field{Name: "body", Documents: 2, TotalWords: 2 * prefixTerms, Terms: built.Root}}, paths
 }
 
 func TestPrefixStreamConsumption(t *testing.T) {
@@ -107,13 +110,13 @@ func TestPrefixStreamConsumption(t *testing.T) {
 						t.Fatalf("A-SC026-010: late failure=%v units=%v words=%v", err, units, words)
 					}
 				} else {
-					if err != nil || len(units) != 1 || !reflect.DeepEqual(words, map[uint32]uint32{7: 32, ^uint32(0): 32}) {
+					if err != nil || len(units) != 1 || !reflect.DeepEqual(words, map[uint32]uint32{7: prefixTerms, ^uint32(0): prefixTerms}) {
 						t.Fatalf("A-SC026-010: prefix=%v words=%v", err, words)
 					}
 					want := map[uint32][]occurrence{}
 					for _, id := range []uint32{7, ^uint32(0)} {
-						for position := range uint32(32) {
-							want[id] = append(want[id], expected(position, 18, false))
+						for position := range uint32(prefixTerms) {
+							want[id] = append(want[id], expected(position, 16, false))
 						}
 					}
 					wantOccurrences(t, units[0], want)

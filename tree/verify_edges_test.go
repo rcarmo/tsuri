@@ -71,9 +71,9 @@ func TestVerifyCanonicalAllRoles(t *testing.T) {
 }
 func TestVerifyCanonicalInternalCuts(t *testing.T) {
 	c := keyCollection()
-	items := make([]Item, 3000)
+	items := make([]Item, 12000)
 	for i := range items {
-		item, e := c.Item(format.KeyRow{SourceKey: fmt.Sprintf("%06d-%s", i, strings.Repeat("x", 700)), DocID: uint32(i)})
+		item, e := c.Item(format.KeyRow{SourceKey: fmt.Sprintf("%06d-%s", i, strings.Repeat("x", 1200)), DocID: uint32(i)})
 		if e != nil {
 			t.Fatal(e)
 		}

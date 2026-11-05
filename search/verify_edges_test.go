@@ -20,7 +20,7 @@ func TestVerifyChunkedClosure(t *testing.T) {
 	docs := make([]index.Document, 4200)
 	for i := range docs {
 		docs[i] = queryDocument(t, uint32(i), "red red blue", "red", nil)
-		docs[i].URL += "/" + strings.Repeat("x", 200)
+		docs[i].URL += "/" + strings.Repeat("x", 2000)
 		docs[i].Extraction.Fields = &analysis.Fields{Filters: map[string][]string{"tag": {"common"}}, Sorts: map[string]analysis.SortValue{"number": {Type: "number", Value: fmt.Sprint(i)}}}
 	}
 	f := queryFixtureFor(t, docs, nil)
@@ -32,7 +32,7 @@ func TestVerifyChunkedClosure(t *testing.T) {
 	}
 	sort.Strings(want)
 	if !kinds[format.KindPostingChunk] || !kinds[format.KindMemberChunk] || !kinds[format.KindNode] {
-		t.Fatal("fixture not chunked")
+		t.Fatal("fixture not chunked", kinds)
 	}
 	got, err := Verify(context.Background(), f.f)
 	if err != nil || !reflect.DeepEqual(got, want) {

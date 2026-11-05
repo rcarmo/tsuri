@@ -29,9 +29,8 @@ type DataCursor struct {
 	profile     format.Profile
 	result      Result
 	fragment    format.Descriptor
-	words       []format.FieldWords
 	need        *Need
-	phase       int // statistics, values, fragment, complete
+	phase       int // values, fragment
 	resolveOnly bool
 	done        bool
 	terminal    error
@@ -116,7 +115,6 @@ func (c *DataCursor) release() {
 	c.profile = format.Profile{}
 	c.result = Result{}
 	c.fragment = format.Descriptor{}
-	c.words = nil
 	c.need = nil
 	c.done = true
 }
@@ -189,43 +187,9 @@ func (c *DataCursor) begin(ctx context.Context) error {
 	}
 	c.q = c.e.startRequest()
 	key := format.IDKey(c.ref.DocID)
-	r, err := newRoute(ctx, c.q, tree.Collection{Role: format.RoleStats, FieldCount: uint32(len(c.profile.Fields)), Context: format.Context{Profile: c.profile.Name}}, c.profile.Stats, routeSpan{Low: &key, High: &key})
+	r, err := newRoute(ctx, c.q, tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: c.profile.Name}}, c.profile.Values, routeSpan{Low: &key, High: &key})
 	c.route = r
 	return err
-}
-func (c *DataCursor) stats(ctx context.Context, leaf *format.StatsLeaf) error {
-	var id uint32
-	for _, row := range leaf.Rows {
-		if err := c.guard(ctx); err != nil {
-			return err
-		}
-		id += row.DocDelta
-		if id != c.ref.DocID {
-			continue
-		}
-		c.found = true
-		c.words = ownedSlice(row.Fields)
-		for _, loc := range c.ref.Locations {
-			index := -1
-			for i, f := range c.profile.Fields {
-				if f.Name == loc.Field {
-					index = i
-					break
-				}
-			}
-			ok := false
-			for _, f := range row.Fields {
-				if int(f.Field) == index && f.Words == loc.WordCount {
-					ok = true
-					break
-				}
-			}
-			if !ok {
-				return c.invalid("reference field length or membership differs")
-			}
-		}
-	}
-	return nil
 }
 func (c *DataCursor) values(ctx context.Context, leaf *format.ValuesLeaf) error {
 	var id uint32
@@ -248,11 +212,8 @@ func (c *DataCursor) checkFragment(record format.Record) error {
 	if !ok || f.DocID != c.ref.DocID || f.URL != c.result.URL {
 		return failure(c.fragment.Path(), CodeInconsistent, "fragment identity differs from values")
 	}
-	for _, w := range c.words {
-		if w.Field == 0 && uint64(w.Words) != uint64(len(f.Spans)) {
-			return failure(c.fragment.Path(), CodeInconsistent, "fragment body length differs from statistics")
-		}
-	}
+	// Reference field lengths come from verified postings; FieldDisplays
+	// rejects a fragment whose field lengths differ from them.
 	if _, err := FieldDisplays(f, c.result.Locations, c.profile.Name); err != nil {
 		return wrap(c.fragment.Path(), err)
 	}
@@ -309,7 +270,7 @@ func (c *DataCursor) Next(ctx context.Context) (DataStep, error) {
 			return c.fail(err)
 		}
 	}
-	for c.phase < 2 {
+	for c.phase < 1 {
 		if err := c.guard(ctx); err != nil {
 			return c.fail(err)
 		}
@@ -324,11 +285,7 @@ func (c *DataCursor) Next(ctx context.Context) (DataStep, error) {
 			return c.waiting(step.Need), nil
 		}
 		if !step.Done {
-			if c.phase == 0 {
-				err = c.stats(ctx, step.Leaf.(*format.StatsLeaf))
-			} else {
-				err = c.values(ctx, step.Leaf.(*format.ValuesLeaf))
-			}
+			err = c.values(ctx, step.Leaf.(*format.ValuesLeaf))
 			if err != nil {
 				return c.fail(err)
 			}
@@ -340,13 +297,6 @@ func (c *DataCursor) Next(ctx context.Context) (DataStep, error) {
 		}
 		c.found = false
 		c.phase++
-		if c.phase == 1 {
-			key := format.IDKey(c.ref.DocID)
-			c.route, err = newRoute(ctx, c.q, tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: c.profile.Name}}, c.profile.Values, routeSpan{Low: &key, High: &key})
-			if err != nil {
-				return c.fail(err)
-			}
-		}
 	}
 	if c.resolveOnly {
 		return c.finish(ctx, nil)

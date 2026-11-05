@@ -108,7 +108,6 @@ func TestDataColdRoutes(t *testing.T) {
 		}
 	}
 	p := f.e.manifest.Profiles[0]
-	walk(p.Stats.Entries)
 	walk(p.Values.Entries)
 	step, err := driveData(t, f.e.BeginData(ref))
 	if err != nil || step.Fragment == nil {

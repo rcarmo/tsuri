@@ -106,7 +106,7 @@ func TestChunkedPublicationRetainedClosure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text, err := analysis.ExtractText(strings.Repeat("alpha beta ", 160), "en", 24)
+	text, err := analysis.ExtractText(strings.Repeat("alpha beta ", 640), "en", 24)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -344,7 +344,7 @@ func TestChunkedPublicationRetainedClosure(t *testing.T) {
 		t.Fatal("current chunked query after collection", err)
 	}
 	for _, result := range liveAlpha.Results {
-		if result.DocID == 200 || len(result.Positions) != 160 || result.Positions[0] != 0 || result.Positions[159] != 318 {
+		if result.DocID == 200 || len(result.Positions) != 640 || result.Positions[0] != 0 || result.Positions[639] != 1278 {
 			t.Fatal("current chunked occurrence vector", result)
 		}
 	}
