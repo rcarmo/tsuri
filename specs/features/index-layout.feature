@@ -13,6 +13,7 @@ Feature: One content-defined layout supports updates and reads
     And streamed occurrence assembly preserves canonical term and posting bytes
     And invalid occurrence order word counts and callbacks fail without a root
     And bounded external sorting preserves occurrence output and removes its scratch on every exit
+    And the final sorted merge feeds term assembly without a full merged scratch run
     And initial preparation uses external term sorting and preserves complete-generation bytes
     And initial preparation spools analysed fields without retaining corpus term arrays
     And initial scratch is disjoint and a new dry run scratch directory is created safely

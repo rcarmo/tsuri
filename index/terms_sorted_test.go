@@ -3,6 +3,7 @@ package index
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math/rand/v2"
 	"os"
 	"path/filepath"
@@ -52,6 +53,39 @@ func TestSortedTermsCanonical(t *testing.T) {
 	entries, err := os.ReadDir(scratch)
 	if err != nil || len(entries) != 1 || entries[0].Name() != "keep" {
 		t.Fatalf("scratch cleanup: %v %v", entries, err)
+	}
+}
+
+// The 4,000 ordered rows span exactly two initial runs. During the first
+// posting emission, direct merge keeps only those runs in scratch.
+func TestSortedTermsDirectFinalMerge(t *testing.T) {
+	scratch := t.TempDir()
+	rows := occurrences(largeTerms(1000))
+	if len(rows) < 2 {
+		t.Fatal("fixture needs multiple occurrences")
+	}
+	batch := (len(rows) + 1) / 2
+	observed := false
+	_, err := BuildTermsSorted(context.Background(), "en", "body", scratch, batch, occurrenceSource(rows), func(tree.Object) error {
+		if observed {
+			return nil
+		}
+		observed = true
+		dirs, err := os.ReadDir(scratch)
+		if err != nil || len(dirs) != 1 || !dirs[0].IsDir() {
+			return errors.New("sort scratch directory missing")
+		}
+		files, err := os.ReadDir(filepath.Join(scratch, dirs[0].Name()))
+		if err != nil {
+			return err
+		}
+		if len(files) != 2 {
+			return fmt.Errorf("final merge retains %d runs; want 2", len(files))
+		}
+		return nil
+	})
+	if err != nil || !observed {
+		t.Fatalf("direct merge: observed=%v err=%v", observed, err)
 	}
 }
 
