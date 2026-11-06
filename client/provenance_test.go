@@ -7,7 +7,7 @@ import (
 
 func TestProvenanceToolchains(t *testing.T) {
 	valid := func() Provenance {
-		return Provenance{Schema: ProvenanceSchema, Runtime: "tinygo-wasip1-jspi", Go: "go1.27.1", TinyGo: "0.44.0", LLVM: "22.1.4", Binaryen: "wasm-opt version 131 (version_131)", Command: []string{"tinygo", "build"}, OptimiseCommand: []string{"wasm-opt", "-O3", "--converge"}}
+		return Provenance{Schema: ProvenanceSchema, Runtime: "tinygo-wasip1-jspi", Go: "go1.27.1", GoExperiment: "nojsonv2", TinyGo: "0.44.0", LLVM: "22.1.4", Binaryen: "wasm-opt version 131 (version_131)", Command: []string{"tinygo", "build"}, OptimiseCommand: []string{"wasm-opt", "-Oz", "--converge"}}
 	}
 	cases := []struct {
 		name   string
@@ -18,6 +18,8 @@ func TestProvenanceToolchains(t *testing.T) {
 		{"schema", func(p *Provenance) { p.Schema = "tsuri-client-provenance-v2" }},
 		{"tinygo", func(p *Provenance) { p.TinyGo = "0.42.0" }},
 		{"go", func(p *Provenance) { p.Go = "go1.26.0" }},
+		{"go experiment", func(p *Provenance) { p.GoExperiment = "jsonv2" }},
+		{"missing experiment", func(p *Provenance) { p.GoExperiment = "" }},
 		{"llvm", func(p *Provenance) { p.LLVM = "21.1.0" }},
 		{"binaryen", func(p *Provenance) { p.Binaryen = "wasm-opt version 130 (version_130)" }},
 		{"compiler command", func(p *Provenance) { p.Command = nil }},

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"errors"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -324,6 +325,26 @@ type text struct {
 }
 
 func (t *text) add(s string, st style) {
+	// Count the normalised addition before growing, including a pending boundary.
+	// Whitespace/invisible-only input must not reserve a document-sized buffer.
+	n, space, have := 0, t.space, len(t.runes) > 0
+	for _, r := range s {
+		if unicode.IsSpace(r) {
+			space = true
+			continue
+		}
+		if invisible(r) {
+			continue
+		}
+		if space && have {
+			n++
+		}
+		n++
+		space = false
+		have = true
+	}
+	t.runes = slices.Grow(t.runes, n)
+	t.styles = slices.Grow(t.styles, n)
 	packed := packStyle(st)
 	for _, r := range s {
 		if unicode.IsSpace(r) {
@@ -414,48 +435,51 @@ func explicitWeight(raw string) uint8 {
 func (t *text) finish(out *Extraction) {
 	out.DisplayText = string(t.runes)
 	out.Anchors = []Anchor{}
-	out.Tokens = []Token{}
-
-	// Byte offset of each rune, plus the end offset.
-	offsets := make([]int, len(t.runes)+1)
-	for i, r := range t.runes {
-		offsets[i+1] = offsets[i] + utf8.RuneLen(r)
+	count, eligible := 0, false
+	for _, r := range t.runes {
+		if r == ' ' {
+			if eligible {
+				count++
+			}
+			eligible = false
+		} else if !eligible && isTokenRune(r) {
+			eligible = true
+		}
 	}
+	if eligible {
+		count++
+	}
+	out.Tokens = make([]Token, 0, count)
 	var tokenStarts []int
+	if len(t.anchors) > 0 {
+		tokenStarts = make([]int, 0, count)
+	}
+	byteOffset := 0
 	for i := 0; i < len(t.runes); {
 		if t.runes[i] == ' ' {
 			i++
+			byteOffset++
 			continue
 		}
-		j, first := i, -1
+		j, first, endByte := i, -1, byteOffset
 		for j < len(t.runes) && t.runes[j] != ' ' {
 			if first < 0 && isTokenRune(t.runes[j]) {
 				first = j
 			}
+			endByte += utf8.RuneLen(t.runes[j])
 			j++
 		}
 		if first >= 0 {
 			weight, origin := t.styles[first].unpack()
-			out.Tokens = append(out.Tokens, Token{
-				Text:     string(t.runes[i:j]),
-				Start:    uint32(offsets[i]),
-				End:      uint32(offsets[j]),
-				Position: uint32(len(tokenStarts)),
-				Weight:   weight,
-				Origin:   origin,
-			})
-			tokenStarts = append(tokenStarts, i)
+			out.Tokens = append(out.Tokens, Token{Text: out.DisplayText[byteOffset:endByte], Start: uint32(byteOffset), End: uint32(endByte), Position: uint32(len(out.Tokens)), Weight: weight, Origin: origin})
+			if len(t.anchors) > 0 {
+				tokenStarts = append(tokenStarts, i)
+			}
 		}
-		i = j
+		i, byteOffset = j, endByte
 	}
 	for _, ref := range t.anchors {
-		out.Anchors = append(out.Anchors, Anchor{
-			ID:            ref.id,
-			Element:       ref.element,
-			Text:          strings.TrimSpace(string(t.runes[ref.start:ref.end])),
-			StartPosition: uint32(sort.SearchInts(tokenStarts, ref.start)),
-			EndPosition:   uint32(sort.SearchInts(tokenStarts, ref.end)),
-		})
+		out.Anchors = append(out.Anchors, Anchor{ID: ref.id, Element: ref.element, Text: strings.TrimSpace(string(t.runes[ref.start:ref.end])), StartPosition: uint32(sort.SearchInts(tokenStarts, ref.start)), EndPosition: uint32(sort.SearchInts(tokenStarts, ref.end))})
 	}
 }
 

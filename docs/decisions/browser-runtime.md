@@ -8,9 +8,10 @@ The browser core is the native `search` and `analysis` packages compiled with Ti
 
 - The adapter reacquires memory views after each suspension and initialises once.
 - Missing JSPI rejects startup.
-- TinyGo builds use `-target=wasip1 -buildmode=c-shared -scheduler=none -opt=2 -no-debug -trimpath`.
-- Binaryen 131 optimises the module with `wasm-opt -O3 --converge`, without fast-math flags.
-- Provenance records the runtime, exact TinyGo, Go, LLVM and Binaryen versions, both commands, assets and source closure.
+- TinyGo builds use `-target=wasip1 -buildmode=c-shared -scheduler=none -opt=z -panic=trap -no-debug -trimpath`.
+- Binaryen 131 optimises the module with `wasm-opt -Oz --converge`, without fast-math flags.
+- The build pins `GOEXPERIMENT=nojsonv2` behind the existing `encoding/json` API. Typed errors are unchanged; unexpected internal panics trap instead of printing diagnostics.
+- Provenance records the Go experiment, runtime, exact TinyGo, Go, LLVM and Binaryen versions, both commands, assets and source closure.
 - Native builds use ordinary Go. Browser operations use the same synchronous Go reactor and do not require goroutine scheduling.
 
 There is one browser compiler path and no Asyncify or JavaScript query implementation.
@@ -23,7 +24,7 @@ There is one browser compiler path and no Asyncify or JavaScript query implement
 | Separate JavaScript query core | Would need a second implementation of decoding, ranking and excerpts, held to native parity. |
 | Standard Go | Larger WASM with precise collector controls. |
 
-TinyGo's `debug.SetMemoryLimit` and `debug.SetGCPercent` are no-ops. Its automatic collector remains enabled; memory and latency must be measured on the release corpus. A smaller binary does not establish R65k budget acceptance.
+TinyGo's `debug.SetMemoryLimit` and `debug.SetGCPercent` are no-ops. Its automatic collector remains enabled; memory and latency must be measured on the release corpus. A smaller binary does not establish representative R10k budget acceptance. See [footprint reductions](footprint-reduction.md) for controlled size measurements and their exclusions.
 
 ## Budgets
 
@@ -42,7 +43,7 @@ Notes:
 - WASM memory excludes the JavaScript heap and browser-process memory.
 - Loopback latency excludes WAN conditions.
 
-The ceilings will be re-measured on the reference corpus R65k ([index layout](index-layout.md)) in phase M10. That run also covers:
+These are earlier provisional ceilings, not accepted representative budgets. The current production target is R10k averaging roughly 2,000 source words per page ([index layout](index-layout.md)); browser release acceptance remains deferred. A future acceptance run also covers:
 
 - representative site content
 - mobile browsers

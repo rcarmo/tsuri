@@ -91,7 +91,7 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 	for i, field := range names {
 		indices[field] = uint8(i)
 	}
-	fieldDocs := make([][]FieldDocument, len(names))
+	fieldDocs := make([][]packedFieldDocument, len(names))
 	statCollection := tree.Collection{Role: format.RoleStats, Context: format.Context{Profile: name}, FieldCount: uint32(len(names))}
 	valueCollection := tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: name}}
 	stats := make([]tree.Item, 0, len(docs))
@@ -101,6 +101,7 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 	sortRows := make(map[string][]format.SortRow)
 	contributions := make([]Contribution, 0, len(docs))
 	objects := make(map[format.Digest]tree.Object)
+	words := make(termInterner)
 	addObjects := func(emitted []tree.Object) {
 		for _, object := range emitted {
 			objects[object.Descriptor.Digest] = object
@@ -112,6 +113,11 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 			return ProfileResult{}, err
 		}
 		objects[analysed.Fragment.Descriptor.Digest] = analysed.Fragment
+		for _, field := range analysed.Contribution.FieldKeys {
+			for i, key := range field.Keys {
+				field.Keys[i] = words.intern(key)
+			}
+		}
 		contributions = append(contributions, analysed.Contribution)
 		row := format.StatRow{DocDelta: doc.ID, Fields: make([]format.FieldWords, 0, len(analysed.Fields))}
 		for _, field := range analysed.Fields {
@@ -119,7 +125,20 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 			if !exists {
 				return ProfileResult{}, invalid(format.CodeInvalid, "analysis field outside selection")
 			}
-			fieldDocs[index] = append(fieldDocs[index], FieldDocument{ID: doc.ID, Analysis: field.Analysis})
+			packed, err := packFieldDocument(doc.ID, field.Analysis)
+			if err != nil {
+				return ProfileResult{}, err
+			}
+			for i := range packed.terms {
+				term := &packed.terms[i]
+				term.key = words.intern(term.key)
+				if term.surface == term.key {
+					term.surface = term.key
+				} else {
+					term.surface = words.intern(term.surface)
+				}
+			}
+			fieldDocs[index] = append(fieldDocs[index], packed)
 			row.Fields = append(row.Fields, format.FieldWords{Field: index, Words: field.Analysis.WordCount})
 		}
 		item, err := statCollection.Item(row)
@@ -172,15 +191,13 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 		return ProfileResult{}, invalid(format.CodeInvalid, "statistics totals differ from profile")
 	}
 	p.Documents = count
-	termFields := make([]FieldDocuments, len(names))
 	for i, field := range names {
-		termFields[i] = FieldDocuments{Field: field, Documents: fieldDocs[i]}
 		if aggregate[2*i] > math.MaxUint32 {
 			return ProfileResult{}, invalid(format.CodeOverflow, "field document count overflow")
 		}
 		p.Fields[i] = format.Field{Name: field, Documents: uint32(aggregate[2*i]), TotalWords: aggregate[2*i+1]}
 	}
-	terms, err := BuildProfileTerms(ctx, name, termFields)
+	terms, err := buildPackedProfileTerms(ctx, name, names, fieldDocs)
 	if err != nil {
 		return ProfileResult{}, err
 	}

@@ -12,12 +12,18 @@ const server=Bun.serve({hostname:'127.0.0.1',port:0,fetch(req){
  if(p===fixture.fault && mode==='corrupt'){b=Uint8Array.from(b);b[b.length-1]^=1;}
  return new Response(b,{headers:{'Cache-Control':'no-store','Content-Type':p.endsWith('.js')?'text/javascript':p.endsWith('.wasm')?'application/wasm':'application/octet-stream'}});
 }});
+const engines={chromium,firefox,webkit};
+// Default release coverage remains all engines; diagnostics may isolate one
+// process to keep browser verification inside a constrained workspace.
+const selected=(process.env.TSURI_EXPERIMENT_ENGINES??'chromium,firefox,webkit').split(',').map(s=>s.trim());
+if(!selected.length||new Set(selected).size!==selected.length||selected.some(s=>!Object.hasOwn(engines,s)))throw Error('invalid TSURI_EXPERIMENT_ENGINES');
 let failed=false;
 try {
- for(const [engine,type]of Object.entries({chromium,firefox,webkit})) {
+ for(const engine of selected) {
+  const type=engines[engine as keyof typeof engines];
   let browser;
   try {
-   browser=await type.launch({headless:true});const page=await browser.newPage();await page.goto(server.url.href);
+   browser=await type.launch({headless:true,...(engine==='chromium'&&process.env.TSURI_CHROME?{executablePath:process.env.TSURI_CHROME}:{})});const page=await browser.newPage();await page.goto(server.url.href);
    const result=fixture.reviewed ? await page.evaluate(async(sessions)=>{
     const check=(ok:unknown,msg:string)=>{if(!ok)throw Error(msg)};
     const canonical=(v:any):any=>Array.isArray(v)?v.map(canonical):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;

@@ -99,22 +99,34 @@ func BuildTermsStream(ctx context.Context, profile string, next func() (TermOccu
 			if !same() {
 				return format.Posting{}, false, nil
 			}
-			id, words := pending.ID, pending.WordCount
+			id, words, first := pending.ID, pending.WordCount, pending.Term
+			if err := read(); err != nil {
+				return format.Posting{}, false, err
+			}
 			doc := termDocument{words: words}
-			for same() && pending.ID == id {
-				if pending.WordCount != words {
-					return format.Posting{}, false, invalid(format.CodeInvalid, "posting word counts differ")
-				}
-				doc.terms = append(doc.terms, pending.Term)
-				if err := read(); err != nil {
-					return format.Posting{}, false, err
+			if same() && pending.ID == id {
+				doc.terms = append(doc.terms, first)
+				for same() && pending.ID == id {
+					if pending.WordCount != words {
+						return format.Posting{}, false, invalid(format.CodeInvalid, "posting word counts differ")
+					}
+					doc.terms = append(doc.terms, pending.Term)
+					if err := read(); err != nil {
+						return format.Posting{}, false, err
+					}
 				}
 			}
 			if have && (compareOccurrences(pending, head) < 0 || same() && pending.ID < id) {
 				return format.Posting{}, false, invalid(format.CodeOrder, "unordered occurrences")
 			}
 			observePosting(ctx, profile, field, id)
-			posting, err := assemblePosting(id, &doc)
+			var posting format.Posting
+			var err error
+			if len(doc.terms) == 0 {
+				posting, err = postingForTerm(id, words, first)
+			} else {
+				posting, err = assemblePosting(id, &doc)
+			}
 			return posting, err == nil, err
 		}
 		inline := make([]format.Posting, 0)

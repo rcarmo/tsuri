@@ -50,6 +50,7 @@ if [ "$1" = version ]; then
  exit 0
 fi
 [ -z "$GOFLAGS" ] || { echo 'native flags leaked into WASM compiler' >&2; exit 8; }
+[ "$GOEXPERIMENT" = nojsonv2 ] || { echo 'client JSON implementation is not pinned' >&2; exit 8; }
 [ "${TOOL_FIXTURE_FAIL:-}" != compiler ] || exit 9
 out=''
 while [ "$#" -gt 0 ]; do
@@ -78,6 +79,7 @@ printf '\000asm optimised' > "$out"
 	t.Setenv("TOOL_FIXTURE_LOG", filepath.Join(root, "commands.log"))
 	t.Setenv("WASM_OPT", filepath.Join(root, "wasm-opt"))
 	t.Setenv("GOFLAGS", "-race")
+	t.Setenv("GOEXPERIMENT", "jsonv2")
 	return root, filepath.Join(root, "tinygo"), scratch
 }
 
@@ -101,14 +103,14 @@ func TestBuildTinyGoPipeline(t *testing.T) {
 	if err := json.Unmarshal(raw, &p); err != nil {
 		t.Fatal(err)
 	}
-	for key, want := range map[string]string{"schema": "tsuri-client-provenance-v3", "runtime": "tinygo-wasip1-jspi", "tinygo": "0.44.0", "go": "go1.27.1", "llvm": "22.1.4", "binaryen": "wasm-opt version 131 (version_131)"} {
+	for key, want := range map[string]string{"schema": "tsuri-client-provenance-v3", "runtime": "tinygo-wasip1-jspi", "tinygo": "0.44.0", "go": "go1.27.1", "llvm": "22.1.4", "binaryen": "wasm-opt version 131 (version_131)", "go_experiment": "nojsonv2"} {
 		if p[key] != want {
 			t.Fatalf("%s: got %v want %s", key, p[key], want)
 		}
 	}
 	for key, want := range map[string][]string{
-		"command":          {"tinygo", "build", "-target=wasip1", "-buildmode=c-shared", "-scheduler=none", "-opt=2", "-no-debug", "-trimpath", "-o", "core-unoptimised.wasm", "./client/go-core"},
-		"optimise_command": {"wasm-opt", "-O3", "--converge", "core-unoptimised.wasm", "-o", "core.wasm"},
+		"command":          {"tinygo", "build", "-target=wasip1", "-buildmode=c-shared", "-scheduler=none", "-opt=z", "-panic=trap", "-no-debug", "-trimpath", "-o", "core-unoptimised.wasm", "./client/go-core"},
+		"optimise_command": {"wasm-opt", "-Oz", "--converge", "core-unoptimised.wasm", "-o", "core.wasm"},
 	} {
 		got, _ := json.Marshal(p[key])
 		expected, _ := json.Marshal(want)
@@ -130,7 +132,7 @@ func TestBuildTinyGoPipeline(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range []string{"tinygo build -target=wasip1 -buildmode=c-shared -scheduler=none -opt=2 -no-debug -trimpath", "wasm-opt -O3 --converge"} {
+	for _, s := range []string{"tinygo build -target=wasip1 -buildmode=c-shared -scheduler=none -opt=z -panic=trap -no-debug -trimpath", "wasm-opt -Oz --converge"} {
 		if !strings.Contains(string(log), s) {
 			t.Fatalf("missing command %s: %s", s, log)
 		}
@@ -173,7 +175,7 @@ func TestBuildToolFailurePreservesAssets(t *testing.T) {
 			}
 			command := "tinygo build "
 			if stage == "optimiser" {
-				command = "wasm-opt -O3 "
+				command = "wasm-opt -Oz "
 			}
 			if !strings.Contains(string(log), command) {
 				t.Fatalf("%s failure was never exercised: %s", stage, log)

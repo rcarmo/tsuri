@@ -75,6 +75,11 @@ func BuildTerms(ctx context.Context, profile, field string, documents []FieldDoc
 	return BuildProfileTerms(ctx, profile, []FieldDocuments{{Field: field, Documents: documents}})
 }
 
+// occurrenceRef addresses an existing analysed term without copying its strings
+// or retaining a second document/term map. The sort scratch is 12 bytes per
+// occurrence, independent of the term's string lengths.
+type occurrenceRef struct{ field, document, term uint32 }
+
 // BuildProfileTerms emits the complete terms/postings closure for every field
 // of a profile. It never analyses a document or changes the caller's analyses.
 // Incremental callers must route affected terms instead of rebuilding.
@@ -82,46 +87,79 @@ func BuildProfileTerms(ctx context.Context, profile string, fields []FieldDocume
 	if err := ctx.Err(); err != nil {
 		return tree.Result{}, err
 	}
-	if !validName(profile) {
+	if !validName(profile) || uint64(len(fields)) > math.MaxUint32 {
 		return tree.Result{}, invalid(format.CodeInvalid, "invalid field context")
 	}
-	collection := TermsCollection(profile)
-	items := make([]tree.Item, 0)
-	objects := make(map[format.Digest]tree.Object)
 	seen := make(map[string]bool, len(fields))
+	var count uint64
 	for _, f := range fields {
-		field, documents := f.Field, f.Documents
-		if !validName(field) || seen[field] {
+		if !validName(f.Field) || seen[f.Field] {
 			return tree.Result{}, invalid(format.CodeInvalid, "invalid field context")
 		}
-		seen[field] = true
-		if uint64(len(documents)) > math.MaxUint32 {
+		seen[f.Field] = true
+		if uint64(len(f.Documents)) > math.MaxUint32 {
 			return tree.Result{}, invalid(format.CodeOverflow, "too many documents")
 		}
-		groups, err := collectFieldTerms(ctx, profile, documents)
-		if err != nil {
-			return tree.Result{}, err
-		}
-		for _, key := range mapKeys(groups) {
+		ids := make(map[uint32]bool, len(f.Documents))
+		for _, doc := range f.Documents {
 			if err := ctx.Err(); err != nil {
 				return tree.Result{}, err
 			}
-			term, emitted, err := assembleTerm(ctx, profile, field, key, groups[key])
-			if err != nil {
-				return tree.Result{}, err
+			if ids[doc.ID] {
+				return tree.Result{}, invalid(format.CodeDuplicate, "duplicate document ID")
 			}
-			item, err := collection.Item(term)
-			if err != nil {
-				return tree.Result{}, err
+			ids[doc.ID] = true
+			if doc.Analysis.Version != format.Analyser || doc.Analysis.Profile != profile {
+				return tree.Result{}, invalid(format.CodeAnalyser, "analysis differs from field context")
 			}
-			items = append(items, item)
-			for _, object := range emitted {
-				objects[object.Descriptor.Digest] = object
+			if uint64(len(doc.Analysis.Terms)) > math.MaxUint32 {
+				return tree.Result{}, invalid(format.CodeOverflow, "too many occurrences")
+			}
+			count += uint64(len(doc.Analysis.Terms))
+		}
+	}
+	if count > uint64(int(^uint(0)>>1))/12 {
+		return tree.Result{}, invalid(format.CodeOverflow, "occurrence references exceed address space")
+	}
+	refs := make([]occurrenceRef, 0, int(count))
+	for f, field := range fields {
+		for d, doc := range field.Documents {
+			for t := range doc.Analysis.Terms {
+				if err := ctx.Err(); err != nil {
+					return tree.Result{}, err
+				}
+				refs = append(refs, occurrenceRef{uint32(f), uint32(d), uint32(t)})
 			}
 		}
 	}
-	sort.SliceStable(items, func(i, j int) bool { return format.Compare(items[i].Key(), items[j].Key()) < 0 })
-	return finishCollection(ctx, collection, items, objects)
+	occurrence := func(ref occurrenceRef) TermOccurrence {
+		field := &fields[ref.field]
+		doc := &field.Documents[ref.document]
+		return TermOccurrence{ID: doc.ID, WordCount: doc.Analysis.WordCount, Field: field.Field, Term: doc.Analysis.Terms[ref.term]}
+	}
+	return buildTermReferences(ctx, profile, refs, occurrence)
+}
+
+func buildTermReferences(ctx context.Context, profile string, refs []occurrenceRef, occurrence func(occurrenceRef) TermOccurrence) (tree.Result, error) {
+	sort.Slice(refs, func(i, j int) bool {
+		a, b := occurrence(refs[i]), occurrence(refs[j])
+		c := compareOccurrences(a, b)
+		return c < 0 || c == 0 && a.ID < b.ID
+	})
+	objects := make(map[format.Digest]tree.Object)
+	at := 0
+	root, err := BuildTermsStream(ctx, profile, func() (TermOccurrence, bool, error) {
+		if at == len(refs) {
+			return TermOccurrence{}, false, nil
+		}
+		row := occurrence(refs[at])
+		at++
+		return row, true, nil
+	}, func(object tree.Object) error { objects[object.Descriptor.Digest] = object; return nil })
+	if err != nil {
+		return tree.Result{}, err
+	}
+	return tree.Result{Root: root, Objects: objectList(objects)}, nil
 }
 
 func collectFieldTerms(ctx context.Context, profile string, documents []FieldDocument) (map[string]*termGroup, error) {
@@ -247,14 +285,17 @@ func termFromPostings(ctx context.Context, profile, field, key string, postings 
 	return term, result.Objects, nil
 }
 
+func postingForTerm(id, words uint32, term analysis.Term) (format.Posting, error) {
+	flags, err := termFlags(term)
+	if err != nil {
+		return format.Posting{}, err
+	}
+	return format.Posting{DocDelta: id, WordCount: words, Surfaces: []string{term.Surface}, Runs: []format.Run{{Weight: term.Weight, Flags: flags, Surface: 0, Positions: []uint32{term.Position}}}}, nil
+}
+
 func assemblePosting(id uint32, doc *termDocument) (format.Posting, error) {
 	if len(doc.terms) == 1 {
-		term := doc.terms[0]
-		flags, err := termFlags(term)
-		if err != nil {
-			return format.Posting{}, err
-		}
-		return format.Posting{DocDelta: id, WordCount: doc.words, Surfaces: []string{term.Surface}, Runs: []format.Run{{Weight: term.Weight, Flags: flags, Surface: 0, Positions: []uint32{term.Position}}}}, nil
+		return postingForTerm(id, doc.words, doc.terms[0])
 	}
 	surfaces := make([]string, 0, len(doc.terms))
 	for _, term := range doc.terms {

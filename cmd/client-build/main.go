@@ -18,7 +18,7 @@ import (
 	"gitea.local/rcarmo/tsuri/internal/clientsrc"
 )
 
-var tinygoArgs = []string{"build", "-target=wasip1", "-buildmode=c-shared", "-scheduler=none", "-opt=2", "-no-debug", "-trimpath"}
+var tinygoArgs = []string{"build", "-target=wasip1", "-buildmode=c-shared", "-scheduler=none", "-opt=z", "-panic=trap", "-no-debug", "-trimpath"}
 
 func tool(name, fallback string) string {
 	if value := os.Getenv(name); value != "" {
@@ -30,7 +30,7 @@ func tool(name, fallback string) string {
 func run(dir, name string, args ...string) ([]byte, error) {
 	cmd := exec.Command(name, args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GOOS=wasip1", "GOARCH=wasm", "CGO_ENABLED=0", "GOFLAGS=")
+	cmd.Env = append(os.Environ(), "GOOS=wasip1", "GOARCH=wasm", "CGO_ENABLED=0", "GOFLAGS=", "GOEXPERIMENT=nojsonv2")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
@@ -73,7 +73,7 @@ func build(root, compiler string, diagnostic bool) error {
 	if _, err := run(root, compiler, args...); err != nil {
 		return err
 	}
-	optimiseArgs := []string{"-O3", "--converge", unoptimised, "-o", wasmPath}
+	optimiseArgs := []string{"-Oz", "--converge", unoptimised, "-o", wasmPath}
 	if _, err := run(root, optimiser, optimiseArgs...); err != nil {
 		return err
 	}
@@ -98,7 +98,7 @@ func build(root, compiler string, diagnostic bool) error {
 	if err != nil {
 		return err
 	}
-	p := client.Provenance{Schema: client.ProvenanceSchema, Runtime: "tinygo-wasip1-jspi", Go: parts[7], TinyGo: parts[2], LLVM: "22.1.4", Binaryen: binaryen,
+	p := client.Provenance{Schema: client.ProvenanceSchema, Runtime: "tinygo-wasip1-jspi", Go: parts[7], GoExperiment: "nojsonv2", TinyGo: parts[2], LLVM: "22.1.4", Binaryen: binaryen,
 		Command: append([]string{"tinygo"}, args...), OptimiseCommand: append([]string{"wasm-opt"}, optimiseArgs...), Sources: sources, Assets: map[string]client.Asset{}}
 	// Scratch paths do not identify reproducible build inputs.
 	for _, command := range [][]string{p.Command, p.OptimiseCommand} {
