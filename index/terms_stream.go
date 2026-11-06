@@ -8,18 +8,7 @@ import (
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/tree"
-	"github.com/fxamacker/cbor/v2"
 )
-
-var streamPostingEncoder = func() cbor.EncMode {
-	options := cbor.CoreDetEncOptions()
-	options.NilContainers = cbor.NilContainerAsEmpty
-	mode, err := options.EncMode()
-	if err != nil {
-		panic(err)
-	}
-	return mode
-}()
 
 // TermOccurrence is one analysed occurrence of a document field.
 type TermOccurrence struct {
@@ -77,6 +66,7 @@ func BuildTermsStream(ctx context.Context, profile string, next func() (TermOccu
 		return nil
 	}
 	collection := TermsCollection(profile)
+	var singletons singletonArena
 	var previous TermOccurrence
 	started := false
 	nextTerm := func() (tree.Item, bool, error) {
@@ -88,6 +78,7 @@ func BuildTermsStream(ctx context.Context, profile string, next func() (TermOccu
 		if !have {
 			return tree.Item{}, false, nil
 		}
+		singletons.reset()
 		key, field := pending.Term.Key, pending.Field
 		head := pending
 		if started && compareOccurrences(previous, head) >= 0 {
@@ -123,7 +114,7 @@ func BuildTermsStream(ctx context.Context, profile string, next func() (TermOccu
 			var posting format.Posting
 			var err error
 			if len(doc.terms) == 0 {
-				posting, err = postingForTerm(id, words, first)
+				posting, err = singletons.posting(id, words, first)
 			} else {
 				posting, err = assemblePosting(id, &doc)
 			}
@@ -153,13 +144,13 @@ func BuildTermsStream(ctx context.Context, profile string, next func() (TermOccu
 			if count > 0 {
 				delta.DocDelta -= inline[len(inline)-1].DocDelta
 			}
-			raw, err := streamPostingEncoder.Marshal(delta)
+			size, err := delta.CBORSize()
 			if err != nil {
 				return tree.Item{}, false, err
 			}
 			inline = append(inline, p)
 			count++
-			inlineBytes += uint64(len(raw))
+			inlineBytes += uint64(size)
 			if inlineBytes+uint64(2+cborWidth(count)) > uint64(tree.InlineLimit) {
 				chunked = true
 				break

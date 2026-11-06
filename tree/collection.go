@@ -3,10 +3,8 @@ package tree
 import (
 	"bytes"
 	"math"
-	"reflect"
 
 	"gitea.local/rcarmo/tsuri/format"
-	"github.com/fxamacker/cbor/v2"
 )
 
 // Collection supplies only the context needed by its leaf kind. All tree
@@ -57,7 +55,7 @@ func (c Collection) Item(value any) (Item, error) {
 	if e != nil {
 		return Item{}, e
 	}
-	if e = cbor.Wellformed(item.data); e != nil {
+	if e = format.CheckRowCBOR(item.data); e != nil {
 		return Item{}, fail(format.CodeMalformed, "row decoding: %v", e)
 	}
 	record, e := c.single(value)
@@ -196,40 +194,42 @@ func (c Collection) pack(value any) (Item, error) {
 	}
 	return Item{role: c.Role, key: key, data: data, aggregate: aggregate}, nil
 }
+func decodeRow[T any](data []byte) (any, error) {
+	var row T
+	if err := format.UnmarshalValue(data, &row); err != nil {
+		return nil, fail(format.CodeMalformed, "row decoding: %v", err)
+	}
+	return row, nil
+}
 func (c Collection) Value(item Item) (any, error) {
 	if item.role != c.Role {
 		return nil, fail(format.CodeInvalid, "item role")
 	}
-	var value any
 	switch c.Role {
 	case format.RoleTerms:
-		value = &format.Term{}
+		return decodeRow[format.Term](item.data)
 	case format.RolePostings:
-		value = &format.Posting{}
+		return decodeRow[format.Posting](item.data)
 	case format.RoleFilters:
-		value = &format.Membership{}
+		return decodeRow[format.Membership](item.data)
 	case format.RoleMembers:
-		value = new(uint32)
+		return decodeRow[uint32](item.data)
 	case format.RoleStats:
-		value = &format.StatRow{}
+		return decodeRow[format.StatRow](item.data)
 	case format.RoleValues:
-		value = &format.ValueRow{}
+		return decodeRow[format.ValueRow](item.data)
 	case format.RoleSorts:
-		value = &format.SortRow{}
+		return decodeRow[format.SortRow](item.data)
 	case format.RoleDocs:
-		value = &format.DocRecord{}
+		return decodeRow[format.DocRecord](item.data)
 	case format.RoleKeys:
-		value = &format.KeyRow{}
+		return decodeRow[format.KeyRow](item.data)
 	case format.RoleIntervals:
-		value = &format.IntervalRow{}
-	default:
-		return nil, fail(format.CodeInvalid, "collection role")
+		return decodeRow[format.IntervalRow](item.data)
 	}
-	if e := cbor.Unmarshal(item.data, value); e != nil {
-		return nil, fail(format.CodeMalformed, "row decoding: %v", e)
-	}
-	return reflect.ValueOf(value).Elem().Interface(), nil
+	return nil, fail(format.CodeInvalid, "collection role")
 }
+
 func (c Collection) leaf(items []Item) (format.Record, error) {
 	values := make([]any, len(items))
 	for i, item := range items {

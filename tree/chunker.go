@@ -9,7 +9,6 @@ import (
 	"unicode/utf8"
 
 	"gitea.local/rcarmo/tsuri/format"
-	"github.com/fxamacker/cbor/v2"
 )
 
 // RootLimit bounds an embedded root for every role except terms.
@@ -42,17 +41,13 @@ type Point struct {
 	Size uint32
 }
 
-var canonical = cborMode()
+// Keep the internal row encoder on the shared, typed format schema.
+type schemaCodec struct{}
 
-func cborMode() cbor.EncMode {
-	o := cbor.CoreDetEncOptions()
-	o.NilContainers = cbor.NilContainerAsEmpty
-	m, e := o.EncMode()
-	if e != nil {
-		panic(e)
-	}
-	return m
-}
+func (schemaCodec) Marshal(value any) ([]byte, error) { return format.MarshalValue(value) }
+
+var canonical schemaCodec
+
 func fail(code format.Code, message string, args ...any) error {
 	return &format.Error{Code: code, Message: fmt.Sprintf(message, args...)}
 }

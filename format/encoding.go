@@ -6,58 +6,27 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"io"
-	"reflect"
-	"unicode/utf8"
-
-	"github.com/fxamacker/cbor/v2"
+	"math"
 )
 
 // A capacity-one channel bounds idle codecs without sharing an active codec.
 // Codecs are returned only after success; unwinding a panic cannot cache one.
-type gzipSink struct{ output *bytes.Buffer }
-
-func (s *gzipSink) Write(b []byte) (int, error) { return s.output.Write(b) }
+const maxCodecScratch = 256 << 10
 
 type compressor struct {
-	sink   gzipSink
+	buffer bytes.Buffer
 	writer *gzip.Writer
 }
 
 var idleWriter = make(chan *compressor, 1)
 
 type decompressor struct {
-	input  bytes.Reader
-	reader *gzip.Reader
+	input   bytes.Reader
+	reader  *gzip.Reader
+	scratch []byte
 }
 
 var idleReader = make(chan *decompressor, 1)
-
-func validUTF8(v reflect.Value) bool {
-	if !v.IsValid() {
-		return true
-	}
-	switch v.Kind() {
-	case reflect.String:
-		return utf8.ValidString(v.String())
-	case reflect.Pointer, reflect.Interface:
-		if !v.IsNil() {
-			return validUTF8(v.Elem())
-		}
-	case reflect.Struct:
-		for i := 0; i < v.NumField(); i++ {
-			if !validUTF8(v.Field(i)) {
-				return false
-			}
-		}
-	case reflect.Slice, reflect.Array:
-		for i := 0; i < v.Len(); i++ {
-			if !validUTF8(v.Index(i)) {
-				return false
-			}
-		}
-	}
-	return true
-}
 
 // CheckRecord checks an in-memory typed record without encoding or retaining it.
 func CheckRecord(r Record) error { return validate(r) }
@@ -65,26 +34,40 @@ func PayloadCBOR(r Record) ([]byte, error) {
 	if e := CheckRecord(r); e != nil {
 		return nil, e
 	}
-	b, e := encMode.Marshal(r)
-	return b, typedError(e)
+	return MarshalValue(r)
 }
 func CanonicalCBOR(r Record) ([]byte, error) {
-	payload, e := PayloadCBOR(r)
-	if e != nil {
-		return nil, e
+	if err := CheckRecord(r); err != nil {
+		return nil, err
 	}
-	raw, e := encMode.Marshal([]any{Magic, uint64(Major), uint64(Minor), r.Kind(), cbor.RawMessage(payload)})
-	if e != nil {
-		return nil, typedError(e)
+	w := valueWriter{}
+	writeEnvelope(&w, r, Major, Minor)
+	if w.err != nil {
+		return nil, w.err
 	}
-	if len(raw) > MaxDecodedSize {
+	if w.n > MaxDecodedSize {
 		return nil, fail(CodeSize, "decoded object too large")
 	}
-	if e = wireItem(raw); e != nil {
-		return nil, e
+	raw := make([]byte, w.n)
+	w = valueWriter{data: raw}
+	writeEnvelope(&w, r, Major, Minor)
+	if w.err != nil {
+		return nil, w.err
+	}
+	if err := wireItem(raw); err != nil {
+		return nil, err
 	}
 	return raw, nil
 }
+func writeEnvelope(w *valueWriter, r Record, major, minor uint64) {
+	w.array(5)
+	w.text(Magic)
+	w.uint(major)
+	w.uint(minor)
+	w.uint(uint64(r.Kind()))
+	writeValue(w, r)
+}
+
 func Encode(r Record) ([]byte, Descriptor, error) {
 	raw, e := CanonicalCBOR(r)
 	if e != nil {
@@ -95,14 +78,13 @@ func Encode(r Record) ([]byte, Descriptor, error) {
 	case c = <-idleWriter:
 	default:
 		c = &compressor{}
-		c.writer, e = gzip.NewWriterLevel(&c.sink, gzip.BestCompression)
+		c.writer, e = gzip.NewWriterLevel(&c.buffer, gzip.BestCompression)
 		if e != nil {
 			return nil, Descriptor{}, typedError(e)
 		}
 	}
-	var out bytes.Buffer
-	c.sink.output = &out
-	c.writer.Reset(&c.sink)
+	c.buffer.Reset()
+	c.writer.Reset(&c.buffer)
 	c.writer.Header = gzip.Header{OS: 255}
 	if _, e = c.writer.Write(raw); e != nil {
 		return nil, Descriptor{}, typedError(e)
@@ -110,8 +92,7 @@ func Encode(r Record) ([]byte, Descriptor, error) {
 	if e = c.writer.Close(); e != nil {
 		return nil, Descriptor{}, typedError(e)
 	}
-	buffer := out.Bytes()
-	c.sink.output = nil
+	buffer := c.buffer.Bytes()
 	if len(buffer) > MaxStoredSize {
 		return nil, Descriptor{}, fail(CodeSize, "stored object too large")
 	}
@@ -120,6 +101,11 @@ func Encode(r Record) ([]byte, Descriptor, error) {
 	stored := make([]byte, len(buffer))
 	copy(stored, buffer)
 	h := sha256.Sum256(stored)
+	if c.buffer.Cap() > maxCodecScratch {
+		c.buffer = bytes.Buffer{}
+	} else {
+		c.buffer.Reset()
+	}
 	select {
 	case idleWriter <- c:
 	default:
@@ -146,8 +132,14 @@ func gunzip(stored []byte, size uint32) ([]byte, *decompressor, error) {
 	c.reader.Multistream(false)
 	// Avoid reserving the full declared size for a short or corrupt stream.
 	// Small objects use one exact allocation; larger ones grow geometrically.
-	capacity := min(int(size), 4096)
-	raw := make([]byte, capacity)
+	capacity := min(int(size), max(4096, cap(c.scratch)))
+	var raw []byte
+	if cap(c.scratch) >= capacity {
+		raw = c.scratch[:capacity]
+	} else {
+		raw = make([]byte, capacity)
+	}
+	c.scratch = nil
 	for used := 0; ; {
 		n, err := io.ReadFull(c.reader, raw[used:])
 		used += n
@@ -176,7 +168,10 @@ func gunzip(stored []byte, size uint32) ([]byte, *decompressor, error) {
 	if e = c.reader.Close(); e != nil {
 		return nil, nil, fail(CodeTruncated, "gzip close: %v", e)
 	}
-	return raw, c, nil
+	if cap(raw) <= maxCodecScratch {
+		c.scratch = raw[:0]
+	}
+	return raw[:len(raw):len(raw)], c, nil
 }
 func DecodeRecord(stored []byte, d Descriptor, ctx Context) (Record, error) {
 	if e := d.Validate(ctx.Private); e != nil {
@@ -193,62 +188,41 @@ func DecodeRecord(stored []byte, d Descriptor, ctx Context) (Record, error) {
 	if e != nil {
 		return nil, e
 	}
-	// Read identity fields before any decoder traverses the payload. RawMessage
-	// decoding itself checks nested limits and must not mask header failures.
+	// Identity wins over malformed/deep payloads. Validate the entire bounded
+	// wire item before any schema length becomes an allocation.
 	if e = envelopeIdentity(raw, d.Kind); e != nil {
 		return nil, e
-	}
-	var envelope []cbor.RawMessage
-	if e = decMode.Unmarshal(raw, &envelope); e != nil {
-		return nil, typedError(e)
-	}
-	if len(envelope) != 5 {
-		return nil, fail(CodeMalformed, "envelope must have five elements")
-	}
-	var magic string
-	if e = decMode.Unmarshal(envelope[0], &magic); e != nil {
-		return nil, typedError(e)
-	}
-	if magic != Magic {
-		return nil, fail(CodeMalformed, "wrong magic")
-	}
-	var major uint64
-	if e = decMode.Unmarshal(envelope[1], &major); e != nil {
-		return nil, typedError(e)
-	}
-	if major != Major {
-		return nil, fail(CodeUnsupportedMajor, "major %d", major)
-	}
-	var kind Kind
-	if e = decMode.Unmarshal(envelope[3], &kind); e != nil {
-		return nil, typedError(e)
-	}
-	if kind != d.Kind {
-		return nil, fail(CodeKind, "envelope kind differs")
 	}
 	if e = wireItem(raw); e != nil {
 		return nil, e
 	}
-	var minor uint64
-	if e = decMode.Unmarshal(envelope[2], &minor); e != nil {
-		return nil, typedError(e)
-	}
+	cursor := valueReader{data: raw, preflight: true}
+	cursor.fixedArray(5)
+	_ = cursor.text()
+	_ = cursor.uint(64)
+	minor := cursor.uint(64)
+	kind := Kind(cursor.uint(8))
 	r := newRecord(kind)
 	if r == nil {
 		return nil, fail(CodeDescriptor, "unknown kind")
 	}
-	if e = decMode.Unmarshal(envelope[4], r); e != nil {
-		return nil, typedError(e)
+	payloadAt := cursor.at
+	readRecord(&cursor, r)
+	if e = cursor.done(); e != nil {
+		return nil, e
 	}
-	canonical, e := encMode.Marshal([]any{Magic, major, minor, kind, r})
-	if e != nil {
-		return nil, typedError(e)
-	}
-	if !bytes.Equal(canonical, raw) {
+	if cursor.noncanonical {
 		return nil, fail(CodeNonCanonical, "non-deterministic CBOR")
 	}
 	if minor != Minor {
 		return nil, fail(CodeInvalid, "unknown minor")
+	}
+	// The preflight above validates the complete typed shape with no slices or
+	// strings allocated. Only a well-typed payload reaches materialisation.
+	cursor = valueReader{data: raw, at: payloadAt}
+	readRecord(&cursor, r)
+	if e = cursor.done(); e != nil {
+		return nil, e
 	}
 	if e = r.Validate(); e != nil {
 		return nil, e
@@ -299,62 +273,103 @@ func newRecord(k Kind) Record {
 // wireItem permits precisely the CBOR types admitted by TSURI-005. It runs
 // after envelope identity checks, before typed payload decoding/canonicality.
 func wireItem(raw []byte) error {
-	offset := 0
-	var visit func(int) error
-	visit = func(depth int) error {
-		if offset >= len(raw) {
-			return fail(CodeTruncated, "short CBOR")
+	// Preserve structural failures before subset/type failures: a truncated
+	// container is not made well-formed by an earlier forbidden child type.
+	at := 0
+	framing := recordWireLimits
+	framing.framing = true
+	if err := scanItem(raw, &at, 1, framing); err != nil {
+		return err
+	}
+	if at != len(raw) {
+		return fail(CodeMalformed, "trailing CBOR")
+	}
+	at = 0
+	return scanItem(raw, &at, 1, recordWireLimits)
+}
+
+type wireLimits struct {
+	arrays  uint64
+	depth   int
+	digests bool
+	framing bool
+	maps    uint64
+}
+
+var recordWireLimits = wireLimits{arrays: 1 << 20, depth: 10, digests: true, maps: 16}
+var rowWireLimits = wireLimits{arrays: 131072, depth: 32, digests: true, maps: 131072}
+
+func scanItem(raw []byte, offset *int, depth int, limits wireLimits) error {
+	if *offset >= len(raw) {
+		return fail(CodeTruncated, "short CBOR")
+	}
+	first := raw[*offset]
+	*offset++
+	major, ai := first>>5, first&31
+	if ai >= 28 {
+		return fail(CodeMalformed, "forbidden CBOR length")
+	}
+	if !limits.framing && major != 0 && major != 2 && major != 3 && major != 4 {
+		return fail(CodeMalformed, "forbidden CBOR type")
+	}
+	n := uint64(ai)
+	if ai >= 24 {
+		width := 1 << uint(ai-24)
+		if width > len(raw)-*offset {
+			return fail(CodeTruncated, "short CBOR argument")
 		}
-		initial := raw[offset]
-		offset++
-		major, ai := initial>>5, initial&31
-		if major != 0 && major != 2 && major != 3 && major != 4 || ai >= 28 {
-			return fail(CodeMalformed, "forbidden CBOR type or length")
+		n = 0
+		for i := 0; i < width; i++ {
+			n = n<<8 | uint64(raw[*offset])
+			*offset++
 		}
-		n := uint64(ai)
-		if ai >= 24 {
-			width := 1 << uint(ai-24)
-			if len(raw)-offset < width {
-				return fail(CodeTruncated, "short CBOR argument")
-			}
-			n = 0
-			for i := 0; i < width; i++ {
-				n = n<<8 | uint64(raw[offset])
-				offset++
-			}
+	}
+	switch major {
+	case 2, 3:
+		if n > uint64(math.MaxInt64) {
+			return fail(CodeMalformed, "CBOR length overflows int")
 		}
-		switch major {
-		case 2, 3:
-			if n > uint64(len(raw)-offset) {
-				return fail(CodeTruncated, "short string")
-			}
-			if major == 2 && n != 32 {
+		if n > uint64(len(raw)-*offset) {
+			return fail(CodeTruncated, "short string")
+		}
+		if !limits.framing {
+			if major == 2 && limits.digests && n != 32 {
 				return fail(CodeMalformed, "digest length")
 			}
-			if major == 3 && !utf8.Valid(raw[offset:offset+int(n)]) {
+			if major == 3 && !validText(string(raw[*offset:*offset+int(n)])) {
 				return fail(CodeMalformed, "invalid UTF-8")
 			}
-			offset += int(n)
-		case 4:
-			if depth > 10 {
-				return fail(CodeSize, "nesting limit")
-			}
-			if n > 1<<20 {
+		}
+		*offset += int(n)
+	case 4, 5:
+		if depth > limits.depth {
+			return fail(CodeSize, "nesting limit")
+		}
+		if n > uint64(math.MaxInt64) {
+			return fail(CodeMalformed, "CBOR length overflows int")
+		}
+		children := n
+		if major == 4 {
+			if n > limits.arrays {
 				return fail(CodeSize, "array limit")
 			}
-			for i := uint64(0); i < n; i++ {
-				if e := visit(depth + 1); e != nil {
-					return e
-				}
+		} else {
+			if n > limits.maps {
+				return fail(CodeMalformed, "map pair limit")
+			}
+			children *= 2
+		}
+		for i := uint64(0); i < children; i++ {
+			if err := scanItem(raw, offset, depth+1, limits); err != nil {
+				return err
 			}
 		}
-		return nil
-	}
-	if e := visit(1); e != nil {
-		return e
-	}
-	if offset != len(raw) {
-		return fail(CodeMalformed, "trailing CBOR")
+	case 6:
+		return fail(CodeMalformed, "forbidden CBOR tag")
+	case 7:
+		if ai == 24 && n < 32 {
+			return fail(CodeMalformed, "invalid simple value")
+		}
 	}
 	return nil
 }

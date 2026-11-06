@@ -12,3 +12,4 @@ Files here record choices that need the maintainer's agreement. A file with `"st
 | `browser-budgets.json` | Browser budgets and reviewed exceptions (TSURI-012.13). An exception names the budget, the reason, the reviewer and the date. | proposed |
 | `inherited-regression-evidence.md` | Evidence exception used by the current test harness | removed with the harness in phase M9 |
 | `footprint-reduction.md` | Compact in-memory assembly, lower-memory runtime settings and size-oriented WASM build | measured on the controlled 2,500-page corpus; representative R10k pending |
+| `typed-record-codec.md` | Allocation-free schema preflight, typed shared codec and direct reader metadata checks | measured against 6aaddfb; representative R10k pending |

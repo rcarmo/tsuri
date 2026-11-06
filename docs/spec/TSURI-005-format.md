@@ -2,7 +2,7 @@
 
 This document refines [SPEC.md §6](../SPEC.md) for the encoding of every stored Tsuri object: the manifest, tree nodes and leaves, posting and membership chunks, fragments and private state records. Tree shape and chunking are in [TSURI-006](TSURI-006-index.md). Private state and updates are in [TSURI-007](TSURI-007-incremental.md). The rationale is in the [index layout decision](../decisions/index-layout.md).
 
-Package `format` implements the codec.
+Package `format` implements the shared typed codec. Maintainer tooling generates fixed-array readers/writers from `format/types.go`; ordinary builds do not run the generator. See the [allocation-first codec decision](../decisions/typed-record-codec.md).
 
 ## Requirements
 

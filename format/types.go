@@ -4,13 +4,10 @@ package format
 import (
 	"bytes"
 	"cmp"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
-
-	"github.com/fxamacker/cbor/v2"
 )
 
 const (
@@ -103,26 +100,17 @@ func (d Digest) Valid() bool {
 	}
 	return true
 }
-func (d Digest) MarshalCBOR() ([]byte, error) {
-	if !d.Valid() {
-		return nil, fail(CodeDescriptor, "invalid digest")
+func (v Digest) MarshalCBOR() ([]byte, error) { return MarshalValue(v) }
+func (v *Digest) UnmarshalCBOR(raw []byte) error {
+	if v == nil {
+		return fail(CodeInvalid, "nil value")
 	}
-	b, _ := hex.DecodeString(string(d))
-	return encMode.Marshal(b)
-}
-func (d *Digest) UnmarshalCBOR(b []byte) error {
-	if len(b) == 0 || b[0]>>5 != 2 {
-		return fail(CodeMalformed, "digest must be a byte string")
+	if err := wireItem(raw); err != nil {
+		return err
 	}
-	var v []byte
-	if err := decMode.Unmarshal(b, &v); err != nil {
-		return typedError(err)
-	}
-	if len(v) != 32 {
-		return fail(CodeMalformed, "digest must contain 32 bytes")
-	}
-	*d = Digest(hex.EncodeToString(v))
-	return nil
+	r := valueReader{data: raw}
+	v.readCBOR(&r)
+	return r.done()
 }
 
 type Descriptor struct {
@@ -166,38 +154,22 @@ type Key struct {
 	Digest Digest
 }
 
-func TextKey(s string) Key   { return Key{Type: TextKeyType, Text: s} }
-func IDKey(id uint32) Key    { return Key{Type: IDKeyType, ID: id} }
-func DigestKey(d Digest) Key { return Key{Type: DigestKeyType, Digest: d} }
-func (k Key) MarshalCBOR() ([]byte, error) {
-	switch k.Type {
-	case TextKeyType:
-		return encMode.Marshal(k.Text)
-	case IDKeyType:
-		return encMode.Marshal(k.ID)
-	case DigestKeyType:
-		return k.Digest.MarshalCBOR()
+func TextKey(s string) Key                 { return Key{Type: TextKeyType, Text: s} }
+func IDKey(id uint32) Key                  { return Key{Type: IDKeyType, ID: id} }
+func DigestKey(d Digest) Key               { return Key{Type: DigestKeyType, Digest: d} }
+func (v Key) MarshalCBOR() ([]byte, error) { return MarshalValue(v) }
+func (v *Key) UnmarshalCBOR(raw []byte) error {
+	if v == nil {
+		return fail(CodeInvalid, "nil value")
 	}
-	return nil, fail(CodeInvalid, "unknown key type")
+	if err := wireItem(raw); err != nil {
+		return err
+	}
+	r := valueReader{data: raw}
+	v.readCBOR(&r)
+	return r.done()
 }
-func (k *Key) UnmarshalCBOR(b []byte) error {
-	if len(b) == 0 {
-		return fail(CodeTruncated, "missing key")
-	}
-	*k = Key{}
-	switch b[0] >> 5 {
-	case 0:
-		k.Type = IDKeyType
-		return typedError(decMode.Unmarshal(b, &k.ID))
-	case 2:
-		k.Type = DigestKeyType
-		return k.Digest.UnmarshalCBOR(b)
-	case 3:
-		k.Type = TextKeyType
-		return typedError(decMode.Unmarshal(b, &k.Text))
-	}
-	return fail(CodeMalformed, "invalid key type")
-}
+
 func (k Key) MarshalJSON() ([]byte, error) {
 	switch k.Type {
 	case TextKeyType:
@@ -373,23 +345,17 @@ type PostingBody struct {
 	Root     Root
 }
 
-func (b PostingBody) MarshalCBOR() ([]byte, error) {
-	if b.Chunked {
-		return encMode.Marshal([]any{uint64(1), b.Root})
+func (v PostingBody) MarshalCBOR() ([]byte, error) { return MarshalValue(v) }
+func (v *PostingBody) UnmarshalCBOR(raw []byte) error {
+	if v == nil {
+		return fail(CodeInvalid, "nil value")
 	}
-	return encMode.Marshal([]any{uint64(0), b.Postings})
-}
-func (b *PostingBody) UnmarshalCBOR(raw []byte) error {
-	*b = PostingBody{}
-	tag, value, err := bodyParts(raw)
-	if err != nil {
+	if err := wireItem(raw); err != nil {
 		return err
 	}
-	if tag == 0 {
-		return typedError(decMode.Unmarshal(value, &b.Postings))
-	}
-	b.Chunked = true
-	return typedError(decMode.Unmarshal(value, &b.Root))
+	r := valueReader{data: raw}
+	v.readCBOR(&r)
+	return r.done()
 }
 
 type FilterLeaf struct {
@@ -410,48 +376,17 @@ type MemberBody struct {
 	Root    Root
 }
 
-func (b MemberBody) MarshalCBOR() ([]byte, error) {
-	if b.Chunked {
-		return encMode.Marshal([]any{uint64(1), b.Root})
+func (v MemberBody) MarshalCBOR() ([]byte, error) { return MarshalValue(v) }
+func (v *MemberBody) UnmarshalCBOR(raw []byte) error {
+	if v == nil {
+		return fail(CodeInvalid, "nil value")
 	}
-	return encMode.Marshal([]any{uint64(0), b.Docs})
-}
-func (b *MemberBody) UnmarshalCBOR(raw []byte) error {
-	*b = MemberBody{}
-	tag, value, err := bodyParts(raw)
-	if err != nil {
+	if err := wireItem(raw); err != nil {
 		return err
 	}
-	if tag == 0 {
-		return typedError(decMode.Unmarshal(value, &b.Docs))
-	}
-	b.Chunked = true
-	return typedError(decMode.Unmarshal(value, &b.Root))
-}
-func bodyParts(raw []byte) (uint8, cbor.RawMessage, error) {
-	// The common two-element form can borrow its payload after validating the
-	// complete item. Decoders copy all data that survives the call.
-	if len(raw) >= 3 && raw[0] == 0x82 && raw[1] <= 1 {
-		if err := decMode.Wellformed(raw); err != nil {
-			return 0, nil, typedError(err)
-		}
-		return raw[1], raw[2:], nil
-	}
-	var parts []cbor.RawMessage
-	if err := decMode.Unmarshal(raw, &parts); err != nil {
-		return 0, nil, typedError(err)
-	}
-	if len(parts) != 2 {
-		return 0, nil, fail(CodeMalformed, "body must have two elements")
-	}
-	var tag uint8
-	if err := decMode.Unmarshal(parts[0], &tag); err != nil {
-		return 0, nil, typedError(err)
-	}
-	if tag > 1 {
-		return 0, nil, fail(CodeInvalid, "unknown body tag")
-	}
-	return tag, parts[1], nil
+	r := valueReader{data: raw}
+	v.readCBOR(&r)
+	return r.done()
 }
 
 type MemberChunk struct {

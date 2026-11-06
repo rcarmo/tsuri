@@ -4,7 +4,6 @@ import (
 	"math"
 	"net/url"
 	"path"
-	"reflect"
 	"strconv"
 	"strings"
 	"unicode"
@@ -290,15 +289,9 @@ func validate(r Record) error {
 	if nilRecord(r) {
 		return fail(CodeInvalid, "nil record")
 	}
-	if !validUTF8(reflect.ValueOf(r)) {
+	r = recordValue(r)
+	if !r.(binaryValue).validStrings() {
 		return fail(CodeMalformed, "invalid UTF-8")
-	}
-	if value := reflect.ValueOf(r); value.Kind() == reflect.Pointer {
-		record, ok := value.Elem().Interface().(Record)
-		if !ok {
-			return fail(CodeInvalid, "unknown record type")
-		}
-		return validate(record)
 	}
 	switch v := r.(type) {
 	case Manifest:

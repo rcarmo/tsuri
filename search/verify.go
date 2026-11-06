@@ -9,7 +9,6 @@ import (
 
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/tree"
-	"github.com/fxamacker/cbor/v2"
 )
 
 // auditFetcher records paths only. Objects and asset bytes remain operation-local.
@@ -199,11 +198,11 @@ func (a *generationAudit) profile(ctx context.Context, p format.Profile) error {
 				if inlineSize <= tree.InlineLimit {
 					delta := row
 					delta.DocDelta = row.DocDelta - previous
-					raw, err := cbor.Marshal(delta)
+					size, err := delta.CBORSize()
 					if err != nil {
 						return err
 					}
-					inlineSize += len(raw)
+					inlineSize += size
 				}
 				previous = row.DocDelta
 				return nil

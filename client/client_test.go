@@ -85,7 +85,7 @@ func TestBootstrapAndPreview(t *testing.T) {
 }
 
 // TestCoreHasNoHTTP keeps network and regexp packages out of the
-// query path the browser core links (TSURI-012.5).
+// query path the browser core links (TSURI-012.5), including the generic CBOR codec.
 func TestCoreHasNoHTTP(t *testing.T) {
 	for _, pkg := range []string{"../search", "../client/go-core"} {
 		cmd := exec.Command("go", "list", "-race=false", "-deps", pkg)
@@ -95,7 +95,7 @@ func TestCoreHasNoHTTP(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, dep := range strings.Fields(string(out)) {
-			if dep == "net/http" || dep == "crypto/tls" || dep == "regexp" || dep == "regexp/syntax" {
+			if dep == "github.com/fxamacker/cbor/v2" || dep == "net/http" || dep == "crypto/tls" || dep == "regexp" || dep == "regexp/syntax" {
 				t.Fatalf("%s depends on %s", pkg, dep)
 			}
 		}

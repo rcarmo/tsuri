@@ -4,10 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"reflect"
-	"strings"
-
-	"github.com/fxamacker/cbor/v2"
 )
 
 type Code string
@@ -50,40 +46,14 @@ func typedError(err error) error {
 	if err == nil {
 		return nil
 	}
-	var e *Error
-	if errors.As(err, &e) {
-		return e
-	}
-	var nesting *cbor.MaxNestedLevelError
-	var elements *cbor.MaxArrayElementsError
-	if errors.As(err, &nesting) || errors.As(err, &elements) {
-		return fail(CodeSize, "%v", err)
-	}
-	var typeErr *cbor.UnmarshalTypeError
-	if errors.As(err, &typeErr) && typeErr.CBORType == "positive integer" && strings.HasPrefix(typeErr.GoType, "uint") {
-		return fail(CodeOverflow, "%v", err)
+	var own *Error
+	if errors.As(err, &own) {
+		return own
 	}
 	if errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF) {
 		return fail(CodeTruncated, "%v", err)
 	}
 	return fail(CodeMalformed, "%v", err)
-}
-
-var encMode cbor.EncMode
-var decMode cbor.DecMode
-
-func init() {
-	var err error
-	options := cbor.CoreDetEncOptions()
-	options.NilContainers = cbor.NilContainerAsEmpty
-	encMode, err = options.EncMode()
-	if err != nil {
-		panic(err)
-	}
-	decMode, err = cbor.DecOptions{IndefLength: cbor.IndefLengthForbidden, TagsMd: cbor.TagsForbidden, MaxNestedLevels: 10, MaxArrayElements: 1 << 20, MaxMapPairs: 16, UTF8: cbor.UTF8RejectInvalid}.DecMode()
-	if err != nil {
-		panic(err)
-	}
 }
 
 // Context contains only expectations available from the parent or reader.
@@ -95,8 +65,4 @@ type Context struct {
 	Field    string
 	Key      string
 	Value    string
-}
-
-func nilRecord(r Record) bool {
-	return r == nil || reflect.ValueOf(r).Kind() == reflect.Pointer && reflect.ValueOf(r).IsNil()
 }

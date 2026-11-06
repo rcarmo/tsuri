@@ -1,12 +1,11 @@
 package tree
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
-	"unicode/utf8"
 
 	"gitea.local/rcarmo/tsuri/format"
 )
@@ -114,21 +113,28 @@ func nodeSummary(entries []format.Entry, d format.Descriptor) (format.Entry, err
 	}
 	return format.Entry{Low: entries[0].Low, High: entries[len(entries)-1].High, Child: d, Count: uint32(count), Aggregate: agg}, nil
 }
-func sameEntry(a, b format.Entry) bool {
-	x, e := canonical.Marshal(a)
-	if e != nil {
-		return false
+func serialisableKey(k format.Key) bool {
+	switch k.Type {
+	case format.TextKeyType, format.IDKeyType:
+		return true
+	case format.DigestKeyType:
+		return k.Digest.Valid()
 	}
-	y, e := canonical.Marshal(b)
-	return e == nil && bytes.Equal(x, y)
+	return false
+}
+func sameEntry(a, b format.Entry) bool {
+	return a.Child.Digest.Valid() && b.Child.Digest.Valid() && serialisableKey(a.Low) && serialisableKey(a.High) && serialisableKey(b.Low) && serialisableKey(b.High) && format.Compare(a.Low, b.Low) == 0 && format.Compare(a.High, b.High) == 0 && a.Child == b.Child && a.Count == b.Count && slices.Equal(a.Aggregate, b.Aggregate)
 }
 func sameRoot(a, b format.Root) bool {
-	x, e := canonical.Marshal(a)
-	if e != nil {
+	if a.Role != b.Role || a.Level != b.Level || len(a.Entries) != len(b.Entries) {
 		return false
 	}
-	y, e := canonical.Marshal(b)
-	return e == nil && bytes.Equal(x, y)
+	for i := range a.Entries {
+		if !sameEntry(a.Entries[i], b.Entries[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // rootSize counts the canonical array encoding without serialising routing
@@ -175,10 +181,6 @@ func cborHeadSize(n uint64) uint64 {
 func routingKeySize(key format.Key) (uint64, error) {
 	switch key.Type {
 	case format.TextKeyType:
-		if !utf8.ValidString(key.Text) {
-			raw, err := canonical.Marshal(key)
-			return uint64(len(raw)), err
-		}
 		return cborHeadSize(uint64(len(key.Text))) + uint64(len(key.Text)), nil
 	case format.IDKeyType:
 		return cborHeadSize(uint64(key.ID)), nil
