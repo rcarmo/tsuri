@@ -48,15 +48,46 @@ func AnalyseDocument(e Extraction) Analysis {
 	p := ProfileFor(e.Language)
 	out := Analysis{Version: AnalyserVersion, Profile: p.Name, WordCount: uint32(len(e.Tokens)), Terms: make([]Term, 0, len(e.Tokens))}
 	var scratch [4]indexable
+	var previous [64]wordResult
 	for _, tok := range e.Tokens {
+		slot := &previous[wordSlot(tok.Text, tok.Weight)]
+		if slot.valid && slot.text == tok.Text && slot.weight == tok.Weight {
+			// Read by index: append may move the output backing array.
+			for i := slot.start; i < slot.end; i++ {
+				term := out.Terms[i]
+				term.Position = tok.Position
+				term.Origin = tok.Origin
+				out.Terms = append(out.Terms, term)
+			}
+			continue
+		}
+		start := len(out.Terms)
 		for _, w := range analyseWordInto(scratch[:0], tok.Text, p, tok.Weight) {
 			out.Terms = append(out.Terms, Term{
 				Key: w.key, Surface: w.surface, Position: tok.Position,
 				Weight: w.weight, Origin: tok.Origin, Kind: w.kind, Variant: w.variant,
 			})
 		}
+		*slot = wordResult{text: tok.Text, weight: tok.Weight, start: start, end: len(out.Terms), valid: true}
 	}
 	return out
+}
+
+// Cache only references into this document's already-owned output. Fixed size
+// bounds scratch for unique vocabularies; collisions merely cause recomputation.
+type wordResult struct {
+	text       string
+	start, end int
+	weight     uint8
+	valid      bool
+}
+
+func wordSlot(text string, weight uint8) uint32 {
+	hash := uint32(2166136261)
+	for i := 0; i < len(text); i++ {
+		hash = (hash ^ uint32(text[i])) * 16777619
+	}
+	return (hash ^ uint32(weight)) & 63
 }
 
 // QueryWord is one space-delimited query word and its terms.
@@ -112,9 +143,15 @@ func analyseWord(raw string, p Profile, weight uint8) []indexable {
 
 func analyseWordInto(out []indexable, raw string, p Profile, weight uint8) []indexable {
 	raw = norm.NFC.String(raw)
+	plain := plainASCIIWord(raw)
 	surface := lowerTermRunes(raw)
 	if surface != "" {
 		out = appendKeys(out, p, surface, KindWord, weight)
+	}
+	// Lower-case ASCII letters/digits have neither compound boundaries nor
+	// emoji. Keep the general Unicode rules for every other token.
+	if plain {
+		return out
 	}
 	if parts := compoundParts(raw); len(parts) > 1 || (len(parts) == 1 && parts[0] != surface) {
 		var kept []string
@@ -137,6 +174,19 @@ func analyseWordInto(out []indexable, raw string, p Profile, weight uint8) []ind
 	return out
 }
 
+func plainASCIIWord(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := range s {
+		c := s[i]
+		if (c < 'a' || c > 'z') && (c < '0' || c > '9') {
+			return false
+		}
+	}
+	return true
+}
+
 func isWordRune(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsMark(r)
 }
@@ -156,6 +206,16 @@ func lowerTermRunes(s string) string {
 // fold removes nonspacing marks after canonical decomposition, maps Greek
 // final sigma to sigma, then recomposes the result.
 func fold(s string) string {
+	ascii := true
+	for i := range s {
+		if s[i] >= 0x80 {
+			ascii = false
+			break
+		}
+	}
+	if ascii {
+		return s
+	}
 	d := norm.NFD.String(s)
 	var b strings.Builder
 	for _, r := range d {

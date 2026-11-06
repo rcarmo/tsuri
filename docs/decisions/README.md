@@ -13,3 +13,4 @@ Files here record choices that need the maintainer's agreement. A file with `"st
 | `inherited-regression-evidence.md` | Evidence exception used by the current test harness | removed with the harness in phase M9 |
 | `footprint-reduction.md` | Compact in-memory assembly, lower-memory runtime settings and size-oriented WASM build | measured on the controlled 2,500-page corpus; representative R10k pending |
 | `typed-record-codec.md` | Allocation-free schema preflight, typed shared codec and direct reader metadata checks | measured against 6aaddfb; representative R10k pending |
+| `word-analysis-allocations.md` | Fixed-size document-local word reuse and plain-ASCII identity paths | measured against f1732c5; no GC tuning or format change |
