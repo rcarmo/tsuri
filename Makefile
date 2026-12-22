@@ -46,7 +46,7 @@ install lint spec-check test test-short test-full test-focused profile-frequent 
 
 BDD_TAGS ?= ~@consumer-external && ~@browser && ~@benchmark && ~@bench
 
-.PHONY: client bench-browser stemmers all install fmt lint spec-check test test-short test-full test-focused profile-frequent profile-reactor worker-test check check-browser build bdd browser differential differential-native differential-browser fuzz cross-build assets release-check verify clean
+.PHONY: client bench-browser stemmers all install fmt lint spec-check test test-short test-full test-focused profile-frequent profile-reactor worker-test check check-browser build bdd browser differential differential-native differential-browser fuzz cross-build assets release-report release-check verify clean
 
 all: check
 
@@ -102,8 +102,8 @@ check: lint spec-check cache-policy-test harness-cleanup-test gate-execution-tes
 
 FUZZ_TIME ?= 10s
 fuzz:
-	$(HARNESS) fuzz-format tests $(GO) test ./format -json=false -run '^$$' -fuzz '^FuzzDecodeRecord$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
-	$(HARNESS) fuzz-analysis tests $(GO) test ./analysis -json=false -run '^$$' -fuzz '^FuzzAnalyseText$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
+	GOMAXPROCS=2 GOMEMLIMIT=350MiB $(HARNESS) fuzz-format tests $(GO) test ./format -json=false -run '^$$' -fuzz '^FuzzDecodeRecord$$' -fuzztime='$(FUZZ_TIME)' -parallel=2 < /dev/null
+	GOMAXPROCS=2 GOMEMLIMIT=350MiB $(HARNESS) fuzz-analysis tests $(GO) test ./analysis -json=false -run '^$$' -fuzz '^FuzzAnalyseText$$' -fuzztime='$(FUZZ_TIME)' -parallel=2 < /dev/null
 
 # tools/gate-execution.ts requires TestQueryRankingOracle,
 # TestFieldMatchingAnalysedLanguages, TestFieldMatchingPhrases,
@@ -127,7 +127,7 @@ build: | temp-dirs
 	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) cli-build build $(GO) build -trimpath -o '$(TSURI_BUILD_DIR)/tsuri' ./cmd/tsuri
 
 bdd:
-	TSURI_BDD_TAGS='$(BDD_TAGS)' $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd
+	TSURI_BDD_TAGS='$(BDD_TAGS)' $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd -run '^TestFeatures$$'
 
 TINYGO ?= tinygo
 WASM_OPT ?= wasm-opt
@@ -147,7 +147,7 @@ wasm-toolchain-fixture: | temp-dirs
 wasm-toolchain-benchmark: | temp-dirs
 	$(HARNESS) browser build bun tools/wasm-toolchain-benchmark.ts $(TOOLCHAIN_BUILD)/fixture.json $(TOOLCHAIN_REPORT)
 
-BROWSER_TAGS ?= @SC-001,@SC-003,@SC-004,@SC-006,@SC-022
+BROWSER_TAGS ?= @SC-001,@SC-003,@SC-004,@SC-006,@SC-022,@SC-028,@SC-082
 browser:
 	TSURI_BDD_TAGS='$(BROWSER_TAGS)' $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd -run TestFeatures
 
@@ -200,11 +200,14 @@ refcorpus-measure: refcorpus-tools
 	  --tsuri '$(TSURI_BUILD_DIR)/tsuri-measure' --pages '$(PAGES)' --work "$$work" \
 	  --ops '$(REFCORPUS_OPS)' --report '$(METRICS_REPORT)' $(REFCORPUS_FLAGS)
 
-RELEASE_REPORT ?= tests/release-report.json
+RELEASE_REPORT ?= $(TSURI_TMP_ROOT)/runs/release-report.json
+release-report: | temp-dirs
+	GO='$(GO)' RELEASE_REPORT='$(RELEASE_REPORT)' bun tools/run-release-report.ts
+
 release-check: | temp-dirs
 	$(HARNESS) native build $(GO) run ./cmd/release-check -root . -report '$(RELEASE_REPORT)'
 
-verify: check test-full bdd differential-native fuzz cross-build assets release-check
+verify: release-report release-check
 
 clean:
 	@echo 'No generated build output yet; nothing removed.'

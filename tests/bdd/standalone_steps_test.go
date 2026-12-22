@@ -29,20 +29,20 @@ import (
 // and searches it in the browser (SC-001).
 type standaloneWorld struct {
 	stepState
-	root   string
-	tmp    string
-	src    string // copy of the checkout
-	home   string
-	bin    string
-	state  string
-	out    string
-	goExe  string
-	env    []string
-	serve  *exec.Cmd
-	proxy  *httptest.Server
-	log    requestLog
-	page   *page
-	result struct {
+	root                         string
+	tmp                          string
+	src                          string // copy of the checkout
+	home                         string
+	bin                          string
+	state                        string
+	out                          string
+	goExe, tinygoExe, wasmOptExe string
+	env                          []string
+	serve                        *exec.Cmd
+	proxy                        *httptest.Server
+	log                          requestLog
+	page                         *page
+	result                       struct {
 		State string   `json:"state"`
 		Links []string `json:"links"`
 	}
@@ -99,6 +99,12 @@ func (w *standaloneWorld) noPrivate() error {
 	if w.goExe, err = exec.LookPath("go"); err != nil {
 		return err
 	}
+	if w.tinygoExe, err = exec.LookPath("tinygo"); err != nil {
+		return err
+	}
+	if w.wasmOptExe, err = exec.LookPath("wasm-opt"); err != nil {
+		return err
+	}
 	cache, err := exec.Command(w.goExe, "env", "GOCACHE", "GOMODCACHE").Output()
 	if err != nil {
 		return err
@@ -138,11 +144,23 @@ func (w *standaloneWorld) buildAndIndex() error {
 	if err := os.MkdirAll(clientScratch, 0o700); err != nil {
 		return err
 	}
-	w.env = append(w.env, "TSURI_HARNESS=client", "TSURI_SCRATCH_DIR="+clientScratch, "PATH="+filepath.Dir(w.goExe))
+	baseEnv := append([]string(nil), w.env...)
+	tinygoCache := os.Getenv("TINYGOCACHE")
+	if tinygoCache == "" {
+		tinygoCache = filepath.Join(w.tmp, "tinygo-cache")
+	}
+	w.env = append(append([]string(nil), baseEnv...),
+		"TSURI_HARNESS=client",
+		"TSURI_SCRATCH_DIR="+clientScratch,
+		"TINYGO="+w.tinygoExe,
+		"WASM_OPT="+w.wasmOptExe,
+		"TINYGOCACHE="+tinygoCache,
+		"PATH="+strings.Join([]string{filepath.Dir(w.goExe), filepath.Dir(w.tinygoExe), filepath.Dir(w.wasmOptExe)}, string(os.PathListSeparator)),
+	)
 	if _, err := w.run(w.src, w.goExe, "run", "./cmd/client-build"); err != nil {
 		return err
 	}
-	w.env = append(w.env, "PATH=")
+	w.env = baseEnv
 	w.bin = filepath.Join(w.tmp, "bin", "tsuri")
 	if _, err := w.run(w.src, w.goExe, "build", "-o", w.bin, "./cmd/tsuri"); err != nil {
 		return err
@@ -155,17 +173,17 @@ func (w *standaloneWorld) buildAndIndex() error {
 		return fmt.Errorf("the CLI was not built with Cgo disabled:\n%s", info)
 	}
 	w.state, w.out = filepath.Join(w.tmp, "state"), filepath.Join(w.tmp, "public")
-	_, err = w.run(w.tmp, w.bin, "prepare", "--state", w.state, "--site", filepath.Join(w.src, "examples", "site"), "--complete")
+	_, err = w.run(w.tmp, w.bin, "prepare", "--state", w.state, "--index-dir", w.out, "--site", filepath.Join(w.src, "examples", "site"), "--complete")
 	return err
 }
 
 func (w *standaloneWorld) publish() error {
-	_, err := w.run(w.tmp, w.bin, "publish", "--state", w.state, "--out", w.out)
+	_, err := w.run(w.tmp, w.bin, "publish", "--state", w.state, "--index-dir", w.out)
 	return err
 }
 
 func (w *standaloneWorld) serveOutput() error {
-	w.serve = exec.Command(w.bin, "serve", "--out", w.out, "--addr", "127.0.0.1:0")
+	w.serve = exec.Command(w.bin, "serve", "--index-dir", w.out, "--addr", "127.0.0.1:0")
 	w.serve.Dir, w.serve.Env = w.tmp, w.env
 	stdout, err := w.serve.StdoutPipe()
 	if err != nil {

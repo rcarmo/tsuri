@@ -334,7 +334,7 @@ func (c *QueryCursor) startAllMatchers(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
-			m.allowSummary = true
+			m.allowSummary = c.request.Page != nil
 			c.activeMatchers = append(c.activeMatchers, activeMatcher{clause: ci, field: fi, matcher: m})
 		}
 	}

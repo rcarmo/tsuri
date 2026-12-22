@@ -2,6 +2,7 @@ package build
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"fmt"
 	"reflect"
@@ -10,18 +11,65 @@ import (
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/state"
-	"github.com/fxamacker/cbor/v2"
 )
 
-var fingerprintEncoder = func() cbor.EncMode {
-	options := cbor.CoreDetEncOptions()
-	options.NilContainers = cbor.NilContainerAsEmpty
-	encoder, err := options.EncMode()
-	if err != nil {
-		panic(err)
+var fingerprintEncoder refCBOREncoder
+
+type refCBOREncoder struct{}
+
+func (refCBOREncoder) Marshal(v any) ([]byte, error) {
+	return appendRefCBOR(nil, reflect.ValueOf(v))
+}
+
+func appendRefHead(dst []byte, major byte, n uint64) []byte {
+	h := major << 5
+	switch {
+	case n < 24:
+		return append(dst, h|byte(n))
+	case n <= 0xff:
+		return append(dst, h|24, byte(n))
+	case n <= 0xffff:
+		return append(dst, h|25, byte(n>>8), byte(n))
+	case n <= 0xffffffff:
+		var buf [5]byte
+		buf[0] = h | 26
+		binary.BigEndian.PutUint32(buf[1:], uint32(n))
+		return append(dst, buf[:]...)
+	default:
+		var buf [9]byte
+		buf[0] = h | 27
+		binary.BigEndian.PutUint64(buf[1:], n)
+		return append(dst, buf[:]...)
 	}
-	return encoder
-}()
+}
+
+func appendRefCBOR(dst []byte, v reflect.Value) ([]byte, error) {
+	for v.IsValid() && (v.Kind() == reflect.Interface || v.Kind() == reflect.Pointer) {
+		v = v.Elem()
+	}
+	switch v.Kind() {
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return appendRefHead(dst, 0, v.Uint()), nil
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return appendRefHead(dst, 0, uint64(v.Int())), nil
+	case reflect.String:
+		s := v.String()
+		dst = appendRefHead(dst, 3, uint64(len(s)))
+		return append(dst, s...), nil
+	case reflect.Slice, reflect.Array:
+		n := v.Len()
+		dst = appendRefHead(dst, 4, uint64(n))
+		for i := 0; i < n; i++ {
+			var err error
+			if dst, err = appendRefCBOR(dst, v.Index(i)); err != nil {
+				return nil, err
+			}
+		}
+		return dst, nil
+	default:
+		return nil, fmt.Errorf("unsupported CBOR kind %s", v.Kind())
+	}
+}
 
 func document(t testing.TB, key string) Document {
 	t.Helper()

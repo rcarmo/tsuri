@@ -540,6 +540,7 @@ func (c *fieldMatcher) consume(ctx context.Context, key string, surfaces []strin
 			}
 			maxWords = c.pages[pageCursor].Words[c.fieldIndex]
 		}
+		docStart := len(c.units[c.word].occurrences)
 		for _, run := range row.Runs {
 			factor := 1.0
 			if !exact {
@@ -574,6 +575,12 @@ func (c *fieldMatcher) consume(ctx context.Context, key string, surfaces []strin
 					}
 				}
 				c.units[c.word].occurrences = append(c.units[c.word].occurrences, occurrence{doc: id, position: pos, value: float64(run.Weight) * factor, variant: variant})
+			}
+		}
+		if len(c.jobs) == 1 && len(c.exact) == 1 && len(row.Runs) > 1 {
+			docSlice := c.units[c.word].occurrences[docStart:]
+			if len(docSlice) > 1 {
+				slices.SortFunc(docSlice, compareOccurrence)
 			}
 		}
 	}
@@ -642,22 +649,33 @@ func unitViews(raw []occurrence) matchUnit {
 	}
 	return matchUnit{occurrences: raw, spans: spans}
 }
+func compareOccurrence(a, b occurrence) int {
+	if n := cmp.Compare(a.doc, b.doc); n != 0 {
+		return n
+	}
+	if n := cmp.Compare(a.position, b.position); n != 0 {
+		return n
+	}
+	if a.variant != b.variant {
+		if a.variant {
+			return 1
+		}
+		return -1
+	}
+	return cmp.Compare(b.value, a.value)
+}
+
 func finishMatchUnit(ctx context.Context, q *objectRequest, raw []occurrence) (matchUnit, error) {
-	slices.SortFunc(raw, func(a, b occurrence) int {
-		if n := cmp.Compare(a.doc, b.doc); n != 0 {
-			return n
+	sorted := true
+	for i := 1; i < len(raw); i++ {
+		if compareOccurrence(raw[i-1], raw[i]) > 0 {
+			sorted = false
+			break
 		}
-		if n := cmp.Compare(a.position, b.position); n != 0 {
-			return n
-		}
-		if a.variant != b.variant {
-			if a.variant {
-				return 1
-			}
-			return -1
-		}
-		return cmp.Compare(b.value, a.value)
-	})
+	}
+	if !sorted {
+		slices.SortFunc(raw, compareOccurrence)
+	}
 	n := 0
 	for _, h := range raw {
 		if err := q.guard(ctx); err != nil {

@@ -1,99 +1,71 @@
 # Tsuri 釣り
 
-Tsuri (釣り, “fishing”) is a Go static-site search library and CLI. It builds live, content-addressed indexes for a browser client served from ordinary static or blob hosting, with no query server.
+Tsuri (釣り, “fishing”) is a pure-Go (`CGO_ENABLED=0`) static-site search indexer, Go library and WebAssembly browser client (`gitea.local/rcarmo/tsuri`). It compiles HTML pages or JSON Lines records into content-addressed Format Major 3 trees served from any static filesystem or HTTP host without a query server.
 
-**Status:** pre-release. The CLI, public Go packages and browser core use a single [index layout](docs/decisions/index-layout.md) of content-defined chunked trees. Release traceability and the 65,536-page acceptance measurements are incomplete. See [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md).
+## Capabilities
 
-## Contract
+- Single-writer incremental indexing (`build`, `state`, `publish`): streams documents one at a time, caches analysed per-document records in `records.bin`, splices unchanged B-tree leaves without re-compression and produces public digests identical to an uncached full rebuild (`tsuri check --deep`).
+- Compact Format Major 3 index (`format`, `tree`, `index`): per-language `ProfileIndex` objects hold flat document deltas, BM25 field word-count columns and canonical-URL tie-break ranks; `TermLeaf` packs front-coded keys, hoisted surfaces and chunked score summaries; `Fragment` delta-encodes display spans. On the 10,000-page, ~19.9M-word `R10k` corpus, the public index is 0.92× source HTML size and private `.tsuri` state is 9.0% of public output.
+- Shared Go query core (`search`, `analysis`): runs natively via `search.Run` / `search.Engine` and in a synchronous, non-JSPI TinyGo WASI Web Worker across Chromium, Firefox and WebKit without `COOP`/`COEP` headers (~378 KiB gzip total client bundle).
+- Parallel fetch stages: prefetches `Manifest` and active `ProfileIndex` objects in parallel, batches concurrent tree-leaf and overflow-chunk reads (`Needs []Need`), breaks equal-score ties by canonical URL with zero extra fetches and merges multi-profile (`en`/`pt`) rankings by normalised score.
+- Atomic local publication and two-pass remote sync: requires an explicit `--index-dir` (relative URLs, mountable at any path prefix), commits `head.json` last under a 3-state journal and pairs with two-pass `rsync --delete-after` for static hosts.
 
-- Pure-Go indexing with `CGO_ENABLED=0`, without external executables or native FFI during ordinary indexing.
-- Structured records, HTML and explicit upserts/removals; directory deletions require a complete scan.
-- One layout: every collection is a content-defined chunked tree, so an incremental update is byte-identical to a full rebuild. A manifest contains only live data: no public tombstones, deletion deltas or empty deletion segments.
-- Lazy browser loading of the tree nodes a query routes to and of requested result fragments.
-- Provider-neutral publication plans, dependency-first uploads, conditional head-last publication and recoverable private checkpoints.
-- English and Portuguese first, with fixture-defined analysis and ranking. One Go query core runs natively and in the browser (TinyGo WASI with JSPI).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for package boundaries, Sashimi vendoring steps and deployment recipes, [docs/SPEC.md](docs/SPEC.md) for normative requirements, and [docs/decisions/resource-budgets.md](docs/decisions/resource-budgets.md) for ratified `R10k` measurements.
 
-Sashimi, an internal project powering taoofmac.com, is an intended consumer. Tsuri builds, tests and releases independently; consumer adapters supply their own integration evidence.
+## Build and test
 
-## Start development
+Requires Go **1.27.1** or a compatible patched 1.27 release (`CGO_ENABLED=0`). Rebuilding `client/dist` (`make client`) additionally uses TinyGo 0.44.0 (with Go 1.27.1) and Binaryen 131 (`wasm-opt`); ordinary Go builds and `go mod vendor` consumers use the committed `client/dist` directly.
 
-Use Go **1.27.1** or a newer compatible patched release. The minimum version is declared in `go.mod`.
+| Command | Action |
+|---|---|
+| `make check` | Runs `gofmt` check, `go vet`, `spec-check`, harness checks and `-short` unit tests (< 3 min) |
+| `make test-full` | Runs full property, fault-injection and corpus suites across all packages |
+| `make check-browser` | Verifies `client/dist` provenance and runs browser contracts in Chromium, Firefox and WebKit |
+| `make bdd` | Runs standalone Godog acceptance scenarios (`BDD_TAGS=@SC-083` selects one scenario) |
+| `make fuzz` | Runs bounded `FuzzDecodeRecord` and `FuzzAnalyseText` targets |
+| `make bench-build` | Measures build, incremental edits and cold-query traces in a 1 GiB cgroup (`BENCH_PROFILE=r1k\|r5k\|r10k`) |
+| `make bench-browser` | Runs the Playwright browser latency and memory benchmark |
+| `make build` | Builds `tsuri` into `$(TSURI_TMP_ROOT)/build/tsuri` |
+| `make client` | Rebuilds `client/dist` with TinyGo 0.44.0 and Binaryen 131 |
+| `make verify` | Clean-checkout release gate: runs all suites, writes `RELEASE_REPORT` and validates `release-check` |
+
+## CLI quickstart
 
 ```sh
-cd tsuri
-make check
+tsuri update --state ./.tsuri-state --index-dir ./public/search --site ./examples/site --complete \
+  --lineage example --metadata description,summary
+tsuri search --index-dir ./public/search --profiles en,pt fishing
+tsuri check --index-dir ./public/search --deep --state ./.tsuri-state --site ./examples/site
+tsuri gc --state ./.tsuri-state --index-dir ./public/search --keep 2 --apply
+tsuri serve --index-dir ./public/search --addr 127.0.0.1:8080
 ```
 
-The module path is `gitea.local/rcarmo/tsuri`. Run development commands from a checkout. Tagged CLI installation and remote module retrieval are not available yet.
-
-| Command | Current behaviour |
-|---|---|
-| `make install` | Downloads declared Go dependencies |
-| `make browser` | Runs the browser scenarios in headless Chromium |
-| `make client` | Rebuilds `client/dist` with TinyGo 0.44.0 and Binaryen 131 (WASI/JSPI) |
-| `make bench-browser` | Runs the browser measurement harness; reports use the scoped temporary root |
-| `make fmt` | Formats tracked Go source |
-| `make lint` | Checks Go formatting and runs `go vet` |
-| `make spec-check` | Validates seed IDs, headers, profiles and reciprocal mappings |
-| `make test` | Runs unit tests |
-| `make check` | Runs lint, seed integrity, assertion tooling and unit tests |
-| `make bdd` | Runs standalone scenarios with Godog in strict mode; fails while any scenario is undefined. `make bdd BDD_TAGS=@SC-023` runs one scenario |
-| `make build` | Builds the CLI at `build/tsuri` under the scoped temporary root |
-| `make differential`, `make fuzz` | Runs native/browser expected-result checks and bounded codec/analysis fuzzing |
-| `make cross-build` | Cross-compiles the CLI for Linux, macOS and Windows; does not execute it on those platforms |
-| `make assets` | Checks embedded asset provenance and build-source coverage |
-| `make release-check` | Validates revision-linked acceptance receipts |
-| `make verify` | Release gate; deliberately fails while required suites are missing |
-
-The seed scanner checks bounded headers and tags for inventory integrity; it does not execute scenarios. `make verify` requires behavioural suites and evidence.
-
-## Specification and workflow
-
-Start with [docs/SPEC.md](docs/SPEC.md) for requirements and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution and evidence rules. [AGENTS.md](AGENTS.md) contains agent workflow instructions.
-
-**Spec → reviewed Gherkin → executable failing case → implementation → passing revision-linked evidence.**
-
-Scenarios live in [specs/features](specs/features/) and are rewritten from the specification in phase M9. The [external seed](specs/external/consumer-integration.feature) covers `TSURI-011` and is excluded from standalone release acceptance.
-
-Pagefind **v1.5.2**, commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`, is a pinned source and algorithm reference. Tsuri owns its format and client; Pagefind interoperability and reference builds are out of scope. Independent fixtures verify Tsuri's specified behaviour. See [NOTICE](NOTICE) before adapting upstream code.
+See [cmd/tsuri/README.md](cmd/tsuri/README.md), [client/README.md](client/README.md) and [docs/FILESYSTEM-TRUST.md](docs/FILESYSTEM-TRUST.md). Keep `--state` outside every served directory.
 
 ## Layout
 
 ```text
-cmd/tsuri/              user CLI
-cmd/client-build/       browser client build
-client/                 browser client: sources, core, built assets, bootstrap
-cmd/spec-check/         seed checker
-analysis/               document and query analysis
-format/                 object codec
-tree/                   content-defined chunked trees
-index/                  collection assembly and manifest
-state/                  private store
-build/                  change sets and Prepare
-publish/                plan check, publication protocol, GC
-search/                 query engine
-web/                    static file handler and HTTP fetcher
-internal/               browser core, stemmers, seed checker, locks
-docs/                   SPEC.md, detailed specs, decisions, plan
-specs/                  Gherkin scenarios and traceability
-testdata/, tests/       fixtures and harnesses
-examples/               site and Go consumer examples
+cmd/tsuri/              CLI (prepare, publish, update, check, search, export, gc, serve, version)
+cmd/client-build/       TinyGo + wasm-opt asset builder for client/dist
+cmd/refcorpus/          R1k / R5k / R10k benchmark generator and cgroup runner
+cmd/spec-check/         Requirement and scenario seed integrity checker
+cmd/release-check/      Clean-revision release report validator
+analysis/               HTML extraction, UAX #29 tokeniser, folding and stemming
+format/                 Format Major 3 typed CBOR + gzip record codec and head.json
+tree/                   Content-defined chunked B-trees and clean-leaf stream splicing
+index/                  External occurrence merge and Major 3 profile/tree assembly
+state/                  Private .tsuri store, binary ID quarantine and record cache
+build/                  Streaming change normalisation and incremental Prepare
+publish/                Local --index-dir staging, 3-state journal, atomic head swap and GC
+search/                 Parallel-batch cursors, search.Run, ranking and multi-profile merge
+client/                 Browser bootstrap, synchronous WASI worker and built client/dist
+web/                    Local static preview server and bounded HTTP Fetcher
+internal/               browsercore reactor, Snowball stemmers, dirlock, publicfs, evidence
+docs/                   ARCHITECTURE.md, SPEC.md, detailed specs and decision records
+specs/, tests/          Gherkin features, traceability seed and acceptance drivers
+examples/               Example static site and Go embedder
 ```
-
-Keep private content and generated index or state out of the repository.
-
-## Usage
-
-```sh
-tsuri update --state ./tsuri-state --out ./public-search --site ./site --complete \
-  --lineage example --metadata description,summary
-tsuri search --out ./public-search --profile en heron
-tsuri check --out ./public-search
-tsuri gc --state ./tsuri-state --out ./public-search --retention 48h --lifetime 10m --grace 1h
-```
-
-See [CLI instructions](cmd/tsuri/README.md) and [filesystem trust boundaries](docs/FILESYSTEM-TRUST.md). Keep private state outside all served directories.
 
 ## Licence
 
-MIT — Copyright (c) 2026 Rui Carmo. See [LICENSE](LICENSE). Preserve applicable upstream notices and record analyser, dictionary and generated-source provenance.
+MIT — Copyright (c) 2026 Rui Carmo. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

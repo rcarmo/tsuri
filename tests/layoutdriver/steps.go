@@ -227,18 +227,35 @@ func checkNativeExecution(pkg string, names []string, raw []byte) error {
 // Initialise registers the same callbacks in the root feature runner.
 func Initialise(ctx *godog.ScenarioContext, root string) {
 	w := newWorld(func(pkg string, tests []string) error { return runNative(root, pkg, tests) })
-	r65 := newR65World(validateR65Environment, func() error {
-		return runNative(root, "./internal/refcorpus", []string{"TestR65kAcceptanceRejectsIncompleteEvidence"})
-	})
-	ctx.Step(`^the complete seeded 65536-page R65k corpus with its reproducible digest$`, r65.corpus)
-	ctx.Step(`^the initial build eight mutation batches and seven queries are measured$`, r65.measure)
-	ctx.Step(`^the corpus binary commands resources and required request traces are identified$`, r65.identities)
-	ctx.Step(`^the retained initial site contains exactly the seeded corpus files$`, r65.initialSite)
-	ctx.Step(`^the retained mutation inputs match the seeded operation stream$`, r65.mutationInputs)
-	ctx.Step(`^retained head manifest and cold query and data phase traces bind the measured generation$`, r65.generation)
-	ctx.Step(`^stored manifest query data and one-page edit costs meet the ratified budgets$`, r65.budgets)
-	ctx.Step(`^no-op adds zero public objects or bytes and retains the exact head$`, r65.noop)
-	ctx.Step(`^slices missing measurements mismatched identities and unratified budgets fail acceptance$`, r65.rejectIncomplete)
+	r10k := newR10kWorld(validateR10kEnvironment)
+	ctx.Step(`^the seeded 10000-page R10k corpus averaging roughly 2000 source words per page$`, r10k.corpus)
+	ctx.Step(`^initial build, one-page updates, no-op update and cold queries run in a 1 GiB cgroup$`, r10k.measure)
+	ctx.Step(`^build and one-page update wall times and peak RSS meet the ratified budgets$`, r10k.budgets)
+	ctx.Step(`^public closure bytes and private record-cache ratio meet the ratified ceilings$`, r10k.storage)
+	ctx.Step(`^cold queries meet the ratified RTT stage, request count and compressed byte ceilings$`, r10k.queries)
+	ctx.Step(`^no-op writes zero objects and leaves head\.json untouched$`, r10k.noop)
+
+	ctx.Step(`^crashes injected between prepared, objects-written and head-replaced states$`, w.sc074JournalStates)
+	ctx.Step(`^local publication into --index-dir is reopened or synced in two passes to a mirror$`, w.sc074ReopenAndSync)
+	ctx.Step(`^readers never observe a head\.json whose manifest or objects are missing$`, w.sc074NoBrokenHead)
+	ctx.Step(`^two-pass sync copies objects before head\.json and deletes obsolete files only after head replacement$`, w.sc074TwoPassSync)
+
+	ctx.Step(`^a published index in --index-dir and a private record cache$`, w.sc080CacheFixture)
+	ctx.Step(`^documents are added, edited, unchanged or removed$`, w.sc080IncrementalChanges)
+	ctx.Step(`^unchanged fingerprints skip HTML extraction, word analysis and fragment encoding$`, w.sc080SkipUnchanged)
+	ctx.Step(`^clean leaves overlapping zero dirty keys reuse existing --index-dir descriptors without re-compression$`, w.sc080CleanLeafReuse)
+	ctx.Step(`^check --deep rebuilds without clean-leaf reuse and produces identical manifest and object digests$`, w.sc080DeepCheck)
+
+	ctx.Step(`^a multi-language corpus built in Format Major 3$`, w.sc081Major3Fixture)
+	ctx.Step(`^single-language queries and result data calls execute on a cold engine$`, w.sc081ColdQueries)
+	ctx.Step(`^only the queried language's ProfileIndex is loaded during bootstrap$`, w.sc081ProfileBootstrap)
+	ctx.Step(`^ranking and canonical-URL tie-breaking resolve from ProfileIndex without StatsLeaf or ValuesLeaf fetches$`, w.sc081ZeroStatsValues)
+	ctx.Step(`^front-coded term keys, per-term surfaces and delta-encoded fragment spans decode to exact reviewed results$`, w.sc081PackedDecode)
+
+	ctx.Step(`^documents with equal BM25 scores across English and Portuguese profiles$`, w.sc083Fixture)
+	ctx.Step(`^search\.Run executes single-profile and multi-profile requests$`, w.sc083Run)
+	ctx.Step(`^equal scores break deterministically by canonical URL then document ID with zero extra fetches$`, w.sc083URLTieBreak)
+	ctx.Step(`^multi-profile queries rank within each profile and merge by normalised score against reviewed vectors$`, w.sc083MultiProfileMerge)
 	ctx.Step(`^reviewed fixtures for all ten ordered collection roles$`, w.roleFixtures)
 	ctx.Step(`^random upserts and removals retain the same document ID assignment$`, w.transitionEdits)
 	ctx.Step(`^incremental roots and reachable object bytes equal a full rebuild after every generation$`, w.rootsAndBytes)
@@ -484,4 +501,74 @@ func (w *world) durableDry() error {
 		return err
 	}
 	return w.observe("A-SC074-005", "./publish", "TestPublicationRejectsMissingVerifierAndDryRun", "TestGCHostFailuresAndActiveBlocking")
+}
+
+func (w *world) sc074JournalStates() error {
+	return w.observe("A-SC074-001", "./state", "TestStoreThreeStateJournalAndSettleRecovery")
+}
+func (w *world) sc074ReopenAndSync() error {
+	if err := w.require("A-SC074-002", "./state/TestStoreThreeStateJournalAndSettleRecovery"); err != nil {
+		return err
+	}
+	return w.observe("A-SC074-002", "./publish", "TestCrashRecoveryBetweenObjectsAndHead", "TestNGenerationGCAndTwoPassSync")
+}
+func (w *world) sc074NoBrokenHead() error {
+	return w.require("A-SC074-003", "./publish/TestCrashRecoveryBetweenObjectsAndHead")
+}
+func (w *world) sc074TwoPassSync() error {
+	return w.require("A-SC074-004", "./publish/TestNGenerationGCAndTwoPassSync")
+}
+
+func (w *world) sc080CacheFixture() error {
+	return w.observe("A-SC080-001", "./state", "TestRecordAndTermStreamCacheRoundTrip", "TestBinaryRegistryAndKeyPruning")
+}
+func (w *world) sc080IncrementalChanges() error {
+	if err := w.require("A-SC080-002", "./state/TestRecordAndTermStreamCacheRoundTrip"); err != nil {
+		return err
+	}
+	return w.observe("A-SC080-002", "./build", "TestSingleWriterCleanLeafReuseAndDeepEquivalence")
+}
+func (w *world) sc080SkipUnchanged() error {
+	return w.require("A-SC080-003", "./build/TestSingleWriterCleanLeafReuseAndDeepEquivalence")
+}
+func (w *world) sc080CleanLeafReuse() error {
+	return w.require("A-SC080-004", "./build/TestSingleWriterCleanLeafReuseAndDeepEquivalence")
+}
+func (w *world) sc080DeepCheck() error {
+	return w.require("A-SC080-005", "./build/TestSingleWriterCleanLeafReuseAndDeepEquivalence")
+}
+
+func (w *world) sc081Major3Fixture() error {
+	return w.observe("A-SC081-001", "./format", "TestSC025IndependentGoldens")
+}
+func (w *world) sc081ColdQueries() error {
+	if err := w.require("A-SC081-002", "./format/TestSC025IndependentGoldens"); err != nil {
+		return err
+	}
+	return w.observe("A-SC081-002", "./search", "TestProductionProfileLayout", "TestDataColdRoutes")
+}
+func (w *world) sc081ProfileBootstrap() error {
+	return w.require("A-SC081-003", "./search/TestProductionProfileLayout")
+}
+func (w *world) sc081ZeroStatsValues() error {
+	return w.require("A-SC081-004", "./search/TestProductionProfileLayout", "./search/TestDataColdRoutes")
+}
+func (w *world) sc081PackedDecode() error {
+	return w.require("A-SC081-005", "./format/TestSC025IndependentGoldens", "./search/TestDataColdRoutes")
+}
+
+func (w *world) sc083Fixture() error {
+	return w.observe("A-SC083-001", "./search", "TestSC083URLRankZeroFetchTieBreaking")
+}
+func (w *world) sc083Run() error {
+	if err := w.require("A-SC083-002", "./search/TestSC083URLRankZeroFetchTieBreaking"); err != nil {
+		return err
+	}
+	return w.observe("A-SC083-002", "./search", "TestSC083MultiProfileNormalisedMerge")
+}
+func (w *world) sc083URLTieBreak() error {
+	return w.require("A-SC083-003", "./search/TestSC083URLRankZeroFetchTieBreaking")
+}
+func (w *world) sc083MultiProfileMerge() error {
+	return w.require("A-SC083-004", "./search/TestSC083MultiProfileNormalisedMerge")
 }

@@ -6,25 +6,39 @@ Tsuri contains no adapted Pagefind code.
 
 Reference source: Pagefind v1.5.2
 https://github.com/Pagefind/pagefind/tree/bf17396721be637cc67c8ed7ead1dc7b8ac43d96
-Pagefind is an algorithm/design reference. Tsuri requires no Pagefind index
+Pagefind is an algorithm and design reference. Tsuri requires no Pagefind index
 interoperability, upstream runtime or Rust build.
 
-Before adapting third-party code, include its exact copyright/licence notice
-and record the pinned source and local files. Record Snowball algorithm inputs,
-generator/runtime versions, dictionaries and their licences with generated code.
-Do not assume all dependencies or dictionaries use the repository's MIT licence.
+Embedded and generated third-party code in this repository:
 
 Snowball v3.0.0
 https://github.com/snowballstem/snowball/tree/v3.0.0
 internal/stem/snowball (runtime, copied unchanged) and internal/stem/english,
 internal/stem/portuguese (generated from english.sbl and portuguese.sbl).
-BSD 3-clause licence: internal/stem/COPYING.snowball. Provenance:
-internal/stem/README.md.
+BSD-3-Clause licence: internal/stem/COPYING.snowball.
+Provenance: internal/stem/README.md.
 
 snowball-data, commit a0ec0d0a2839ec885878868de20fcb63209d92b0
 https://github.com/snowballstem/snowball-data
 testdata/snowball/*.sample.txt (samples of english and portuguese voc.txt and
-output.txt). BSD 3-clause licence: testdata/snowball/COPYING.
+output.txt, test fixtures only).
+BSD-3-Clause licence: testdata/snowball/COPYING.
 
-golang.org/x/net, golang.org/x/text: BSD 3-clause. github.com/rivo/uniseg: MIT.
-github.com/cucumber/godog (test only): MIT.
+Runtime Go module dependencies (go.mod):
+- github.com/rivo/uniseg v0.4.7 — MIT
+- golang.org/x/net v0.59.0 (golang.org/x/net/html, indexing only) — BSD-3-Clause
+- golang.org/x/text v0.42.0 (golang.org/x/text/unicode/norm) — BSD-3-Clause
+
+Test-only Go module dependencies (tests/*, excluded from library/CLI/WASM builds):
+- github.com/cucumber/godog v0.16.0 — MIT
+  (indirect test-only modules: github.com/cucumber/gherkin/go/v42 MIT,
+  github.com/cucumber/messages/go/v34 MIT, github.com/google/uuid BSD-3-Clause,
+  github.com/spf13/pflag BSD-3-Clause, github.com/hashicorp/golang-lru MPL-2.0,
+  github.com/hashicorp/go-immutable-radix MPL-2.0,
+  github.com/hashicorp/go-memdb MPL-2.0)
+
+Client WebAssembly build toolchain (used by make client to produce client/dist/core.wasm):
+- Go standard library go1.27.1 — BSD-3-Clause
+- TinyGo 0.44.0 (LLVM 22.1.4) — BSD-3-Clause / Apache-2.0 WITH LLVM-exception
+- Binaryen wasm-opt version 131 — Apache-2.0
+Provenance: client/dist/PROVENANCE.json.

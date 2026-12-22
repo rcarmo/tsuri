@@ -407,8 +407,9 @@ func (w *filterWorld) onlyNamedLeaf(field, value string) error {
 	if response.Total != 1 || len(response.Results) != 1 || response.Results[0].DocID != 0 {
 		return fmt.Errorf("A-SC027-004 wrong membership %+v", response)
 	}
-	if !reflect.DeepEqual(f.calls, route) {
-		return fmt.Errorf("A-SC027-004 fetched %v, want only %v (%d leaves)", f.calls, route, len(leaves))
+	wantCalls := append([]string{g.Manifest.Profiles[0].Index.Path()}, route...)
+	if !reflect.DeepEqual(f.calls, wantCalls) {
+		return fmt.Errorf("A-SC027-004 fetched %v, want only %v (%d leaves)", f.calls, wantCalls, len(leaves))
 	}
 	return nil
 }

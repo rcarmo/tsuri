@@ -100,6 +100,14 @@ func TestCoreHasNoHTTP(t *testing.T) {
 			}
 		}
 	}
+	modCmd := exec.Command("go", "list", "-m", "all")
+	modOut, err := modCmd.Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(modOut), "fxamacker/cbor") {
+		t.Fatalf("module graph still contains fxamacker/cbor:\n%s", modOut)
+	}
 }
 
 func TestBootstrapFitsItsLimit(t *testing.T) {

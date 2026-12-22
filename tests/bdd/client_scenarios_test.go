@@ -14,8 +14,8 @@ import (
 // drivers. The complete BDD and release suites remain separate gates.
 func TestClientScenarios(t *testing.T) {
 	count := 0
-	required := map[string]bool{"@SC-003": false, "@SC-004": false, "@SC-006": false, "@SC-022": false, "@SC-028": false}
-	suite := godog.TestSuite{Name: "browser-client", Options: &godog.Options{Format: "pretty", Paths: []string{filepath.Join("..", "..", "specs", "features")}, Tags: "@SC-003,@SC-004,@SC-006,@SC-022,@SC-028", Strict: true, TestingT: t}, ScenarioInitializer: func(ctx *godog.ScenarioContext) {
+	required := map[string]bool{"@SC-003": false, "@SC-004": false, "@SC-006": false, "@SC-022": false, "@SC-028": false, "@SC-082": false}
+	suite := godog.TestSuite{Name: "browser-client", Options: &godog.Options{Format: "pretty", Paths: []string{filepath.Join("..", "..", "specs", "features")}, Tags: "@SC-003,@SC-004,@SC-006,@SC-022,@SC-028,@SC-082", Strict: true, TestingT: t}, ScenarioInitializer: func(ctx *godog.ScenarioContext) {
 		ctx.Before(func(c context.Context, s *godog.Scenario) (context.Context, error) {
 			count++
 			for _, tag := range s.Tags {

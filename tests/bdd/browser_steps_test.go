@@ -3,6 +3,7 @@
 package bdd
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -11,11 +12,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
@@ -971,14 +976,15 @@ func initializeBrowserSteps(ctx *godog.ScenarioContext, root string) {
 	hw := &highlightWorld{root: root}
 	lw := &loadingWorld{}
 	bw := &bootstrapWorld{}
+	sw := &syncWorkerWorld{root: root}
 	ctx.Before(func(c context.Context, _ *godog.Scenario) (context.Context, error) {
 		var err error
 		tmp, err = os.MkdirTemp("", "tsuri-browser-")
-		pw.tmp, hw.tmp, lw.tmp = tmp, tmp, tmp
+		pw.tmp, hw.tmp, lw.tmp, sw.tmp = tmp, tmp, tmp, tmp
 		return c, err
 	})
 	ctx.After(func(c context.Context, _ *godog.Scenario, err error) (context.Context, error) {
-		for _, p := range []*page{pw.page, hw.page, lw.page, bw.page} {
+		for _, p := range []*page{pw.page, hw.page, lw.page, bw.page, sw.page} {
 			if p != nil {
 				p.close()
 			}
@@ -986,6 +992,7 @@ func initializeBrowserSteps(ctx *godog.ScenarioContext, root string) {
 		pw.site.close()
 		hw.site.close()
 		lw.site.close()
+		sw.site.close()
 		if bw.srv != nil {
 			bw.srv.Close()
 		}
@@ -1023,6 +1030,12 @@ func initializeBrowserSteps(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^it loads the trusted compatible entry before that entry decodes the index manifest$`, bw.compatibleFirst)
 	ctx.Step(`^incompatible bootstrap versions fail with a clear upgrade error$`, bw.upgradeError)
 	ctx.Step(`^an entry outside the configured trusted asset origin and prefix is rejected$`, bw.untrusted)
+
+	ctx.Step(`^the TinyGo WASI core with zero poll_oneoff imports and the standard Web Worker adapter$`, sw.prep(sw.coreAndAdapter))
+	ctx.Step(`^cold multi-term queries and ten result snippets run in Chromium, Firefox and WebKit without JSPI$`, sw.prep(sw.runBrowsers))
+	ctx.Step(`^ProfileIndex prefetches in parallel with core\.wasm compilation$`, sw.profilePrefetch)
+	ctx.Step(`^leaf reads and snippet fragment fetches execute in concurrent batches rather than serial steps$`, sw.concurrentBatches)
+	ctx.Step(`^zero-map streaming scoring returns exact reviewed hits and UTF-16 highlights$`, sw.exactHitsAndHighlights)
 }
 
 func sortedKeys[V any](m map[string]V) []string {
@@ -1032,4 +1045,192 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// --- SC-082: synchronous non-JSPI worker & parallel fetch stages ------
+
+type syncWorkerWorld struct {
+	stepState
+	root              string
+	tmp               string
+	site              *clientSite
+	page              *page
+	profilePath       string
+	startPaths        []string
+	maxInFlight       int64
+	nativeTotal       int
+	browserTotal      int
+	browserSnippets   int
+	highlightsChecked int
+}
+
+func (w *syncWorkerWorld) coreAndAdapter() error {
+	files, err := client.Files()
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		if f.Name == "core.wasm" && bytes.Contains(f.Data, []byte("poll_oneoff")) {
+			return fmt.Errorf("A-SC082-001 core.wasm imports poll_oneoff")
+		}
+		if (f.Name == "wasm_exec.js" || f.Name == "worker.js") &&
+			(bytes.Contains(f.Data, []byte("WebAssembly.Suspending")) || bytes.Contains(f.Data, []byte("WebAssembly.promising"))) {
+			return fmt.Errorf("A-SC082-001 %s uses JSPI", f.Name)
+		}
+	}
+	return nil
+}
+
+func (w *syncWorkerWorld) runBrowsers() error {
+	cmd := exec.Command("bun", "tools/browser-runtime-check.ts")
+	cmd.Dir = w.root
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("A-SC082-002 multi-browser non-JSPI check failed: %v\n%s", err, out)
+	}
+
+	var changes []build.Change
+	for i := 0; i < 24; i++ {
+		body := fmt.Sprintf("<!doctype html><html lang=\"en\"><head><title>Doc %02d</title></head><body><p>gar\u00E7a caf\u00E9 alpha%02d signal beacon</p></body></html>", i, i%3)
+		ch, _, err := htmlChange(fmt.Sprintf("doc-%02d", i), fmt.Sprintf("/doc-%02d.html", i), []byte(body))
+		if err != nil {
+			return err
+		}
+		changes = append(changes, ch)
+	}
+	files, err := client.Files()
+	if err != nil {
+		return err
+	}
+	var inFlight, maxFlight atomic.Int64
+	site, err := publishClientSiteFiles(w.tmp, "sc082", build.Options{}, changes, files, func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+			if strings.HasPrefix(req.URL.Path, "/objects/") {
+				cur := inFlight.Add(1)
+				for {
+					prev := maxFlight.Load()
+					if cur <= prev || maxFlight.CompareAndSwap(prev, cur) {
+						break
+					}
+				}
+				time.Sleep(15 * time.Millisecond)
+				defer inFlight.Add(-1)
+			}
+			next.ServeHTTP(rw, req)
+		})
+	})
+	if err != nil {
+		return err
+	}
+	w.site = site
+
+	headBytes, err := os.ReadFile(filepath.Join(site.out, "head.json"))
+	if err != nil {
+		return err
+	}
+	head, err := format.DecodeHead(headBytes)
+	if err != nil {
+		return err
+	}
+	for _, hp := range head.Profiles {
+		if hp.Name == "en" {
+			w.profilePath = "/" + hp.Path
+		}
+	}
+
+	eng, err := search.Open(context.Background(), sc082DirFetcher{root: site.out})
+	if err != nil {
+		return err
+	}
+	resp, err := eng.Run(context.Background(), search.Request{
+		Profile: "en",
+		Text:    "gar\u00E7a beacon",
+		Page:    &search.Page{Limit: 10},
+	})
+	if err != nil {
+		return err
+	}
+	w.nativeTotal = resp.Total
+
+	pg, err := openPage(site.srv.URL + harnessPath)
+	if err != nil {
+		return err
+	}
+	w.page = pg
+	site.log.take()
+	if err := pg.eval("tsuriLoad('/head.json', '/client/')", nil); err != nil {
+		return err
+	}
+	for _, e := range site.log.takeEntries() {
+		_, u, _ := strings.Cut(e.Line, " ")
+		w.startPaths = append(w.startPaths, u)
+	}
+	maxFlight.Store(0)
+	var browserOut struct {
+		Total      int `json:"total"`
+		Snippets   int `json:"snippets"`
+		Highlights int `json:"highlights"`
+	}
+	err = pg.eval(`(async () => {
+		const r = await tsuri.search('gar\u00E7a beacon', { profile: 'en', page: { limit: 10 } });
+		const items = await Promise.all(r.results.map(h => h.data()));
+		let hi = 0;
+		for (const d of items) {
+			for (const h of d.highlights) {
+				const sub = d.excerpt.slice(h.start, h.end);
+				if (sub.toLowerCase().includes('gar\u00E7a') || sub.toLowerCase().includes('beacon')) hi++;
+			}
+		}
+		return { total: r.total, snippets: items.length, highlights: hi };
+	})()`, &browserOut)
+	if err != nil {
+		return err
+	}
+	w.maxInFlight = maxFlight.Load()
+	w.browserTotal = browserOut.Total
+	w.browserSnippets = browserOut.Snippets
+	w.highlightsChecked = browserOut.Highlights
+	return nil
+}
+
+func (w *syncWorkerWorld) profilePrefetch() error {
+	if err := w.ready("A-SC082-003"); err != nil {
+		return err
+	}
+	if !slices.Contains(w.startPaths, w.profilePath) {
+		return fmt.Errorf("A-SC082-003 cold bootstrap %v did not prefetch ProfileIndex %s", w.startPaths, w.profilePath)
+	}
+	return nil
+}
+
+func (w *syncWorkerWorld) concurrentBatches() error {
+	if err := w.ready("A-SC082-004"); err != nil {
+		return err
+	}
+	if w.maxInFlight < 2 {
+		return fmt.Errorf("A-SC082-004 max concurrent object fetches = %d, want >= 2", w.maxInFlight)
+	}
+	return nil
+}
+
+func (w *syncWorkerWorld) exactHitsAndHighlights() error {
+	if err := w.ready("A-SC082-005"); err != nil {
+		return err
+	}
+	if w.browserTotal != w.nativeTotal || w.browserSnippets != 10 || w.highlightsChecked < 10 {
+		return fmt.Errorf("A-SC082-005 got total=%d (want %d), snippets=%d, highlights=%d", w.browserTotal, w.nativeTotal, w.browserSnippets, w.highlightsChecked)
+	}
+	return nil
+}
+
+type sc082DirFetcher struct{ root string }
+
+func (f sc082DirFetcher) Fetch(_ context.Context, p string, limit int64) ([]byte, error) {
+	b, err := os.ReadFile(filepath.Join(f.root, filepath.FromSlash(p)))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(b)) > limit {
+		return nil, &format.Error{Code: format.CodeSize, Message: "oversized object"}
+	}
+	return b, nil
 }

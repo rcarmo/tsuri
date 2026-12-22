@@ -1,43 +1,34 @@
 # Tsuri CLI
 
-`tsuri` indexes a static site or JSON Lines records into private state, publishes the generation to a public directory with head-last ordering, and checks, searches, exports, garbage-collects and serves the result. Commands, flags, inputs, output and errors are specified in [TSURI-001](../../docs/spec/TSURI-001-cli.md). It needs Go only; Cgo is not required.
+`tsuri` indexes a static site or JSON Lines records into private `--state` and publishes content-addressed Format Major 3 objects into `--index-dir` with atomic head-last replacement ([TSURI-001](../../docs/spec/TSURI-001-cli.md)). It builds with `CGO_ENABLED=0` and requires no external runtime executables.
 
 ```sh
 go install ./cmd/tsuri
-tsuri update --state .tsuri-state --out public --site examples/site --complete
-tsuri search --out public fishing
-tsuri serve --out public            # http://127.0.0.1:8080/
+tsuri update --state .tsuri-state --index-dir public/search --site examples/site --complete
+tsuri search --index-dir public/search --profiles en,pt fishing
+tsuri serve --index-dir public/search --addr 127.0.0.1:8080
 ```
 
-Every command prints one JSON object. Failures print `{"error":{"code":…,"message":…}}` on standard error and exit 1, or 2 for usage errors.
+Every command writes one JSON object on standard output. Failures write `{"error":{"code":…,"message":…}}` on standard error and exit 1, or 2 for usage errors.
 
 ## Commands
 
-| Command | Use |
+| Command | Action |
 |---|---|
-| `prepare` | Build the change set and the next generation in private state. No public write. |
-| `publish` | Publish the prepared generation, head last, and commit the receipt. `--dry-run` checks the plan only. |
-| `update` | `prepare` then `publish`. An unchanged site publishes nothing. |
-| `recover` | Finish verifying an interrupted publication and commit it. |
-| `rollback` | Restore the previous head after an unverified publication. |
-| `check` | Verify the published generation. `--deep --state DIR --site DIR` (or `--records FILE`) rebuilds a complete input in disposable scratch and compares canonical roots. |
-| `search` | Explain a query: URL, score, positions, field excerpts and UTF-16 highlights, filters, sorts and facets. |
-| `export` | Write a complete, verified copy of the live generation for an empty static host. |
-| `gc` | Print the garbage-collection plan; `--apply` deletes unreachable objects after the retention, lifetime and grace windows. |
-| `serve` | Serve the output locally, with a search preview at `/` when the output has no `index.html`. |
-| `version` | Print the CLI, format, analyser and ranking versions. |
+| `prepare` | Stream inputs, update private `--state` and stage candidate objects under `--index-dir` without replacing `head.json`. |
+| `publish` | Settle staged objects and atomically replace `head.json` under the 3-state journal (`--dry-run` checks without switching `head.json`). |
+| `update` | Run `prepare` followed by `publish`; a no-op input writes zero objects and leaves `head.json` untouched. |
+| `check` | Verify `head.json`, `Manifest`, `ProfileIndex` and every reachable object in `--index-dir`. `--deep --state DIR (--site DIR\|--records FILE)` rebuilds from scratch without clean-leaf reuse and verifies digest identity. |
+| `search` | Execute a query via `search.Run` (`--profile P` or `--profiles P1,P2`, `--filter`, `--exclude`, `--sort`, `--facets`, `--limit`, `--trace`). |
+| `export` | Materialise and verify a complete copy of the live generation into an empty `--dest` directory. |
+| `gc` | Walk the last `--keep N` (default 2) plus any `--retain MANIFEST` generations and list or (`--apply`) delete unreferenced objects. |
+| `serve` | Serve `--index-dir` locally, rendering an interactive search preview at `/` when `--index-dir` has no `index.html`. |
+| `version` | Print CLI, format (`3.0`), analyser and ranking versions. |
 
-## Updates
+## Incremental updates and remote sync
 
-- Edit or delete pages, then run `update` again. Only changed pages are analysed, and only changed tree paths are written.
-- Without `--complete` a scan never removes pages. With it, the scan is a complete snapshot of the site root and live pages it did not find are removed. An unreadable directory or page fails the scan with `incomplete_input` and changes nothing.
-- `--records FILE` takes explicit upsert and remove records instead of a site scan.
-- `--metadata NAME,NAME` selects `data-tsuri-meta` values as searchable fields. Changing the selection requires a complete scan or record set (`config_change_requires_complete`). HTML `<meta name=…>` tags are not searchable metadata.
-- An interrupted publication blocks further updates until `recover` or `rollback` runs.
-
-## Hosting
-
-- To publish to another host, upload `public/` with your own tool: `objects/` and `manifests/` first, `head.json` last.
-- Keep the state directory private. The CLI refuses state, site, output and export directories that overlap. See [filesystem trust boundaries](../../docs/FILESYSTEM-TRUST.md).
-
-Each published generation includes the browser client ([`client`](../../client/README.md)). `cmd/client-build` rebuilds the client; `cmd/spec-check` and `cmd/analysis-eval` are development tools, not the user CLI.
+- `--index-dir` and `--state` have no defaults and must not overlap each other or `--site`.
+- Without `--complete`, a directory scan only upserts discovered pages. With `--complete`, pages absent from a complete scan are removed; any unreadable directory or file aborts with `incomplete_input` before mutating state or `head.json`.
+- `--metadata NAME,NAME` indexes `data-tsuri-meta` attributes as searchable fields; changing the field set requires `--complete` (`config_change_requires_complete`).
+- Interrupted local runs automatically settle or roll back from `.tsuri/journal.json` on the next `publish`, `update` or `gc` invocation.
+- To mirror `--index-dir` to a remote static host, run two-pass `rsync` (copy `objects/`, `manifests/` and `client/` excluding `/head.json` first, then `rsync -a --delay-updates --delete-after`). See [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
