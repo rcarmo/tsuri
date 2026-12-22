@@ -1,170 +1,166 @@
 # Implementation plan
 
-This plan replaces the M0–M10 rewrite plan. It keeps the published format ideas that work (content-defined chunked trees, content-addressed objects, live-only manifests and head-last publication) and removes the costs measured on 5 November 2026:
+Tsuri's remaining work replaces the two-writer and remote-host stack with a single local writer, packs the public format (Major 3) to cut index size and cold-query byte transfer without adding requests, and switches the browser worker to parallel fetch stages over synchronous WebAssembly without JSPI.
 
-| Measurement (5,000 synthetic `refcorpus` pages, 2 cores) | Result |
+| Baseline at `37e0b0e` (2,500 seed-1 pages, 19.94 MB HTML, ~833 words/page, 2 cores) | Result |
 |---|---|
-| Full `tsuri update --complete` | 592 s, 1.32 GB peak memory |
-| Public output | 94 MB, 14,357 objects, for 67 MB of source HTML |
-| Private state | 259 MB |
-| One-page incremental `prepare`/`publish` | Exceeded a 2 GiB memory limit and was killed |
-| `go test ./...` | `publish` 26 min, `tests/querydriver` 8 min, `cmd/tsuri` 5 min, `tree` 3 min |
+| Shipped layout and codec | Unified profile `Terms` (`key + U+0000 + field`), `Profile.Pages`, typed CBOR codec, 256 KiB gzip scratch, 64-slot word-analysis reuse |
+| Build cost (`GOGC=100`, `GOMEMLIMIT=800MiB`) | In-memory 17.4 s, 21.05M allocations (2.67 GB), 621.4 MiB RSS; spooled initial CLI 143.9 MiB RSS |
+| Client `core.wasm` (`4938144f2b480ca9`) | 828,206 raw / 355,655 gzip B; imports only `clock_time_get`, `args_sizes_get`, `args_get`, `random_get` |
+| Cold query requests (single / common / two-word / phrase) | 13 / 13 / 14 / 5 (matches Pagefind 1.5.2 request counts; warm repeats make 0 requests) |
+| Cold query transfer vs Pagefind 1.5.2 | `duckment` 262 kB vs 79 kB; `"duckment plaifonds"` 206 kB vs 77 kB; `the` 494 kB vs 210 kB |
+| Public closure vs Pagefind 1.5.2 | 32.69 MB in 3,107 objects (140 KiB manifest) vs 14.72 MB in 2,686 files (21.9 KiB metadata) |
+| Legacy 5,000-page CLI (`tsuri update`) | Full build 592 s / 1.32 GB RSS / 259 MB private state; 1-page incremental update exceeded 2 GiB |
 
-Every phase follows spec → Gherkin → failing tests → implementation → verification, as in [AGENTS.md](../AGENTS.md), with the lighter evidence rules from P1. Nothing is deployed without explicit approval.
+Every phase follows spec → Gherkin → failing test → implementation → verification, using the lighter evidence rules from P0. Nothing is deployed or tagged without explicit approval.
 
-## Scope changes
+## Targets and constraints
 
-- **Production workload.** 10,000 pages averaging roughly 2,000 words: about 20 million source words before analyser variants. Use R10k with that page-length distribution as the reference corpus, a matching R1k for profiling, and R5k as an intermediate checkpoint. R20k remains a later stress run; R65k is withdrawn.
-- **Client requests take priority.** Minimise complete-query requests, including displayed result data, accepting larger update deltas and some overfetch. All roles and levels now target 64 KiB (16 KiB minimum, 256 KiB maximum) and `data()` reads only the fragment through the manifest page table ([Pagefind-derived changes](decisions/pagefind-application.md)). On 2,500 synthetic pages the unified profile terms tree and manifest page table give 13/13/14/5 cold requests for single-word/common-word/two-word/phrase queries, matching the measured Pagefind targets. Terms roots are 128 KiB, inline postings 4 MiB, other roots and inline memberships 4 KiB; the manifest stored cap is 1 MiB. Confirm at R10k × roughly 2,000 words in P0.
-- **Browser runtime deferred.** The TinyGo/WASI/JSPI client, its toolchain pins and browser budgets leave the release path. Client assets may be rebuilt for codec compatibility and the agreed size reduction; [footprint measurements](decisions/footprint-reduction.md) do not reopen broad runtime or production-browser acceptance. Browser suites leave `make check` and `make verify`.
-- **One writer (agreed).** Every generation is a full rebuild from cached document analyses. With stable IDs, unchanged codec and unchanged chunk parameters, history independence makes its objects identical to those an incremental edit would produce. Write only missing digests into the output directory so the external sync still transfers a delta.
-- **Vendored distribution.** Sashimi will vendor Tsuri. Keep the existing module/import path; public module discovery and `go install` are outside this plan.
+- Target 10,000 pages averaging about 2,000 source words (~20 million source words before analyser variants) as the production reference corpus (`R10k`), with `R1k` for profiling, `R5k` as an intermediate checkpoint and `R20k` reserved for later capped stress runs (`R65k` is withdrawn).
+- Balance browser cold-query latency across dependent network round-trip (RTT) stages, HTTP request count and compressed bytes transferred. Keep single-word lookups to one `TermLeaf` fetch per queried profile while cutting the 2.0×–3.9× byte overfetch caused by cross-language manifests, 64 KiB `TermLeaf` targets with 4 MiB inline postings, duplicate per-posting fields and absolute-offset span tables.
+- Build every generation deterministically through `tree.Build` over a private record cache, skipping HTML extraction, word analysis, fragment encoding and clean-leaf compression for unchanged pages. Write missing public digests once into a required `--index-dir` (`Options.IndexDir`), sync staged batches once per directory, and copy `--index-dir` to static hosting with an external two-pass sync.
+- Run the shared Go query core as plain synchronous WebAssembly inside a Web Worker. `tinygo -target=wasip1 -buildmode=c-shared -scheduler=none -panic=trap` never imports `poll_oneoff` or suspends inside Go; removing `WebAssembly.Suspending` and `WebAssembly.promising` from `client/src/wasm_exec.js` and `client/src/worker.js` enables Chromium, Firefox and WebKit (desktop and mobile) without JSPI or cross-origin isolation.
+- Hold `CGO_ENABLED=0`, `GOGC=100`, `GOMEMLIMIT=800MiB`, `GOMAXPROCS=2` and `GOFLAGS=-p=1` constant during allocation and latency comparisons; never alter a library caller's global GC settings. Run heavy suites and benchmarks sequentially inside isolated child cgroups (`memory.oom.group=0`) below the 2 GiB workspace limit.
+- Keep module path `gitea.local/rcarmo/tsuri` for Sashimi vendoring.
 
-## Weak points and owning phase
+## Codebase defects and owning phase
 
-| Weak point | Phase |
+| Defect at `37e0b0e` | Phase |
 |---|---|
-| Chunk-size/delta tradeoff measured at 1,000/2,500 pages; representative R10k × 2,000-word and actual-site measurements remain | P0, P2, P5 |
-| Full build 10 min; incremental update over 2 GiB | P0, P3, P4 |
-| Two writers (`tree.Build`, `tree.Edit`) and equivalence tests for them | P3 |
-| Private `docs`, `keys`, `urls` and `intervals` trees, delta verification, plan spools | P3 |
-| Repeated self-verification of in-process objects; per-object fsync | P4 |
-| Private state larger than public output; public index larger than source | P5 |
-| Publish protocol built for remote hosts with uncertain writes, but output is a local directory | P6 |
-| No defined contract for the external sync that copies output to the web host | P6 |
-| ID quarantine grows inside the 4 MiB JSON pointer | P3 |
-| Tie order depends on ID allocation history | P7 |
-| One language profile per query | P7 |
-| Resumable cursor search shaped for the deferred browser | P7 |
-| Slow, monolithic tests; no resource limits | P1 |
-| Evidence pinned to per-file hashes; `TestRepositoryEvidence` failing | P1 |
-| No direct tests for `internal/publicfs`, `internal/dirlock`, `internal/stem/*` | P1 |
-| Process overhead for one maintainer; agent-oriented contributor docs | P1, P8 |
-| Browser JSPI dependency and pinned TinyGo/Binaryen toolchain | Deferred |
+| Zero `testing.Short()` guards; `make verify` runs heavy browser suites; `ValidateRelease` and 29 `tests/evidence/SC-*.json` files enforce per-file hashes and assertion witnesses | P0, P3 |
+| Zero direct unit tests for `internal/dirlock`, `internal/publicfs` and `internal/stem/*` | P0 |
+| `internal/refcorpus` still defines `R65k()` and averages 801 body words/page | P1 |
+| `SPEC.md`, `index-layout.md` and `browser-runtime.md` still specify incremental windowed edits, remote ETag/uncertain swaps, R65k and JSPI | P2 |
+| `cmd/tsuri` loads all site HTML into `[]build.Change` in RAM whenever `parent != nil` (`cmd/tsuri/layout_commands.go:113`) | P3 |
+| Two writers (`tree.Build`, `tree.Edit`), `EditProfileTerms` unpacking 4 MiB leaves into maps, and `CheckPlan` (`transitions.go`, `public.go`) re-analysing and re-editing in RAM before `VerifyCandidate` | P3 |
+| Four private CDC trees (`Docs`, `Keys`, `URLs`, `Intervals`), `IDs.Quarantine` inside the 4 MiB JSON pointer, `encoding/gob` occurrence sort, and public objects duplicated in `.tsuri/objects` | P3 |
+| `state.Fetch` runs full `DecodeRecord` on every read; `state.writeObject` executes 3 `fsync`s/object; `publicfs.immutable` executes 2 `fsync`s + 1 `dirlock` + 1 read-back/object; `tree.Cuts` re-marshals and SHA-256 hashes keys per level; remote `Host`/`ETag`/`ErrUncertain`/6-state journal remain | P3 |
+| Single cross-language manifest (`140 KiB` at 2.5k pages, ~560 KiB at 10k), unread `ValuesLeaf` (`RoleValues`), and separate `StatsLeaf` (`RoleStats`) ranking fetches | P4 |
+| `Posting.WordCount` repeated in every posting of a page (rewriting every term leaf of that page on a 1-word edit), per-posting `Surfaces []string`, un-prefixed `Term.Key` / string `Term.Field`, duplicate `Low`/`High` routing keys, absolute `uint32` `Fragment.Spans`, and 64 KiB `TermLeaf` + 4 MiB `InlineLimit` cold byte overfetch | P4 |
+| Unused `poll_oneoff` / JSPI wrapper in `wasm_exec.js` and `worker.js` (~12 async hops/step, blocks Firefox/WebKit) | P5 |
+| Strictly serial 1-by-1 `Need` fetches in `QueryCursor`/`Reactor`/`worker.js`, serial queued `result.data()` fragment fetches, and serial `core.wasm`-before-manifest startup | P5 |
+| Corpus-wide `map[uint32][]occurrence` and `words map[uint32]uint32` query allocations inside TinyGo WASM on frequent terms | P5 |
+| No synchronous `search.Run`; score ties depend on ID allocation history; single-profile `Request` | P6 |
+| Residual `fxamacker/cbor/v2` non-test imports (`build/changes.go`, `internal/documentrecord`), pre-P0 contributor docs, missing Sashimi sync/vendoring guide | P7 |
 
 ## Phases
 
-### P0 — Baseline under resource limits
+### P0 — Gate hygiene and primitive coverage
 
-- Add `make bench-build`: extend `cmd/refcorpus` with a page-length profile averaging roughly 2,000 words while retaining realistic length variation, vocabulary frequencies and language mix. Run matching R1k, R5k and R10k fixtures in stages; compare with actual Sashimi pages when available. Compare the request-minimising all-64 KiB candidate with the 16 KiB baseline; mixed configurations remain secondary. Include p95 compressed object sizes and complete-query fetch counts/bytes, alongside update bytes and file counts; total corpus size alone does not determine the best targets.
-- Measure full build, no-op, typo, three-word insertion, page addition/removal and ten-page edits. Report wall/CPU time, peak RSS, objects and compressed bytes per role for public output and private state, plus complete-query requests/bytes. A page-count increase alone does not reproduce the agreed workload.
-- Run benchmarks and tests sequentially with `GOMAXPROCS=2`, `GOMEMLIMIT`, `GOFLAGS=-p=1` and a hard memory limit in a separate child cgroup (`memory.oom.group=0`). The workspace's parent has `memory.oom.group=1`: reaching its limit kills every workspace process. `prlimit --as` can add a virtual-address cap but is not a resident-memory budget; allow for Go's virtual reservations.
-- Capture CPU and allocation profiles for both operations and record the top costs.
+Define four Make targets: `make check` (`gofmt`, `go vet`, `spec-check` and `go test -short` with `GOFLAGS=-p=1` and `GOMAXPROCS=2`, finishing in under 3 minutes on 2 cores), `make test-full` (property, fault-injection, fuzz-smoke and corpus suites with per-package timeouts inside child cgroups), `make check-browser` (multi-engine browser contracts and latency/transfer checks) and `make verify` (`test-full`, native BDD, reproducible client asset check and release checks).
 
-Exit: a committed staged baseline report through R10k at roughly 2,000 words per page. Record a resource-limit failure explicitly if a stage cannot complete; do not raise limits or claim scale acceptance to bypass it. The one-page edit completes or fails cleanly within a 1 GiB limit.
+Simplify `internal/evidence` and `cmd/release-check` to record revision, command, toolchain, result counts and scenario IDs. Delete `latest.Fixtures` per-file hash checks, the 29 hash-pinned `tests/evidence/SC-*.json` files, `tools/assertion-witness*` and `assertion-driver-test`.
 
-### P1 — Tests, evidence and direct coverage
+Add direct unit suites for `internal/dirlock` (contention and stale-lock recovery), `internal/publicfs` (path allowlist, atomic replace, delete and directory sync hooks) and `internal/stem/*` (reviewed English and Portuguese Snowball vectors). Leave `-short` refactoring of `publish`, `state`, `build` and `tree` until P3 deletes the two-writer suites.
 
-- **Tiers.**
-  - `make check` runs unit tests in `-short` mode and must finish in under 3 minutes on 2 cores.
-  - `make test-full` runs the property, fault-injection and corpus suites with a per-package timeout.
-  - `make verify` runs `test-full`, BDD and release checks.
-- **Short fixtures.** Each slow package (`publish`, `tests/querydriver`, `cmd/tsuri`, `tree`, `state`) gets a short-mode fixture set; long property runs move to `test-full`. Shared setup is built once per package with `TestMain`.
-- **Evidence.** A run records revision, command, toolchain, result counts and scenario IDs. Remove per-file fixture hashes and witness/assertion tooling that only checks evidence files. Fix the `TestRepositoryEvidence` failure by deleting the stale evidence records.
-- **Direct tests.** Add them for `internal/publicfs` (path allowlist, atomic replace, head compare-and-swap, delete), `internal/dirlock` (contention and stale locks) and `internal/stem/*` (reviewed Snowball vectors).
+Exit: `make check` passes with no per-file hash dependencies; direct tests pass for `dirlock`, `publicfs` and `stem`.
 
-Exit: `make check` within budget; `make test-full` green under P0 limits; no evidence test depends on file hashes.
+### P1 — Representative 2,000-word `refcorpus` and `bench-build`
 
-### P2 — Specification and decisions
+Extend `internal/refcorpus` and `cmd/refcorpus` with a ~2,000-word page-length profile preserving realistic length dispersion, Zipfian vocabulary frequencies, headings, anchors, metadata, filters, sorts and the 70/30 English/Portuguese mix. Provide deterministic `R1k`, `R5k` and `R10k` prefixes, retire `R65k` from benchmark profiles, and compare distributions against Sashimi pages when available.
 
-- **Index layout.** [Index layout](decisions/index-layout.md) now records the all-64 KiB bounds and the 4 KiB inline and root limits. Update its cost model for R10k × roughly 2,000 words and the agreed single writer, and ratify the bounds from representative P0 measurements against the 16 KiB baseline. The [smaller-corpus measurements](decisions/chunk-size-measurements.md) remain comparative evidence.
-- **Resource budgets.** Add a resource-budgets decision record. Set production latency, memory and output-size budgets from the representative R10k P0 measurements. The earlier R5k proposals below remain intermediate goals, not R10k promises:
+Add `make bench-build` running sequentially in an isolated child cgroup (`memory.oom.group=0`, 1 GiB memory cap, swap disabled, `GOMAXPROCS=2`, `GOFLAGS=-p=1`, `GOMEMLIMIT=800MiB`). Measure full build, no-op, typo, 3-word insertion, 1-page add/remove and 10-page edits across `R1k`, `R5k` and `R10k`:
 
-  | Intermediate measure (R5k, 2 cores) | Proposed budget |
-  |---|---|
-  | Full build | ≤ 30 s, ≤ 512 MiB peak RSS |
-  | One-page update, including publish to a local directory | ≤ 10 s, ≤ 512 MiB peak RSS |
-  | No-op update | ≤ 5 s, zero objects written |
-  | Public output | Report bytes per source byte; set the ceiling after P5 |
+- wall/CPU time, allocation count/bytes and peak RSS;
+- object counts, p50/p95/max compressed sizes and total bytes per role for public output and private state;
+- complete cold-query traces (single rare term, common term, two-word conjunction, exact phrase, prefix and filtered sort), reporting dependent RTT stages, total HTTP requests, total compressed bytes transferred and warm-engine cache hits.
 
-- **Trust boundary.** Add a decision record: bytes read from a host or from disk are untrusted and fully validated. Objects built in the same process are trusted after one encode.
-- **SPEC.md.** Amend §1, §3, §4, §8 and §11 for the decisions above and for the browser deferral.
-- **Scenario map.** Rewrite it for P3–P8. Delete scenarios for removed behaviour.
+Capture CPU and allocation profiles. Record clean 1 GiB cgroup failures where the legacy `tree.Edit`/`CheckPlan` path exceeds memory rather than tuning obsolete code.
 
-Exit: `make spec-check` passes; the decisions above are accepted.
+Exit: committed `R1k`/`R5k`/`R10k` baseline report with exact request, byte-transfer, storage and memory figures (or explicit cgroup-limit failure receipts on the legacy writer).
 
-### P3 — One writer
+### P2 — Specification, trust boundary and R10k budgets
 
-- **Record cache.** Replace the private `docs`, `keys` and `urls` trees with a private record cache: source key → document ID, URL, search fingerprint and a content-addressed analysis object. Sparse upserts and explicit removals stay supported. An unchanged fingerprint reuses the cached analysis without reparsing.
-- **Rebuild.** Every generation runs `tree.Build` over all live cached analyses. Delete `tree.Edit`, its windowed re-chunking and the incremental equivalence tests. `check --deep` becomes a rebuild-and-compare of the record cache.
-- **Publish.** Reuse the new manifest's object closure already present in the local output directory; write only missing digests without touching existing files or mtimes. Materialise the full closure at an empty destination. Detect no-op inputs before rebuilding and leave the head unchanged. Replace delta verification (`publish/transitions.go`) with a closure check against the manifest.
-- **GC.** Compute reachability by walking the retained manifests. Delete the `intervals` tree.
-- **ID registry.** Keep it as a compact private object: next ID plus released IDs with their release revision. Drop released source keys once no retained generation refers to them. Remove it from the JSON pointer.
-- **Input path.** Delete change and plan spools where the record cache makes them redundant.
+Add `docs/decisions/resource-budgets.md` setting `R5k` intermediate and `R10k` production targets for full build, 1-page update, no-op update, peak RSS, public bytes per source byte, private-to-public ratio (`≤ 25%`), cold query requests, cold query transferred bytes and cold RTT stages:
 
-Exit: P0 benchmarks meet the P2 build budgets. Publishing after a one-page edit uploads the same objects as before this phase (compare object digests). `build`, `state` and `publish` shrink measurably; record line counts.
+| Intermediate target (`R5k` × ~2,000 words, 2 cores, `GOGC=100`) | Ceiling |
+|---|---|
+| Full build + local publish | ≤ 30 s, ≤ 512 MiB peak RSS |
+| One-page update + local publish | ≤ 5 s, ≤ 256 MiB peak RSS |
+| No-op update | ≤ 1 s, 0 objects written, `head.json` untouched |
 
-### P4 — Build performance
+Add `docs/decisions/trust-boundary.md`: bytes read by `search`, `tsuri check` or external tools are untrusted and undergo full digest, gzip, envelope and schema validation; objects encoded in-process and digest-addressed cached records in private state are trusted without re-decoding or post-write read-back.
 
-- Apply the P2 trust boundary: remove decode-after-encode and re-marshal comparisons (`sameEntry`, `sameRoot`) on in-process objects. Keep full validation in readers.
-- Chunk boundaries: hash each key once per level; reuse buffers in `format.Encode` and gzip writers.
-- Write objects to a staging directory and sync once per batch: files, then directory, then pointer. Keep the crash-safety tests.
-- Stream cached analyses into term construction with bounded batches and merge buffers, spilling sorted runs to private scratch if necessary. A whole body field can cover about 20 million words, so retaining one field's terms is not a fixed memory bound. Keep full rebuild output deterministic.
+Update `docs/decisions/index-layout.md` for single-writer clean-leaf reuse, per-profile directories and role-tuned chunk bounds. Update `docs/decisions/browser-runtime.md` to replace JSPI suspension with plain synchronous WASI reactor calls in Web Workers. Amend `docs/SPEC.md` (§1, §3, §4, §6, §7, §8, §9, §10, §11) and rewrite the scenario map for P3–P7, deleting scenarios for `tree.Edit` equivalence, interval trees and remote ETag/uncertain head swaps.
 
-Exit: representative R10k full builds and one-page updates meet the P2 production budgets. Record R5k intermediate results; run R20k only as a later resource-capped stress test.
+Exit: `make spec-check` passes; decision records and `SPEC.md` match the P3–P7 architecture.
 
-### P5 — Request count and storage size
+### P3 — Single local writer, streaming record cache and fast incremental updates
 
-- **Result-data requests.** Larger chunks still leave one fragment request per displayed result. Compare co-located statistics/values and packed result-data objects. Include scattered result IDs, compressed overfetch and invalidation on edits; packing alone does not guarantee fewer requests. Preserve query-dependent excerpts, highlighting and phrase semantics. Prefer the lowest measured complete-query request count over the smallest byte delta.
-- Private state stores records, the registry, the pointer and the journal. Public objects live in the output directory only, and the store refers to them by digest.
-- Measure the public index by role with P0 tooling, then reduce the largest contributors:
-  - repeated `analyser/profile/field` strings in each leaf (move them to the parent descriptor context);
-  - per-posting surface strings (deduplicate per term);
-  - repeated `Posting.WordCount` (also stored in statistics): even a tail append currently rewrites every term posting for that page. Keep the duplication unless statistics lookups can avoid additional client requests, for example through co-located/preloaded data;
-  - positions in postings (evaluate a layout that limits edit amplification, preserving phrase matching, occurrence deduplication and scoring; accept only with reviewed vectors and measured query costs);
-  - fragment span tables.
-- Re-ratify chunk parameters if object counts change.
+#### Streaming input and private record cache
 
-Exit: private state ≤ 25% of public output on representative R10k; public ceiling set in the budgets record; codec goldens updated with a new format major.
+- Stream site files and record batches one document at a time on every command, fixing `cmd/tsuri` loading all HTML into `[]build.Change` when `parent != nil`. Compute the search fingerprint on the fly and discard unchanged inputs immediately without retaining HTML or `Extraction`.
+- Replace the private `Docs`, `Keys`, `URLs` and `Intervals` CDC trees plus change/plan spools with a compact private record cache (`sourceKey → docID, canonical URL, profile, fingerprint, fragment descriptor, pre-sorted compact per-field term/filter/sort contributions`).
+- Store the `IDs` registry (`nextID` plus quarantined `(docID, releasedRevision)` pairs) in a compact private binary file outside `root.json`, pruning released entries once no retained generation references them.
+- Short-circuit no-op inputs (zero effective document, config or client-asset changes) before rebuilding and leave `head.json` and `root.json` untouched.
+- Extract, analyse, encode the fragment and write its `.cbor.gz` (if absent) only for added or modified documents. Unchanged pages perform zero HTML parsing, zero word/Snowball analysis, zero fragment encoding and zero per-document sorting.
 
-### P6 — Local publication and sync contract
+#### Deterministic `tree.Build` with clean-leaf reuse
 
-Tsuri writes its output into a predefined path inside Sashimi's static output directory. A separate sync, outside Tsuri, copies that tree to the web host. Tsuri has no remote adapter.
+- Delete `tree.Edit`, `index/edit_terms.go`, `index/edit_filters.go`, `index/edit_sorts.go`, `publish/transitions.go`, `publish/public.go`, `publish/check.go` and incremental-equivalence suites.
+- Replace reflection-based `encoding/gob` in `index.BuildTermsSorted` with a zero-reflection binary k-way merge over pre-sorted cached document runs, spilling bounded runs to scratch only when needed so peak memory stays bounded at ~20 million words.
+- Hash each item key once in `tree.Cuts` without per-level CBOR re-marshalling or `sha256.New()` heap allocations.
+- Track `dirtyKeys` (union of old and new keys of added, edited or removed documents). When `tree.Cuts` closes a leaf `[Low..High, Count]` that overlaps zero `dirtyKeys` and matches a parent `Entry` whose object exists in `--index-dir`, emit that `Entry` directly without assembling CBOR or running gzip. `tsuri check --deep` performs an uncached full rebuild and verifies identical manifest and object digests.
+- Benchmark gzip level 6 (and pure-Go RFC 1952 encoders under `CGO_ENABLED=0`) against level 9 on dirty chunks and pick the measured speed/byte point.
 
-- **Simplify publication.** The output directory is the only host. Head replacement is an atomic rename under `internal/dirlock`, so its outcome is never uncertain. Remove `ErrUncertain`, ETag preconditions and the `head-swap-pending` and `head-visible-unverified` journal states. Keep `prepared → objects-written → head-replaced`. Keep the `Host` interface only if a test fake still needs it.
-- **Index directory parameter.** `--index-dir` (CLI) and `Options.IndexDir` (Go) set the index directory inside the site output, for example `public/_tsuri/`. It is required when publishing; Tsuri has no built-in default path. The client takes the matching URL prefix. All object and head URLs are relative to it.
-- **Sync contract.** Document what the sync must do so readers never see a head whose objects are missing:
-  1. copy new objects before `head.json`;
-  2. delete unreferenced objects only after the new `head.json` is live;
-  3. serve objects as immutable and `head.json` with revalidation.
+#### Local `--index-dir` publication, batch `fsync` and $N$-generation GC
 
-  `rsync` with `--delete-after` and `head.json` excluded from the first pass meets the contract; document that recipe.
-- **GC grace.** GC keeps objects from the last N generations (default 2), so a sync that ignores the deletion order still leaves a working index for clients that loaded the previous head.
-- Tests: crash between object writes and head replacement; GC retention; a scripted two-pass sync to a second directory, with a reader checking every published head resolves.
+- Require `--index-dir` (CLI) and `Options.IndexDir` (Go) with no built-in default; emit relative URLs matching the client's prefix.
+- Store public objects once in `--index-dir` (never duplicated in `.tsuri/objects`), materialising the full closure when `--index-dir` is empty and writing only missing digests otherwise without touching existing files or mtimes.
+- Remove `DecodeRecord` from `state.Fetch` and remove post-write read-backs. Stage new files in a destination-local temp directory, `fsync` written files, link into `objects/` and `manifests/`, `fsync` each directory once per batch, and atomically rename `head.json` under `internal/dirlock` with a 3-state journal (`prepared → objects-written → head-replaced`). Remove `Host`, `ETag`, `ErrUncertain`, `guardedSwitch`, `head-swap-pending` and `head-visible-unverified`.
+- Walk the last $N$ retained manifests (default `2`) during GC to delete unreferenced public objects, manifests and expired record-cache entries.
+- Document and test the external two-pass sync contract: copy immutable `objects/`, `manifests/` and `client/` before `head.json`, delete unreferenced files only after the new `head.json` is live (`rsync --delete-after` two-pass recipe), and serve `head.json` with revalidation and hashed objects as immutable.
+- Add `-short` fixtures and `TestMain` setup to the surviving `publish`, `state`, `tree`, `build`, `cmd/tsuri` and `tests/querydriver` suites so `make check` runs in under 3 minutes on 2 cores.
 
-Exit: publish and GC tests pass against the local directory; the sync recipe is documented and tested.
+Exit: `R1k`/`R5k`/`R10k` full builds and 1-page updates meet P2 wall-time and memory budgets; 1-page update produces identical public digests to an uncached full rebuild; record line-count reductions across `build`, `state`, `tree`, `index` and `publish`; crash, GC and two-pass sync tests pass; `make check` finishes in `< 3 min`.
 
-### P7 — Search API and ranking
+### P4 — Format Major 3: index packing and balanced cold-query transfer
 
-- Add a synchronous native API, `search.Run(ctx, fetch, request)`, over the existing cursors. CLI and Go callers use it. The cursor API is frozen until the browser decision.
-- Tie order: break equal scores and equal sort values by canonical URL, then document ID, so order does not depend on ID allocation history. Update ranking vectors and measure metadata reads: do not introduce a URL fetch per matched document; resolve tie keys through preloaded/co-located data or revise the proposal.
-- Multi-language queries: add `Profiles []string` to the request. Rank within each profile and merge by normalised score, with reviewed vectors; one profile remains the default.
+- Replace the single cross-language manifest (`140 KiB` at 2.5k pages, ~560 KiB at 10k) with a compact top-level manifest / `head.json` profile map (~1–2 KiB) pointing to one content-addressed `ProfileIndex` per language profile (`en`, `pt`). Single-language queries stop downloading other languages' term directories and page tables while cold bootstrap stays 2 requests (`head.json` + active `ProfileIndex`).
+- Delete `ValuesLeaf` (`RoleValues`, unread by queries and `data()`) and `StatsLeaf` (`RoleStats`). Co-locate per-profile document columns inside `ProfileIndex`: sorted `docID`s, fragment digests/sizes, dense `uint16`/varint field word-count columns (~10–15 KiB gzip at 10,000 pages) and a canonical-URL tie-break rank (`uint32` order). This removes 1–3 `StatsLeaf` requests per query and provides $O(1)$ BM25 length and URL tie-break lookups.
+- Pack `TermLeaf` and `Posting`: hoist `Analyser` and `Profile` to `ProfileIndex`; replace `Term.Field string` with `uint8` field index; front-code sorted `Term.Key`s within each leaf; store one boundary key per contiguous level-1 routing entry; hoist `Surfaces []string` from `Posting` to `Term.Surfaces` (`0` = implicit `Term.Key`); and delete `Posting.WordCount` so field lengths come from `ProfileIndex` (shrinking millions of postings and stopping 1-word edits from dirtying unchanged term leaves of that page).
+- Benchmark role-separated chunk bounds on `R10k`: test `TermLeaf` targets of 16–24 KiB decoded (~5–10 KiB gzip) with bounded `InlineLimit` (16–32 KiB decoded) against 64 KiB leaves, keeping overflow `PostingChunk` and `MemberChunk` targets at 64 KiB. With level-1 routing in `ProfileIndex`, exact-word lookups still read 1 `TermLeaf`, while Zipfian stopwords (`the`, `of`, `and`) spill into dedicated chunks instead of inflating neighbouring rare terms' leaves. Evaluate splitting overflow `Positions` from `(DocDelta, WeightSummary)` chunks for unquoted queries against reviewed vectors, adopting it only if `R10k` traces reduce cold bytes without adding RTT stages.
+- Delta-encode `Fragment.Spans` as `(gapDelta, tokenLength)` varints instead of absolute `[Start uint32, End uint32]` pairs (~70–80% smaller span tables across all 10,000 fragments). Compare compact 1-page fragments against 2–4 page fragment bundles on scattered `R10k` query hits, keeping 1-page fragments unless bundling lowers requests without inflating cold transfer bytes.
+- Bump `format.Major` to `3`, regenerate `format/record_codec_generated.go` and independent codec goldens, rebuild `client/dist`, and ratify public-index and private-state (`≤ 25%` of public) ceilings on `R10k`.
 
-Exit: ranking and multi-profile vectors pass; CLI `search` uses `search.Run`.
+Exit: `R10k` public index bytes, cold-query transfer kB and 1-page edit bytes improve over P1 while cold request counts stay at or below the P1 baseline; private state ≤ 25% of public output; all independent Major 3 codec and fuzz checks pass.
 
-### P8 — Vendored integration readiness
+### P5 — Low-latency query engine, parallel fetch stages and synchronous worker
 
-- Keep `gitea.local/rcarmo/tsuri` as the module path. Sashimi vendors an identifiable revision; no public module-path migration or `go install` release gate.
-- Record the dependency/licence inventory and document the vendoring update procedure. Test the Go integration with a parameterised index directory.
-- Trim [AGENTS.md](../AGENTS.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) to the P1 workflow and write a short architecture guide for human contributors.
+- Remove unused `poll_oneoff`, `WebAssembly.Suspending` and `WebAssembly.promising` from `client/src/wasm_exec.js` and `client/src/worker.js`. Call `core.wasm` reactor exports synchronously inside the Web Worker and pack `(ptr, len)` buffer descriptors into single `uint64` returns, eliminating ~12 async microtask hops per step and shrinking `wasm_exec.js` from 9.8 KiB to ~1.5 KiB.
+- Prefetch the default or requested `ProfileIndex` in `bootstrap.js` / `tsuri.js` in parallel with `core.wasm` and `WebAssembly.compileStreaming`, saving 1 cold RTT before the first query.
+- Replace singular `Need` steps in `QueryCursor` and `Reactor` with deduplicated `Needs []Need` batches fetched concurrently in `worker.js` (bounded concurrency 6–8). Issue all clause/field `TermLeaf`, `FilterLeaf` and `SortLeaf` reads in 1 parallel RTT, any overflow `PostingChunk`/`MemberChunk` reads in at most 1 parallel RTT, and all requested `result.data()` fragment reads concurrently in 1 parallel RTT instead of queuing 10 serial requests through `drain`.
+- Replace corpus-wide `map[uint32][]occurrence` (`search/matching.go`) and `words map[uint32]uint32` (`search/query.go`) with `docID`-ordered k-way merge scoring over matched posting slices, $O(1)$ `ProfileIndex` word-count lookups, one reused per-document scratch slice for same-slot stem/variant deduplication and phrase adjacency, direct bounded top-$K$ min-heap insertion (`keepCandidate`), and lazy `Locations` extraction only for the $K$ returned hits. Query scratch memory drops from $O(\text{corpus occurrences})$ to $O(K + \text{max tokens in one document})$.
+- Benchmark native Worker `crypto.subtle.digest('SHA-256')` + `DecompressionStream('gzip')` feeding raw CBOR into WASM `DecodeRawRecord` (preserving full envelope, size and schema checks) against TinyGo WASM `sha256` + `compress/gzip` on `R10k` leaves; retain the faster verified path.
+- Run `make check-browser` across headless Chromium, Firefox and WebKit without cross-origin isolation or JSPI flags, recording cold/warm p95 latency, RTT stages, cold requests, cold transferred kB and peak WASM linear memory on `R10k`.
 
-Exit: `make verify` passes at a tagged revision; a fresh checkout on a clean machine builds, indexes the example site and serves it.
+Exit: cold complete-query execution runs in 2–3 parallel HTTP stages after bootstrap instead of 13–14 serial fetches; Chromium, Firefox and WebKit pass search, field, highlight and HTTP fault-recovery contracts without JSPI; `R10k` cold/warm latency and WASM memory meet P2 budgets.
 
-### Deferred — Browser runtime
+### P6 — Synchronous `search.Run`, URL tie-breaking and multi-profile search
 
-A new decision record reopens this work. It must cover JSPI availability in Firefox, WebKit and mobile browsers, a fallback or explicit exclusion, toolchain pins and budgets measured on representative R10k. Until then, `client/` receives no feature work and no release gate depends on it.
+- Add `search.Run(ctx, fetch, request)` executing `Needs` batches with bounded concurrency for native Go callers and `cmd/tsuri search`.
+- Break equal-score and equal-sort ties by canonical URL, then `docID`, using the preloaded URL tie-break rank in `ProfileIndex` (zero extra fetches or bytes); update reviewed ranking vectors.
+- Add `Profiles []string` to `search.Request` (defaulting to `Profile` when one is set): fetch requested `ProfileIndex` objects in parallel, rank within each profile and merge results by normalised score against reviewed vectors, reporting cold request and byte costs.
 
-## Order
+Exit: ranking and multi-profile vectors pass in native Go and the browser worker; `cmd/tsuri search` and `examples/embed` use `search.Run`.
+
+### P7 — Vendored integration readiness
+
+- Keep `gitea.local/rcarmo/tsuri` for Sashimi vendoring; drop or test-isolate remaining `fxamacker/cbor/v2` imports once `build/changes.go` and `internal/documentrecord` use the typed/binary cache codec.
+- Record the dependency and licence inventory (`NOTICE`, Snowball, TinyGo/Binaryen build-only provenance) and document Sashimi vendoring updates, `--index-dir` configuration and the two-pass `rsync --delete-after` deployment recipe.
+- Trim `AGENTS.md` and `CONTRIBUTING.md` to the P0 workflow and add a short architecture guide for human maintainers.
+
+Exit: `make verify` and `make check-browser` pass on a clean checkout; the example site indexes into `--index-dir`, passes two-pass sync verification and serves search results cleanly.
+
+## Phase order
 
 ```text
-P0 → P1 → P2 → P3 → P4 → P5 → P6, P7 (independent) → P8
+P0 (gates & primitive tests)
+ └─▶ P1 (2,000-word refcorpus & R1k/R5k/R10k baseline)
+      └─▶ P2 (SPEC, trust boundary & R10k budgets)
+           └─▶ P3 (single local writer, streaming record cache, clean-leaf reuse & --index-dir)
+                └─▶ P4 (Format Major 3: ProfileIndex, compact postings/spans & role-tuned chunks)
+                     └─▶ P5 (non-JSPI synchronous worker, parallel fetch stages & zero-map scorer)
+                          └─▶ P6 (search.Run, zero-fetch URL ties & multi-profile merge)
+                               └─▶ P7 (vendored integration & release verification)
 ```
-
-P1 can start alongside P0. P6 and P7 depend on P3 only; P6 is small and can merge into P3. P5 changes the format major, so it lands before P8.
-
-## Open decisions
-
-- Posting-position split and any later tuning of the agreed 16 KiB starting targets (P2, P5).
-- Public index size ceiling (P5).
-- GC retention count (P6).
-- Score normalisation for multi-profile queries (P7).
