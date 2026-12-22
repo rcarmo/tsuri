@@ -29,7 +29,7 @@
     "-o",
     "core.wasm"
   ],
-  "sources": "8cf6e53199ea240f0989070a3a3e39ec9fc885b80e4dcca33204c8059d99c907",
+  "sources": "a326675a94cd96698a58064f675f315b7452aef4a62087f6706a013cb7663100",
   "assets": {
     "core.wasm": {
       "digest": "83de4f2440b18d74893923b6c081bbf746469faedaf9c001dc6de831dad6da58",
