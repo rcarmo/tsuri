@@ -2,8 +2,8 @@
 // file against the search head, imports it and calls start(). The build
 // writes the digests of the other client assets below, so they are
 // verified before they run.
-const ASSETS = {"core.wasm":{"digest":"fd928d18d7ebacaffc04530d664765a3516f3f0f80b3d2b1efe44e0c564b987d","size":828206},"wasm_exec.js":{"digest":"1bc8ef0cecde66497b1fae4308cddb6b771e48c9c0fe5b90c9e8dd88385e6d22","size":9837},"worker.js":{"digest":"7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9","size":13607}};
-const SUPPORTED_MAJOR = 2;
+const ASSETS = {"core.wasm":{"digest":"542a47bc4f0cd9c733429f4a1ff6ae70610dc104b4c35aeae768c27af34e7c0b","size":830875},"wasm_exec.js":{"digest":"1bc8ef0cecde66497b1fae4308cddb6b771e48c9c0fe5b90c9e8dd88385e6d22","size":9837},"worker.js":{"digest":"7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9","size":13607}};
+const SUPPORTED_MAJOR = 3;
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 const normalise = (error, code) => {
