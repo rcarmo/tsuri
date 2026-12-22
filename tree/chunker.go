@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
+	"math"
 	"strings"
 	"unicode/utf8"
 
@@ -14,15 +15,12 @@ import (
 // RootLimit bounds an embedded root for every role except terms.
 const RootLimit = 4096
 
-// TermsRootLimit bounds an embedded terms root, so the manifest routes a
-// term lookup straight to its leaf (docs/decisions/pagefind-application.md).
+// DefaultTermsRootLimit bounds an embedded terms root.
 const DefaultTermsRootLimit = 128 << 10
 
 var TermsRootLimit = DefaultTermsRootLimit
 
-// InlineLimit bounds a posting body stored inside its leaf.
-// Membership bodies use RootLimit.
-// It is a format parameter; tests lower it to exercise chunked bodies.
+// DefaultInlineLimit bounds a posting body stored inside its leaf.
 const DefaultInlineLimit = 4 << 20
 
 var InlineLimit = DefaultInlineLimit
@@ -41,7 +39,9 @@ type Point struct {
 	Size uint32
 }
 
-// Keep the internal row encoder on the shared, typed format schema.
+// DefaultBounds sets the pre-compression target, minimum and maximum chunk size.
+var DefaultBounds = Bounds{65536, 16384, 262144}
+
 type schemaCodec struct{}
 
 func (schemaCodec) Marshal(value any) ([]byte, error) { return format.MarshalValue(value) }
@@ -52,17 +52,13 @@ func fail(code format.Code, message string, args ...any) error {
 	return &format.Error{Code: code, Message: fmt.Sprintf(message, args...)}
 }
 
-// DefaultBounds sets the pre-compression target, minimum and maximum chunk size.
-var DefaultBounds = Bounds{65536, 16384, 262144}
-
 func Parameters(role format.Role, level uint8) (Bounds, error) {
 	if role.LeafKind() == 0 || level >= format.MaxLevels {
 		return Bounds{}, fail(format.CodeInvalid, "tree role or level")
 	}
-	// One bound for every role and level: fewer, larger objects minimise
-	// client requests (docs/decisions/pagefind-application.md).
 	return DefaultBounds, nil
 }
+
 func keyValid(role format.Role, k format.Key) bool {
 	switch role {
 	case format.RoleKeys:
@@ -75,6 +71,39 @@ func keyValid(role format.Role, k format.Key) bool {
 		return role.LeafKind() != 0 && k.Type == format.IDKeyType
 	}
 }
+
+func putCBORHead(dst []byte, major byte, n uint64) int {
+	if n < 24 {
+		dst[0] = major<<5 | byte(n)
+		return 1
+	}
+	switch {
+	case n <= math.MaxUint8:
+		dst[0], dst[1] = major<<5|24, byte(n)
+		return 2
+	case n <= math.MaxUint16:
+		dst[0] = major<<5 | 25
+		binary.BigEndian.PutUint16(dst[1:3], uint16(n))
+		return 3
+	case n <= math.MaxUint32:
+		dst[0] = major<<5 | 26
+		binary.BigEndian.PutUint32(dst[1:5], uint32(n))
+		return 5
+	default:
+		dst[0] = major<<5 | 27
+		binary.BigEndian.PutUint64(dst[1:9], n)
+		return 9
+	}
+}
+
+func hexNibble(c byte) byte {
+	if c <= '9' {
+		return c - '0'
+	}
+	return c - 'a' + 10
+}
+
+// Hash computes the CDC boundary hash without heap allocations for ordinary keys.
 func Hash(role format.Role, level uint8, key format.Key) (uint32, error) {
 	if _, e := Parameters(role, level); e != nil {
 		return 0, e
@@ -82,16 +111,42 @@ func Hash(role format.Role, level uint8, key format.Key) (uint32, error) {
 	if !keyValid(role, key) {
 		return 0, fail(format.CodeInvalid, "key type or content differs from role")
 	}
-	raw, e := key.MarshalCBOR()
-	if e != nil {
-		return 0, e
+	const prefix = "tsuri-cdc-2"
+	var stack [256]byte
+	var buf []byte
+	need := len(prefix) + 2 + 9
+	if key.Type == format.TextKeyType {
+		need += len(key.Text)
+	} else if key.Type == format.DigestKeyType {
+		need += 32
 	}
-	h := sha256.New()
-	_, _ = h.Write([]byte("tsuri-cdc-2"))
-	_, _ = h.Write([]byte{byte(role), level})
-	_, _ = h.Write(raw)
-	return binary.BigEndian.Uint32(h.Sum(nil)[:4]), nil
+	if need <= len(stack) {
+		buf = stack[:need]
+	} else {
+		buf = make([]byte, need)
+	}
+	at := copy(buf, prefix)
+	buf[at], buf[at+1] = byte(role), level
+	at += 2
+	switch key.Type {
+	case format.TextKeyType:
+		at += putCBORHead(buf[at:], 3, uint64(len(key.Text)))
+		at += copy(buf[at:], key.Text)
+	case format.IDKeyType:
+		at += putCBORHead(buf[at:], 0, uint64(key.ID))
+	case format.DigestKeyType:
+		at += putCBORHead(buf[at:], 2, 32)
+		for i := 0; i < 64; i += 2 {
+			buf[at] = hexNibble(key.Digest[i])<<4 | hexNibble(key.Digest[i+1])
+			at++
+		}
+	default:
+		return 0, fail(format.CodeInvalid, "invalid key")
+	}
+	sum := sha256.Sum256(buf[:at])
+	return binary.BigEndian.Uint32(sum[:4]), nil
 }
+
 func probabilisticCut(b Bounds, size uint64, itemSize, hash uint32) bool {
 	if size < uint64(b.Min) {
 		return false

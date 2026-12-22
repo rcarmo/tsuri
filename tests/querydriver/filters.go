@@ -144,23 +144,13 @@ func filterFiles(root string) (map[string][]byte, error) {
 
 func (w *filterWorld) open(changes []build.Change) (*build.Plan, *search.Engine, error) {
 	ctx := context.Background()
-	plan, err := build.Prepare(ctx, w.store, build.ChangeSet{Changes: changes}, build.Options{Lineage: "filter-fixture"})
+	plan, err := build.Prepare(ctx, w.store, build.ChangeSet{Changes: changes}, build.Options{IndexDir: w.store.IndexDir(), Lineage: "filter-fixture"})
 	if err != nil {
 		return nil, nil, err
 	}
-	host, err := publish.NewLocalHost(ctx, w.store.OutputDir(), publish.LocalHostOptions{})
-	if err != nil {
-		return nil, nil, err
-	}
-	receipt, publishErr := publish.Publish(ctx, w.store, host, plan, publish.Options{Verify: publish.VerifyCandidate})
-	if err = errors.Join(publishErr, host.Close()); err != nil {
-		return nil, nil, err
-	}
-	if receipt == nil || !receipt.Verified || receipt.DryRun {
-		return nil, nil, fmt.Errorf("filter publication has no verified receipt")
-	}
-	if err = w.store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*receipt) }); err != nil {
-		return nil, nil, err
+	receipt, err := publish.Publish(ctx, w.store, plan, publish.Options{})
+	if err != nil || receipt == nil {
+		return nil, nil, fmt.Errorf("filter publication failed: %w", err)
 	}
 	root, err := w.store.Root(ctx)
 	if err != nil {

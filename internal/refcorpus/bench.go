@@ -193,95 +193,74 @@ func RunBenchStep(ctx context.Context, specPath, outPath string) (err error) {
 		return err
 	}
 	cfg := state.Config{FormatMinor: format.Minor, Metadata: []string{"description", "summary"}}
-	opts := build.Options{Lineage: "refcorpus", Config: cfg, ScratchDir: spec.ScratchDir}
+	opts := build.Options{IndexDir: store.IndexDir(), Lineage: "refcorpus", Config: cfg, ScratchDir: spec.ScratchDir}
 
 	var plan *build.Plan
 	if spec.Kind == "initial" {
-		spool, e := build.NewChangeSpool(spec.ScratchDir, true)
-		if e != nil {
-			return e
-		}
-		defer func() { _ = spool.Close() }()
+		var htmlPaths []string
 		err = filepath.WalkDir(spec.SiteDir, func(p string, d fs.DirEntry, walkErr error) error {
-			if walkErr != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".html") {
-				return walkErr
+			if walkErr == nil && !d.IsDir() && strings.HasSuffix(d.Name(), ".html") {
+				htmlPaths = append(htmlPaths, p)
 			}
-			rel, e := filepath.Rel(spec.SiteDir, p)
-			if e != nil {
-				return e
-			}
-			rel = filepath.ToSlash(rel)
-			htmlBytes, e := os.ReadFile(p)
-			if e != nil {
-				return e
-			}
-			ex, e := analysis.ExtractHTML(rel, htmlBytes)
-			if e != nil {
-				return e
-			}
-			urlPath := "/" + strings.TrimSuffix(rel, "index.html")
-			return spool.Append(ctx, build.Change{Upsert: &build.Document{
-				SourceKey:  rel,
-				URL:        urlPath,
-				Title:      "",
-				Extraction: ex,
-			}})
+			return walkErr
 		})
 		if err != nil {
 			return err
 		}
-		if err = spool.Seal(ctx); err != nil {
-			return err
-		}
-		plan, err = build.PrepareSpooled(ctx, store, spool, opts)
+		at := 0
+		plan, err = build.PrepareStream(ctx, store, true, func() (build.Change, bool, error) {
+			if at >= len(htmlPaths) {
+				return build.Change{}, false, nil
+			}
+			p := htmlPaths[at]
+			at++
+			rel, e := filepath.Rel(spec.SiteDir, p)
+			if e != nil {
+				return build.Change{}, false, e
+			}
+			rel = filepath.ToSlash(rel)
+			htmlBytes, e := os.ReadFile(p)
+			if e != nil {
+				return build.Change{}, false, e
+			}
+			ex, e := analysis.ExtractHTML(rel, htmlBytes)
+			if e != nil {
+				return build.Change{}, false, e
+			}
+			urlPath := "/" + strings.TrimSuffix(rel, "index.html")
+			doc := build.Document{SourceKey: rel, URL: urlPath, Extraction: ex}
+			return build.Change{Upsert: &doc}, true, nil
+		}, opts)
 	} else {
 		f, e := os.Open(spec.Records)
 		if e != nil {
 			return e
 		}
-		var changes []build.Change
+		defer f.Close()
 		dec := json.NewDecoder(f)
-		for {
+		plan, err = build.PrepareStream(ctx, store, false, func() (build.Change, bool, error) {
 			var rec Record
 			if e := dec.Decode(&rec); errors.Is(e, io.EOF) {
-				break
+				return build.Change{}, false, nil
 			} else if e != nil {
-				_ = f.Close()
-				return e
+				return build.Change{}, false, e
 			}
 			if rec.Remove != "" {
-				changes = append(changes, build.Change{Remove: rec.Remove})
-				continue
+				return build.Change{Remove: rec.Remove}, true, nil
 			}
 			ex, e := analysis.ExtractHTML(rec.Upsert.Key, []byte(rec.Upsert.HTML))
 			if e != nil {
-				_ = f.Close()
-				return e
+				return build.Change{}, false, e
 			}
-			changes = append(changes, build.Change{Upsert: &build.Document{
-				SourceKey:  rec.Upsert.Key,
-				URL:        rec.Upsert.URL,
-				Title:      rec.Upsert.Title,
-				Extraction: ex,
-			}})
-		}
-		_ = f.Close()
-		plan, err = build.Prepare(ctx, store, build.ChangeSet{Changes: changes}, opts)
+			doc := build.Document{SourceKey: rec.Upsert.Key, URL: rec.Upsert.URL, Title: rec.Upsert.Title, Extraction: ex}
+			return build.Change{Upsert: &doc}, true, nil
+		}, opts)
 	}
 	if err != nil {
 		return err
 	}
 	if !plan.Unchanged {
-		host, e := publish.NewLocalHost(ctx, spec.OutDir, publish.LocalHostOptions{})
-		if e != nil {
-			return e
-		}
-		receipt, pubErr := publish.Publish(ctx, store, host, plan, publish.Options{Verify: publish.VerifyCandidate})
-		_ = host.Close()
-		if pubErr != nil {
-			return pubErr
-		}
-		if err = store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*receipt) }); err != nil {
+		if _, err = publish.Publish(ctx, store, plan, publish.Options{}); err != nil {
 			return err
 		}
 	}

@@ -393,3 +393,110 @@ func titleElement(doc []byte) string {
 	}
 	return find(root)
 }
+
+// streamPull converts a push producer into a single-item pull iterator with zero full-corpus buffering.
+func streamPull(ctx context.Context, produce func(context.Context, func(build.Change) error) error) (func() (build.Change, bool, error), func()) {
+	type item struct {
+		change build.Change
+		err    error
+		done   bool
+	}
+	ch := make(chan item)
+	subCtx, cancel := context.WithCancel(ctx)
+	go func() {
+		defer close(ch)
+		err := produce(subCtx, func(c build.Change) error {
+			select {
+			case <-subCtx.Done():
+				return subCtx.Err()
+			case ch <- item{change: c}:
+				return nil
+			}
+		})
+		if err != nil {
+			select {
+			case <-subCtx.Done():
+			case ch <- item{err: err}:
+			}
+		} else {
+			select {
+			case <-subCtx.Done():
+			case ch <- item{done: true}:
+			}
+		}
+	}()
+	next := func() (build.Change, bool, error) {
+		it, ok := <-ch
+		if !ok || it.done {
+			return build.Change{}, false, nil
+		}
+		if it.err != nil {
+			return build.Change{}, false, it.err
+		}
+		return it.change, true, nil
+	}
+	stop := func() {
+		cancel()
+		for range ch {
+		}
+	}
+	return next, stop
+}
+
+func walkRecords(ctx context.Context, p string, emit func(build.Change) error) error {
+	f, err := os.Open(p)
+	if err != nil {
+		return fail(codeIncompleteInput, "records: %v", err)
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64<<10), maxPage*2)
+	for line := 1; sc.Scan(); line++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		b := bytes.TrimSpace(sc.Bytes())
+		if len(b) == 0 {
+			continue
+		}
+		if err := validateRecordJSON(b); err != nil {
+			return fail(codeInvalidRecords, "line %d: %v", line, err)
+		}
+		var r record
+		dec := json.NewDecoder(bytes.NewReader(b))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&r); err != nil {
+			return fail(codeInvalidRecords, "line %d: %v", line, err)
+		}
+		if err := dec.Decode(new(json.RawMessage)); err != io.EOF {
+			return fail(codeInvalidRecords, "line %d: trailing data", line)
+		}
+		switch {
+		case (r.Upsert == nil) == (r.Remove == nil):
+			return fail(codeInvalidRecords, "line %d: need exactly one of upsert or remove", line)
+		case r.Remove != nil:
+			if *r.Remove == "" {
+				return fail(codeInvalidRecords, "line %d: empty remove key", line)
+			}
+			if err := emit(build.Change{Remove: *r.Remove}); err != nil {
+				return err
+			}
+		default:
+			u := r.Upsert
+			if u.Key == "" || u.URL == "" {
+				return fail(codeInvalidRecords, "line %d: upsert needs a key and url", line)
+			}
+			up, err := pageUpsert(u.Key, u.URL, u.Title, []byte(u.HTML))
+			if err != nil {
+				return fail(codeInvalidRecords, "line %d: %v", line, err)
+			}
+			if err := emit(build.Change{Upsert: up}); err != nil {
+				return err
+			}
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return fail(codeInvalidRecords, "records: %v", err)
+	}
+	return nil
+}

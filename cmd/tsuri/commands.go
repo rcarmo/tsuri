@@ -163,7 +163,7 @@ func runServe(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 	if info, err := os.Stat(out); err != nil || !info.IsDir() {
-		return fail(codeUsage, "serve: --out %s is not a directory", out)
+		return fail(codeUsage, "serve: --index-dir %s is not a directory", out)
 	}
 	ln, err := net.Listen("tcp", addr.v)
 	if err != nil {

@@ -73,7 +73,7 @@ func syntheticAcceptance(t *testing.T) (MetricsReport, LayoutBudget, string, str
 	r.VersionCommand = command([]string{"version"}, json.RawMessage(version))
 	names := []string{"initial", "body:1", "body:10", "body:100", "meta:1", "tag:1", "add:1", "remove:1", "noop:1"}
 	for i, name := range names {
-		args := []string{"prepare", "--state", state, "--out", out}
+		args := []string{"prepare", "--state", state, "--index-dir", out}
 		if i == 0 {
 			args = append(args, "--site", site, "--complete", "--lineage", "refcorpus", "--metadata", "description,summary")
 		} else {
@@ -82,7 +82,7 @@ func syntheticAcceptance(t *testing.T) (MetricsReport, LayoutBudget, string, str
 		noop := i == len(names)-1
 		commands := []CommandMetrics{command(args, map[string]any{"unchanged": noop})}
 		if !noop {
-			commands = append(commands, command([]string{"publish", "--state", state, "--out", out}, map[string]any{"receipt": map[string]any{"verified": true, "dry_run": false, "manifest": string(d.Digest), "head_tag": headTag}, "report": map[string]any{"verified": true}}))
+			commands = append(commands, command([]string{"publish", "--state", state, "--index-dir", out}, map[string]any{"receipt": map[string]any{"verified": true, "dry_run": false, "manifest": string(d.Digest), "head_tag": headTag}, "report": map[string]any{"verified": true}}))
 		}
 		op := OperationMetrics{Name: name, Commands: commands, OutputBytes: 100, StateBytes: 100, HeadChanged: !noop}
 		if !noop {
@@ -93,7 +93,7 @@ func syntheticAcceptance(t *testing.T) (MetricsReport, LayoutBudget, string, str
 	g, _ := New(r.Profile)
 	fetched := []FetchTrace{{"head.json", int64(len(head))}, {d.Path(), int64(len(stored))}, {"objects/test", 4}}
 	for _, q := range measurementQueries(g) {
-		args := []string{"search", "--out", out, "--profile", q.profile, "--limit", "10", "--trace"}
+		args := []string{"search", "--index-dir", out, "--profile", q.profile, "--limit", "10", "--trace"}
 		if q.filter != "" {
 			args = append(args, "--filter", q.filter)
 		}
@@ -103,7 +103,7 @@ func syntheticAcceptance(t *testing.T) (MetricsReport, LayoutBudget, string, str
 		r.Queries = append(r.Queries, QueryMetrics{Name: q.name, Command: cmd, Results: 1, Requests: &count, Bytes: &size})
 	}
 	open, query, data := fetched[:2], []FetchTrace{}, fetched[2:]
-	coldArgs := []string{"search", "--out", out, "--profile", "en", "--limit", "1", "--trace", measurementQueries(g)[0].text}
+	coldArgs := []string{"search", "--index-dir", out, "--profile", "en", "--limit", "1", "--trace", measurementQueries(g)[0].text}
 	cold := command(coldArgs, map[string]any{"total": 1, "results": []any{map[string]any{}}, "fetched": fetched, "fetch_phases": map[string]any{"open": open, "query": query, "data": [][]FetchTrace{data}}})
 	r.ColdExact = &ColdExactMetrics{Command: cold, Total: 1, Open: open, Query: query, Data: data}
 	b := LayoutBudget{Schema: "tsuri-layout-budgets-v1", Status: "ratified", Reviewer: "independent reviewer", Date: "2026-11-05", CorpusDigest: corpus, BinaryDigest: digest, ManifestBytes: 65536, QueryRequests: 100, DataRequests: 100, EditObjects: 100, EditBytes: 10000}

@@ -51,23 +51,23 @@ func TestUsageErrors(t *testing.T) {
 	for name, args := range map[string][]string{
 		"no command":         {},
 		"unknown command":    {"index"},
-		"unknown flag":       {"check", "--out", dir, "--verbose"},
+		"unknown flag":       {"check", "--index-dir", dir, "--verbose"},
 		"missing flag":       {"check"},
-		"repeated flag":      {"check", "--out", dir, "--out", dir},
-		"positional":         {"check", "--out", dir, "extra"},
-		"no query":           {"search", "--out", dir},
-		"two queries":        {"search", "--out", dir, "a", "b"},
-		"flag after query":   {"search", "--out", dir, "a", "--limit", "3"},
-		"bad limit":          {"search", "--out", dir, "--limit", "0", "a"},
-		"bad filter":         {"search", "--out", dir, "--filter", "colour", "a"},
-		"bad sort":           {"search", "--out", dir, "--sort", "date:up", "a"},
+		"repeated flag":      {"check", "--index-dir", dir, "--index-dir", dir},
+		"positional":         {"check", "--index-dir", dir, "extra"},
+		"no query":           {"search", "--index-dir", dir},
+		"two queries":        {"search", "--index-dir", dir, "a", "b"},
+		"flag after query":   {"search", "--index-dir", dir, "a", "--limit", "3"},
+		"bad limit":          {"search", "--index-dir", dir, "--limit", "0", "a"},
+		"bad filter":         {"search", "--index-dir", dir, "--filter", "colour", "a"},
+		"bad sort":           {"search", "--index-dir", dir, "--sort", "date:up", "a"},
 		"no input":           {"prepare", "--state", st},
-		"both inputs":        {"prepare", "--state", st, "--out", out, "--site", site, "--records", "r.jsonl"},
-		"empty output":       {"prepare", "--state", st, "--out", "", "--site", site},
-		"bad duration":       {"gc", "--state", st, "--out", dir + "/o", "--retention", "1 day", "--lifetime", "1h", "--grace", "1h"},
+		"both inputs":        {"prepare", "--state", st, "--index-dir", out, "--site", site, "--records", "r.jsonl"},
+		"empty output":       {"prepare", "--state", st, "--index-dir", "", "--site", site},
+		"bad keep":           {"gc", "--state", st, "--index-dir", dir + "/o", "--keep", "0"},
 		"version positional": {"version", "x"},
-		"repeated bool":      {"publish", "--state", st, "--out", dir + "/o", "--dry-run", "--dry-run=false"},
-		"bad bool":           {"publish", "--state", st, "--out", dir + "/o", "--dry-run=maybe"},
+		"repeated bool":      {"publish", "--state", st, "--index-dir", dir + "/o", "--dry-run", "--dry-run=false"},
+		"bad bool":           {"publish", "--state", st, "--index-dir", dir + "/o", "--dry-run=maybe"},
 	} {
 		if _, code := cli(t, args...); code != codeUsage {
 			t.Errorf("%s: code %q", name, code)
@@ -87,13 +87,13 @@ func TestOverlappingDirectories(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, args := range map[string][]string{
-		"state in site":       {"prepare", "--state", filepath.Join(site, "state"), "--out", filepath.Join(dir, "out"), "--site", site},
-		"site in state":       {"prepare", "--state", dir, "--out", filepath.Join(dir, "out"), "--site", site},
-		"state through alias": {"prepare", "--state", filepath.Join(dir, "alias", "st"), "--out", filepath.Join(dir, "out"), "--site", site},
-		"output is state":     {"publish", "--state", filepath.Join(dir, "x"), "--out", filepath.Join(dir, "x")},
-		"output in state":     {"publish", "--state", filepath.Join(dir, "x"), "--out", filepath.Join(dir, "x", "out")},
-		"export into source":  {"export", "--out", site, "--dest", filepath.Join(site, "export")},
-		"dangling link":       {"prepare", "--state", filepath.Join(dir, "dangling"), "--out", filepath.Join(dir, "out"), "--site", site},
+		"state in site":       {"prepare", "--state", filepath.Join(site, "state"), "--index-dir", filepath.Join(dir, "out"), "--site", site},
+		"site in state":       {"prepare", "--state", dir, "--index-dir", filepath.Join(dir, "out"), "--site", site},
+		"state through alias": {"prepare", "--state", filepath.Join(dir, "alias", "st"), "--index-dir", filepath.Join(dir, "out"), "--site", site},
+		"output is state":     {"publish", "--state", filepath.Join(dir, "x"), "--index-dir", filepath.Join(dir, "x")},
+		"output in state":     {"publish", "--state", filepath.Join(dir, "x"), "--index-dir", filepath.Join(dir, "x", "out")},
+		"export into source":  {"export", "--index-dir", site, "--dest", filepath.Join(site, "export")},
+		"dangling link":       {"prepare", "--state", filepath.Join(dir, "dangling"), "--index-dir", filepath.Join(dir, "out"), "--site", site},
 	} {
 		if _, code := cli(t, args...); code != codeUnsafePath {
 			t.Errorf("%s: code %q", name, code)
@@ -220,41 +220,41 @@ func TestPrepareStagesAndCompleteRemoves(t *testing.T) {
 	dir := t.TempDir()
 	site, st, out := filepath.Join(dir, "site"), filepath.Join(dir, "state"), filepath.Join(dir, "out")
 	writeFiles(t, site, map[string]string{"a.html": page("en", "heron"), "b.html": page("en", "gull")})
-	if _, code := cli(t, "publish", "--state", st, "--out", out); code != codeNothingStaged {
+	if _, code := cli(t, "publish", "--state", st, "--index-dir", out); code != codeNothingStaged {
 		t.Fatalf("publish before prepare: %q", code)
 	}
-	if _, code := cli(t, "prepare", "--state", st, "--out", out, "--site", site); code != "" {
+	if _, code := cli(t, "prepare", "--state", st, "--index-dir", out, "--site", site); code != "" {
 		t.Fatal(code)
 	}
-	res, code := cli(t, "publish", "--state", st, "--out", out, "--dry-run")
+	res, code := cli(t, "publish", "--state", st, "--index-dir", out, "--dry-run")
 	if code != "" || res["dry_run"] != true {
 		t.Fatalf("dry run %v %q", res, code)
 	}
 	if _, err := os.Stat(out); !os.IsNotExist(err) {
 		t.Fatalf("the dry run created the output: %v", err)
 	}
-	if res, code = cli(t, "publish", "--state", st, "--out", out); code != "" || res["receipt"] == nil {
+	if res, code = cli(t, "publish", "--state", st, "--index-dir", out); code != "" || res["receipt"] == nil {
 		t.Fatalf("publish %v %q", res, code)
 	}
 	if _, err := os.Stat(filepath.Join(st, "plan.json")); !os.IsNotExist(err) {
 		t.Fatal("the staged plan survived publication")
 	}
 	// An unchanged scan stages nothing.
-	if res, code = cli(t, "prepare", "--state", st, "--out", out, "--site", site); code != "" || res["unchanged"] != true {
+	if res, code = cli(t, "prepare", "--state", st, "--index-dir", out, "--site", site); code != "" || res["unchanged"] != true {
 		t.Fatalf("unchanged prepare %v %q", res, code)
 	}
 	// Without --complete a missing page stays live; with it, it goes.
 	os.Remove(filepath.Join(site, "b.html"))
-	if res, _ = cli(t, "prepare", "--state", st, "--out", out, "--site", site); res["unchanged"] != true {
+	if res, _ = cli(t, "prepare", "--state", st, "--index-dir", out, "--site", site); res["unchanged"] != true {
 		t.Fatalf("an incomplete scan changed the index: %v", res)
 	}
-	if res, _ = cli(t, "prepare", "--state", st, "--out", out, "--site", site, "--complete"); res["unchanged"] != false {
+	if res, _ = cli(t, "prepare", "--state", st, "--index-dir", out, "--site", site, "--complete"); res["unchanged"] != false {
 		t.Fatalf("a complete scan did not remove b: %v", res)
 	}
-	if _, code = cli(t, "publish", "--state", st, "--out", out); code != "" {
+	if _, code = cli(t, "publish", "--state", st, "--index-dir", out); code != "" {
 		t.Fatal(code)
 	}
-	res, _ = cli(t, "search", "--out", out, "gull")
+	res, _ = cli(t, "search", "--index-dir", out, "gull")
 	if res["total"] != float64(0) {
 		t.Fatalf("gull still matches: %v", res)
 	}
@@ -269,18 +269,18 @@ func TestPrepareStagesAndCompleteRemoves(t *testing.T) {
 	// A stale staged plan is rejected rather than published over a newer
 	// generation.
 	writeFiles(t, site, map[string]string{"c.html": page("en", "tern")})
-	if _, code = cli(t, "prepare", "--state", st, "--out", out, "--site", site); code != "" {
+	if _, code = cli(t, "prepare", "--state", st, "--index-dir", out, "--site", site); code != "" {
 		t.Fatal(code)
 	}
 	stale, err := os.ReadFile(filepath.Join(st, "plan.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, code = cli(t, "publish", "--state", st, "--out", out); code != "" {
+	if _, code = cli(t, "publish", "--state", st, "--index-dir", out); code != "" {
 		t.Fatal(code)
 	}
 	writeFiles(t, st, map[string]string{"plan.json": string(stale)})
-	if _, code = cli(t, "publish", "--state", st, "--out", out); code == "" {
+	if _, code = cli(t, "publish", "--state", st, "--index-dir", out); code == "" {
 		t.Fatal("a stale staged plan was published")
 	}
 }
@@ -291,14 +291,14 @@ func TestSearchResolvesCompactResults(t *testing.T) {
 	site, st, out := filepath.Join(dir, "site"), filepath.Join(dir, "state"), filepath.Join(dir, "out")
 	writeFiles(t, site, map[string]string{"a.html": `<html lang="en"><head><title>Grey heron</title></head><body><p>heron at dusk</p></body></html>`})
 	for _, args := range [][]string{
-		{"prepare", "--state", st, "--out", out, "--site", site},
-		{"publish", "--state", st, "--out", out},
+		{"prepare", "--state", st, "--index-dir", out, "--site", site},
+		{"publish", "--state", st, "--index-dir", out},
 	} {
 		if _, code := cli(t, args...); code != "" {
 			t.Fatal(code)
 		}
 	}
-	res, code := cli(t, "search", "--out", out, "--limit", "1", "heron")
+	res, code := cli(t, "search", "--index-dir", out, "--limit", "1", "heron")
 	if code != "" || res["total"] != float64(1) {
 		t.Fatalf("search: %v %q", res, code)
 	}
@@ -316,29 +316,29 @@ func TestExportAndCheck(t *testing.T) {
 	dir := t.TempDir()
 	site, st, out, dest := filepath.Join(dir, "site"), filepath.Join(dir, "state"), filepath.Join(dir, "out"), filepath.Join(dir, "dest")
 	writeFiles(t, site, map[string]string{"a.html": page("en", "heron"), "b.html": page("pt", "garça")})
-	cli(t, "prepare", "--state", st, "--out", out, "--site", site)
-	if _, code := cli(t, "publish", "--state", st, "--out", out); code != "" {
+	cli(t, "prepare", "--state", st, "--index-dir", out, "--site", site)
+	if _, code := cli(t, "publish", "--state", st, "--index-dir", out); code != "" {
 		t.Fatal(code)
 	}
-	check, code := cli(t, "check", "--out", out)
+	check, code := cli(t, "check", "--index-dir", out)
 	if code != "" {
 		t.Fatal(code)
 	}
-	exp, code := cli(t, "export", "--out", out, "--dest", dest)
+	exp, code := cli(t, "export", "--index-dir", out, "--dest", dest)
 	if code != "" {
 		t.Fatal(code)
 	}
 	if !slices.Equal(toStrings(check["paths"]), toStrings(exp["paths"])) {
 		t.Fatalf("check %v, export %v", check["paths"], exp["paths"])
 	}
-	if _, code = cli(t, "export", "--out", out, "--dest", dest); code != codeDestNotEmpty {
+	if _, code = cli(t, "export", "--index-dir", out, "--dest", dest); code != codeDestNotEmpty {
 		t.Fatalf("export into a non-empty destination: %q", code)
 	}
 	// An existing empty destination is accepted; no temporary directory
 	// remains.
 	empty := filepath.Join(dir, "empty")
 	os.Mkdir(empty, 0o755)
-	if _, code = cli(t, "export", "--out", out, "--dest", empty); code != "" {
+	if _, code = cli(t, "export", "--index-dir", out, "--dest", empty); code != "" {
 		t.Fatalf("export into an empty destination: %q", code)
 	}
 	if entries, _ := os.ReadDir(dir); len(entries) != 5 {
@@ -351,7 +351,7 @@ func TestExportAndCheck(t *testing.T) {
 			break
 		}
 	}
-	if _, code = cli(t, "export", "--out", out, "--dest", filepath.Join(dir, "dest2")); code == "" {
+	if _, code = cli(t, "export", "--index-dir", out, "--dest", filepath.Join(dir, "dest2")); code == "" {
 		t.Fatal("a corrupt output was exported")
 	}
 }
@@ -364,20 +364,28 @@ func toStrings(v any) []string {
 	return out
 }
 
-func TestGCCommand(t *testing.T) {
+func TestGCCommandAndDeepCheck(t *testing.T) {
 	dir := t.TempDir()
 	site, st, out := filepath.Join(dir, "site"), filepath.Join(dir, "state"), filepath.Join(dir, "out")
 	writeFiles(t, site, map[string]string{"a.html": page("en", "heron")})
-	cli(t, "prepare", "--state", st, "--out", out, "--site", site)
-	cli(t, "publish", "--state", st, "--out", out)
-	res, code := cli(t, "gc", "--state", st, "--out", out, "--retention", "48h", "--lifetime", "1h", "--grace", "1h")
+	cli(t, "prepare", "--state", st, "--index-dir", out, "--site", site, "--complete")
+	cli(t, "publish", "--state", st, "--index-dir", out)
+	deep, code := cli(t, "check", "--index-dir", out, "--deep", "--state", st)
+	if code != "" || deep["deep"] != true {
+		t.Fatalf("check --deep without source: %v %q", deep, code)
+	}
+	deepSrc, code := cli(t, "check", "--index-dir", out, "--deep", "--state", st, "--site", site)
+	if code != "" || deepSrc["deep"] != true {
+		t.Fatalf("check --deep with source: %v %q", deepSrc, code)
+	}
+	res, code := cli(t, "gc", "--state", st, "--index-dir", out, "--keep", "2")
 	if code != "" || res["applied"] != false {
 		t.Fatalf("gc %v %q", res, code)
 	}
-	if _, code = cli(t, "gc", "--state", st, "--out", out, "--retention", "1h", "--lifetime", "1h", "--grace", "1h"); code != "invalid_retention" {
-		t.Fatalf("invalid retention: %q", code)
+	if _, code = cli(t, "gc", "--state", st, "--index-dir", out, "--keep", "0"); code != codeUsage {
+		t.Fatalf("invalid keep: %q", code)
 	}
-	if _, code = cli(t, "gc", "--state", st, "--out", out, "--retention", "48h", "--lifetime", "1h", "--grace", "1h", "--retain", "manifests/x.json"); code != codeUsage {
+	if _, code = cli(t, "gc", "--state", st, "--index-dir", out, "--retain", "manifests/x.json"); code != codeUsage {
 		t.Fatalf("unknown retained manifest: %q", code)
 	}
 }
@@ -387,4 +395,23 @@ func TestVersion(t *testing.T) {
 	if code != "" || res["analyser"] == "" || res["ranking"] == "" || res["format"] == nil {
 		t.Fatalf("version %v %q", res, code)
 	}
+}
+
+func layoutSuccess(t *testing.T, args ...string) map[string]any {
+	t.Helper()
+	res, code := cli(t, args...)
+	if code != "" {
+		t.Fatalf("%v failed with code %q", args, code)
+	}
+	return res
+}
+
+func layoutDirs(t testing.TB) (site, private, out string) {
+	t.Helper()
+	base := t.TempDir()
+	return filepath.Join(base, "site"), filepath.Join(base, "private"), filepath.Join(base, "public")
+}
+
+func layoutHTML(title, body string) string {
+	return `<html lang="en"><head><title>` + title + `</title></head><body>` + body + `</body></html>`
 }

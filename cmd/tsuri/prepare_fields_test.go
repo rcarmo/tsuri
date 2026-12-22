@@ -18,19 +18,19 @@ func TestPrepareCLIFields(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	base := []string{"--state", private, "--out", public, "--site", site}
+	base := []string{"--state", private, "--index-dir", public, "--site", site}
 	args := append([]string{"prepare"}, base...)
 	args = append(args, "--metadata", "description")
 	p, code := cli(t, args...)
 	if code != "" {
 		t.Fatalf("prepare %v %s", p, code)
 	}
-	result, code := cli(t, "publish", "--state", private, "--out", public)
+	result, code := cli(t, "publish", "--state", private, "--index-dir", public)
 	if code != "" {
 		t.Fatalf("publish %v", result)
 	}
 	for q, expectedField := range map[string]string{"heron": "title", "lagoon": "meta:description", "fishing": "body"} {
-		hits, code := cli(t, "search", "--out", public, q)
+		hits, code := cli(t, "search", "--index-dir", public, q)
 		if code != "" || hits["total"] != float64(1) {
 			t.Fatalf("%s %v", q, hits)
 		}
@@ -62,8 +62,8 @@ func TestPrepareCLIFields(t *testing.T) {
 		t.Fatalf("metadata change needs complete input: %v", got)
 	}
 	layoutSuccess(t, append(invalid, "--complete")...)
-	layoutSuccess(t, "publish", "--state", private, "--out", public)
-	if hits, code := cli(t, "search", "--out", public, "lagoon"); code != "" || hits["total"] != float64(0) {
+	layoutSuccess(t, "publish", "--state", private, "--index-dir", public)
+	if hits, code := cli(t, "search", "--index-dir", public, "lagoon"); code != "" || hits["total"] != float64(0) {
 		t.Fatalf("cleared metadata still matches: %v %s", hits, code)
 	}
 }

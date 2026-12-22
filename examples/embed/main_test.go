@@ -108,7 +108,7 @@ func TestPublicEmbeddingIncremental(t *testing.T) {
 		t.Fatal(second)
 	}
 	receipt := second["receipt"].(map[string]any)
-	if receipt["verified"] != true || receipt["dry_run"] != false {
+	if receipt["revision"] != float64(2) {
 		t.Fatal(receipt)
 	}
 	if _, err := native.Verify(context.Background(), fetcher); err != nil {

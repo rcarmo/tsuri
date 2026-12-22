@@ -10,7 +10,18 @@ import (
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/state"
+	"github.com/fxamacker/cbor/v2"
 )
+
+var fingerprintEncoder = func() cbor.EncMode {
+	options := cbor.CoreDetEncOptions()
+	options.NilContainers = cbor.NilContainerAsEmpty
+	encoder, err := options.EncMode()
+	if err != nil {
+		panic(err)
+	}
+	return encoder
+}()
 
 func document(t testing.TB, key string) Document {
 	t.Helper()

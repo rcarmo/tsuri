@@ -31,7 +31,7 @@ func TestFieldFullExportClosure(t *testing.T) {
 	if err := output.Write(ctx, source); err != nil {
 		t.Fatal(err)
 	}
-	layoutSuccess(t, "export", "--out", source, "--dest", destination)
+	layoutSuccess(t, "export", "--index-dir", source, "--dest", destination)
 	original, err := search.Verify(ctx, fileFetcher(source))
 	if err != nil {
 		t.Fatal(err)

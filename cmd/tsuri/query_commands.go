@@ -14,29 +14,29 @@ import (
 
 func runCheck(ctx context.Context, args []string, stdout io.Writer) error {
 	f := newFlags("check")
-	out, private := f.str("out", "", true), f.str("state", "", false)
+	indexDir, private := f.str("index-dir", "", true), f.str("state", "", false)
 	site, records := f.str("site", "", false), f.str("records", "", false)
 	deep := f.boolean("deep")
 	if _, err := f.parse(args, 0, 0); err != nil {
 		return err
 	}
 	if *deep {
-		if private.v == "" || (site.v == "") == (records.v == "") {
-			return fail(codeUsage, "check --deep requires --state and exactly one of --site or --records")
+		if private.v == "" || (site.v != "" && records.v != "") {
+			return fail(codeUsage, "check --deep requires --state and at most one of --site or --records")
 		}
 	} else if private.set || site.set || records.set {
 		return fail(codeUsage, "check source flags require --deep")
 	}
-	dirs, err := resolveCLIDirs(map[string]string{"out": out.v, "state": private.v, "site": site.v})
+	dirs, err := resolveCLIDirs(map[string]string{"index-dir": indexDir.v, "state": private.v, "site": site.v})
 	if err != nil {
 		return err
 	}
-	paths, err := search.Verify(ctx, fileFetcher(dirs["out"]))
+	paths, err := search.Verify(ctx, fileFetcher(dirs["index-dir"]))
 	if err != nil {
 		return err
 	}
 	if *deep {
-		store, err := state.Open(dirs["state"], dirs["out"])
+		store, err := state.Open(dirs["state"], dirs["index-dir"])
 		if err != nil {
 			return err
 		}

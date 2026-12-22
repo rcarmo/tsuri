@@ -70,17 +70,15 @@ var commands map[string]command
 
 func init() {
 	commands = map[string]command{
-		"prepare":  {"prepare --state DIR --out DIR (--site DIR|--records FILE) [--complete] [--lineage NAME] [--metadata NAME,NAME]", runPrepare},
-		"update":   {"update --state DIR --out DIR (--site DIR|--records FILE) [--complete] [--lineage NAME] [--metadata NAME,NAME] [--dry-run]", runUpdate},
-		"publish":  {"publish --state DIR --out DIR [--dry-run]", runPublish},
-		"recover":  {"recover --state DIR --out DIR", runRecover},
-		"rollback": {"rollback --state DIR --out DIR", runRollback},
-		"check":    {"check --out DIR [--deep --state DIR (--site DIR|--records FILE)]", runCheck},
-		"search":   {"search --out DIR [--profile P] [--filter F:V]... [--exclude F:V]... [--sort F[:desc]] [--facets] [--trace] [--limit N] QUERY", runSearch},
-		"export":   {"export --out DIR --dest DIR", runExport},
-		"gc":       {"gc --state DIR --out DIR --retention D --lifetime D --grace D [--retain MANIFEST]... [--apply]", runGC},
-		"serve":    {"serve --out DIR [--addr HOST:PORT]", runServe},
-		"version":  {"version", runVersion},
+		"prepare": {"prepare --state DIR --index-dir DIR (--site DIR|--records FILE) [--complete] [--lineage NAME] [--metadata NAME,NAME]", runPrepare},
+		"update":  {"update --state DIR --index-dir DIR (--site DIR|--records FILE) [--complete] [--lineage NAME] [--metadata NAME,NAME] [--dry-run]", runUpdate},
+		"publish": {"publish --state DIR --index-dir DIR [--dry-run]", runPublish},
+		"check":   {"check --index-dir DIR [--deep --state DIR [--site DIR|--records FILE]]", runCheck},
+		"search":  {"search --index-dir DIR [--profile P] [--filter F:V]... [--exclude F:V]... [--sort F[:desc]] [--facets] [--trace] [--limit N] QUERY", runSearch},
+		"export":  {"export --index-dir DIR --dest DIR", runExport},
+		"gc":      {"gc --state DIR --index-dir DIR [--keep N] [--retain MANIFEST]... [--apply]", runGC},
+		"serve":   {"serve --index-dir DIR [--addr HOST:PORT]", runServe},
+		"version": {"version", runVersion},
 	}
 }
 
@@ -111,7 +109,7 @@ func dispatch(ctx context.Context, args []string, stdout io.Writer) error {
 }
 
 func names() string {
-	return "prepare, publish, update, recover, rollback, check, search, export, gc, serve, version"
+	return "prepare, publish, update, check, search, export, gc, serve, version"
 }
 
 // emit prints v as the command's JSON result.

@@ -182,47 +182,6 @@ func TestBuildTermsSurfaceLocality(t *testing.T) {
 		t.Fatalf("a surface in one document rewrote distant postings: %d/%d chunks reused", reused, len(old))
 	}
 	checkTermOracle(t, documents, after)
-
-	oldTerm, newTerm := readTerms(t, before)[0], readTerms(t, after)[0]
-	collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: "w:common"}}
-	row, err := collection.Item(format.Posting{DocDelta: 0, WordCount: 2, Surfaces: []string{"aaa", "common"}, Runs: []format.Run{
-		{Weight: 24, Surface: 0, Positions: []uint32{1}},
-		{Weight: 24, Surface: 1, Positions: []uint32{0}},
-	}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	reads := make(map[format.Digest]bool)
-	fetch := fetchObjects(before)
-	counting := func(ctx context.Context, d format.Descriptor) ([]byte, error) {
-		if d.Kind == format.KindPostingChunk {
-			reads[d.Digest] = true
-		}
-		return fetch(ctx, d)
-	}
-	edited, err := tree.Edit(context.Background(), counting, collection, oldTerm.Body.Root, []tree.Mutation{{Key: format.IDKey(0), Item: &row}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	editedWire, err := format.PayloadCBOR(format.Node(edited.Root))
-	if err != nil {
-		t.Fatal(err)
-	}
-	fullWire, err := format.PayloadCBOR(format.Node(newTerm.Body.Root))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !bytes.Equal(editedWire, fullWire) {
-		t.Fatalf("one-row edit differs from full rebuild: edited=%+v rebuilt=%+v", edited.Root, newTerm.Body.Root)
-	}
-	t.Logf("one-row edit: reads=%d/%d posting chunks, emitted=%d objects", len(reads), len(old), len(edited.Objects))
-	if len(reads) >= len(old)/2 {
-		t.Fatal("one-row edit fetched distant posting chunks")
-	}
-	union := tree.Result{Objects: append(slices.Clone(before.Objects), edited.Objects...)}
-	if err := tree.Verify(context.Background(), fetchObjects(union), collection, edited.Root); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func TestBuildTermsInlineBoundary(t *testing.T) {

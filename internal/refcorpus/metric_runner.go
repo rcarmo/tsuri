@@ -281,7 +281,7 @@ func (r *metricRunner) operation(ctx context.Context, name string, prepare []str
 		return
 	}
 	if !plan.Unchanged {
-		second, _, publishErr := r.run(ctx, "publish", "--state", state, "--out", out)
+		second, _, publishErr := r.run(ctx, "publish", "--state", state, "--index-dir", out)
 		op.Commands = append(op.Commands, second)
 		if publishErr != nil {
 			err = publishErr

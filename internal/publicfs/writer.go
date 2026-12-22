@@ -261,3 +261,84 @@ func (writer *Writer) immutable(file outputFile) (err error) {
 	}
 	return writer.event("immutable-directory-synced")
 }
+
+// BatchFile is one immutable public file to stage and link into the index directory.
+type BatchFile struct {
+	Path  string
+	Bytes []byte
+}
+
+// HasObject reports whether path exists as a regular file of exact byte size.
+func (writer *Writer) HasObject(name string, size uint32) bool {
+	if !allowed(name, false) || size == 0 {
+		return false
+	}
+	info, err := writer.root.Lstat(filepath.FromSlash(name))
+	if err != nil {
+		return false
+	}
+	return info.Mode().IsRegular() && info.Size() == int64(size)
+}
+
+// PutBatch writes missing immutable files, preserves existing regular files of
+// matching size without rewriting or touching mtimes, and syncs each touched
+// directory once at the end of the batch.
+func (writer *Writer) PutBatch(files []BatchFile) (written int, bytesWritten int64, err error) {
+	if err := writer.ctx.Err(); err != nil {
+		return 0, 0, err
+	}
+	dirs := map[string]bool{}
+	for _, f := range files {
+		if err := writer.ctx.Err(); err != nil {
+			return written, bytesWritten, err
+		}
+		if !allowed(f.Path, false) || len(f.Bytes) == 0 {
+			return written, bytesWritten, invalid(format.CodeInvalid, "unsafe or empty public file")
+		}
+		dir := path.Dir(f.Path)
+		if err := writer.directory(dir); err != nil {
+			return written, bytesWritten, err
+		}
+		info, lerr := writer.root.Lstat(filepath.FromSlash(f.Path))
+		if lerr == nil {
+			if !info.Mode().IsRegular() {
+				return written, bytesWritten, invalid(format.CodeInvalid, "output file is a symlink or non-regular file")
+			}
+			if info.Size() == int64(len(f.Bytes)) {
+				continue
+			}
+			return written, bytesWritten, invalid(format.CodeDigest, "existing immutable output file size differs")
+		} else if !errors.Is(lerr, os.ErrNotExist) {
+			return written, bytesWritten, lerr
+		}
+		tmp, terr := writer.temporary(f.Path, f.Bytes, "immutable")
+		if terr != nil {
+			return written, bytesWritten, terr
+		}
+		if lerr := writer.root.Link(filepath.FromSlash(tmp), filepath.FromSlash(f.Path)); lerr != nil {
+			_ = writer.root.Remove(filepath.FromSlash(tmp))
+			if !errors.Is(lerr, os.ErrExist) {
+				return written, bytesWritten, lerr
+			}
+		} else {
+			_ = writer.root.Remove(filepath.FromSlash(tmp))
+			written++
+			bytesWritten += int64(len(f.Bytes))
+			dirs[dir] = true
+		}
+		if err := writer.event("immutable-linked"); err != nil {
+			return written, bytesWritten, err
+		}
+	}
+	for dir := range dirs {
+		if err := writer.syncDirectory(dir); err != nil {
+			return written, bytesWritten, err
+		}
+	}
+	if len(dirs) > 0 {
+		if err := writer.event("immutable-directory-synced"); err != nil {
+			return written, bytesWritten, err
+		}
+	}
+	return written, bytesWritten, nil
+}

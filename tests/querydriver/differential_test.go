@@ -92,7 +92,7 @@ func TestDifferentialReviewedMismatches(t *testing.T) {
 		{"profile documents", "A-SC011-003", func(w *differentialWorld) { w.incr.manifest.Profiles[0].Documents++ }, (*differentialWorld).statisticsLive},
 		{"live key count", "A-SC011-003", func(w *differentialWorld) { delete(w.incr.ids, "p1") }, (*differentialWorld).statisticsLive},
 		{"same IDs", "A-SC011-004", func(w *differentialWorld) { w.incr.ids = w.full.ids }, (*differentialWorld).registriesDiffer},
-		{"lost quarantine", "A-SC011-004", func(w *differentialWorld) { w.incr.root.Pointer.IDs.Quarantine = nil }, (*differentialWorld).registriesDiffer},
+		{"lost quarantine", "A-SC011-004", func(w *differentialWorld) { w.incr.registry.Quarantine = nil }, (*differentialWorld).registriesDiffer},
 		{"reused quarantine", "A-SC011-004", func(w *differentialWorld) { w.incr.ids["p4"] = 2 }, (*differentialWorld).registriesDiffer},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -104,6 +104,8 @@ func TestDifferentialReviewedMismatches(t *testing.T) {
 			w.right = copyDifferential(t, base.right)
 			incr.ids = copyDifferential(t, base.incr.ids)
 			full.ids = copyDifferential(t, base.full.ids)
+			incr.registry = copyDifferential(t, base.incr.registry)
+			full.registry = copyDifferential(t, base.full.registry)
 			incr.root = copyDifferential(t, base.incr.root)
 			full.root = copyDifferential(t, base.full.root)
 			incr.manifest = cloneDifferentialManifest(base.incr.manifest)

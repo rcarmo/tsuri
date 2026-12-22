@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -22,7 +21,6 @@ import (
 	"gitea.local/rcarmo/tsuri/publish"
 	"gitea.local/rcarmo/tsuri/search"
 	"gitea.local/rcarmo/tsuri/state"
-	"gitea.local/rcarmo/tsuri/tree"
 	"github.com/cucumber/godog"
 )
 
@@ -63,6 +61,7 @@ type differentialSite struct {
 	store    *state.Store
 	engine   *search.Engine
 	root     *state.Snapshot
+	registry state.Registry
 	live     map[string]analysis.Extraction
 	ids      map[string]uint32
 }
@@ -192,23 +191,13 @@ func (w *differentialWorld) apply(site *differentialSite, files, removals []stri
 		changes = append(changes, build.Change{Remove: key})
 	}
 	metadata := slices.Clone(w.metadata)
-	plan, err := build.Prepare(ctx, site.store, build.ChangeSet{Changes: changes, Complete: complete}, build.Options{Lineage: "differential-" + filepath.Base(filepath.Dir(site.store.OutputDir())), Config: state.Config{Metadata: metadata}})
+	plan, err := build.Prepare(ctx, site.store, build.ChangeSet{Changes: changes, Complete: complete}, build.Options{IndexDir: site.store.IndexDir(), Lineage: "differential-" + filepath.Base(filepath.Dir(site.store.IndexDir())), Config: state.Config{Metadata: metadata}})
 	if err != nil {
 		return err
 	}
-	host, err := publish.NewLocalHost(ctx, site.store.OutputDir(), publish.LocalHostOptions{})
-	if err != nil {
-		return err
-	}
-	receipt, pubErr := publish.Publish(ctx, site.store, host, plan, publish.Options{Verify: publish.VerifyCandidate})
-	if err = errors.Join(pubErr, host.Close()); err != nil {
-		return err
-	}
-	if receipt == nil || !receipt.Verified || receipt.DryRun {
-		return fmt.Errorf("differential publication has no verified receipt")
-	}
-	if err = site.store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*receipt) }); err != nil {
-		return err
+	receipt, err := publish.Publish(ctx, site.store, plan, publish.Options{})
+	if err != nil || receipt == nil {
+		return fmt.Errorf("differential publication failed: %w", err)
 	}
 	site.root, err = site.store.Root(ctx)
 	if err != nil {
@@ -246,21 +235,26 @@ func (w *differentialWorld) apply(site *differentialSite, files, removals []stri
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
+	var regErr error
+	site.registry, regErr = site.store.ReadIDs(ctx)
+	if regErr != nil {
+		return regErr
+	}
 	site.ids = map[string]uint32{}
-	collection := tree.Collection{Role: format.RoleKeys, Context: format.Context{Private: true}}
+	recs, err := site.store.ReadRecords(ctx)
+	if err != nil {
+		return err
+	}
+	byKey := map[string]uint32{}
+	for _, r := range recs {
+		byKey[r.SourceKey] = r.DocID
+	}
 	for _, key := range keys {
-		item, present, err := tree.Lookup(ctx, site.store.Fetch, collection, site.root.Pointer.Keys.Native(), format.TextKey(key))
-		if err != nil {
-			return err
-		}
+		id, present := byKey[key]
 		if !present {
-			return fmt.Errorf("live key %s missing from durable root", key)
+			return fmt.Errorf("live key %s missing from record cache", key)
 		}
-		value, err := collection.Value(item)
-		if err != nil {
-			return err
-		}
-		site.ids[key] = value.(format.KeyRow).DocID
+		site.ids[key] = id
 	}
 	return nil
 }
@@ -468,20 +462,22 @@ func (w *differentialWorld) statisticsLive() error {
 	return nil
 }
 func (w *differentialWorld) registriesDiffer() error {
-	if reflect.DeepEqual(w.incr.ids, w.full.ids) || w.incr.root.Pointer.Manifest == w.full.root.Pointer.Manifest || w.incr.root.Pointer.IDs.Next <= w.full.root.Pointer.IDs.Next {
+	ctx := context.Background()
+	incrIDs, fullIDs := w.incr.registry, w.full.registry
+	if reflect.DeepEqual(w.incr.ids, w.full.ids) || w.incr.root.Pointer.Manifest == w.full.root.Pointer.Manifest || incrIDs.Next <= fullIDs.Next {
 		return fmt.Errorf("A-SC011-004 independent durable IDs do not differ")
 	}
-	ctx := context.Background()
-	collection := tree.Collection{Role: format.RoleKeys, Context: format.Context{Private: true}}
-	_, present, err := tree.Lookup(ctx, w.incr.store.Fetch, collection, w.incr.root.Pointer.Keys.Native(), format.TextKey("p3"))
+	recs, err := w.incr.store.ReadRecords(ctx)
 	if err != nil {
 		return err
 	}
-	if present {
-		return fmt.Errorf("A-SC011-004 removed p3 remains live")
+	for _, r := range recs {
+		if r.SourceKey == "p3" {
+			return fmt.Errorf("A-SC011-004 removed p3 remains live")
+		}
 	}
 	found := false
-	for _, row := range w.incr.root.Pointer.IDs.Quarantine {
+	for _, row := range incrIDs.Quarantine {
 		if row.Key == "p3" {
 			if row.ID != 2 || row.Revision == 0 {
 				return fmt.Errorf("A-SC011-004 wrong quarantined p3 identity")

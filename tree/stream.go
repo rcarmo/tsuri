@@ -2,12 +2,99 @@ package tree
 
 import (
 	"context"
+	"runtime"
+	"sort"
+	"sync"
 
 	"gitea.local/rcarmo/tsuri/format"
 )
 
+// ReusePolicy enables skipping leaf assembly and compression when a cut leaf
+// contains zero dirty keys and matches an existing parent descriptor on disk.
+type ReusePolicy struct {
+	ParentEntries []format.Entry
+	DirtyRange    func(low, high format.Key) bool
+	ObjectExists  func(format.Descriptor) bool
+}
+
+func (r *ReusePolicy) match(low, high format.Key, count uint32) (format.Entry, bool) {
+	if r == nil || len(r.ParentEntries) == 0 {
+		return format.Entry{}, false
+	}
+	if r.DirtyRange != nil && r.DirtyRange(low, high) {
+		return format.Entry{}, false
+	}
+	i := sort.Search(len(r.ParentEntries), func(i int) bool {
+		return format.Compare(r.ParentEntries[i].Low, low) >= 0
+	})
+	if i >= len(r.ParentEntries) {
+		return format.Entry{}, false
+	}
+	e := r.ParentEntries[i]
+	if e.Count != count || format.Compare(e.Low, low) != 0 || format.Compare(e.High, high) != 0 {
+		return format.Entry{}, false
+	}
+	if r.ObjectExists != nil && !r.ObjectExists(e.Child) {
+		return format.Entry{}, false
+	}
+	return e, true
+}
+
+// LazyItem carries key and canonical byte size for chunking while deferring
+// row materialisation until a leaf is known to be dirty.
+type LazyItem struct {
+	Key         format.Key
+	Dirty       bool
+	Size        uint32
+	Aggregate   []uint64
+	Materialise func() (Item, error)
+}
+
 // BuildStream emits a collection through sink without retaining its objects.
 func BuildStream(ctx context.Context, c Collection, next func() (Item, bool, error), sink func(Object) error) (format.Root, error) {
+	if next == nil {
+		return format.Root{}, fail(format.CodeInvalid, "missing stream source or sink")
+	}
+	return BuildLazyStream(ctx, c, nil, func() (LazyItem, bool, error) {
+		item, ok, err := next()
+		if err != nil || !ok {
+			return LazyItem{}, ok, err
+		}
+		if err := c.checkItem(item); err != nil {
+			return LazyItem{}, false, err
+		}
+		sz := item.EncodedSize()
+		if sz == 0 {
+			return LazyItem{}, false, fail(format.CodeInvalid, "invalid item size")
+		}
+		return LazyItem{
+			Key:       item.key,
+			Size:      sz,
+			Aggregate: item.aggregate,
+			Materialise: func() (Item, error) {
+				return item, nil
+			},
+		}, true, nil
+	}, sink)
+}
+
+type leafJob struct {
+	seq   int
+	reuse *format.Entry
+	items []Item
+}
+
+type leafDone struct {
+	seq    int
+	entry  format.Entry
+	object *Object
+	err    error
+}
+
+// BuildLazyStream builds a collection from ordered LazyItems, reusing clean
+// parent leaf descriptors when reuse matches and encoding dirty leaves across
+// bounded workers in deterministic order.
+func BuildLazyStream(ctx context.Context, c Collection, reuse *ReusePolicy, next func() (LazyItem, bool, error), sink func(Object) error) (format.Root, error) {
 	if err := ctx.Err(); err != nil {
 		return format.Root{}, err
 	}
@@ -21,97 +108,211 @@ func BuildStream(ctx context.Context, c Collection, next func() (Item, bool, err
 	if err != nil {
 		return format.Root{}, err
 	}
-	var leaf []Item
+
+	workers := min(max(runtime.GOMAXPROCS(0), 1), 4)
+	subCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	jobs := make(chan leafJob, workers)
+	results := make(chan leafDone, workers*2)
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for job := range jobs {
+				if job.reuse != nil {
+					results <- leafDone{seq: job.seq, entry: *job.reuse}
+					continue
+				}
+				if e := subCtx.Err(); e != nil {
+					results <- leafDone{seq: job.seq, err: e}
+					continue
+				}
+				record, e := c.leaf(job.items)
+				if e != nil {
+					results <- leafDone{seq: job.seq, err: e}
+					continue
+				}
+				stored, descriptor, e := format.Encode(record)
+				if e != nil {
+					results <- leafDone{seq: job.seq, err: e}
+					continue
+				}
+				entry, e := rowSummary(job.items, descriptor)
+				if e != nil {
+					results <- leafDone{seq: job.seq, err: e}
+					continue
+				}
+				obj := Object{Descriptor: descriptor, Stored: stored}
+				results <- leafDone{seq: job.seq, entry: entry, object: &obj}
+			}
+		}()
+	}
+
 	var entries []format.Entry
-	var size uint64
-	var previous Point
-	flush := func() error {
-		record, err := c.leaf(leaf)
-		if err != nil {
-			return err
-		}
-		if err = ctx.Err(); err != nil {
-			return err
-		}
-		stored, descriptor, err := format.Encode(record)
-		if err != nil {
-			return err
-		}
-		if descriptor.Kind == c.Role.LeafKind() {
-			if observe := workObserver(ctx).Chunk; observe != nil {
-				observe(c.Role, descriptor)
+	var sinkErr error
+	collectorDone := make(chan struct{})
+	go func() {
+		defer close(collectorDone)
+		pending := map[int]leafDone{}
+		expect := 0
+		for res := range results {
+			if sinkErr != nil {
+				continue
+			}
+			if res.err != nil {
+				sinkErr = res.err
+				cancel()
+				continue
+			}
+			pending[res.seq] = res
+			for {
+				cur, ok := pending[expect]
+				if !ok {
+					break
+				}
+				delete(pending, expect)
+				expect++
+				if cur.object != nil {
+					if cur.object.Descriptor.Kind == c.Role.LeafKind() {
+						if observe := workObserver(ctx).Chunk; observe != nil {
+							observe(c.Role, cur.object.Descriptor)
+						}
+					}
+					if e := sink(*cur.object); e != nil {
+						sinkErr = e
+						cancel()
+						break
+					}
+				}
+				entries = append(entries, cur.entry)
 			}
 		}
-		entry, err := rowSummary(leaf, descriptor)
-		if err != nil {
-			return err
+	}()
+
+	var leaf []LazyItem
+	var size uint64
+	var prevHash uint32
+	var previous Point
+	seq := 0
+
+	submitLeaf := func() error {
+		low, high := leaf[0].Key, leaf[len(leaf)-1].Key
+		hasDirty := false
+		for _, li := range leaf {
+			if li.Dirty {
+				hasDirty = true
+				break
+			}
 		}
-		if err = sink(Object{Descriptor: descriptor, Stored: stored}); err != nil {
-			return err
+		mySeq := seq
+		seq++
+		if !hasDirty {
+			if entry, ok := reuse.match(low, high, uint32(len(leaf))); ok {
+				eCopy := entry
+				clear(leaf)
+				leaf = leaf[:0]
+				size = 0
+				select {
+				case <-subCtx.Done():
+					return subCtx.Err()
+				case jobs <- leafJob{seq: mySeq, reuse: &eCopy}:
+					return nil
+				}
+			}
 		}
-		if err = ctx.Err(); err != nil {
-			return err
+		items := make([]Item, len(leaf))
+		for i, li := range leaf {
+			item, e := li.Materialise()
+			if e != nil {
+				return e
+			}
+			if e := c.checkItem(item); e != nil {
+				return e
+			}
+			items[i] = item
 		}
-		entries = append(entries, entry)
 		clear(leaf)
 		leaf = leaf[:0]
 		size = 0
-		return nil
+		select {
+		case <-subCtx.Done():
+			return subCtx.Err()
+		case jobs <- leafJob{seq: mySeq, items: items}:
+			return nil
+		}
 	}
+
+	var streamErr error
 	for {
-		if err = ctx.Err(); err != nil {
-			return format.Root{}, err
+		if e := subCtx.Err(); e != nil {
+			streamErr = e
+			break
 		}
-		item, ok, err := next()
-		if err != nil {
-			return format.Root{}, err
-		}
-		if err = ctx.Err(); err != nil {
-			return format.Root{}, err
+		li, ok, e := next()
+		if e != nil {
+			streamErr = e
+			break
 		}
 		if !ok {
 			break
 		}
-		if err = c.checkItem(item); err != nil {
-			return format.Root{}, err
+		if li.Size == 0 {
+			streamErr = fail(format.CodeInvalid, "invalid item size")
+			break
 		}
-		if len(item.data) == 0 || uint64(len(item.data)) > uint64(^uint32(0)) {
-			return format.Root{}, fail(format.CodeInvalid, "invalid item size")
+		h, e := Hash(c.Role, 0, li.Key)
+		if e != nil {
+			streamErr = e
+			break
 		}
-		point := Point{Key: item.key, Size: uint32(len(item.data))}
-		if _, err = Hash(c.Role, 0, point.Key); err != nil {
-			return format.Root{}, err
-		}
+		point := Point{Key: li.Key, Size: li.Size}
 		if len(leaf) != 0 {
 			cmp := format.Compare(previous.Key, point.Key)
 			if cmp == 0 {
-				return format.Root{}, fail(format.CodeDuplicate, "duplicate tree key")
+				streamErr = fail(format.CodeDuplicate, "duplicate tree key")
+				break
 			}
 			if cmp > 0 {
-				return format.Root{}, fail(format.CodeOrder, "unordered tree keys")
+				streamErr = fail(format.CodeOrder, "unordered tree keys")
+				break
 			}
-			hash, err := Hash(c.Role, 0, previous.Key)
-			if err != nil {
-				return format.Root{}, err
-			}
-			if size+uint64(point.Size) > uint64(bounds.Max) || probabilisticCut(bounds, size, previous.Size, hash) {
-				if err = flush(); err != nil {
-					return format.Root{}, err
+			if size+uint64(point.Size) > uint64(bounds.Max) || probabilisticCut(bounds, size, previous.Size, prevHash) {
+				if e := submitLeaf(); e != nil {
+					streamErr = e
+					break
 				}
 			}
 		}
-		leaf = append(leaf, item)
+		leaf = append(leaf, li)
 		size += uint64(point.Size)
 		previous = point
+		prevHash = h
 	}
-	if len(leaf) != 0 {
-		if err = flush(); err != nil {
-			return format.Root{}, err
-		}
+	if streamErr == nil && len(leaf) != 0 {
+		streamErr = submitLeaf()
+	}
+	if streamErr != nil {
+		cancel()
+	}
+	close(jobs)
+	wg.Wait()
+	close(results)
+	<-collectorDone
+
+	if streamErr != nil && (sinkErr == nil || streamErr != context.Canceled) {
+		return format.Root{}, streamErr
+	}
+	if sinkErr != nil {
+		return format.Root{}, sinkErr
+	}
+	if e := ctx.Err(); e != nil {
+		return format.Root{}, e
 	}
 	b := builder{ctx: ctx, collection: c, sink: func(object Object) error {
-		if err := sink(object); err != nil {
-			return err
+		if e := sink(object); e != nil {
+			return e
 		}
 		return ctx.Err()
 	}}
@@ -119,8 +320,8 @@ func BuildStream(ctx context.Context, c Collection, next func() (Item, bool, err
 	if err != nil {
 		return format.Root{}, err
 	}
-	if err = ctx.Err(); err != nil {
-		return format.Root{}, err
+	if e := ctx.Err(); e != nil {
+		return format.Root{}, e
 	}
 	return root, nil
 }

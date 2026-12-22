@@ -18,7 +18,7 @@ type compressor struct {
 	writer *gzip.Writer
 }
 
-var idleWriter = make(chan *compressor, 1)
+var idleWriter = make(chan *compressor, 4)
 
 type decompressor struct {
 	input   bytes.Reader
@@ -26,7 +26,7 @@ type decompressor struct {
 	scratch []byte
 }
 
-var idleReader = make(chan *decompressor, 1)
+var idleReader = make(chan *decompressor, 4)
 
 // CheckRecord checks an in-memory typed record without encoding or retaining it.
 func CheckRecord(r Record) error { return validate(r) }

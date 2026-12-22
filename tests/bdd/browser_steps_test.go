@@ -117,20 +117,9 @@ func publishClientSiteFiles(tmp, lineage string, opt build.Options, changes []bu
 	if err != nil {
 		return nil, err
 	}
-	host, err := publish.NewLocalHost(ctx, s.out, publish.LocalHostOptions{})
-	if err != nil {
-		return nil, err
-	}
-	defer host.Close()
-	r, err := publish.Publish(ctx, s.store, host, plan, publish.Options{Verify: publish.VerifyCandidate})
-	if err != nil {
-		return nil, err
-	}
-	if r == nil {
-		return nil, fmt.Errorf("browser fixture did not publish a generation")
-	}
-	if err := s.store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*r) }); err != nil {
-		return nil, err
+	r, err := publish.Publish(ctx, s.store, plan, publish.Options{})
+	if err != nil || r == nil {
+		return nil, fmt.Errorf("browser fixture did not publish a generation: %w", err)
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc(harnessPath, func(w http.ResponseWriter, _ *http.Request) {

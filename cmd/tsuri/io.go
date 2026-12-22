@@ -12,7 +12,7 @@ import (
 
 func outFlag(name string, args []string, min, max int, configure func(*flags)) (string, []string, error) {
 	f := newFlags(name)
-	out := f.str("out", "", true)
+	out := f.str("index-dir", "", true)
 	if configure != nil {
 		configure(f)
 	}
@@ -21,7 +21,7 @@ func outFlag(name string, args []string, min, max int, configure func(*flags)) (
 		return "", nil, err
 	}
 	if out.v == "" {
-		return "", nil, fail(codeUsage, "--out must not be empty")
+		return "", nil, fail(codeUsage, "--index-dir must not be empty")
 	}
 	root, err := resolve(out.v)
 	return root, rest, err

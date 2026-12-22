@@ -20,7 +20,6 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 	if opt.SnapshotLifetime != 10*time.Minute {
 		t.Fatalf("browser lifetime: %v, want 10m", opt.SnapshotLifetime)
 	}
-	// Both WASM entry points must use this policy, not native infinite defaults.
 	for _, path := range []string{"../../client/core/main.go", "../../client/go-core/main.go"} {
 		b, err := os.ReadFile(path)
 		if err != nil || !strings.Contains(string(b), "browsercore.NewReactor(browsercore.BrowserOptions())") {
@@ -33,10 +32,6 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	host, err := publish.NewLocalHost(ctx, store.OutputDir(), publish.LocalHostOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	var first *build.Plan
 	publishText := func(text string) {
@@ -45,15 +40,11 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		p, err := build.Prepare(ctx, store, build.ChangeSet{Changes: []build.Change{{Upsert: &build.Document{SourceKey: "a", URL: "/a", Extraction: ex}}}}, build.Options{Lineage: "browser-expiry"})
+		p, err := build.Prepare(ctx, store, build.ChangeSet{Changes: []build.Change{{Upsert: &build.Document{SourceKey: "a", URL: "/a", Extraction: ex}}}}, build.Options{IndexDir: store.IndexDir(), Lineage: "browser-expiry"})
 		if err != nil {
 			t.Fatal(err)
 		}
-		receipt, err := publish.Publish(ctx, store, host, p, publish.Options{Now: func() time.Time { return now }, Verify: publish.VerifyCandidate})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*receipt) }); err != nil {
+		if _, err := publish.Publish(ctx, store, p, publish.Options{Now: func() time.Time { return now }}); err != nil {
 			t.Fatal(err)
 		}
 		if first == nil {
@@ -63,7 +54,7 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 	files := func() map[string][]byte {
 		t.Helper()
 		out := map[string][]byte{}
-		if err := filepath.WalkDir(store.OutputDir(), func(p string, d os.DirEntry, err error) error {
+		if err := filepath.WalkDir(store.IndexDir(), func(p string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err
 			}
@@ -74,7 +65,7 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			rel, err := filepath.Rel(store.OutputDir(), p)
+			rel, err := filepath.Rel(store.IndexDir(), p)
 			if err != nil {
 				return err
 			}
@@ -108,32 +99,24 @@ func TestBrowserSnapshotLifetimeAndGC(t *testing.T) {
 	}
 	now = now.Add(time.Minute)
 	publishText("gull")
-	// A live old tab can still resolve lazily before its snapshot expires.
+	// Default KeepGenerations=2 preserves both generation 1 and generation 2, so the old tab still resolves lazily!
+	earlyGC, err := publish.GC(ctx, store, publish.GCOptions{KeepGenerations: 2, Apply: true})
+	if err != nil || len(earlyGC.UnreferencedPaths) != 0 {
+		t.Fatalf("KeepGenerations=2 prematurely removed generation 1: %+v %v", earlyGC, err)
+	}
 	run(DataKind, []string{string(ref)})
-	policy := publish.GCOptions{Now: now, Retention: 12 * time.Minute, SnapshotLifetime: 10 * time.Minute, CacheGrace: time.Minute}
-	if _, err := publish.PlanGC(ctx, store, publish.GCOptions{Now: now, Retention: time.Minute, SnapshotLifetime: opt.SnapshotLifetime, CacheGrace: time.Second}); err == nil {
-		t.Fatalf("understated browser lifetime accepted: %v", err)
-	}
-	early, err := publish.PlanGC(ctx, store, policy)
-	if err != nil || len(early.HostPaths) != 0 {
-		t.Fatalf("premature collection: %+v %v", early, err)
-	}
+
+	// Publish generation 3; GC with KeepGenerations=2 now expires generation 1.
 	now = now.Add(13 * time.Minute)
-	policy.Now = now
-	gc, err := publish.PlanGC(ctx, store, policy)
-	if err != nil {
-		t.Fatal(err)
+	publishText("osprey")
+	gc, err := publish.GC(ctx, store, publish.GCOptions{KeepGenerations: 2, Apply: true})
+	if err != nil || len(gc.UnreferencedPaths) == 0 {
+		t.Fatalf("generation 1 closure did not expire after 3rd generation: %+v %v", gc, err)
 	}
-	if len(gc.HostPaths) == 0 {
-		t.Fatal("old closure did not expire")
-	}
-	if err := publish.CollectGarbage(ctx, store, host, gc); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(filepath.Join(store.OutputDir(), first.Pointer.Manifest.Path())); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(store.IndexDir(), first.Pointer.Manifest.Path())); !os.IsNotExist(err) {
 		t.Fatalf("old manifest still present: %v", err)
 	}
-	// On expiry, querying refreshes before fetching any immutable object.
+	// On snapshot expiry, querying refreshes head.json before fetching any immutable object.
 	raw, paths := run(QueryKind, []string{"heron", `{"profile":"en"}`})
 	if err := json.Unmarshal(raw, &query); err != nil || query.Total != 0 || len(paths) == 0 || paths[0] != "head.json" {
 		t.Fatalf("expired query: %s paths=%v err=%v", raw, paths, err)

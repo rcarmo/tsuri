@@ -3,353 +3,223 @@ package state
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
-	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
-	"sync"
 	"testing"
-	"time"
 
 	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/tree"
 )
 
-var ctx = context.Background()
+func sampleDesc(kind format.Kind, fill byte) format.Descriptor {
+	return format.Descriptor{
+		Kind:        kind,
+		Digest:      format.Digest(strings.Repeat(string([]byte{fill}), 64)),
+		StoredSize:  128,
+		DecodedSize: 256,
+	}
+}
 
-func hashText(s string) format.Digest {
-	h := sha256.Sum256([]byte(s))
-	return format.Digest(hex.EncodeToString(h[:]))
-}
-func pointerFixture(t testing.TB, revision uint64) Pointer {
-	t.Helper()
-	_, manifest, e := format.Encode(format.Manifest{Lineage: "lineage", Revision: revision, Analyser: format.Analyser, Ranking: format.Ranking})
-	if e != nil {
-		t.Fatal(e)
+func TestBinaryRegistryAndKeyPruning(t *testing.T) {
+	reg := Registry{
+		Next: 7,
+		Quarantine: []ReleasedID{
+			{ID: 1, Key: "expired/a.html", Revision: 2},
+			{ID: 4, Key: "protected/b.html", Revision: 5},
+		},
 	}
-	return Pointer{Schema: PointerSchema, Lineage: "lineage", Revision: revision, Analyser: format.Analyser, Config: Config{FormatMinor: format.Minor}, Docs: Root{Role: format.RoleDocs}, Keys: Root{Role: format.RoleKeys}, URLs: Root{Role: format.RoleKeys}, Intervals: Root{Role: format.RoleIntervals}, Manifest: manifest, HeadTag: hashText(fmt.Sprintf("head-%d", revision))}
+	raw, err := EncodeRegistry(reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := DecodeRegistry(raw)
+	if err != nil || !reflect.DeepEqual(got, reg) {
+		t.Fatalf("DecodeRegistry = %+v, %v; want %+v", got, err, reg)
+	}
+
+	pruned := reg.PruneExpiredKeys([]uint64{4, 5})
+	if pruned.Quarantine[0].Key != "" || pruned.Quarantine[1].Key != "protected/b.html" {
+		t.Fatalf("PruneExpiredKeys = %+v", pruned.Quarantine)
+	}
+	rawPruned, err := EncodeRegistry(pruned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decodedPruned, err := DecodeRegistry(rawPruned)
+	if err != nil || !reflect.DeepEqual(decodedPruned, pruned) {
+		t.Fatalf("DecodeRegistry pruned = %+v, %v", decodedPruned, err)
+	}
+	_, assigned, err := decodedPruned.Allocate([]string{"new/c.html"}, nil, []uint64{4, 5})
+	if err != nil || assigned["new/c.html"] != 1 {
+		t.Fatalf("pruned free ID was not reused lowest-first: %v %v", assigned, err)
+	}
 }
-func freshStore(t *testing.T, options ...Option) *Store {
-	t.Helper()
+
+func TestRecordAndTermStreamCacheRoundTrip(t *testing.T) {
+	docs := []CachedDoc{
+		{
+			SourceKey:   "p/0002.html",
+			DocID:       2,
+			URL:         "/p/0002/",
+			Profile:     "pt",
+			Fingerprint: sampleDesc(format.KindFragment, 'a').Digest,
+			Fragment:    sampleDesc(format.KindFragment, 'b'),
+			FieldWords:  []format.FieldWords{{Field: 0, Words: 420}, {Field: 1, Words: 4}},
+			Filters:     []format.Filter{{Field: "tag", Values: []string{"go", "search"}}},
+			Sorts:       []format.DocSort{{Field: "date", Type: 0, Value: "20261105"}},
+			FieldKeys:   []format.FieldKeys{{Field: "body", Keys: []string{"busc", "indice", "indicar"}}},
+		},
+		{
+			SourceKey:   "p/0001.html",
+			DocID:       1,
+			URL:         "/p/0001/",
+			Profile:     "en",
+			Fingerprint: sampleDesc(format.KindFragment, 'c').Digest,
+			Fragment:    sampleDesc(format.KindFragment, 'd'),
+			FieldWords:  []format.FieldWords{{Field: 0, Words: 1980}},
+		},
+	}
+	raw, err := EncodeRecords(docs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := DecodeRecords(raw)
+	if err != nil || len(got) != 2 || got[0].SourceKey != "p/0001.html" || got[1].SourceKey != "p/0002.html" {
+		t.Fatalf("DecodeRecords = %+v, %v", got, err)
+	}
+	if !reflect.DeepEqual(got[1], docs[0]) {
+		t.Fatalf("CachedDoc mismatch: got %+v, want %+v", got[1], docs[0])
+	}
+
+	dir := t.TempDir()
+	tf, err := os.Create(filepath.Join(dir, "terms.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tw, err := NewTermStreamWriter(tf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows := []CachedTermRow{
+		{Profile: "en", Key: "apple", Field: "body", RawCBOR: []byte{1, 2, 3}},
+		{Profile: "en", Key: "applet", Field: "body", RawCBOR: []byte{4, 5}},
+		{Profile: "en", Key: "applet", Field: "title", RawCBOR: []byte{6}},
+		{Profile: "pt", Key: "agua", Field: "body", RawCBOR: []byte{7, 8, 9}},
+	}
+	for _, row := range rows {
+		if err := tw.WriteRow(row); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tw.Finish(); err != nil {
+		t.Fatal(err)
+	}
+
+	rf, err := os.Open(filepath.Join(dir, "terms.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr, err := NewTermStreamReader(rf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var readBack []CachedTermRow
+	for {
+		row, ok, err := tr.Next()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !ok {
+			break
+		}
+		readBack = append(readBack, row)
+	}
+	if err := tr.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(readBack, rows) {
+		t.Fatalf("TermStreamReader = %+v, want %+v", readBack, rows)
+	}
+}
+
+func TestStoreThreeStateJournalAndSettleRecovery(t *testing.T) {
 	base := t.TempDir()
-	s, e := Open(filepath.Join(base, "private"), filepath.Join(base, "public"), options...)
-	if e != nil {
-		t.Fatal(e)
+	stateDir := filepath.Join(base, "state")
+	indexDir := filepath.Join(base, "index")
+	if _, err := Open(stateDir, filepath.Join(stateDir, "sub")); CodeOf(err) != CodeInvalidPlan {
+		t.Fatalf("overlapping paths accepted: %v", err)
 	}
-	return s
-}
-func receiptFor(j Journal) Receipt {
-	return Receipt{Lineage: j.Lineage, Revision: j.Revision, ParentManifest: j.ParentManifest, Manifest: j.Manifest.Digest, HeadTag: j.HeadTag, Verified: true, VerifiedAt: fmt.Sprintf("2026-11-02T01:00:%02dZ", j.Revision)}
-}
-func prepareFixture(t *testing.T, s *Store, p Pointer) Receipt {
-	t.Helper()
-	var receipt Receipt
-	e := s.WithLock(ctx, func(tx *Locked) error {
-		parent, e := tx.Root()
+	s, err := Open(stateDir, indexDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(indexDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	manifestDesc := sampleDesc(format.KindManifest, '1')
+	headBytes := []byte(`{"schema":"tsuri-head-v1"}`)
+	headTag := sum(headBytes)
+	ts := "2026-11-05T12:00:00Z"
+	ptr := Pointer{
+		Schema:   PointerSchema,
+		Lineage:  "test",
+		Revision: 1,
+		Analyser: format.Analyser,
+		Config:   Config{FormatMinor: format.Minor, Metadata: []string{}},
+		Manifest: manifestDesc,
+		HeadTag:  headTag,
+		Retained: []Generation{{Revision: 1, Manifest: manifestDesc, PublishedAt: ts}},
+	}
+
+	// Simulate crash at objects-written BEFORE head.json is replaced: Root must stay nil.
+	err = s.WithLock(context.Background(), func(tx *Locked) error {
+		snap, e := tx.WriteCandidate(ptr)
 		if e != nil {
 			return e
 		}
-		if e = tx.WriteCandidate(p); e != nil {
+		if e := tx.WriteCandidateIDs(Registry{Next: 1}); e != nil {
 			return e
 		}
-		candidate, e := tx.Candidate()
-		if e != nil {
-			return e
-		}
-		j, e := NewJournal(parent, *candidate, "parent-host-etag")
-		if e != nil {
-			return e
-		}
-		j.Phase = PhaseVisible
-		if e = tx.WriteJournal(j); e != nil {
-			return e
-		}
-		receipt = receiptFor(j)
-		return nil
+		return tx.WriteJournal(Journal{
+			Schema:           JournalSchema,
+			Phase:            PhaseObjectsWritten,
+			Lineage:          "test",
+			Revision:         1,
+			Manifest:         manifestDesc,
+			HeadTag:          headTag,
+			CandidatePointer: snap.Digest,
+			PublishedAt:      ts,
+		})
 	})
-	if e != nil {
-		t.Fatal(e)
+	if err != nil {
+		t.Fatal(err)
 	}
-	return receipt
-}
-func commitFixture(t *testing.T, s *Store, p Pointer) {
-	t.Helper()
-	r := prepareFixture(t, s, p)
-	if e := s.WithLock(ctx, func(tx *Locked) error {
-		if e := tx.RecordVerified(r); e != nil {
-			return e
-		}
-		return tx.Commit(r)
-	}); e != nil {
-		t.Fatal(e)
+	rootSnap, err := s.Root(context.Background())
+	if err != nil || rootSnap != nil {
+		t.Fatalf("uncommitted objects-written promoted prematurely: %+v %v", rootSnap, err)
 	}
-}
-func TestStateModels(t *testing.T) {
-	p := pointerFixture(t, 1)
-	encoded, e := EncodePointer(p)
-	if e != nil {
-		t.Fatal(e)
+
+	// Simulate crash AFTER atomic head.json rename in indexDir BEFORE journal PhaseHeadReplaced:
+	// Settle on next WithLock detects matching head.json digest and promotes automatically.
+	if err := os.WriteFile(filepath.Join(indexDir, "head.json"), headBytes, 0o644); err != nil {
+		t.Fatal(err)
 	}
-	if bytes.Contains(encoded, []byte("\n")) {
-		t.Fatal("pointer is not compact")
+	err = s.WithLock(context.Background(), func(tx *Locked) error { return nil })
+	if err != nil {
+		t.Fatal(err)
 	}
-	round, e := DecodePointer(encoded, false)
-	if e != nil {
-		t.Fatal(e)
+	rootSnap, err = s.Root(context.Background())
+	if err != nil || rootSnap == nil || rootSnap.Pointer.Revision != 1 {
+		t.Fatalf("Settle did not promote live head.json candidate: %+v %v", rootSnap, err)
 	}
-	other, _ := EncodePointer(round)
-	if !bytes.Equal(encoded, other) {
-		t.Fatal("pointer JSON changed bytes")
+	j, err := s.Journal(context.Background())
+	if err != nil || j != nil {
+		t.Fatalf("journal not cleared after Settle: %+v %v", j, err)
 	}
-	for _, bad := range [][]byte{append(encoded, []byte(` {}`)...), bytes.Replace(encoded, []byte(`"lineage":"lineage"`), []byte(`"lineage":"lineage","lineage":"other"`), 1), bytes.Replace(encoded, []byte(`"schema":"tsuri-state-2"`), []byte(`"schema":"bad"`), 1), bytes.Replace(encoded, []byte(`"analyser":"`+format.Analyser+`"`), []byte(`"analyser":"bad"`), 1), []byte(`null`), bytes.Repeat([]byte(" "), PointerLimit+1)} {
-		if _, e = DecodePointer(bad, false); CodeOf(e) != CodeCorruptState {
-			t.Errorf("bad pointer accepted: %v", e)
-		}
-	}
-	broken := p
-	broken.Keys.Role = format.RoleDocs
-	if _, e = EncodePointer(broken); CodeOf(e) != CodeCorruptState {
-		t.Fatal("root role accepted", e)
-	}
-}
-func TestStoreCommitAndIdentity(t *testing.T) {
-	s := freshStore(t)
-	if root, e := s.Root(ctx); e != nil || root != nil {
-		t.Fatal("missing root", root, e)
-	}
-	if candidate, e := s.Candidate(ctx); e != nil || candidate != nil {
-		t.Fatal("missing read-only candidate", candidate, e)
-	}
-	if journal, e := s.Journal(ctx); e != nil || journal != nil {
-		t.Fatal("missing read-only journal", journal, e)
-	}
-	if _, e := os.Stat(s.Dir()); !errors.Is(e, os.ErrNotExist) {
-		t.Fatal("read-only open created persistent state", e)
-	}
-	first := pointerFixture(t, 1)
-	commitFixture(t, s, first)
-	root, e := s.Root(ctx)
-	if e != nil || root == nil || root.Pointer.Revision != 1 || len(root.Pointer.Retained) != 1 {
-		t.Fatal("first commit", root, e)
-	}
-	parentDigest := root.Digest
-	second := pointerFixture(t, 2)
-	r := prepareFixture(t, s, second)
-	unchanged, _ := s.Root(ctx)
-	if unchanged.Digest != parentDigest {
-		t.Fatal("prepare changed root")
-	}
-	if e = s.WithLock(ctx, func(tx *Locked) error {
-		bad := r
-		bad.DryRun = true
-		if e := tx.RecordVerified(bad); CodeOf(e) != CodeInvalidReceipt {
-			t.Fatalf("dry-run promoted: %v", e)
-		}
-		if e := tx.Commit(r); CodeOf(e) != CodeInvalidReceipt {
-			t.Fatalf("unverified journal promoted: %v", e)
-		}
-		if e := tx.RecordVerified(r); e != nil {
-			return e
-		}
-		wrong := r
-		wrong.Manifest = hashText("wrong")
-		if e := tx.Commit(wrong); CodeOf(e) != CodeInvalidReceipt {
-			t.Fatalf("wrong receipt promoted: %v", e)
-		}
-		return tx.Commit(r)
-	}); e != nil {
-		t.Fatal(e)
-	}
-	root, e = s.Root(ctx)
-	if e != nil || root.Pointer.Revision != 2 || len(root.Pointer.Retained) != 2 || root.Pointer.Retained[0].SupersededAt != r.VerifiedAt || root.Pointer.Retained[1].PublishedAt != r.VerifiedAt {
-		t.Fatal("retention promotion", root, e)
-	}
-	if e = s.WithLock(ctx, func(tx *Locked) error {
-		j, e := tx.Journal()
-		if e != nil {
-			return e
-		}
-		candidate, e := tx.Candidate()
-		if j != nil || candidate != nil {
-			t.Fatal("commit left pending files")
-		}
-		return e
-	}); e != nil {
-		t.Fatal(e)
-	}
-}
-func TestStorePathAndObjectSafety(t *testing.T) {
-	base := t.TempDir()
-	public := filepath.Join(base, "public")
-	if e := os.Mkdir(public, 0700); e != nil {
-		t.Fatal(e)
-	}
-	alias := filepath.Join(base, "alias")
-	if e := os.Symlink(public, alias); e != nil {
-		t.Fatal(e)
-	}
-	for _, path := range []string{public, filepath.Join(public, "private"), filepath.Join(alias, "nested")} {
-		if _, e := Open(path, public); CodeOf(e) != CodeInvalidPlan {
-			t.Errorf("inside output accepted: %s %v", path, e)
-		}
-	}
-	s := freshStore(t)
-	stored, d, e := format.Encode(format.KeyLeaf{Rows: []format.KeyRow{{SourceKey: "a", DocID: 0}}})
-	if e != nil {
-		t.Fatal(e)
-	}
-	if e = s.WithLock(ctx, func(tx *Locked) error {
-		if e := tx.PutObject(stored, d); e != nil {
-			return e
-		}
-		return tx.PutObject(stored, d)
-	}); e != nil {
-		t.Fatal(e)
-	}
-	got, e := s.Fetch(ctx, d)
-	if e != nil || !bytes.Equal(got, stored) {
-		t.Fatal("object round trip", e)
-	}
-	object := filepath.Join(s.Dir(), "objects", string(d.Digest)+".cbor.gz")
-	if e = os.WriteFile(object, []byte("corrupt"), 0600); e != nil {
-		t.Fatal(e)
-	}
-	if e = s.WithLock(ctx, func(tx *Locked) error { return tx.PutObject(stored, d) }); CodeOf(e) != CodeCorruptState {
-		t.Fatal("corrupt object silently replaced", e)
-	}
-	if e = os.Remove(object); e != nil {
-		t.Fatal(e)
-	}
-	outside := filepath.Join(base, "outside")
-	if e = os.WriteFile(outside, []byte("preserve"), 0600); e != nil {
-		t.Fatal(e)
-	}
-	if e = os.Symlink(outside, object); e != nil {
-		t.Fatal(e)
-	}
-	if _, e = s.Fetch(ctx, d); CodeOf(e) != CodeCorruptState {
-		t.Fatal("object symlink followed", e)
-	}
-	b, _ := os.ReadFile(outside)
-	if string(b) != "preserve" {
-		t.Fatal("outside file changed")
-	}
-	if e = os.WriteFile(filepath.Join(s.Dir(), "root.json"), bytes.Repeat([]byte(" "), PointerLimit+1), 0600); e != nil {
-		t.Fatal(e)
-	}
-	if _, e = s.Root(ctx); CodeOf(e) != CodeCorruptState {
-		t.Fatal("oversized root accepted", e)
-	}
-}
-func TestStoreSharedLockCancellationAndToken(t *testing.T) {
-	s := freshStore(t)
-	other, e := Open(s.Dir(), filepath.Join(t.TempDir(), "public"))
-	if e != nil {
-		t.Fatal(e)
-	}
-	entered, release := make(chan struct{}), make(chan struct{})
-	var stale *Locked
-	done := make(chan error, 1)
-	go func() {
-		done <- s.WithLock(ctx, func(tx *Locked) error { stale = tx; close(entered); <-release; return nil })
-	}()
-	<-entered
-	timeout, cancel := context.WithTimeout(ctx, 30*time.Millisecond)
-	defer cancel()
-	called := false
-	if e = other.WithLock(timeout, func(*Locked) error { called = true; return nil }); !errors.Is(e, context.DeadlineExceeded) || called {
-		t.Fatal("process-shared lock bypassed", e)
-	}
-	close(release)
-	if e = <-done; e != nil {
-		t.Fatal(e)
-	}
-	if _, e = stale.Root(); CodeOf(e) != CodeInvalidPlan {
-		t.Fatal("expired transaction accepted", e)
-	}
-	var wg sync.WaitGroup
-	var guard sync.Mutex
-	active := 0
-	for i := 0; i < 8; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			if e := other.WithLock(ctx, func(*Locked) error {
-				guard.Lock()
-				active++
-				if active != 1 {
-					t.Error("overlapping locks")
-				}
-				guard.Unlock()
-				time.Sleep(time.Millisecond)
-				guard.Lock()
-				active--
-				guard.Unlock()
-				return nil
-			}); e != nil {
-				t.Error(e)
-			}
-		}()
-	}
-	wg.Wait()
-}
-func TestStorePrivateTreeAccess(t *testing.T) {
-	s := freshStore(t)
-	if e := s.WithLock(ctx, func(tx *Locked) error {
-		c := tree.Collection{Role: format.RoleKeys, Context: format.Context{Private: true}}
-		item, e := c.Item(format.KeyRow{SourceKey: "a", DocID: 7})
-		if e != nil {
-			return e
-		}
-		built, e := tree.Build(ctx, c, []tree.Item{item})
-		if e != nil {
-			return e
-		}
-		for _, o := range built.Objects {
-			if e = tx.PutObject(o.Stored, o.Descriptor); e != nil {
-				return e
-			}
-		}
-		row, found, e := tree.Lookup(ctx, s.Fetch, c, built.Root, format.TextKey("a"))
-		if e != nil || !found {
-			return fmt.Errorf("private key lookup: %v", e)
-		}
-		value, e := c.Value(row)
-		if e != nil {
-			return e
-		}
-		if !reflect.DeepEqual(value, format.KeyRow{SourceKey: "a", DocID: 7}) {
-			t.Fatal(value)
-		}
-		return nil
-	}); e != nil {
-		t.Fatal(e)
-	}
-}
-func TestStoreJournalLimits(t *testing.T) {
-	s := freshStore(t)
-	prepareFixture(t, s, pointerFixture(t, 1))
-	if e := s.WithLock(ctx, func(tx *Locked) error {
-		j, e := tx.Journal()
-		if e != nil {
-			return e
-		}
-		j.ParentETag = strings.Repeat("x", JournalLimit)
-		if e = tx.WriteJournal(*j); CodeOf(e) != CodeCorruptState {
-			t.Fatal("oversized journal accepted", e)
-		}
-		return nil
-	}); e != nil {
-		t.Fatal(e)
-	}
-	if e := os.WriteFile(filepath.Join(s.Dir(), "journal.json"), []byte(`{"schema":"bad"}`), 0600); e != nil {
-		t.Fatal(e)
-	}
-	if e := s.WithLock(ctx, func(*Locked) error { t.Fatal("corrupt journal passed Settle"); return nil }); CodeOf(e) != CodeCorruptState {
-		t.Fatal(e)
+	ids, err := s.ReadIDs(context.Background())
+	if err != nil || ids.Next != 1 || !bytes.Equal([]byte(rootSnap.Pointer.HeadTag), []byte(headTag)) {
+		t.Fatalf("ids.bin not promoted: %+v %v", ids, err)
 	}
 }

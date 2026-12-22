@@ -1,15 +1,12 @@
 package state
 
 import (
-	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
-
-	"gitea.local/rcarmo/tsuri/format"
 )
 
 func (tx *Locked) syncDir(dir, eventPath string) error {
@@ -27,6 +24,7 @@ func (tx *Locked) syncDir(dir, eventPath string) error {
 	}
 	return tx.store.event("directory-synced", eventPath)
 }
+
 func (tx *Locked) cleanup(name string) error {
 	if e := tx.root.Remove(name); errors.Is(e, os.ErrNotExist) {
 		return nil
@@ -35,28 +33,30 @@ func (tx *Locked) cleanup(name string) error {
 	}
 	return tx.syncDir(filepath.Dir(name), name)
 }
-func (tx *Locked) temporary(name string, data []byte) (result string, err error) {
-	dir := filepath.Dir(name)
-	var f *os.File
-	var temp string
-	for attempt := 0; attempt < 16; attempt++ {
+
+func (tx *Locked) newTempFile(dir string) (*os.File, string, error) {
+	for range 16 {
 		var random [16]byte
 		if _, e := rand.Read(random[:]); e != nil {
-			return "", corrupt(e)
+			return nil, "", corrupt(e)
 		}
-		temp = filepath.Join(dir, ".tsuri-"+hex.EncodeToString(random[:]))
-		var e error
-		f, e = tx.root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		temp := filepath.Join(dir, ".tsuri-"+hex.EncodeToString(random[:]))
+		f, e := tx.root.OpenFile(temp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 		if errors.Is(e, os.ErrExist) {
 			continue
 		}
 		if e != nil {
-			return "", corrupt(e)
+			return nil, "", corrupt(e)
 		}
-		break
+		return f, temp, nil
 	}
-	if f == nil {
-		return "", fail(CodeCorruptState, "cannot allocate temporary state file")
+	return nil, "", fail(CodeCorruptState, "cannot allocate temporary state file")
+}
+
+func (tx *Locked) temporary(name string, data []byte) (result string, err error) {
+	f, temp, e := tx.newTempFile(filepath.Dir(name))
+	if e != nil {
+		return "", e
 	}
 	success := false
 	defer func() {
@@ -87,6 +87,7 @@ func (tx *Locked) temporary(name string, data []byte) (result string, err error)
 	success = true
 	return temp, nil
 }
+
 func (tx *Locked) replace(name string, data []byte) (err error) {
 	if e := tx.check(); e != nil {
 		return e
@@ -107,6 +108,7 @@ func (tx *Locked) replace(name string, data []byte) (err error) {
 	}
 	return tx.syncDir(filepath.Dir(name), name)
 }
+
 func (tx *Locked) remove(name string) error {
 	info, e := tx.root.Lstat(name)
 	if errors.Is(e, os.ErrNotExist) {
@@ -128,46 +130,4 @@ func (tx *Locked) remove(name string) error {
 		return e
 	}
 	return tx.syncDir(filepath.Dir(name), name)
-}
-func (tx *Locked) promote() error {
-	if e := tx.check(); e != nil {
-		return e
-	}
-	if e := tx.root.Rename("candidate.json", "root.json"); e != nil {
-		return corrupt(e)
-	}
-	if e := tx.store.event("renamed", "root.json"); e != nil {
-		return e
-	}
-	return tx.syncDir(".", "root.json")
-}
-func (tx *Locked) writeObject(name string, data []byte, d format.Descriptor) (err error) {
-	temp, e := tx.temporary(name, data)
-	if e != nil {
-		return e
-	}
-	defer func() { err = errors.Join(err, tx.cleanup(temp)) }()
-	if e = tx.check(); e != nil {
-		return e
-	}
-	if e = tx.root.Link(temp, name); errors.Is(e, os.ErrExist) {
-		existing, e := readObject(tx.ctx, tx.root, d)
-		if e != nil {
-			return e
-		}
-		if !bytes.Equal(existing, data) {
-			return fail(CodeCorruptState, "conflicting existing object")
-		}
-		return tx.syncDir(filepath.Dir(name), name)
-	} else if e != nil {
-		return corrupt(e)
-	}
-	tx.noteObjectWrite(d)
-	if e = tx.store.event("linked", name); e != nil {
-		return e
-	}
-	if e = tx.syncDir(filepath.Dir(name), name); e != nil {
-		return e
-	}
-	return tx.remove(temp)
 }

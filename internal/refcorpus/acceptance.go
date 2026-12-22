@@ -168,7 +168,7 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 		if op.Name != name || op.AddedObjects < 0 || op.AddedBytes < 0 || op.RemovedObjects < 0 || op.RemovedBytes < 0 || op.OutputBytes <= 0 || op.StateBytes <= 0 || len(op.Commands) < 1 || len(op.Commands) > 2 {
 			return invalidAcceptance("operation metrics invalid")
 		}
-		args := []string{"prepare", "--state", state, "--out", out}
+		args := []string{"prepare", "--state", state, "--index-dir", out}
 		if i == 0 {
 			args = append(args, "--site", site, "--complete", "--lineage", "refcorpus", "--metadata", "description,summary")
 		} else {
@@ -192,7 +192,7 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 			return invalidAcceptance("publication sequence differs")
 		}
 		if len(op.Commands) == 2 {
-			raw, e = readCommand(op.Commands[1], []string{"publish", "--state", state, "--out", out})
+			raw, e = readCommand(op.Commands[1], []string{"publish", "--state", state, "--index-dir", out})
 			if e != nil {
 				return e
 			}
@@ -235,7 +235,7 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 	}
 	for i, q := range queries {
 		m := report.Queries[i]
-		args := []string{"search", "--out", out, "--profile", q.profile, "--limit", "10", "--trace"}
+		args := []string{"search", "--index-dir", out, "--profile", q.profile, "--limit", "10", "--trace"}
 		if q.filter != "" {
 			args = append(args, "--filter", q.filter)
 		}
@@ -266,7 +266,7 @@ func validateR65k(ctx context.Context, report MetricsReport, budget LayoutBudget
 		return invalidAcceptance("cold exact trace missing")
 	}
 	cold := report.ColdExact
-	args := []string{"search", "--out", out, "--profile", "en", "--limit", "1", "--trace", queries[0].text}
+	args := []string{"search", "--index-dir", out, "--profile", "en", "--limit", "1", "--trace", queries[0].text}
 	raw, err := readCommand(cold.Command, args)
 	if err != nil {
 		return err

@@ -54,7 +54,7 @@ func TestMetricsCLIHelper(t *testing.T) {
 		previous, _ := os.ReadFile(filepath.Join(state, "current"))
 		json.NewEncoder(os.Stdout).Encode(map[string]bool{"unchanged": string(previous) == generation})
 	case "publish":
-		state, out := flag("--state"), flag("--out")
+		state, out := flag("--state"), flag("--index-dir")
 		b, _ := os.ReadFile(filepath.Join(state, "candidate"))
 		os.MkdirAll(filepath.Join(out, "objects"), 0755)
 		os.WriteFile(filepath.Join(out, "objects", string(b)), []byte("object-"+string(b)), 0644)
@@ -154,7 +154,7 @@ func TestMeasureOutputChangesAndMissingTraces(t *testing.T) {
 func measureOutputBindings(report MetricsReport) error {
 	flag := func(args []string) string {
 		for i, arg := range args {
-			if arg == "--out" && i+1 < len(args) {
+			if arg == "--index-dir" && i+1 < len(args) {
 				return args[i+1]
 			}
 		}

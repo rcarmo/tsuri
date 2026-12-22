@@ -238,7 +238,7 @@ func (w *cliWorld) indexRevision(v string) error {
 	if err := copyTree(filepath.Join(w.root, "testdata", "fixtures", "cli", v), w.site); err != nil {
 		return err
 	}
-	r, err := w.tsuri("prepare", "--state", w.st, "--out", w.out, "--site", w.site, "--complete")
+	r, err := w.tsuri("prepare", "--state", w.st, "--index-dir", w.out, "--site", w.site, "--complete")
 	if err != nil {
 		return err
 	}
@@ -247,7 +247,7 @@ func (w *cliWorld) indexRevision(v string) error {
 		return fmt.Errorf("prepare %s: %w", v, err)
 	}
 	w.plans = append(w.plans, plan)
-	if r, err = w.tsuri("publish", "--state", w.st, "--out", w.out); err != nil {
+	if r, err = w.tsuri("publish", "--state", w.st, "--index-dir", w.out); err != nil {
 		return err
 	}
 	if err := r.ok(nil); err != nil {
@@ -280,7 +280,7 @@ func (w *cliWorld) indexRevision(v string) error {
 }
 
 func (w *cliWorld) searchURLs(dir, profile, query string) ([]string, error) {
-	r, err := w.tsuri("search", "--out", dir, "--profile", profile, query)
+	r, err := w.tsuri("search", "--index-dir", dir, "--profile", profile, query)
 	if err != nil {
 		return nil, err
 	}
@@ -331,7 +331,7 @@ func (w *cliWorld) unreadableSubtree() error {
 	if err := os.Chmod(w.locked, 0); err != nil {
 		return err
 	}
-	w.scan, err = w.tsuri("prepare", "--state", w.st, "--out", w.out, "--site", w.site, "--complete")
+	w.scan, err = w.tsuri("prepare", "--state", w.st, "--index-dir", w.out, "--site", w.site, "--complete")
 	return err
 }
 
@@ -394,7 +394,7 @@ func (w *cliWorld) nothingCommitted() error {
 	if !sameTree(w.stateBefore, st) {
 		return errors.New("A-SC014-003 the private state changed")
 	}
-	r, err := w.tsuri("publish", "--state", w.st, "--out", w.out)
+	r, err := w.tsuri("publish", "--state", w.st, "--index-dir", w.out)
 	if err != nil {
 		return err
 	}
@@ -421,7 +421,7 @@ func (w *cliWorld) severalIncrementalPublications() error {
 }
 
 func (w *cliWorld) requestCompleteExport() error {
-	r, err := w.tsuri("export", "--out", w.out, "--dest", filepath.Join(w.tmp, "export"))
+	r, err := w.tsuri("export", "--index-dir", w.out, "--dest", filepath.Join(w.tmp, "export"))
 	if err != nil {
 		return err
 	}
@@ -611,7 +611,7 @@ func (w *cliWorld) runEmbed(records string, extra ...string) (embedOutput, error
 	if err != nil {
 		return embedOutput{}, err
 	}
-	args := append([]string{"-state", w.st, "-out", w.out, "-records", recs}, extra...)
+	args := append([]string{"-state", w.st, "-index-dir", w.out, "-records", recs}, extra...)
 	// No PATH: the example cannot look up an external indexer. It runs in
 	// an empty working directory with its own temporary directory, both
 	// checked afterwards.
@@ -737,7 +737,7 @@ func (w *cliWorld) receiptControlsPromotion() error {
 	if !sameTree(w.dryState, w.stateAfterInit) || !sameTree(w.dryOut, w.outAfterInit) {
 		return errors.New("A-SC020-003 the dry run changed private state or public output")
 	}
-	if w.embedRun.Receipt == nil || !w.embedRun.Receipt.Verified || w.embedRun.Receipt.DryRun || !w.embedRun.Promoted {
+	if w.embedRun.Receipt == nil || w.embedRun.Receipt.Revision == 0 || !w.embedRun.Receipt.Manifest.Valid() || !w.embedRun.Promoted {
 		return fmt.Errorf("A-SC020-003 the update receipt %+v", w.embedRun)
 	}
 	st, err := snapshotTree(w.st)

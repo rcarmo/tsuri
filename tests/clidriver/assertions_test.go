@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/state"
 )
 
@@ -23,6 +24,7 @@ func TestEmbeddingCounterSchema(t *testing.T) {
 }
 
 func TestReceiptAssertionsRejectFalsePromotion(t *testing.T) {
+	validDigest := format.Digest(strings.Repeat("a", 64))
 	fresh := func(t *testing.T) *cliWorld {
 		t.Helper()
 		w := &cliWorld{
@@ -31,7 +33,7 @@ func TestReceiptAssertionsRejectFalsePromotion(t *testing.T) {
 			dryState:       map[string]string{"root.json": "before"},
 			outAfterInit:   map[string]string{"head.json": "before", "asset": "immutable"},
 			dryOut:         map[string]string{"head.json": "before", "asset": "immutable"},
-			embedRun:       embedOutput{Promoted: true, Receipt: &state.Receipt{Verified: true}},
+			embedRun:       embedOutput{Promoted: true, Receipt: &state.Receipt{Revision: 2, Manifest: validDigest}},
 		}
 		if err := os.WriteFile(filepath.Join(w.st, "root.json"), []byte("after"), 0o600); err != nil {
 			t.Fatal(err)
@@ -45,12 +47,12 @@ func TestReceiptAssertionsRejectFalsePromotion(t *testing.T) {
 	})
 	cases := map[string]func(*cliWorld){
 		"dry promotion":         func(w *cliWorld) { w.dryRun.Promoted = true },
-		"dry receipt":           func(w *cliWorld) { w.dryRun.Receipt = &state.Receipt{DryRun: true} },
+		"dry receipt":           func(w *cliWorld) { w.dryRun.Receipt = &state.Receipt{Revision: 1, Manifest: validDigest} },
 		"dry private mutation":  func(w *cliWorld) { w.dryState["other"] = "new" },
 		"dry public mutation":   func(w *cliWorld) { w.dryOut["asset"] = "changed" },
 		"missing receipt":       func(w *cliWorld) { w.embedRun.Receipt = nil },
-		"unverified receipt":    func(w *cliWorld) { w.embedRun.Receipt.Verified = false },
-		"dry published receipt": func(w *cliWorld) { w.embedRun.Receipt.DryRun = true },
+		"zero revision receipt": func(w *cliWorld) { w.embedRun.Receipt.Revision = 0 },
+		"invalid manifest":      func(w *cliWorld) { w.embedRun.Receipt.Manifest = "bad" },
 		"missing promotion":     func(w *cliWorld) { w.embedRun.Promoted = false },
 		"missing original root": func(w *cliWorld) { delete(w.stateAfterInit, "root.json"); delete(w.dryState, "root.json") },
 		"unchanged root":        func(w *cliWorld) { w.stateAfterInit["root.json"] = "after"; w.dryState["root.json"] = "after" },

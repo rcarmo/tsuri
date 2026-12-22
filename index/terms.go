@@ -342,3 +342,42 @@ func assemblePosting(id uint32, doc *termDocument) (format.Posting, error) {
 	}
 	return posting, nil
 }
+
+// AssembleDocumentPostings groups one analysed document field into per-key absolute-ID Postings.
+func AssembleDocumentPostings(id uint32, a analysis.Analysis) (map[string]format.Posting, []string, error) {
+	if len(a.Terms) == 0 {
+		return nil, nil, nil
+	}
+	byKey := make(map[string]*termDocument)
+	for _, term := range a.Terms {
+		if !validName(term.Key) || !validName(term.Surface) {
+			return nil, nil, invalid(format.CodeInvalid, "invalid retrieval key or surface")
+		}
+		if term.Position >= a.WordCount {
+			return nil, nil, invalid(format.CodeInvalidSpan, "term position outside field")
+		}
+		doc := byKey[term.Key]
+		if doc == nil {
+			doc = &termDocument{words: a.WordCount}
+			byKey[term.Key] = doc
+		}
+		doc.terms = append(doc.terms, term)
+	}
+	keys := make([]string, 0, len(byKey))
+	out := make(map[string]format.Posting, len(byKey))
+	for k, doc := range byKey {
+		p, err := assemblePosting(id, doc)
+		if err != nil {
+			return nil, nil, err
+		}
+		out[k] = p
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return out, keys, nil
+}
+
+// AssembleTermFromPostings builds a format.Term (inline or chunked) from ascending absolute-ID Postings.
+func AssembleTermFromPostings(ctx context.Context, profile, field, key string, postings []format.Posting) (format.Term, []tree.Object, error) {
+	return termFromPostings(ctx, profile, field, key, postings)
+}

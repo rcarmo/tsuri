@@ -22,12 +22,64 @@ type Item struct {
 	role      format.Role
 	key       format.Key
 	data      []byte
+	size      uint32
+	value     any
 	aggregate []uint64
 }
 
-func (i Item) Key() format.Key     { return i.key }
-func (i Item) CBOR() []byte        { return bytes.Clone(i.data) }
+func (i Item) Key() format.Key { return i.key }
+func (i Item) CBOR() []byte {
+	if len(i.data) != 0 {
+		return bytes.Clone(i.data)
+	}
+	if i.value != nil {
+		raw, _ := canonical.Marshal(i.value)
+		return raw
+	}
+	return nil
+}
+func (i Item) EncodedSize() uint32 {
+	if i.size != 0 {
+		return i.size
+	}
+	return uint32(len(i.data))
+}
 func (i Item) Aggregate() []uint64 { return append([]uint64(nil), i.aggregate...) }
+
+// RawItem wraps pre-validated canonical row CBOR from the private stream cache.
+func (c Collection) RawItem(key format.Key, raw []byte, aggregate []uint64) (Item, error) {
+	if !keyValid(c.Role, key) || len(raw) == 0 || uint64(len(raw)) > uint64(^uint32(0)) {
+		return Item{}, fail(format.CodeInvalid, "invalid raw item")
+	}
+	return Item{role: c.Role, key: key, data: raw, size: uint32(len(raw)), aggregate: aggregate}, nil
+}
+
+// TrustedItem builds an Item for an owned in-process value without marshalling row CBOR twice.
+func (c Collection) TrustedItem(value any) (Item, error) {
+	if e := c.validate(); e != nil {
+		return Item{}, e
+	}
+	key, aggregate, e := c.keyAndAggregate(value)
+	if e != nil {
+		return Item{}, e
+	}
+	n, e := format.CBORSize(value)
+	if e != nil || n <= 0 || uint64(n) > uint64(^uint32(0)) {
+		return Item{}, fail(format.CodeMalformed, "row size: %v", e)
+	}
+	record, e := c.single(value)
+	if e != nil {
+		return Item{}, e
+	}
+	if e = record.Validate(); e != nil {
+		return Item{}, e
+	}
+	item := Item{role: c.Role, key: key, size: uint32(n), value: value, aggregate: aggregate}
+	if e = c.checkItem(item); e != nil {
+		return Item{}, e
+	}
+	return item, nil
+}
 func (c Collection) validate() error {
 	if c.Role.LeafKind() == 0 || c.Role >= 64 && !c.Context.Private {
 		return fail(format.CodeInvalid, "collection role or visibility")
@@ -110,44 +162,44 @@ func (c Collection) checkItem(item Item) error {
 	}
 	return nil
 }
-func (c Collection) pack(value any) (Item, error) {
+func (c Collection) keyAndAggregate(value any) (format.Key, []uint64, error) {
 	var key format.Key
 	var aggregate []uint64
 	switch c.Role {
 	case format.RoleTerms:
 		v, ok := value.(format.Term)
 		if !ok {
-			return Item{}, fail(format.CodeInvalid, "term row type")
+			return format.Key{}, nil, fail(format.CodeInvalid, "term row type")
 		}
 		key = v.TreeKey()
 	case format.RolePostings:
 		v, ok := value.(format.Posting)
 		if !ok {
-			return Item{}, fail(format.CodeInvalid, "posting row type")
+			return format.Key{}, nil, fail(format.CodeInvalid, "posting row type")
 		}
 		key = format.IDKey(v.DocDelta)
 	case format.RoleFilters:
 		v, ok := value.(format.Membership)
 		if !ok {
-			return Item{}, fail(format.CodeInvalid, "membership row type")
+			return format.Key{}, nil, fail(format.CodeInvalid, "membership row type")
 		}
 		key = format.TextKey(v.Field + "\x00" + v.Value)
 	case format.RoleMembers:
 		v, ok := value.(uint32)
 		if !ok {
-			return Item{}, fail(format.CodeInvalid, "member row type")
+			return format.Key{}, nil, fail(format.CodeInvalid, "member row type")
 		}
 		key = format.IDKey(v)
 	case format.RoleStats:
 		v, ok := value.(format.StatRow)
 		if !ok {
-			return Item{}, fail(format.CodeInvalid, "statistics row type")
+			return format.Key{}, nil, fail(format.CodeInvalid, "statistics row type")
 		}
 		key = format.IDKey(v.DocDelta)
 		aggregate = make([]uint64, int(c.FieldCount)*2)
 		for _, f := range v.Fields {
 			if uint32(f.Field) >= c.FieldCount {
-				return Item{}, fail(format.CodeInvalid, "statistics field outside manifest")
+				return format.Key{}, nil, fail(format.CodeInvalid, "statistics field outside manifest")
 			}
 			aggregate[int(f.Field)*2] = 1
 			aggregate[int(f.Field)*2+1] = uint64(f.Words)
@@ -155,44 +207,51 @@ func (c Collection) pack(value any) (Item, error) {
 	case format.RoleValues:
 		v, ok := value.(format.ValueRow)
 		if !ok {
-			return Item{}, fail(format.CodeInvalid, "values row type")
+			return format.Key{}, nil, fail(format.CodeInvalid, "values row type")
 		}
 		key = format.IDKey(v.DocDelta)
 	case format.RoleSorts:
 		v, ok := value.(format.SortRow)
 		if !ok {
-			return Item{}, fail(format.CodeInvalid, "sort row type")
+			return format.Key{}, nil, fail(format.CodeInvalid, "sort row type")
 		}
 		key = format.IDKey(v.DocDelta)
 	case format.RoleDocs:
 		v, ok := value.(format.DocRecord)
 		if !ok {
-			return Item{}, fail(format.CodeInvalid, "document row type")
+			return format.Key{}, nil, fail(format.CodeInvalid, "document row type")
 		}
 		key = format.IDKey(v.DocID)
 	case format.RoleKeys:
 		v, ok := value.(format.KeyRow)
 		if !ok {
-			return Item{}, fail(format.CodeInvalid, "source-key row type")
+			return format.Key{}, nil, fail(format.CodeInvalid, "source-key row type")
 		}
 		key = format.TextKey(v.SourceKey)
 	case format.RoleIntervals:
 		v, ok := value.(format.IntervalRow)
 		if !ok {
-			return Item{}, fail(format.CodeInvalid, "interval row type")
+			return format.Key{}, nil, fail(format.CodeInvalid, "interval row type")
 		}
 		key = format.DigestKey(v.Digest)
 	default:
-		return Item{}, fail(format.CodeInvalid, "collection role")
+		return format.Key{}, nil, fail(format.CodeInvalid, "collection role")
 	}
 	if !keyValid(c.Role, key) {
-		return Item{}, fail(format.CodeInvalid, "row key")
+		return format.Key{}, nil, fail(format.CodeInvalid, "row key")
+	}
+	return key, aggregate, nil
+}
+func (c Collection) pack(value any) (Item, error) {
+	key, aggregate, e := c.keyAndAggregate(value)
+	if e != nil {
+		return Item{}, e
 	}
 	data, e := canonical.Marshal(value)
 	if e != nil {
 		return Item{}, fail(format.CodeMalformed, "row encoding: %v", e)
 	}
-	return Item{role: c.Role, key: key, data: data, aggregate: aggregate}, nil
+	return Item{role: c.Role, key: key, data: data, size: uint32(len(data)), aggregate: aggregate}, nil
 }
 func decodeRow[T any](data []byte) (any, error) {
 	var row T
@@ -204,6 +263,9 @@ func decodeRow[T any](data []byte) (any, error) {
 func (c Collection) Value(item Item) (any, error) {
 	if item.role != c.Role {
 		return nil, fail(format.CodeInvalid, "item role")
+	}
+	if item.value != nil {
+		return item.value, nil
 	}
 	switch c.Role {
 	case format.RoleTerms:

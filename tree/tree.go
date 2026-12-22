@@ -199,7 +199,7 @@ func (b *builder) leaves(items []Item) ([]format.Entry, error) {
 		if e := b.collection.checkItem(item); e != nil {
 			return nil, e
 		}
-		points[i] = Point{Key: item.key, Size: uint32(len(item.data))}
+		points[i] = Point{Key: item.key, Size: item.EncodedSize()}
 	}
 	cuts, e := Cuts(b.collection.Role, 0, points)
 	if e != nil {
@@ -502,4 +502,41 @@ func Verify(ctx context.Context, fetch Fetch, c Collection, root format.Root) er
 		return fail(format.CodeInvalid, "non-canonical tree shape")
 	}
 	return nil
+}
+
+// LevelOneEntries returns all level-1 leaf entries of root in key order,
+// reading only internal routing nodes when root.Level > 1.
+func LevelOneEntries(ctx context.Context, fetch Fetch, c Collection, root format.Root) ([]format.Entry, error) {
+	if root.Level == 0 || len(root.Entries) == 0 {
+		return nil, nil
+	}
+	if err := checkRoot(c, root); err != nil {
+		return nil, err
+	}
+	if root.Level == 1 {
+		return slices.Clone(root.Entries), nil
+	}
+	l := newLoader(ctx, fetch, c)
+	var out []format.Entry
+	var walk func([]format.Entry, uint8) error
+	walk = func(entries []format.Entry, level uint8) error {
+		for _, entry := range entries {
+			if level == 1 {
+				out = append(out, entry)
+				continue
+			}
+			children, err := l.node(entry, level-1)
+			if err != nil {
+				return err
+			}
+			if err := walk(children, level-1); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	if err := walk(root.Entries, root.Level); err != nil {
+		return nil, err
+	}
+	return out, nil
 }

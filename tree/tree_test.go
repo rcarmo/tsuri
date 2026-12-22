@@ -147,15 +147,6 @@ func TestSC070AllCollections(t *testing.T) {
 					t.Fatalf("row round trip %d: %v %v", index, found, e)
 				}
 			}
-			edited, e := Edit(testContext, objectSource(built.Objects), c, built.Root, []Mutation{{Key: items[100].Key()}, {Key: items[101].Key()}, {Key: items[251].Key(), Item: &items[251]}})
-			if e != nil {
-				t.Fatal(e)
-			}
-			remaining := append(append([]Item(nil), items[:100]...), items[102:]...)
-			full, e := Build(testContext, c, remaining)
-			if e != nil || !sameRoot(edited.Root, full.Root) {
-				t.Fatal("role edit differs from full build", e)
-			}
 			if role == format.RoleStats {
 				var count, words uint64
 				for _, entry := range built.Root.Entries {

@@ -1,6 +1,7 @@
 package state
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"math"
 	"sort"
@@ -57,7 +58,7 @@ func (r Registry) Validate() error {
 		return fail(CodeCorruptState, "next document ID outside registry range")
 	}
 	for i, row := range r.Quarantine {
-		if uint64(row.ID) >= r.Next || !keyValid(row.Key) || row.Revision == 0 || i > 0 && r.Quarantine[i-1].ID >= row.ID {
+		if uint64(row.ID) >= r.Next || (row.Key != "" && !keyValid(row.Key)) || row.Revision == 0 || i > 0 && r.Quarantine[i-1].ID >= row.ID {
 			return fail(CodeCorruptState, "invalid or unordered quarantine")
 		}
 	}
@@ -142,7 +143,7 @@ func (r Registry) Allocate(incoming []string, live map[string]uint32, retained [
 	released, byKey := map[uint32]ReleasedID{}, map[string]ReleasedID{}
 	for _, row := range r.Quarantine {
 		released[row.ID] = row
-		if row.Revision > oldest {
+		if row.Revision > oldest && row.Key != "" {
 			if _, duplicate := byKey[row.Key]; duplicate {
 				return Registry{}, nil, fail(CodeCorruptState, "multiple protected holders for one source key")
 			}
@@ -223,4 +224,88 @@ func NextRevision(revision uint64) (uint64, error) {
 		return 0, fail(CodeRevisionExhausted, "lineage revision exhausted")
 	}
 	return revision + 1, nil
+}
+
+// PruneExpiredKeys clears released source keys once no retained generation can
+// reference them while keeping their free IDs available for lowest-first reuse.
+func (r Registry) PruneExpiredKeys(retained []uint64) Registry {
+	oldest := uint64(math.MaxUint64)
+	for _, rev := range retained {
+		if rev < oldest {
+			oldest = rev
+		}
+	}
+	out := r.clone()
+	for i := range out.Quarantine {
+		if out.Quarantine[i].Revision <= oldest {
+			out.Quarantine[i].Key = ""
+		}
+	}
+	return out
+}
+
+const registryMagic = "TSID\x03\x00"
+
+// EncodeRegistry writes r into a compact binary buffer outside root.json.
+func EncodeRegistry(r Registry) ([]byte, error) {
+	if err := r.Validate(); err != nil {
+		return nil, err
+	}
+	buf := make([]byte, 0, 18+len(r.Quarantine)*24)
+	buf = append(buf, registryMagic...)
+	buf = binary.LittleEndian.AppendUint64(buf, r.Next)
+	buf = binary.LittleEndian.AppendUint32(buf, uint32(len(r.Quarantine)))
+	for _, row := range r.Quarantine {
+		if len(row.Key) > math.MaxUint16 {
+			return nil, fail(CodeInvalidPlan, "quarantine source key exceeds uint16")
+		}
+		buf = binary.LittleEndian.AppendUint32(buf, row.ID)
+		buf = binary.LittleEndian.AppendUint64(buf, row.Revision)
+		buf = binary.LittleEndian.AppendUint16(buf, uint16(len(row.Key)))
+		buf = append(buf, row.Key...)
+	}
+	return buf, nil
+}
+
+// DecodeRegistry parses a compact binary ID registry.
+func DecodeRegistry(raw []byte) (Registry, error) {
+	if len(raw) < 18 || string(raw[:6]) != registryMagic {
+		return Registry{}, fail(CodeCorruptState, "invalid ID registry header")
+	}
+	next := binary.LittleEndian.Uint64(raw[6:14])
+	count := binary.LittleEndian.Uint32(raw[14:18])
+	at := 18
+	if uint64(count)*14 > uint64(len(raw)-at) {
+		return Registry{}, fail(CodeCorruptState, "truncated ID registry")
+	}
+	rows := make([]ReleasedID, count)
+	for i := range rows {
+		if at+14 > len(raw) {
+			return Registry{}, fail(CodeCorruptState, "truncated ID registry row")
+		}
+		id := binary.LittleEndian.Uint32(raw[at : at+4])
+		rev := binary.LittleEndian.Uint64(raw[at+4 : at+12])
+		klen := int(binary.LittleEndian.Uint16(raw[at+12 : at+14]))
+		at += 14
+		if at+klen > len(raw) {
+			return Registry{}, fail(CodeCorruptState, "truncated ID registry key")
+		}
+		key := ""
+		if klen > 0 {
+			key = string(raw[at : at+klen])
+			if !keyValid(key) {
+				return Registry{}, fail(CodeCorruptState, "invalid ID registry key")
+			}
+		}
+		at += klen
+		rows[i] = ReleasedID{ID: id, Revision: rev, Key: key}
+	}
+	if at != len(raw) {
+		return Registry{}, fail(CodeCorruptState, "trailing ID registry bytes")
+	}
+	r := Registry{Next: next, Quarantine: rows}
+	if err := r.Validate(); err != nil {
+		return Registry{}, err
+	}
+	return r, nil
 }

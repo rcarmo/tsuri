@@ -19,18 +19,17 @@ func cloneRetentionObservation(o retentionObservation) retentionObservation {
 	o.refreshLog = slices.Clone(o.refreshLog)
 	o.staleFetch = slices.Clone(o.staleFetch)
 	o.wantHost = slices.Clone(o.wantHost)
-	o.wantPrivate = slices.Clone(o.wantPrivate)
 	o.current = slices.Clone(o.current)
 	if o.plan != nil {
 		p := *o.plan
-		p.HostPaths = slices.Clone(p.HostPaths)
-		p.PrivatePaths = slices.Clone(p.PrivatePaths)
+		p.UnreferencedPaths = slices.Clone(p.UnreferencedPaths)
 		p.Retained = slices.Clone(p.Retained)
 		p.Expired = slices.Clone(p.Expired)
 		o.plan = &p
 	}
 	return o
 }
+
 func TestRetentionReviewedMismatches(t *testing.T) {
 	repo, e := filepath.Abs("../..")
 	if e != nil {
@@ -69,15 +68,12 @@ func TestRetentionReviewedMismatches(t *testing.T) {
 		{"old live set", "A-SC010-003", func(o *retentionObservation) { o.refreshedURLs = append(o.refreshedURLs, "/a.html") }, checkRefresh},
 		{"accepted stale reference", "A-SC010-003", func(o *retentionObservation) { o.staleCode = "" }, checkRefresh},
 		{"stale reference fetched", "A-SC010-003", func(o *retentionObservation) { o.staleFetch = []string{o.removed[1]} }, checkRefresh},
-		{"missing host deletion", "A-SC010-004", func(o *retentionObservation) { o.plan.HostPaths = o.plan.HostPaths[1:] }, checkGCWorklists},
-		{"extra private deletion", "A-SC010-004", func(o *retentionObservation) {
-			o.plan.PrivatePaths = append(o.plan.PrivatePaths, "objects/unrelated.cbor.gz")
-		}, checkGCWorklists},
+		{"missing host deletion", "A-SC010-004", func(o *retentionObservation) { o.plan.UnreferencedPaths = o.plan.UnreferencedPaths[1:] }, checkGCWorklists},
 		{"lost retained revision", "A-SC010-004", func(o *retentionObservation) { o.plan.Retained = nil }, checkGCWorklists},
 		{"planning changed bytes", "A-SC010-004", func(o *retentionObservation) { o.unchanged = false }, checkGCWorklists},
 		{"current object deletion", "A-SC010-004", func(o *retentionObservation) {
-			o.plan.HostPaths = append(o.plan.HostPaths, o.current[0])
-			o.wantHost = slices.Clone(o.plan.HostPaths)
+			o.plan.UnreferencedPaths = append(o.plan.UnreferencedPaths, o.current[0])
+			o.wantHost = slices.Clone(o.plan.UnreferencedPaths)
 		}, checkGCWorklists},
 	}
 	for _, tc := range cases {

@@ -56,9 +56,6 @@ func TestObservedPhysicalWork(t *testing.T) {
 	}
 	chunks = 0
 	reads = 0
-	if _, err := Edit(ctx, fetch, c, built.Root, nil); err != nil || chunks != 0 || reads != 0 {
-		t.Fatal("identity edit performed observed work", err)
-	}
 	before := chunks
 	if _, err := Build(Observe(ctx, Observer{}), c, rows[:2]); err != nil || chunks != before {
 		t.Fatal("child observer changed parent observer", err)
@@ -70,27 +67,7 @@ func TestObservedPhysicalWork(t *testing.T) {
 	if _, _, err := Lookup(ctx, func(context.Context, format.Descriptor) ([]byte, error) { return nil, sentinel }, c, built.Root, rows[0].Key()); !errors.Is(err, sentinel) || reads != 0 {
 		t.Fatal("failed fetch reported as successful", err)
 	}
-	// A sparse recut includes encodings that resynchronise to an existing digest,
-	// not only the leaf objects retained in Result.Objects.
-	chunks = 0
-	replacement, err := c.Item(format.KeyRow{SourceKey: rows[2500].Key().Text, DocID: 999999})
-	if err != nil {
-		t.Fatal(err)
-	}
-	changed, err := Edit(ctx, fetch, c, built.Root, []Mutation{{Key: replacement.Key(), Item: &replacement}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	emitted := 0
-	for _, o := range changed.Objects {
-		if o.Descriptor.Kind == c.Role.LeafKind() {
-			emitted++
-		}
-	}
-	if chunks <= emitted {
-		t.Fatal("counter lost hash-identical boundary recuts", chunks, emitted)
-	}
-	t.Logf("successful leaf encodings=%d newly emitted leaves=%d", chunks, emitted)
+
 }
 
 func TestHasReferenceRoutesMetadataOnly(t *testing.T) {
@@ -214,11 +191,13 @@ func TestHasReferencePreservesSharedLookupObjects(t *testing.T) {
 		t.Fatal(err)
 	}
 	source := objectSource(before.Objects)
+	updatedRows := slices.Clone(rows)
 	replacement, err := c.Item(format.KeyRow{SourceKey: rows[2500].Key().Text, DocID: 999999})
 	if err != nil {
 		t.Fatal(err)
 	}
-	next, err := Edit(testContext, source, c, before.Root, []Mutation{{Key: replacement.Key(), Item: &replacement}})
+	updatedRows[2500] = replacement
+	next, err := Build(testContext, c, updatedRows)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,8 +221,12 @@ func TestHasReferencePreservesSharedLookupObjects(t *testing.T) {
 		}
 	}
 	collect(before.Root.Entries, before.Root.Level-1)
+	delta, err := Diff(testContext, combined, c, before.Root, next.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
 	checked := 0
-	for _, d := range next.Replaced {
+	for _, d := range delta.Removed {
 		if d.Kind != c.Role.LeafKind() {
 			continue
 		}

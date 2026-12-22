@@ -39,7 +39,7 @@ func TestExportLargeClient(t *testing.T) {
 	if _, err := search.Verify(ctx, fileFetcher(source)); err != nil {
 		t.Fatal(err)
 	}
-	layoutSuccess(t, "export", "--out", source, "--dest", dest)
+	layoutSuccess(t, "export", "--index-dir", source, "--dest", dest)
 	if _, err := search.Verify(ctx, fileFetcher(dest)); err != nil {
 		t.Fatalf("exported large-client closure: %v", err)
 	}

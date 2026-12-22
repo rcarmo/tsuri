@@ -16,7 +16,6 @@ import (
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/build"
 	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
 	"gitea.local/rcarmo/tsuri/publish"
 	"gitea.local/rcarmo/tsuri/state"
@@ -60,17 +59,8 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 		}
 		return changes
 	}
-	host, err := publish.NewLocalHost(ctx, store.OutputDir(), publish.LocalHostOptions{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer host.Close()
 	commit := func(plan *build.Plan, at time.Time) {
-		receipt, err := publish.Publish(ctx, store, host, plan, publish.Options{Verify: publish.VerifyCandidate, Now: func() time.Time { return at }})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := store.WithLock(ctx, func(tx *state.Locked) error { return tx.Commit(*receipt) }); err != nil {
+		if _, err := publish.Publish(ctx, store, plan, publish.Options{Now: func() time.Time { return at }}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -140,11 +130,7 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 	if err := p.eval(`oldResolved.data().then(d=>{if(!d.excerpt.includes('heron'))throw Error('old snapshot was not retained');})`, nil); err != nil {
 		t.Fatal(err)
 	}
-	gc, err := publish.PlanGC(ctx, store, publish.GCOptions{Now: changedAt.Add(14 * time.Minute), Retention: 12 * time.Minute, SnapshotLifetime: 10 * time.Minute, CacheGrace: time.Minute})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := publish.CollectGarbage(ctx, store, host, gc); err != nil {
+	if _, err := publish.GC(ctx, store, publish.GCOptions{KeepGenerations: 1, Apply: true}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(site.out, first.Pointer.Manifest.Path())); !os.IsNotExist(err) {
@@ -166,8 +152,8 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 		t.Fatalf("expiry did not refresh first: %v", requests)
 	}
 	for _, request := range requests {
-		for _, o := range first.Public {
-			if o.Descriptor.Kind == format.KindFragment && request == "GET /"+o.Descriptor.Path() {
+		for _, page := range first.Manifest.Profiles[0].Pages {
+			if request == "GET /"+page.Fragment().Path() {
 				t.Fatalf("stale result fetched a fragment: %v", requests)
 			}
 		}

@@ -4,7 +4,7 @@ import (
 	"bufio"
 	"container/heap"
 	"context"
-	"encoding/gob"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sort"
 
+	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/tree"
 )
@@ -23,10 +24,205 @@ func lessOccurrence(a, b TermOccurrence) bool {
 	return c < 0 || c == 0 && a.ID < b.ID
 }
 
+func unpackTermFlags(flags uint8) (string, string, bool) {
+	var origin string
+	switch flags & 0x03 {
+	case format.OriginHeading:
+		origin = "heading"
+	case format.OriginAttribute:
+		origin = "attribute"
+	default:
+		origin = "body"
+	}
+	var kind string
+	switch flags & (0x03 << 2) {
+	case format.KindCompound:
+		kind = analysis.KindCompound
+	case format.KindEmoji:
+		kind = analysis.KindEmoji
+	default:
+		kind = analysis.KindWord
+	}
+	return origin, kind, flags&format.FlagVariant != 0
+}
+
+type runEncoder struct {
+	w       *bufio.Writer
+	prevKey string
+	prevFld string
+	buf     []byte
+}
+
+func newRunEncoder(w *bufio.Writer) *runEncoder {
+	return &runEncoder{w: w, buf: make([]byte, 0, 256)}
+}
+
+func (e *runEncoder) encode(row TermOccurrence) error {
+	flags, err := termFlags(row.Term)
+	if err != nil {
+		return err
+	}
+	sameKey := row.Term.Key == e.prevKey
+	sameFld := row.Field == e.prevFld
+	sameSurf := row.Term.Surface == row.Term.Key
+	var hdr byte = flags
+	if sameKey {
+		hdr |= 1 << 5
+	}
+	if sameFld {
+		hdr |= 1 << 6
+	}
+	if sameSurf {
+		hdr |= 1 << 7
+	}
+	b := e.buf[:0]
+	b = append(b, hdr, row.Term.Weight)
+	b = binary.AppendUvarint(b, uint64(row.ID))
+	b = binary.AppendUvarint(b, uint64(row.WordCount))
+	b = binary.AppendUvarint(b, uint64(row.Term.Position))
+	if !sameKey {
+		shared := 0
+		limit := min(len(e.prevKey), min(len(row.Term.Key), 255))
+		for shared < limit && e.prevKey[shared] == row.Term.Key[shared] {
+			shared++
+		}
+		suffix := row.Term.Key[shared:]
+		b = append(b, byte(shared))
+		b = binary.AppendUvarint(b, uint64(len(suffix)))
+		b = append(b, suffix...)
+		e.prevKey = row.Term.Key
+	}
+	if !sameFld {
+		b = binary.AppendUvarint(b, uint64(len(row.Field)))
+		b = append(b, row.Field...)
+		e.prevFld = row.Field
+	}
+	if !sameSurf {
+		b = binary.AppendUvarint(b, uint64(len(row.Term.Surface)))
+		b = append(b, row.Term.Surface...)
+	}
+	e.buf = b
+	_, err = e.w.Write(b)
+	return err
+}
+
+type runDecoder struct {
+	r       *bufio.Reader
+	prevKey string
+	prevFld string
+	scratch []byte
+}
+
+func newRunDecoder(r *bufio.Reader) *runDecoder {
+	return &runDecoder{r: r, scratch: make([]byte, 256)}
+}
+
+func (d *runDecoder) readString(n int) (string, error) {
+	if n == 0 {
+		return "", nil
+	}
+	if cap(d.scratch) < n {
+		d.scratch = make([]byte, n)
+	}
+	buf := d.scratch[:n]
+	if _, err := io.ReadFull(d.r, buf); err != nil {
+		return "", err
+	}
+	return string(buf), nil
+}
+
+func (d *runDecoder) decode(out *TermOccurrence) error {
+	hdr, err := d.r.ReadByte()
+	if err != nil {
+		return err
+	}
+	weight, err := d.r.ReadByte()
+	if err != nil {
+		return io.ErrUnexpectedEOF
+	}
+	id, err := binary.ReadUvarint(d.r)
+	if err != nil {
+		return io.ErrUnexpectedEOF
+	}
+	words, err := binary.ReadUvarint(d.r)
+	if err != nil {
+		return io.ErrUnexpectedEOF
+	}
+	pos, err := binary.ReadUvarint(d.r)
+	if err != nil {
+		return io.ErrUnexpectedEOF
+	}
+	key := d.prevKey
+	if hdr&(1<<5) == 0 {
+		sharedByte, e := d.r.ReadByte()
+		if e != nil {
+			return io.ErrUnexpectedEOF
+		}
+		shared := int(sharedByte)
+		if shared > len(d.prevKey) {
+			return invalid(format.CodeMalformed, "corrupt term run prefix")
+		}
+		suffixLen, e := binary.ReadUvarint(d.r)
+		if e != nil || suffixLen > 1<<20 {
+			return io.ErrUnexpectedEOF
+		}
+		total := shared + int(suffixLen)
+		if cap(d.scratch) < total {
+			d.scratch = make([]byte, total)
+		}
+		buf := d.scratch[:total]
+		copy(buf, d.prevKey[:shared])
+		if _, e := io.ReadFull(d.r, buf[shared:]); e != nil {
+			return io.ErrUnexpectedEOF
+		}
+		key = string(buf)
+		d.prevKey = key
+	}
+	fld := d.prevFld
+	if hdr&(1<<6) == 0 {
+		fldLen, e := binary.ReadUvarint(d.r)
+		if e != nil || fldLen > 1<<16 {
+			return io.ErrUnexpectedEOF
+		}
+		fld, e = d.readString(int(fldLen))
+		if e != nil {
+			return io.ErrUnexpectedEOF
+		}
+		d.prevFld = fld
+	}
+	surf := key
+	if hdr&(1<<7) == 0 {
+		surfLen, e := binary.ReadUvarint(d.r)
+		if e != nil || surfLen > 1<<20 {
+			return io.ErrUnexpectedEOF
+		}
+		surf, e = d.readString(int(surfLen))
+		if e != nil {
+			return io.ErrUnexpectedEOF
+		}
+	}
+	origin, kind, variant := unpackTermFlags(hdr & 0x1f)
+	*out = TermOccurrence{
+		ID:        uint32(id),
+		WordCount: uint32(words),
+		Field:     fld,
+		Term: analysis.Term{
+			Key:      key,
+			Surface:  surf,
+			Position: uint32(pos),
+			Weight:   weight,
+			Origin:   origin,
+			Kind:     kind,
+			Variant:  variant,
+		},
+	}
+	return nil
+}
+
 type termRun struct {
 	file *os.File
 	path string
-	dec  *gob.Decoder
+	dec  *runDecoder
 	row  TermOccurrence
 }
 type termHeap []*termRun
@@ -46,7 +242,9 @@ func mergeTermRuns(ctx context.Context, paths []string, consume func(TermOccurre
 	var readers []*termRun
 	defer func() {
 		for _, r := range readers {
-			err = errors.Join(err, r.file.Close())
+			if r.file != nil {
+				err = errors.Join(err, r.file.Close())
+			}
 		}
 	}()
 	q := termHeap{}
@@ -58,9 +256,9 @@ func mergeTermRuns(ctx context.Context, paths []string, consume func(TermOccurre
 		if e != nil {
 			return e
 		}
-		r := &termRun{file: f, dec: gob.NewDecoder(bufio.NewReader(f))}
+		r := &termRun{file: f, path: path, dec: newRunDecoder(bufio.NewReaderSize(f, 128<<10))}
 		readers = append(readers, r)
-		if e = r.dec.Decode(&r.row); e == nil {
+		if e = r.dec.decode(&r.row); e == nil {
 			heap.Push(&q, r)
 		} else if !errors.Is(e, io.EOF) {
 			return e
@@ -75,7 +273,7 @@ func mergeTermRuns(ctx context.Context, paths []string, consume func(TermOccurre
 			return err
 		}
 		r.row = TermOccurrence{}
-		if e := r.dec.Decode(&r.row); e == nil {
+		if e := r.dec.decode(&r.row); e == nil {
 			heap.Push(&q, r)
 		} else if !errors.Is(e, io.EOF) {
 			return e
@@ -84,9 +282,13 @@ func mergeTermRuns(ctx context.Context, paths []string, consume func(TermOccurre
 	return nil
 }
 
-// BuildTermsSorted orders occurrences using disposable scratch before assembly.
-// Occurrences may arrive in any order and carry their own fields.
+// BuildTermsSorted orders occurrences using compact binary runs in scratch before assembly.
 func BuildTermsSorted(ctx context.Context, profile, scratch string, batch int, next func() (TermOccurrence, bool, error), sink func(tree.Object) error) (root format.Root, err error) {
+	return BuildTermsSortedObserved(ctx, profile, scratch, batch, next, sink, nil)
+}
+
+// BuildTermsSortedObserved also invokes onTerm with each assembled format.Term when non-nil.
+func BuildTermsSortedObserved(ctx context.Context, profile, scratch string, batch int, next func() (TermOccurrence, bool, error), sink func(tree.Object) error, onTerm func(format.Term) error) (root format.Root, err error) {
 	if err = ctx.Err(); err != nil {
 		return format.Root{}, err
 	}
@@ -114,15 +316,15 @@ func BuildTermsSorted(ctx context.Context, profile, scratch string, batch int, n
 			return e
 		}
 		defer func() { writeErr = errors.Join(writeErr, f.Close()) }()
-		buffer := bufio.NewWriterSize(f, 64<<10)
-		enc := gob.NewEncoder(buffer)
-		if e = produce(func(row TermOccurrence) error { return enc.Encode(row) }); e != nil {
+		buffer := bufio.NewWriterSize(f, 256<<10)
+		enc := newRunEncoder(buffer)
+		if e = produce(enc.encode); e != nil {
 			return e
 		}
 		return buffer.Flush()
 	}
 	var paths []string
-	rows := make([]TermOccurrence, 0, batch)
+	rows := make([]TermOccurrence, 0, min(batch, 65536))
 	flush := func() error {
 		sort.Slice(rows, func(i, j int) bool { return lessOccurrence(rows[i], rows[j]) })
 		path := newPath()
@@ -158,12 +360,35 @@ func BuildTermsSorted(ctx context.Context, profile, scratch string, batch int, n
 		if !ok {
 			break
 		}
+		// Validate before writing binary run so invalid flags/spans fail with exact codes.
+		if !validName(row.Field) || !validName(row.Term.Key) || !validName(row.Term.Surface) {
+			return format.Root{}, invalid(format.CodeInvalid, "invalid retrieval key or surface")
+		}
+		if row.Term.Position >= row.WordCount {
+			return format.Root{}, invalid(format.CodeInvalidSpan, "term position outside field")
+		}
+		if _, e = termFlags(row.Term); e != nil {
+			return format.Root{}, e
+		}
 		rows = append(rows, row)
 		if len(rows) == batch {
 			if err = flush(); err != nil {
 				return format.Root{}, err
 			}
 		}
+	}
+	// Fast path: single in-memory batch needs zero temporary files.
+	if len(paths) == 0 {
+		sort.Slice(rows, func(i, j int) bool { return lessOccurrence(rows[i], rows[j]) })
+		at := 0
+		return BuildTermsStreamObserved(ctx, profile, func() (TermOccurrence, bool, error) {
+			if at >= len(rows) {
+				return TermOccurrence{}, false, nil
+			}
+			r := rows[at]
+			at++
+			return r, true, nil
+		}, sink, onTerm)
 	}
 	if len(rows) != 0 {
 		if err = flush(); err != nil {
@@ -214,9 +439,9 @@ func BuildTermsSorted(ctx context.Context, profile, scratch string, batch int, n
 		if e != nil {
 			return format.Root{}, e
 		}
-		r := &termRun{file: f, path: path, dec: gob.NewDecoder(bufio.NewReader(f))}
+		r := &termRun{file: f, path: path, dec: newRunDecoder(bufio.NewReaderSize(f, 128<<10))}
 		readers = append(readers, r)
-		if e = r.dec.Decode(&r.row); e == nil {
+		if e = r.dec.decode(&r.row); e == nil {
 			heap.Push(&q, r)
 		} else if !errors.Is(e, io.EOF) {
 			return format.Root{}, e
@@ -224,7 +449,7 @@ func BuildTermsSorted(ctx context.Context, profile, scratch string, batch int, n
 			return format.Root{}, e
 		}
 	}
-	return BuildTermsStream(ctx, profile, func() (TermOccurrence, bool, error) {
+	return BuildTermsStreamObserved(ctx, profile, func() (TermOccurrence, bool, error) {
 		if err := ctx.Err(); err != nil {
 			return TermOccurrence{}, false, err
 		}
@@ -234,7 +459,7 @@ func BuildTermsSorted(ctx context.Context, profile, scratch string, batch int, n
 		r := heap.Pop(&q).(*termRun)
 		row := r.row
 		r.row = TermOccurrence{}
-		if e := r.dec.Decode(&r.row); e == nil {
+		if e := r.dec.decode(&r.row); e == nil {
 			heap.Push(&q, r)
 		} else if !errors.Is(e, io.EOF) {
 			return TermOccurrence{}, false, e
@@ -242,5 +467,5 @@ func BuildTermsSorted(ctx context.Context, profile, scratch string, batch int, n
 			return TermOccurrence{}, false, e
 		}
 		return row, true, nil
-	}, sink)
+	}, sink, onTerm)
 }

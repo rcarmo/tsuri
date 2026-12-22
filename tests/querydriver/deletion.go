@@ -154,7 +154,7 @@ type deletionWorld struct {
 }
 
 func deletionProfile(s *state.Store, d format.Descriptor) (format.Profile, error) {
-	b, e := s.Fetch(context.Background(), d)
+	b, e := fetchStagingOrPublic(s, d)
 	if e != nil {
 		return format.Profile{}, e
 	}
@@ -187,7 +187,7 @@ func deletionRoute(s *state.Store, root format.Root, key format.Key) (format.Des
 		if d.Digest == "" {
 			return d, nil, fmt.Errorf("no descriptor route for %v", key)
 		}
-		b, e := s.Fetch(context.Background(), d)
+		b, e := fetchStagingOrPublic(s, d)
 		if e != nil {
 			return d, nil, e
 		}
@@ -308,35 +308,23 @@ func (w *deletionWorld) initialise(key string) error {
 	if e != nil {
 		return e
 	}
-	w.oldClosure, e = retentionClosure(w.site.store, w.parent.Pointer.Manifest)
+	w.oldClosure, e = publicClosureOf(w.site.store, w.parent.Pointer.Manifest)
 	if e != nil {
 		return e
 	}
-	docs, e := retentionClosure(w.site.store, format.Descriptor{}, w.parent.Pointer.Docs)
+	recs, e := w.site.store.ReadRecords(context.Background())
 	if e != nil {
 		return e
 	}
-	for _, d := range docs {
-		b, e := w.site.store.Fetch(context.Background(), d)
-		if e != nil {
-			return e
-		}
-		r, e := format.DecodeRecord(b, d, format.Context{Private: true})
-		if e != nil {
-			return e
-		}
-		if leaf, ok := r.(*format.DocLeaf); ok {
-			for _, doc := range leaf.Docs {
-				if doc.SourceKey == "a" {
-					w.observation.identified = true
-					w.observation.removedID = doc.DocID
-					w.observation.fragment = doc.Fragment.Path()
-				}
-			}
+	for _, doc := range recs {
+		if doc.SourceKey == "a" {
+			w.observation.identified = true
+			w.observation.removedID = doc.DocID
+			w.observation.fragment = doc.Fragment.Path()
 		}
 	}
 	// Inspect all body leaves, then prove the selected leaf is reached through its first key.
-	closure, e := retentionClosure(w.site.store, format.Descriptor{}, state.Root(deletionBody(w.oldProfile)))
+	closure, e := rootClosureOf(w.site.store, deletionBody(w.oldProfile))
 	if e != nil {
 		return e
 	}
@@ -345,7 +333,7 @@ func (w *deletionWorld) initialise(key string) error {
 			continue
 		}
 		w.observation.leafCount++
-		b, e := w.site.store.Fetch(context.Background(), d)
+		b, e := fetchStagingOrPublic(w.site.store, d)
 		if e != nil {
 			return e
 		}
@@ -382,7 +370,7 @@ func (w *deletionWorld) initialise(key string) error {
 	if w.observation.leafCount < 3 || w.observation.soleRows < 2 {
 		return fmt.Errorf("routing fixture has no non-vacuous sole-owner leaf: %d leaves/%d rows", w.observation.leafCount, w.observation.soleRows)
 	}
-	f := &retentionFetch{host: w.site.host}
+	f := &retentionFetch{dir: w.site.store.IndexDir()}
 	reader, e := search.Open(context.Background(), f)
 	if e != nil {
 		return e
@@ -438,14 +426,14 @@ func (w *deletionWorld) prepare(key string) error {
 	if e != nil {
 		return e
 	}
-	w.newClosure, e = retentionClosure(w.site.store, w.plan.Pointer.Manifest)
+	w.newClosure, e = publicClosureOf(w.site.store, w.plan.Pointer.Manifest)
 	if e != nil {
 		return e
 	}
 	for _, d := range w.newClosure {
 		w.observation.candidate = append(w.observation.candidate, d.Path())
 		if d.Kind == format.KindTermLeaf {
-			b, e := w.site.store.Fetch(context.Background(), d)
+			b, e := fetchStagingOrPublic(w.site.store, d)
 			if e != nil {
 				return e
 			}
@@ -458,19 +446,23 @@ func (w *deletionWorld) prepare(key string) error {
 			}
 		}
 	}
-	for _, d := range w.plan.Released {
-		w.observation.released = append(w.observation.released, d.Path())
+	for digest, d := range w.oldClosure {
+		if _, live := w.newClosure[digest]; !live {
+			w.observation.released = append(w.observation.released, d.Path())
+		}
 	}
 	return nil
 }
 func (w *deletionWorld) omitted() error { return checkSoleDeletion(w.observation) }
 func (w *deletionWorld) staging() error {
-	for _, o := range w.plan.Public {
-		w.observation.stagedCount++
-		if _, live := w.newClosure[o.Descriptor.Digest]; !live {
-			w.observation.stagedInvalid = append(w.observation.stagedInvalid, o.Descriptor.Path())
+	for _, d := range w.newClosure {
+		stageFile := filepath.Join(w.site.store.Dir(), "staging", filepath.FromSlash(d.Path()))
+		raw, readErr := os.ReadFile(stageFile)
+		if readErr != nil {
+			continue
 		}
-		r, e := format.DecodeRecord(o.Stored, o.Descriptor, format.Context{})
+		w.observation.stagedCount++
+		r, e := format.DecodeRecord(raw, d, format.Context{})
 		if e != nil {
 			return e
 		}
@@ -497,7 +489,7 @@ func (w *deletionWorld) staging() error {
 			empty = len(r.Entries) == 0
 		}
 		if empty {
-			w.observation.stagedInvalid = append(w.observation.stagedInvalid, o.Descriptor.Path())
+			w.observation.stagedInvalid = append(w.observation.stagedInvalid, d.Path())
 		}
 	}
 	return checkDeletionStaging(w.observation)
@@ -519,15 +511,9 @@ func (w *deletionWorld) replaced(key string) error {
 }
 func (w *deletionWorld) searchNew() error {
 	c := context.Background()
-	r, e := publish.Publish(c, w.site.store, w.site.host, w.plan, publish.Options{Verify: publish.VerifyCandidate, Now: func() time.Time { return w.site.now }})
-	if e != nil {
-		return e
-	}
-	if r == nil || !r.Verified || r.DryRun {
-		return fmt.Errorf("deletion lacks verified receipt")
-	}
-	if e = w.site.store.WithLock(c, func(tx *state.Locked) error { return tx.Commit(*r) }); e != nil {
-		return e
+	r, e := publish.Publish(c, w.site.store, w.plan, publish.Options{Now: func() time.Time { return w.site.now }})
+	if e != nil || r == nil {
+		return fmt.Errorf("deletion publish failed: %w", e)
 	}
 	root, e := w.site.store.Root(c)
 	if e != nil {
@@ -536,17 +522,17 @@ func (w *deletionWorld) searchNew() error {
 	if root.Pointer.Manifest != w.plan.Pointer.Manifest {
 		return fmt.Errorf("deletion pointer not promoted")
 	}
-	head, e := w.site.host.Read(c, "head.json", format.MaxHeadSize)
+	head, e := os.ReadFile(filepath.Join(w.site.store.IndexDir(), "head.json"))
 	if e != nil {
 		return e
 	}
 	if !bytes.Equal(head, w.plan.Head) {
 		return fmt.Errorf("deletion head differs")
 	}
-	if _, e = search.Verify(c, &retentionFetch{host: w.site.host}); e != nil {
+	if _, e = search.Verify(c, &retentionFetch{dir: w.site.store.IndexDir()}); e != nil {
 		return e
 	}
-	f := &retentionFetch{host: w.site.host}
+	f := &retentionFetch{dir: w.site.store.IndexDir()}
 	reader, e := search.Open(c, f)
 	if e != nil {
 		return e
@@ -587,9 +573,17 @@ func (w *deletionWorld) privateRelease() error {
 			}
 		}
 	}
-	for _, d := range w.plan.Released {
-		if _, public := w.oldClosure[d.Digest]; public {
-			w.observation.actualPublicReleased = append(w.observation.actualPublicReleased, d.Path())
+	gcPlan, gcErr := publish.GC(context.Background(), w.site.store, publish.GCOptions{KeepGenerations: 1, Apply: false})
+	if gcErr != nil {
+		return gcErr
+	}
+	oldPaths := map[string]bool{}
+	for _, d := range w.oldClosure {
+		oldPaths[d.Path()] = true
+	}
+	for _, p := range gcPlan.UnreferencedPaths {
+		if oldPaths[p] {
+			w.observation.actualPublicReleased = append(w.observation.actualPublicReleased, p)
 		}
 	}
 	slices.Sort(w.observation.expectedReleased)

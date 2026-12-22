@@ -56,7 +56,7 @@ func cliClientBundle() (*build.ClientBundle, error) {
 
 func cliPreparation(ctx context.Context, name string, args []string) (*state.Store, *build.Plan, func() error, error) {
 	f := newFlags(name)
-	private, out := f.str("state", "", true), f.str("out", "", true)
+	private, indexDir := f.str("state", "", true), f.str("index-dir", "", true)
 	site, records := f.str("site", "", false), f.str("records", "", false)
 	lineage, metadata := f.str("lineage", "tsuri", false), f.str("metadata", "", false)
 	complete := f.boolean("complete")
@@ -70,21 +70,22 @@ func cliPreparation(ctx context.Context, name string, args []string) (*state.Sto
 	if (site.v == "") == (records.v == "") {
 		return nil, nil, nil, fail(codeUsage, "%s requires exactly one of --site or --records", name)
 	}
-	dirs, err := resolveCLIDirs(map[string]string{"state": private.v, "out": out.v, "site": site.v})
+	dirs, err := resolveCLIDirs(map[string]string{"state": private.v, "index-dir": indexDir.v, "site": site.v})
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	store, err := state.Open(dirs["state"], dirs["out"])
+	store, err := state.Open(dirs["state"], dirs["index-dir"])
 	if err != nil {
 		return nil, nil, nil, err
 	}
+	var recordsPath string
 	if records.v != "" {
-		path, err := resolve(records.v)
+		recordsPath, err = resolve(records.v)
 		if err != nil {
 			return nil, nil, nil, err
 		}
-		if within(dirs["state"], path) || within(dirs["out"], path) {
-			return nil, nil, nil, fail(codeUnsafePath, "records file is inside state or output")
+		if within(dirs["state"], recordsPath) || within(dirs["index-dir"], recordsPath) {
+			return nil, nil, nil, fail(codeUnsafePath, "records file is inside state or index-dir")
 		}
 	}
 	parent, err := store.Root(ctx)
@@ -119,43 +120,34 @@ func cliPreparation(ctx context.Context, name string, args []string) (*state.Sto
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	options := build.Options{Lineage: lineage.v, Config: config, Client: bundle, DryRun: *dry}
-	cleanup := func() error { return nil }
-	spooled := site.v != "" && parent == nil
-	if *dry || spooled {
-		scratch, err := newCLIScratch(dirs["state"], dirs["out"], dirs["site"])
-		if err != nil {
-			return nil, nil, nil, err
-		}
-		options.ScratchDir = scratch
-		cleanup = func() error { return os.RemoveAll(scratch) }
-	}
-	if spooled {
-		spool, err := build.NewChangeSpool(options.ScratchDir, *complete)
-		if err != nil {
-			return nil, nil, nil, errors.Join(err, cleanup())
-		}
-		removeScratch := cleanup
-		cleanup = func() error { return errors.Join(spool.Close(), removeScratch()) }
-		if err := scanSiteSpool(ctx, dirs["site"], spool); err != nil {
-			return nil, nil, nil, errors.Join(err, cleanup())
-		}
-		plan, err := build.PrepareSpooled(ctx, store, spool, options)
-		if err != nil {
-			return nil, nil, nil, errors.Join(err, cleanup())
-		}
-		return store, plan, cleanup, nil
-	}
-	var changes []build.Change
-	if site.v != "" {
-		changes, _, err = scanSite(dirs["site"])
-	} else {
-		changes, err = readRecords(records.v)
-	}
+	scratch, err := newCLIScratch(dirs["state"], dirs["index-dir"], dirs["site"])
 	if err != nil {
-		return nil, nil, nil, errors.Join(err, cleanup())
+		return nil, nil, nil, err
 	}
-	plan, err := build.Prepare(ctx, store, build.ChangeSet{Changes: changes, Complete: *complete}, options)
+	cleanup := func() error { return os.RemoveAll(scratch) }
+	options := build.Options{
+		IndexDir:   store.IndexDir(),
+		Lineage:    lineage.v,
+		Config:     config,
+		Client:     bundle,
+		DryRun:     *dry,
+		ScratchDir: scratch,
+	}
+
+	var next func() (build.Change, bool, error)
+	var stop func()
+	if site.v != "" {
+		next, stop = streamPull(ctx, func(c context.Context, emit func(build.Change) error) error {
+			return walkSite(c, dirs["site"], emit)
+		})
+	} else {
+		next, stop = streamPull(ctx, func(c context.Context, emit func(build.Change) error) error {
+			return walkRecords(c, recordsPath, emit)
+		})
+	}
+	defer stop()
+
+	plan, err := build.PrepareStream(ctx, store, *complete, next, options)
 	if err != nil {
 		return nil, nil, nil, errors.Join(err, cleanup())
 	}
@@ -163,52 +155,27 @@ func cliPreparation(ctx context.Context, name string, args []string) (*state.Sto
 }
 
 func planResult(p *build.Plan) map[string]any {
-	return map[string]any{"lineage": p.Pointer.Lineage, "revision": p.Pointer.Revision, "manifest": p.Pointer.Manifest.Path(), "uploads": len(p.Public) + len(p.ClientFiles), "released": len(p.Released), "counters": p.Counters, "unchanged": p.Unchanged}
+	var written uint64
+	for _, n := range p.Counters.ObjectsWritten {
+		written += n
+	}
+	return map[string]any{
+		"lineage":   p.Pointer.Lineage,
+		"revision":  p.Pointer.Revision,
+		"manifest":  p.Pointer.Manifest.Path(),
+		"uploads":   int(written) + len(p.ClientFiles),
+		"counters":  p.Counters,
+		"unchanged": p.Unchanged,
+	}
 }
 
 func runPrepare(ctx context.Context, args []string, stdout io.Writer) (err error) {
-	store, plan, cleanup, err := cliPreparation(ctx, "prepare", args)
+	_, plan, cleanup, err := cliPreparation(ctx, "prepare", args)
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, cleanup()) }()
-	if _, err := build.SavePlan(ctx, store, plan); err != nil {
-		return err
-	}
 	return emit(stdout, planResult(plan))
-}
-
-func finishCLIPlan(ctx context.Context, store *state.Store, receipt *state.Receipt, raw []byte) error {
-	return store.WithLock(ctx, func(tx *state.Locked) error {
-		if receipt != nil {
-			if err := tx.Commit(*receipt); err != nil {
-				return err
-			}
-		}
-		return tx.RemovePlanIf(raw)
-	})
-}
-
-func publishCLIPlan(ctx context.Context, store *state.Store, plan *build.Plan, raw []byte) (*state.Receipt, error) {
-	if plan.Unchanged {
-		return nil, finishCLIPlan(ctx, store, nil, raw)
-	}
-	host, err := publish.NewLocalHost(ctx, store.OutputDir(), publish.LocalHostOptions{})
-	if err != nil {
-		return nil, err
-	}
-	defer host.Close()
-	receipt, err := publish.Publish(ctx, store, host, plan, publish.Options{Verify: publish.VerifyCandidate})
-	if err != nil {
-		return nil, err
-	}
-	if receipt == nil || !receipt.Verified || receipt.DryRun {
-		return nil, fail("invalid_plan", "publication returned no verified receipt")
-	}
-	if err := finishCLIPlan(ctx, store, receipt, raw); err != nil {
-		return nil, err
-	}
-	return receipt, nil
 }
 
 func runUpdate(ctx context.Context, args []string, stdout io.Writer) (err error) {
@@ -220,9 +187,6 @@ func runUpdate(ctx context.Context, args []string, stdout io.Writer) (err error)
 	result := planResult(plan)
 	result["receipt"] = nil
 	if plan.DryRun {
-		if err := publish.CheckPlan(ctx, store, plan); err != nil {
-			return err
-		}
 		result["dry_run"] = true
 		result["report"] = map[string]any{"checked": true, "verified": false}
 		return emit(stdout, result)
@@ -230,111 +194,49 @@ func runUpdate(ctx context.Context, args []string, stdout io.Writer) (err error)
 	if plan.Unchanged {
 		return emit(stdout, result)
 	}
-	raw, err := build.SavePlan(ctx, store, plan)
-	if err != nil {
-		return err
-	}
-	receipt, err := publishCLIPlan(ctx, store, plan, raw)
+	receipt, err := publish.Publish(ctx, store, plan, publish.Options{})
 	if err != nil {
 		return err
 	}
 	result["receipt"] = receipt
-	result["report"] = map[string]any{"verified": true}
+	result["report"] = map[string]any{"verified": receipt != nil}
 	return emit(stdout, result)
 }
 
-func cliStoreFlags(name string, args []string, allowDry bool) (*state.Store, bool, error) {
-	f := newFlags(name)
-	private, out := f.str("state", "", true), f.str("out", "", true)
-	var dry *bool
-	if allowDry {
-		dry = f.boolean("dry-run")
-	}
+func runPublish(ctx context.Context, args []string, stdout io.Writer) error {
+	f := newFlags("publish")
+	private, indexDir := f.str("state", "", true), f.str("index-dir", "", true)
+	dry := f.boolean("dry-run")
 	if _, err := f.parse(args, 0, 0); err != nil {
-		return nil, false, err
+		return err
 	}
-	dirs, err := resolveCLIDirs(map[string]string{"state": private.v, "out": out.v})
-	if err != nil {
-		return nil, false, err
-	}
-	store, err := state.Open(dirs["state"], dirs["out"])
-	return store, dry != nil && *dry, err
-}
-
-func runPublish(ctx context.Context, args []string, stdout io.Writer) (err error) {
-	store, dry, err := cliStoreFlags("publish", args, true)
+	dirs, err := resolveCLIDirs(map[string]string{"state": private.v, "index-dir": indexDir.v})
 	if err != nil {
 		return err
 	}
-	raw, err := store.ReadPlan(ctx)
+	store, err := state.Open(dirs["state"], dirs["index-dir"])
+	if err != nil {
+		return err
+	}
+	plan, raw, err := build.LoadSavedPlan(ctx, store)
 	if err != nil {
 		return err
 	}
 	if raw == nil {
 		return fail(codeNothingStaged, "no preparation handoff")
 	}
-	plan, err := build.DecodePlan(ctx, store, raw)
-	if err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, plan.Close()) }()
 	result := planResult(plan)
 	result["receipt"] = nil
-	if dry {
-		if err := publish.CheckPlan(ctx, store, plan); err != nil {
-			return err
-		}
+	if *dry {
 		result["dry_run"] = true
 		result["report"] = map[string]any{"checked": true, "verified": false}
 		return emit(stdout, result)
 	}
-	receipt, err := publishCLIPlan(ctx, store, plan, raw)
+	receipt, err := publish.Publish(ctx, store, plan, publish.Options{})
 	if err != nil {
 		return err
 	}
 	result["receipt"] = receipt
-	result["report"] = map[string]any{"verified": receipt != nil && receipt.Verified}
+	result["report"] = map[string]any{"verified": receipt != nil}
 	return emit(stdout, result)
-}
-
-func runRecover(ctx context.Context, args []string, stdout io.Writer) error {
-	store, _, err := cliStoreFlags("recover", args, false)
-	if err != nil {
-		return err
-	}
-	raw, readErr := store.ReadPlan(ctx)
-	if readErr != nil {
-		raw = nil
-	}
-	host, err := publish.NewLocalHost(ctx, store.OutputDir(), publish.LocalHostOptions{})
-	if err != nil {
-		return err
-	}
-	defer host.Close()
-	receipt, err := publish.Recover(ctx, store, host, publish.Options{Verify: publish.VerifyCandidate})
-	if err != nil {
-		return err
-	}
-	if receipt != nil {
-		if err := finishCLIPlan(ctx, store, receipt, raw); err != nil {
-			return err
-		}
-	}
-	return emit(stdout, map[string]any{"receipt": receipt, "recovered": receipt != nil})
-}
-
-func runRollback(ctx context.Context, args []string, stdout io.Writer) error {
-	store, _, err := cliStoreFlags("rollback", args, false)
-	if err != nil {
-		return err
-	}
-	host, err := publish.NewLocalHost(ctx, store.OutputDir(), publish.LocalHostOptions{})
-	if err != nil {
-		return err
-	}
-	defer host.Close()
-	if err := publish.Rollback(ctx, store, host); err != nil {
-		return err
-	}
-	return emit(stdout, map[string]any{"rolled_back": true})
 }

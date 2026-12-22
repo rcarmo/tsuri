@@ -223,7 +223,7 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 		return
 	}
 	state, out := filepath.Join(o.Work, "state"), filepath.Join(o.Work, "public")
-	initial := []string{"prepare", "--state", state, "--out", out, "--site", site, "--complete", "--lineage", "refcorpus"}
+	initial := []string{"prepare", "--state", state, "--index-dir", out, "--site", site, "--complete", "--lineage", "refcorpus"}
 	if o.Metadata != "" {
 		initial = append(initial, "--metadata", o.Metadata)
 	}
@@ -317,7 +317,7 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 				return
 			}
 		}
-		op, e = runner.operation(ctx, fmt.Sprintf("%s:%d", batch.Kind, batch.Count), []string{"prepare", "--state", state, "--out", out, "--records", input, "--lineage", "refcorpus"}, state, out)
+		op, e = runner.operation(ctx, fmt.Sprintf("%s:%d", batch.Kind, batch.Count), []string{"prepare", "--state", state, "--index-dir", out, "--records", input, "--lineage", "refcorpus"}, state, out)
 		report.Operations = append(report.Operations, op)
 		if e != nil {
 			err = e
@@ -331,7 +331,7 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 		}
 	}
 	for _, q := range measurementQueries(g) {
-		args := []string{"search", "--out", out, "--profile", q.profile, "--limit", "10"}
+		args := []string{"search", "--index-dir", out, "--profile", q.profile, "--limit", "10"}
 		if o.Trace {
 			args = append(args, "--trace")
 		}
@@ -378,7 +378,7 @@ func Measure(ctx context.Context, o MeasureOptions) (report MetricsReport, err e
 	}
 	if o.Trace {
 		q := measurementQueries(g)[0]
-		args := []string{"search", "--out", out, "--profile", q.profile, "--limit", "1", "--trace", q.text}
+		args := []string{"search", "--index-dir", out, "--profile", q.profile, "--limit", "1", "--trace", q.text}
 		cmd, raw, e := runner.run(ctx, args...)
 		if e != nil {
 			err = e

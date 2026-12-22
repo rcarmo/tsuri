@@ -253,3 +253,50 @@ func TestReplaceHeadDeleteAndLock(t *testing.T) {
 	}
 	unlock()
 }
+
+func TestPutBatchPreservesExistingAndSyncsPerDirectory(t *testing.T) {
+	var syncs int
+	dir := filepath.Join(t.TempDir(), "batch")
+	w, err := Open(context.Background(), dir, func(ev string) error {
+		if ev == "immutable-directory-synced" {
+			syncs++
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+
+	p1 := "objects/" + string(sampleDigest('1')) + ".cbor.gz"
+	p2 := "objects/" + string(sampleDigest('2')) + ".cbor.gz"
+	m1 := "manifests/" + string(sampleDigest('3')) + ".cbor.gz"
+	written, totalBytes, err := w.PutBatch([]BatchFile{
+		{Path: p1, Bytes: []byte("one")},
+		{Path: p2, Bytes: []byte("two-bytes")},
+		{Path: m1, Bytes: []byte("manifest")},
+	})
+	if err != nil || written != 3 || totalBytes != int64(len("one")+len("two-bytes")+len("manifest")) {
+		t.Fatalf("PutBatch initial = (%d, %d, %v)", written, totalBytes, err)
+	}
+	if syncs != 1 {
+		t.Fatalf("batch directory sync events = %d, want 1", syncs)
+	}
+	if !w.HasObject(p1, 3) || w.HasObject(p1, 4) {
+		t.Fatal("HasObject size check mismatch")
+	}
+
+	oldTime := time.Date(2021, 1, 2, 3, 4, 5, 0, time.UTC)
+	fullP1 := filepath.Join(dir, filepath.FromSlash(p1))
+	if err := os.Chtimes(fullP1, oldTime, oldTime); err != nil {
+		t.Fatal(err)
+	}
+	written, totalBytes, err = w.PutBatch([]BatchFile{{Path: p1, Bytes: []byte("one")}})
+	if err != nil || written != 0 || totalBytes != 0 {
+		t.Fatalf("PutBatch existing = (%d, %d, %v), want (0, 0, nil)", written, totalBytes, err)
+	}
+	st, err := os.Stat(fullP1)
+	if err != nil || !st.ModTime().Equal(oldTime) {
+		t.Fatalf("PutBatch touched existing mtime: got %v, want %v", st.ModTime(), oldTime)
+	}
+}

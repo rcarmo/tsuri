@@ -30,6 +30,10 @@ func compareOccurrences(a, b TermOccurrence) int {
 // BuildTermsStream assembles a profile's terms tree from occurrences ordered
 // by key, field and document ID.
 func BuildTermsStream(ctx context.Context, profile string, next func() (TermOccurrence, bool, error), sink func(tree.Object) error) (format.Root, error) {
+	return BuildTermsStreamObserved(ctx, profile, next, sink, nil)
+}
+
+func BuildTermsStreamObserved(ctx context.Context, profile string, next func() (TermOccurrence, bool, error), sink func(tree.Object) error, onTerm func(format.Term) error) (format.Root, error) {
 	if err := ctx.Err(); err != nil {
 		return format.Root{}, err
 	}
@@ -78,7 +82,6 @@ func BuildTermsStream(ctx context.Context, profile string, next func() (TermOccu
 		if !have {
 			return tree.Item{}, false, nil
 		}
-		singletons.reset()
 		key, field := pending.Term.Key, pending.Field
 		head := pending
 		if started && compareOccurrences(previous, head) >= 0 {
@@ -187,7 +190,7 @@ func BuildTermsStream(ctx context.Context, profile string, next func() (TermOccu
 					last = p.DocDelta
 					count++
 				}
-				item, err := pc.Item(p)
+				item, err := pc.TrustedItem(p)
 				return item, err == nil, err
 			}, sink)
 			if err != nil {
@@ -196,7 +199,12 @@ func BuildTermsStream(ctx context.Context, profile string, next func() (TermOccu
 			term.DF = count
 			term.Body = format.PostingBody{Chunked: true, Root: root}
 		}
-		item, err := collection.Item(term)
+		if onTerm != nil {
+			if err := onTerm(term); err != nil {
+				return tree.Item{}, false, err
+			}
+		}
+		item, err := collection.TrustedItem(term)
 		return item, err == nil, err
 	}
 	return tree.BuildStream(ctx, collection, nextTerm, sink)

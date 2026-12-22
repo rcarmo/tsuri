@@ -4,95 +4,13 @@ import (
 	"context"
 	"fmt"
 	"math"
-	"reflect"
-	"sort"
 	"strings"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/format"
 )
 
-func TestSC071VariableSizedRows(t *testing.T) {
-	if testing.Short() {
-		t.Skip("full suite")
-	}
-	c := Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
-	makeTerm := func(key string, size int) Item {
-		item, e := c.Item(format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: 9999, WordCount: 1, Surfaces: []string{strings.Repeat("a", size)}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}})
-		if e != nil {
-			t.Fatal(e)
-		}
-		return item
-	}
-	var items []Item
-	for i := 0; i < 700; i++ {
-		items = append(items, makeTerm(fmt.Sprintf("t%04d", i), 20+i*97%1800))
-	}
-	built, e := Build(testContext, c, items)
-	if e != nil {
-		t.Fatal(e)
-	}
-	root, objects := built.Root, built.Objects
-	for iteration := 0; iteration < 45; iteration++ {
-		index := (iteration * 137) % len(items)
-		key, _, _ := strings.Cut(items[index].Key().Text, "\x00")
-		size := 10
-		if iteration%2 == 0 {
-			size = 22000
-		}
-		row := makeTerm(key, size)
-		changes := []Mutation{{Key: row.Key(), Item: &row}}
-		items[index] = row
-		// The adjacent deletion can change a maximum-size cut immediately before
-		// the edited item, including when it is the first row of an old chunk.
-		if iteration%3 == 0 && index > 0 {
-			changes = append(changes, Mutation{Key: items[index-1].Key()})
-			items = append(items[:index-1:index-1], items[index:]...)
-		}
-		sort.Slice(changes, func(i, j int) bool { return format.Compare(changes[i].Key, changes[j].Key) < 0 })
-		edited, e := Edit(testContext, objectSource(objects), c, root, changes)
-		if e != nil {
-			t.Fatalf("iteration %d: %v", iteration, e)
-		}
-		full, e := Build(testContext, c, items)
-		if e != nil || !sameRoot(edited.Root, full.Root) {
-			t.Fatalf("iteration %d: size-dependent edit is not canonical: %v", iteration, e)
-		}
-		objects = append(objects, edited.Objects...)
-		root = edited.Root
-	}
-}
-func TestSC071RootCollapse(t *testing.T) {
-	if testing.Short() {
-		t.Skip("full suite")
-	}
-	c := keyCollection()
-	items := keyItems(t, 8000)
-	built, e := Build(testContext, c, items)
-	if e != nil {
-		t.Fatal(e)
-	}
-	changes := make([]Mutation, len(items)-8)
-	for i := range changes {
-		changes[i] = Mutation{Key: items[i].Key()}
-	}
-	edited, e := Edit(testContext, objectSource(built.Objects), c, built.Root, changes)
-	if e != nil {
-		t.Fatal(e)
-	}
-	full, e := Build(testContext, c, items[len(items)-8:])
-	if e != nil || !sameRoot(edited.Root, full.Root) || edited.Root.Level != 1 {
-		t.Fatalf("root did not collapse canonically: %+v %v", edited.Root, e)
-	}
-	delta, e := Diff(testContext, unionSource(built.Objects, edited.Objects), c, built.Root, edited.Root)
-	if e != nil || !reflect.DeepEqual(delta, deltaOracle(built.Objects, full.Objects)) {
-		t.Fatal("height-changing diff", e)
-	}
-}
 func TestSC070ContextAndShape(t *testing.T) {
-	if testing.Short() {
-		t.Skip("full suite")
-	}
 	c := keyCollection()
 	rows := keyItems(t, 3)
 	b := builder{ctx: testContext, collection: c, objects: map[format.Digest]Object{}}
@@ -130,23 +48,74 @@ func TestSC070ContextAndShape(t *testing.T) {
 		t.Fatalf("aggregate overflow: %v", e)
 	}
 }
+
 func TestSC070ItemOwnership(t *testing.T) {
-	if testing.Short() {
-		t.Skip("full suite")
-	}
 	c := Collection{Role: format.RoleStats, Context: format.Context{Profile: "en"}, FieldCount: 2}
 	row := format.StatRow{DocDelta: 0, Fields: []format.FieldWords{{Field: 0, Words: 7}, {Field: 1, Words: 1}}}
 	item, e := c.Item(row)
 	if e != nil {
 		t.Fatal(e)
 	}
-	row.Fields[0].Words = 1000
-	data := item.CBOR()
-	data[0] ^= 255
-	aggregate := item.Aggregate()
-	aggregate[1] = 1000
+	row.Fields[0].Words = 999
 	v, e := c.Value(item)
-	if e != nil || v.(format.StatRow).Fields[0].Words != 7 || item.Aggregate()[1] != 7 {
-		t.Fatal("item retained caller-owned memory", e)
+	if e != nil || v.(format.StatRow).Fields[0].Words != 7 {
+		t.Fatalf("caller mutation changed item: %+v %v", v, e)
 	}
+	item.CBOR()[0] ^= 0xff
+	v, e = c.Value(item)
+	if e != nil || v.(format.StatRow).Fields[0].Words != 7 {
+		t.Fatalf("borrowed CBOR mutated item: %+v %v", v, e)
+	}
+	item.Aggregate()[0] = 999
+	if item.Aggregate()[0] != 1 {
+		t.Fatal("borrowed aggregate mutated item")
+	}
+}
+
+func cloneRoot(root format.Root) format.Root {
+	out := root
+	out.Entries = append([]format.Entry(nil), root.Entries...)
+	for i := range out.Entries {
+		out.Entries[i].Aggregate = append([]uint64(nil), root.Entries[i].Aggregate...)
+	}
+	return out
+}
+
+func layoutItem(t *testing.T, c Collection, index, revision int) Item {
+	t.Helper()
+	id := uint32(index * 13)
+	key := fmt.Sprintf("k%06d", index)
+	digest := format.Digest(strings.Repeat("a", 64))
+	fragment := format.Descriptor{Kind: format.KindFragment, Digest: digest, StoredSize: 100, DecodedSize: 200}
+	posting := format.Posting{DocDelta: id, WordCount: 300, Surfaces: []string{key}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(revision % 200)}}}}
+	var value any
+	switch c.Role {
+	case format.RoleTerms:
+		value = format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{posting}}}
+	case format.RolePostings:
+		value = posting
+	case format.RoleFilters:
+		value = format.Membership{Field: "tag", Value: key, Count: 1, Body: format.MemberBody{Docs: []uint32{uint32(index + revision)}}}
+	case format.RoleMembers:
+		value = id
+	case format.RoleStats:
+		value = format.StatRow{DocDelta: id, Fields: []format.FieldWords{{Field: 0, Words: uint32(revision + index)}, {Field: 1, Words: 2}}}
+	case format.RoleValues:
+		value = format.ValueRow{DocDelta: id, URL: fmt.Sprintf("/%s/%d", key, revision), Fragment: fragment}
+	case format.RoleSorts:
+		value = format.SortRow{DocDelta: id, Value: fmt.Sprintf("%s-%d", key, revision)}
+	case format.RoleDocs:
+		value = format.DocRecord{DocID: id, SourceKey: key, Fingerprint: digest, Profile: "en", URL: fmt.Sprintf("/%s/%d", key, revision), FieldKeys: []format.FieldKeys{{Field: "body", Keys: []string{key}}, {Field: "title"}}, Fragment: fragment}
+	case format.RoleKeys:
+		value = format.KeyRow{SourceKey: key, DocID: uint32(index + revision)}
+	case format.RoleIntervals:
+		value = format.IntervalRow{Digest: format.Digest(fmt.Sprintf("%064x", index)), Intervals: []format.Interval{{Added: uint64(revision + 1)}}}
+	default:
+		t.Fatal("unsupported fixture role", c.Role)
+	}
+	item, err := c.Item(value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return item
 }
