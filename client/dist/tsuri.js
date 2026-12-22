@@ -2,7 +2,7 @@
 // file against the search head, imports it and calls start(). The build
 // writes the digests of the other client assets below, so they are
 // verified before they run.
-const ASSETS = {"core.wasm":{"digest":"952fcacbeb5cf4049bbbff3e586f7f0bb3b2dbe4da0c0e53f31d9960a1021e64","size":866656},"wasm_exec.js":{"digest":"ff6c5cf42d1d932d3a5045bebc0807bf2e86d4dde5b1fd7db55fae5cb8b6d62f","size":3955},"worker.js":{"digest":"539c0acac7c97fb3ba485ecc92a724827b26b0d35352c18074bfb36836208483","size":15460}};
+const ASSETS = {"core.wasm":{"digest":"60842b30b917aaa280e174f802a677d03bcd1240254c04c8e9cb72891530d2a4","size":892555},"wasm_exec.js":{"digest":"ff6c5cf42d1d932d3a5045bebc0807bf2e86d4dde5b1fd7db55fae5cb8b6d62f","size":3955},"worker.js":{"digest":"539c0acac7c97fb3ba485ecc92a724827b26b0d35352c18074bfb36836208483","size":15460}};
 const SUPPORTED_MAJOR = 3;
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -283,7 +283,9 @@ async function startClient({ headURL, head, headText, assetBase, profile }) {
     analyseQuery: (text, profile) => call('analyseQuery', String(text), String(profile)).then(JSON.parse),
     async search(text, options) {
       const o = options || {};
-      const opts = { profile: o.profile || (profiles.length === 1 ? profiles[0] : '') };
+      const opts = {};
+      if (Array.isArray(o.profiles) && o.profiles.length > 0) opts.profiles = o.profiles;
+      else opts.profile = o.profile || (profiles.length === 1 ? profiles[0] : '');
       if (o.filters) opts.filters = o.filters;
       if (o.sort) opts.sort = o.sort;
       if (o.facets) opts.facets = true;
