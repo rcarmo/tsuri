@@ -17,6 +17,9 @@ import (
 )
 
 func TestPublicationVerificationFailures(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"native", "manifest", "foreign-before", "foreign-after", "head-read"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
@@ -72,6 +75,9 @@ func TestPublicationVerificationFailures(t *testing.T) {
 	}
 }
 func TestPublicationRecoveryReconcilesParentAndForeign(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"parent", "foreign", "uncertain-applied"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
@@ -117,6 +123,9 @@ func TestPublicationRecoveryReconcilesParentAndForeign(t *testing.T) {
 	}
 }
 func TestPublicationRollbackRevokesVerifiedReceipt(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, p, h, o := protocolFixture(t)
 	receipt, e := Publish(ctx, s, h, p, o)
@@ -145,6 +154,9 @@ func TestPublicationRollbackRevokesVerifiedReceipt(t *testing.T) {
 	phase(t, s, "")
 }
 func TestPublicationRollbackForeignAndUncertain(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"foreign", "precondition", "applied", "parent-stays"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
@@ -198,6 +210,9 @@ func TestPublicationRollbackForeignAndUncertain(t *testing.T) {
 	}
 }
 func TestPublicationNoOpAndStoredCandidateBinding(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, p, h, o := protocolFixture(t)
 	receipt, e := Publish(ctx, s, h, p, o)
@@ -236,6 +251,9 @@ func TestPublicationNoOpAndStoredCandidateBinding(t *testing.T) {
 	}
 }
 func TestPublicationRepeatedVerifiedRecovery(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, p, h, o := protocolFixture(t)
 	first, e := Publish(ctx, s, h, p, o)
@@ -251,6 +269,9 @@ func TestPublicationRepeatedVerifiedRecovery(t *testing.T) {
 	}
 }
 func TestPublicationDurableFailureMatrix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	var events []state.Event
 	s, p, h, o := protocolFixture(t)
@@ -313,6 +334,9 @@ func TestPublicationDurableFailureMatrix(t *testing.T) {
 }
 
 func TestPublicationMissingPublishedHeadIsConflict(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, p, h, o := protocolFixture(t)
 	receipt, err := Publish(ctx, s, h, p, o)
@@ -351,6 +375,9 @@ func TestPublicationMissingPublishedHeadIsConflict(t *testing.T) {
 	}
 }
 func TestPublicationRollbackDurableFailureMatrix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	var events []state.Event
 	s, p, h, o := protocolFixture(t)
@@ -410,6 +437,9 @@ func TestPublicationRollbackDurableFailureMatrix(t *testing.T) {
 }
 
 func TestPublicationRequiresDurableCandidateObjects(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, private := range []bool{false, true} {
 		t.Run(strconv.FormatBool(private), func(t *testing.T) {
 			ctx := context.Background()
@@ -437,6 +467,9 @@ func TestPublicationRequiresDurableCandidateObjects(t *testing.T) {
 }
 
 func TestPublicationRecoveryRequiresDurableCandidateObjects(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, private := range []bool{false, true} {
 		t.Run(strconv.FormatBool(private), func(t *testing.T) {
 			ctx := context.Background()
@@ -464,6 +497,9 @@ func TestPublicationRecoveryRequiresDurableCandidateObjects(t *testing.T) {
 }
 
 func TestPublicationPrivateDeltaSparseBound(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, _, doc, o := preparedEnvelope(t)
 	docs := make([]build.Document, 512)

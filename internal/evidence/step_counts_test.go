@@ -7,9 +7,12 @@ import (
 
 func TestEvidenceStepCounts(t *testing.T) {
 	for _, result := range []string{"failed", "passed"} {
-		base := Run{Result: result, Revision: strings.Repeat("a", 40), Clean: true, Command: "make test-focused",
-			Environment: Environment{OSArch: "linux/amd64", Go: "go1.27.1", Runner: "go test"},
-			Fixtures:    map[string]string{"fixture.txt": strings.Repeat("b", 64)}, Assertions: map[string]string{"A-SC001-001": result},
+		base := Run{
+			Result:      result,
+			Revision:    strings.Repeat("a", 40),
+			Clean:       true,
+			Command:     "make test-focused",
+			Environment: Environment{OSArch: "linux/arm64", Go: "go1.27.3", Runner: "go test"},
 		}
 		if result == "failed" {
 			base.ExitCode = 1
@@ -18,7 +21,7 @@ func TestEvidenceStepCounts(t *testing.T) {
 			base.Steps = Steps{Passed: 1}
 		}
 		t.Run(result, func(t *testing.T) {
-			if err := checkRun("SC-001", &base); err != nil {
+			if err := checkRun(&base); err != nil {
 				t.Fatalf("valid counts rejected: %v", err)
 			}
 			for _, name := range []string{"passed", "failed", "skipped", "undefined", "pending", "cancellation"} {
@@ -39,7 +42,7 @@ func TestEvidenceStepCounts(t *testing.T) {
 						run.Steps.Undefined = -1
 						run.Steps.Pending = 1
 					}
-					if err := checkRun("SC-001", &run); err == nil {
+					if err := checkRun(&run); err == nil {
 						t.Fatal("invalid counts accepted")
 					}
 					if passedSteps(run.Steps) {

@@ -13,6 +13,9 @@ import (
 
 // This runner executes the two durable reuse steps, not full SC-029.
 func TestFieldPrepareReuseScenario(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	raw, err := os.ReadFile("../../specs/features/searchable-text.feature")
 	if err != nil {
 		t.Fatal(err)

@@ -16,6 +16,9 @@ func indexObservationFixture() indexObservation {
 	return indexObservation{first: map[string][]byte{"head.json": []byte("head"), "object": []byte("stored")}, second: map[string][]byte{"head.json": []byte("head"), "object": []byte("stored")}, again: map[string][]byte{"head.json": []byte("head"), "object": []byte("stored")}, expected: []string{"head.json", "object"}, written: []string{"head.json", "object"}, verified: []string{"head.json", "object"}, headUnchanged: true, queries: queries, termsLeaves: 3, requests: []string{"terms"}, route: []string{"terms"}, response: search.Response{Total: 1, Results: []search.Result{{DocID: 0}}}, data: search.Result{DocID: 0, URL: "/boats/"}, fragment: &format.Fragment{DocID: 0, URL: "/boats/", Text: "boats"}}
 }
 func TestIndexFixtureContracts(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	w := &indexWorld{root: "../.."}
 	defer func() {
 		if w.tmp != "" {

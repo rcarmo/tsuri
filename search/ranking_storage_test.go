@@ -171,14 +171,23 @@ func measureRankingStorage(t *testing.T, mode string, maxAllocs, maxBytes int64)
 }
 
 func TestFieldRankSingleClauseBorrowsScratchCost(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	measureRankingStorage(t, "dense", 11000, 0)
 }
 func TestRankSparseConjunctionStorage(t *testing.T) { measureRankingStorage(t, "conjunction", 100, 0) }
 func TestFieldSparseCrossClauseStorage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	measureRankingStorage(t, "cross-field", 0, 512<<10)
 }
 
 func TestRankingStorageOwnership(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"dense", "conjunction", "cross-field"} {
 		t.Run(mode, func(t *testing.T) {
 			c := rankingStorageFixture(mode, true)
@@ -234,6 +243,9 @@ func TestRankingStorageOwnership(t *testing.T) {
 }
 
 func TestRankingStorageReviewedMismatches(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"dense", "conjunction", "cross-field"} {
 		c := rankingStorageFixture(mode, false)
 		for _, fault := range []string{"total", "id", "score", "nan", "position", "weight", "field", "length", "capacity", "missing"} {
@@ -273,6 +285,9 @@ func TestRankingStorageReviewedMismatches(t *testing.T) {
 }
 
 func TestRankingStorageInvalidStatistics(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, fault := range []string{"full-df-before-intersection", "zero-total", "missing-length", "zero-length", "cancelled"} {
 		t.Run(fault, func(t *testing.T) {
 			c := rankingStorageFixture("cross-field", false)

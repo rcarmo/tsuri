@@ -8,6 +8,9 @@ import (
 )
 
 func TestLayoutScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	asserted := false
 	done := func() error {
 		if !asserted {

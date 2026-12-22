@@ -317,6 +317,9 @@ func TestPublicationRejectsMissingVerifierAndDryRun(t *testing.T) {
 	}
 }
 func TestPublicationScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	tests := map[string]func(*testing.T){"A-SC074-P001": protocolSuccess, "A-SC074-P002": protocolUploadRetry, "A-SC074-P003": protocolRecovery, "A-SC074-P004": protocolUncertain, "A-SC074-P005": protocolRollback, "A-SC074-P006": TestPublicationRollbackRevokesVerifiedReceipt, "A-SC074-P007": TestPublicationAbruptFailureMatrix, "A-SC074-P008": TestPublicationRequiresDurableCandidateObjects}
 	suite := godog.TestSuite{Name: "publication-protocol", ScenarioInitializer: func(sc *godog.ScenarioContext) {
 		sc.Step(`^a prepared publication candidate$`, func() error { return nil })

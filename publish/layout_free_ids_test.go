@@ -18,6 +18,9 @@ import (
 // TestSC075FreeIDAllocationWithoutScan measures document-tree fetches during
 // actual allocation after publication, removal and expiry of the old reader.
 func TestSC075FreeIDAllocationWithoutScan(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	base := t.TempDir()
 	s, err := state.Open(filepath.Join(base, "private"), filepath.Join(base, "public"))

@@ -13,6 +13,9 @@ import (
 
 // TestFieldRetainScenario executes the three retained-posting/scalar storage steps only.
 func TestFieldRetainScenario(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	const path = "../../specs/features/searchable-text.feature"
 	raw, err := os.ReadFile(path)
 	if err != nil {

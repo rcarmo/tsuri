@@ -15,6 +15,9 @@ import (
 )
 
 func TestInitialVerificationTermLifetime(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s, p, _, _ := preparedEnvelope(t)
 	e, err := checkEnvelope(context.Background(), s, p)
 	if err != nil {
@@ -48,6 +51,9 @@ func TestInitialVerificationTermLifetime(t *testing.T) {
 }
 
 func TestSpooledVerificationDocumentLifetime(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s, p, _, _ := spooledPlanFixtureWithCount(t, 1440)
 	scratch := t.TempDir()
 	t.Setenv("TMPDIR", scratch)
@@ -80,6 +86,9 @@ func TestSpooledVerificationDocumentLifetime(t *testing.T) {
 }
 
 func TestSpooledVerificationDocumentScratchFailures(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"unavailable", "removed", "altered", "cancelled"} {
 		t.Run(mode, func(t *testing.T) {
 			s, p, _, _ := spooledPlanFixtureWithCount(t, 1440)
@@ -143,6 +152,9 @@ func TestSpooledVerificationDocumentScratchFailures(t *testing.T) {
 }
 
 func TestInitialVerificationExternalTerms(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s, p, _, _ := preparedEnvelope(t)
 	scratch := t.TempDir()
 	t.Setenv("TMPDIR", scratch)

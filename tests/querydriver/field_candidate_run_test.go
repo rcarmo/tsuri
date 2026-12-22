@@ -3,6 +3,9 @@ package querydriver
 import "testing"
 
 func TestFieldCandidateNativeExecution(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, tc := range []struct{ id, name string }{
 		{"A-SC029-067", "TestFieldClauseTrackingStorage"},
 		{"A-SC029-068", "TestFieldSingleUnitDirectStorage"},

@@ -11,6 +11,9 @@ import (
 )
 
 func TestOutputInitialFaults(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	output, files := fixtureOutput(t, 1)
 	points := []string{}
 	seen := map[string]bool{}
@@ -60,6 +63,9 @@ func TestOutputInitialFaults(t *testing.T) {
 }
 
 func TestOutputConcurrentDestinations(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	output, files := fixtureOutput(t, 1)
 	directories := make([]string, 8)
 	for i := range directories {
@@ -87,6 +93,9 @@ func TestOutputConcurrentDestinations(t *testing.T) {
 }
 
 func TestOutputPreservesForeignFiles(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	output, files := fixtureOutput(t, 1)
 	directory := t.TempDir()
 	foreign := filepath.Join(directory, ".tsuri-output-foreign.tmp")

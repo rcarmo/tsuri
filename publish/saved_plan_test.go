@@ -9,6 +9,9 @@ import (
 )
 
 func TestSavedPlanPublicationBoundary(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, p, doc, options := preparedEnvelope(t)
 	reopen := func(p *build.Plan) *build.Plan {

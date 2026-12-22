@@ -9,6 +9,9 @@ import (
 
 // These staged scenarios establish sort collection edits, not query ordering.
 func TestSortEditScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	passed := false
 	run := func(name string, check func(*testing.T)) error {
 		passed = t.Run(name, check)

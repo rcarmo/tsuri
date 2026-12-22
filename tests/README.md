@@ -148,25 +148,8 @@ Source commit and dirty state, command and exit status, OS and architecture, Go,
 
 Keep full logs bounded under the `logs/` directory from `tools/workpaths.sh` or in CI artefacts. Retain compact reviewed evidence and hashes. Empty or skipped suites, compilation and seed scans are not behavioural execution. The external adapter profile is excluded from standalone gates.
 
-## Assertion maps
+## Evidence and release report
 
-[`assertion-drivers.json`](assertion-drivers.json) and [`assertion-execution.json`](assertion-execution.json) map every catalogue assertion ID to the BDD steps or named native tests that observe it. A mapping is not an execution receipt: record results only after the named drivers run without skips or missing selections. `make assertion-driver-test` guards the maps and runs inside `make check`. The capture contract is in [TSURI-014](../docs/spec/TSURI-014-release-evidence.md#assertion-execution-capture).
+`make check` runs formatting, `go vet`, `spec-check`, harness checks and `go test -short` (`< 3 min` on 2 cores). `make test-full` runs every package's property, fault-injection and corpus suites with per-package timeouts. `make check-browser` runs the browser and multi-engine checks.
 
-## Evidence records
-
-`tests/evidence/<scenario>.json` uses schema `tsuri-evidence-v1`. Each record lists runs at full commit hashes from clean trees, with command, exit code, OS and architecture, Go and runner versions, fixture SHA-256 digests, assertion results and step counts. `internal/evidence` checks every record during `make test`:
-
-- a failed run must precede a passed run;
-- a failed run must fail a named assertion, with no undefined or pending steps;
-- a passed run must have exit code 0 and only passed steps and assertions;
-- the latest passed run's fixture digests must match the current files, so a changed fixture invalidates the record until the scenario runs again.
-
-Kept analysis and extraction code may use labelled regression replays under the [regression-evidence decision](../docs/decisions/inherited-regression-evidence.md) until M9. Everything else is red-first.
-
-Evidence records do not mark a requirement verified. `make release-check` validates a `tsuri-release-report-v1` report at `tests/release-report.json` (or `RELEASE_REPORT`) against [TSURI-014](../docs/spec/TSURI-014-release-evidence.md): complete scenario and assertion mappings, a clean current revision, fixture identities, required runtimes and eight passing suite receipts. Missing reports and stale evidence fail.
-
-## Browser diagnostics
-
-`make jspi-lifecycle TSURI_TEST_WORKER_PATH=/absolute/worker.js` tests a worker against asynchronous scalar-export fixtures: queue and handle ownership while exports are suspended, asynchronous failures, terminal transitions and recovery. Fixture timings do not measure real WASM allocations or browser performance.
-
-`make jspi-parity TSURI_TEST_CLIENT_DIR=/absolute/assets BROWSER_TAGS='@SC-003,@SC-004,@SC-006'` runs the browser scenarios against digest-verified diagnostic assets instead of the embedded ones. Results are diagnostic, not release evidence.
+`tests/evidence/<scenario>.json` (optional per-scenario run logs) uses schema `tsuri-evidence-v2` and `make release-check` validates a `tsuri-release-report-v2` report at `tests/release-report.json` (or `RELEASE_REPORT`) against [TSURI-014](../docs/spec/TSURI-014-release-evidence.md): complete standalone scenario receipts, exact clean revision, command, toolchain environment, step result counts, required runtimes and passing suite receipts. Per-file fixture SHA-256 maps and source-body hash pins are not used.

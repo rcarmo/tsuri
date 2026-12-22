@@ -21,6 +21,9 @@ import (
 // TestSC070FullGenerationTransitions audits each incremental candidate and its
 // independently assembled full generation, using the same fixed IDs.
 func TestSC070FullGenerationTransitions(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	base := t.TempDir()
 	store, err := state.Open(filepath.Join(base, "private"), filepath.Join(base, "public"))

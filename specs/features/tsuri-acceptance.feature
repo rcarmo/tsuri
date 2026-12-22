@@ -184,7 +184,7 @@ Feature: Tsuri generates and serves a live content-addressed static search index
     When any linked scenario is undefined, pending, skipped or lacks required runtime evidence
     Then release verification fails
     And no requirement is marked verified solely because its Gherkin or test function exists
-    And successful evidence identifies the exact source revision, fixtures, runners and assertions
+    And successful evidence identifies the exact source revision, command, toolchain, result counts and scenario IDs
 
   @TSURI-010 @SC-018 @publication @recovery
   Scenario: A visible but unverified candidate blocks subsequent publication

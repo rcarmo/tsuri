@@ -9,6 +9,9 @@ import (
 
 // SC-026's field assembly slice; query and generation acceptance are separate.
 func TestFieldTermsScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	passed := false
 	run := func(name string, check func(*testing.T)) error {
 		passed = t.Run(name, check)

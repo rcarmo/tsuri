@@ -13,6 +13,9 @@ import (
 
 // TestFieldCandidateScenario executes the five private candidate steps only.
 func TestFieldCandidateScenario(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	const path = "../../specs/features/searchable-text.feature"
 	raw, err := os.ReadFile(path)
 	if err != nil {

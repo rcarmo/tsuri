@@ -6,6 +6,9 @@ import (
 )
 
 func FuzzOutput(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	for value := byte(0); value < 8; value++ {
 		f.Add([]byte{value, 1, 2})
 	}

@@ -9,6 +9,9 @@ import (
 )
 
 func FuzzEditFilters(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte{255, 0, 1, 23, 24, 255, 128})
 	f.Add([]byte{63, 255, 1, 2, 3, 4, 5, 6, 7, 8})
 	f.Add([]byte{3, 1, 0, 0, 0, 0})

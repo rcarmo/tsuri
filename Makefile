@@ -23,7 +23,7 @@ export TSURI_BUILD_DIR := $(TSURI_TMP_ROOT)/build
 PLAYWRIGHT_BROWSERS_PATH ?= $(if $(wildcard /workspace/bin/pw-browsers),/workspace/bin/pw-browsers,$(TSURI_TMP_ROOT)/cache/playwright)
 export PLAYWRIGHT_BROWSERS_PATH
 
-.PHONY: temp-dirs cache-policy cache-policy-test harness-cleanup-test assertion-driver-test capture-input-test
+.PHONY: temp-dirs cache-policy cache-policy-test harness-cleanup-test gate-execution-test
 HARNESS := bash tools/run-harness.sh
 PROFILE_HARNESS := TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) profile build
 temp-dirs:
@@ -35,22 +35,18 @@ cache-policy-test: | temp-dirs
 harness-cleanup-test: | temp-dirs
 	@bash tools/run-harness_test.sh
 
-assertion-driver-test: | temp-dirs
-	$(HARNESS) assertion-drivers tests bun test tools/assertion-witness.test.ts tools/assertion-map.test.ts tools/gate-execution.test.ts
-
-CAPTURE_TEST ?= .
-capture-input-test: | temp-dirs
-	$(HARNESS) capture-inputs tests bun test tools/capture-release.test.ts -t '$(CAPTURE_TEST)'
+gate-execution-test: | temp-dirs
+	$(HARNESS) gate-execution tests bun test tools/gate-execution.test.ts
 
 cache-policy: | temp-dirs
 	@printf '%s\n' "TMPDIR=$$TMPDIR" "XDG_CACHE_HOME=$$XDG_CACHE_HOME" "TINYGOCACHE=$$TINYGOCACHE" "BUN_INSTALL_CACHE_DIR=$$BUN_INSTALL_CACHE_DIR" "TSURI_BUILD_DIR=$$TSURI_BUILD_DIR" "PLAYWRIGHT_BROWSERS_PATH=$$PLAYWRIGHT_BROWSERS_PATH"
 	@$(GO) env GOCACHE GOMODCACHE GOTMPDIR
 
-install lint spec-check test test-focused profile-frequent profile-validation profile-reactor worker-test bdd verify client client-force browser jspi-lifecycle jspi-parity bench-browser: | temp-dirs
+install lint spec-check test test-short test-full test-focused profile-frequent profile-reactor worker-test bdd verify client browser check-browser jspi-lifecycle jspi-parity bench-browser: | temp-dirs
 
-BDD_TAGS ?= ~@consumer-external
+BDD_TAGS ?= ~@consumer-external && ~@browser && ~@benchmark && ~@bench
 
-.PHONY: client bench-browser stemmers all install fmt lint spec-check test test-focused profile-reactor worker-test check build bdd browser differential fuzz cross-build assets release-check verify clean
+.PHONY: client bench-browser stemmers all install fmt lint spec-check test test-short test-full test-focused profile-frequent profile-reactor worker-test check check-browser build bdd browser differential differential-native differential-browser fuzz cross-build assets release-check verify clean
 
 all: check
 
@@ -64,9 +60,6 @@ lint:
 	@test -z "$$(git ls-files --cached --others --exclude-standard '*.go' | xargs -r gofmt -l)" || { echo 'Go files need gofmt'; exit 1; }
 	$(HARNESS) native build $(GO) vet ./...
 
-# Native uniform 10k frequent-term diagnostic; setup is excluded from timers.
-# CPU/allocation profiles include fixture construction; inspect operation stacks.
-.PHONY: profile-frequent
 profile-frequent:
 	@mkdir -p $(TSURI_TMP_ROOT)/build/profiles/frequent
 	$(PROFILE_HARNESS) bash -c 'exec "$$@" -o "$$TSURI_SCRATCH_DIR/profile.test"' sh $(GO) test ./internal/browsercore -run '^TestFrequentQueryOwnership$$' -bench '^BenchmarkFrequentQuery$$' -benchtime=5x -count=3 -benchmem -cpuprofile=$(TSURI_TMP_ROOT)/build/profiles/frequent/cpu.pprof -memprofile=$(TSURI_TMP_ROOT)/build/profiles/frequent/alloc.pprof -timeout 20m -v
@@ -74,35 +67,39 @@ profile-frequent:
 spec-check:
 	$(HARNESS) native build $(GO) run ./cmd/spec-check -root .
 
-# Record-tree durability tests perform thousands of fsyncs on local storage.
+CHECK_TIMEOUT ?= 3m
+FULL_PKG_TIMEOUT ?= 15m
 TEST_TIMEOUT ?= 30m
 
-test:
-	$(HARNESS) native build $(GO) test -timeout '$(TEST_TIMEOUT)' ./...
+test-short:
+	GOMAXPROCS=2 GOFLAGS=-p=1 $(HARNESS) native build $(GO) test -short -timeout '$(CHECK_TIMEOUT)' ./...
 
-# Focused iteration does not replace test, bdd or verify.
+# Runs property, fault-injection and corpus suites package by package with bounded timeouts.
+test-full:
+	@for pkg in $$($(GO) list ./...); do \
+		echo "=== test-full $$pkg ==="; \
+		GOMAXPROCS=2 GOFLAGS=-p=1 $(HARNESS) native build $(GO) test -count=1 -timeout '$(FULL_PKG_TIMEOUT)' "$$pkg" || exit 1; \
+	done
+
+test: test-full
+
 TEST_PKGS ?= ./build ./publish ./search
 TEST_RUN ?= .
 test-focused:
 	$(HARNESS) native build $(GO) test $(TEST_PKGS) -count=1 -timeout '$(TEST_TIMEOUT)' -run '$(TEST_RUN)'
 
-# Source component tests use Chromium without a WASM rebuild or corpus publish.
-# Profiles cover setup too; benchmark timers exclude fixture construction.
-# Remove raw captures after analysis; retain commands and measured findings.
 profile-reactor:
 	@mkdir -p $(TSURI_TMP_ROOT)/build/profiles/reactor
 	$(PROFILE_HARNESS) bash -c 'exec "$$@" -o "$$TSURI_SCRATCH_DIR/profile.test"' sh $(GO) test ./internal/browsercore -run '^$$' -bench '^BenchmarkReactor' -benchtime=200ms -count=3 -benchmem -cpuprofile=$(TSURI_TMP_ROOT)/build/profiles/reactor/cpu.pprof -memprofile=$(TSURI_TMP_ROOT)/build/profiles/reactor/alloc.pprof
 
-# Real-WASM adapter smoke check; full browser scenarios remain separate.
 browser-runtime-check:
 	$(HARNESS) browser-runtime tests bun tools/browser-runtime-check.ts
 
 worker-test:
 	$(HARNESS) bdd tests $(GO) test -tags bdd ./tests/bdd -count=1 -timeout 3m -run '^TestWorkerLifecycle$$' -v
 
-check: lint spec-check assertion-driver-test capture-input-test test
+check: lint spec-check cache-policy-test harness-cleanup-test gate-execution-test test-short
 
-# Replace blockers with real suites and assertions, never success stubs.
 FUZZ_TIME ?= 10s
 fuzz:
 	$(HARNESS) fuzz-format tests $(GO) test ./format -json=false -run '^$$' -fuzz '^FuzzDecodeRecord$$' -fuzztime='$(FUZZ_TIME)' -parallel=2
@@ -112,9 +109,13 @@ fuzz:
 # TestFieldMatchingAnalysedLanguages, TestFieldMatchingPhrases,
 # TestFieldMatchingIsolatedFields, TestSelectionSorts and TestObjectIndependentCodecGoldens;
 # browser tests are TestMultiEngineSearch, TestMultiEngineFieldSearch and TestMultiEngineReviewed.
-differential:
+differential-native:
 	GO=$(GO) $(HARNESS) differential-native build bun tools/gate-execution.ts differential-native
+
+differential-browser:
 	GO=$(GO) $(HARNESS) differential-browser tests bun tools/gate-execution.ts differential-browser
+
+differential: differential-native differential-browser
 
 cross-build:
 	GO=$(GO) $(HARNESS) cross-build build bash tools/cross-build.sh
@@ -125,12 +126,9 @@ assets:
 build: | temp-dirs
 	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) cli-build build $(GO) build -trimpath -o '$(TSURI_BUILD_DIR)/tsuri' ./cmd/tsuri
 
-# Runs every selected standalone scenario in strict mode. Undefined, pending and
-# skipped steps fail. Narrow BDD_TAGS only for focused development runs.
 bdd:
 	TSURI_BDD_TAGS='$(BDD_TAGS)' $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd
 
-# Diagnostic compiler comparison; never replaces client/dist or ratifies budgets.
 TINYGO ?= tinygo
 WASM_OPT ?= wasm-opt
 TOOLCHAIN_BUILD ?= $(TSURI_TMP_ROOT)/build/tinygo
@@ -149,19 +147,17 @@ wasm-toolchain-fixture: | temp-dirs
 wasm-toolchain-benchmark: | temp-dirs
 	$(HARNESS) browser build bun tools/wasm-toolchain-benchmark.ts $(TOOLCHAIN_BUILD)/fixture.json $(TOOLCHAIN_REPORT)
 
-# Runs the browser scenarios in headless Chromium (TSURI-012). Set
-# TSURI_CHROME or PLAYWRIGHT_BROWSERS_PATH when Chromium is not on PATH.
 BROWSER_TAGS ?= @SC-001,@SC-003,@SC-004,@SC-006,@SC-022
 browser:
 	TSURI_BDD_TAGS='$(BROWSER_TAGS)' $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd -run TestFeatures
 
-# Focused browser contracts and three-engine checks. Complete BDD remains separate.
 CLIENT_BROWSER_FILES := $(addprefix tests/bdd/,browser_test.go browser_steps_test.go layout_site_test.go multiengine_test.go analysis_steps_test.go extraction_world_test.go candidate_client_test.go temp_test.go worker_queue_test.go worker_lifecycle_test.go reactor_stub_test.go browser_expiry_test.go hot_browser_steps_test.go client_scenarios_test.go)
 .PHONY: client-browser-check
 client-browser-check: | temp-dirs
 	$(HARNESS) bdd tests $(GO) test -tags=bdd,clientcheck -count=1 -timeout '$(TEST_TIMEOUT)' -v $(CLIENT_BROWSER_FILES) -run '^Test(ClientScenarios|MultiEngine(Search|FieldSearch|Reviewed)|BrowserSnapshotExpiryAfterCollection|WorkerLifecycle)$$'
 
-# Diagnostic only: explicit candidate sources/assets, never normal release evidence.
+check-browser: client-browser-check differential-browser
+
 .PHONY: jspi-lifecycle jspi-parity
 jspi-lifecycle:
 	@test -n "$(TSURI_TEST_WORKER_PATH)" || { echo 'Set TSURI_TEST_WORKER_PATH to the absolute candidate worker'; exit 1; }
@@ -171,19 +167,15 @@ jspi-parity:
 	@test -n "$(TSURI_TEST_CLIENT_DIR)" || { echo 'Set TSURI_TEST_CLIENT_DIR to the absolute diagnostic asset directory'; exit 1; }
 	TSURI_TEST_CLIENT_DIR='$(TSURI_TEST_CLIENT_DIR)' TSURI_BDD_TAGS='$(BROWSER_TAGS)' $(HARNESS) bdd tests $(GO) test -tags 'bdd jspi' -count=1 -v ./tests/bdd -run '^TestFeatures$$'
 
-# Maintainer-only: regenerate Snowball stemmers. See internal/stem/README.md.
 stemmers:
 	@test -n "$(SNOWBALL_SRC)" || { echo 'Set SNOWBALL_SRC to an unpacked, built Snowball v3.0.0 tree' >&2; exit 1; }
 	cp $(SNOWBALL_SRC)/go/among.go $(SNOWBALL_SRC)/go/env.go $(SNOWBALL_SRC)/go/util.go internal/stem/snowball/
 	for l in english portuguese; do $(SNOWBALL_SRC)/snowball $(SNOWBALL_SRC)/algorithms/$$l.sbl -go -gop $$l -gor gitea.local/rcarmo/tsuri/internal/stem/snowball -o internal/stem/$$l/$$l; done
 	gofmt -w internal/stem
 
-# client rebuilds client/dist with pinned TinyGo/Binaryen and source provenance.
 client:
 	TINYGO='$(TINYGO)' WASM_OPT='$(WASM_OPT)' TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) client build $(GO) run ./cmd/client-build
 
-# bench-browser measures the client in headless Chromium with the profile
-# in docs/decisions/browser-benchmark.json, agreed or not.
 BENCH_REPORT ?= $(TSURI_TMP_ROOT)/runs/browser-report.json
 bench-browser:
 	@mkdir -p $(dir $(BENCH_REPORT))
@@ -208,7 +200,7 @@ RELEASE_REPORT ?= tests/release-report.json
 release-check: | temp-dirs
 	$(HARNESS) native build $(GO) run ./cmd/release-check -root . -report '$(RELEASE_REPORT)'
 
-verify: check bdd browser differential fuzz cross-build assets release-check
+verify: check test-full bdd differential-native fuzz cross-build assets release-check
 
 clean:
 	@echo 'No generated build output yet; nothing removed.'

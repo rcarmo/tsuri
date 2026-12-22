@@ -7,6 +7,9 @@ import (
 )
 
 func TestSavedPlanScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	verified := false
 	done := func() error {
 		if !verified {

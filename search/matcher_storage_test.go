@@ -18,6 +18,9 @@ func storageMatcher(prefix string) *fieldMatcher {
 }
 
 func TestMatcherWordCountReservation(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	rows := make([]format.Posting, 10000)
 	for i := range rows {
 		rows[i] = format.Posting{DocDelta: 3, WordCount: 7}
@@ -86,6 +89,9 @@ func checkPrefixStorage(u matchUnit, positions []uint32, weights []float64, vari
 }
 
 func TestForwardPrefixPackedStorage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	rows := prefixStorageRows(false)
 	var out matchUnit
 	allocs := testing.AllocsPerRun(3, func() {
@@ -114,6 +120,9 @@ func TestForwardPrefixPackedStorage(t *testing.T) {
 }
 
 func TestPrefixSurfaceFactorReuse(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	rows := prefixStorageRows(true)
 	var out matchUnit
 	allocs := testing.AllocsPerRun(3, func() {
@@ -137,6 +146,9 @@ func TestPrefixSurfaceFactorReuse(t *testing.T) {
 }
 
 func TestMatcherStorageSharedLengthsAndSurfaceChanges(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	m := storageMatcher("hero")
 	rows := []format.Posting{
 		{DocDelta: 3, WordCount: 7, Surfaces: []string{"heron"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}},
@@ -163,6 +175,9 @@ func TestMatcherStorageSharedLengthsAndSurfaceChanges(t *testing.T) {
 }
 
 func TestPrefixStorageReviewedRules(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, tc := range []struct {
 		prefix, key, surface string
 		flag                 uint8
@@ -212,6 +227,9 @@ func phraseStorageFixture() []matchUnit {
 }
 
 func TestPhrasePackedOutputStorage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	all := phraseStorageFixture()
 	q := storageMatcher("").q
 	var out []matchUnit
@@ -260,6 +278,9 @@ func TestPhrasePackedOutputStorage(t *testing.T) {
 }
 
 func TestPhrasePositionOverflow(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	q := storageMatcher("").q
 	all := []matchUnit{unitViews([]occurrence{{doc: 0, position: ^uint32(0), value: 24}}), unitViews([]occurrence{{doc: 0, position: 0, value: 24}})}
 	before := append([]occurrence(nil), all[0].occurrences...)
@@ -284,6 +305,9 @@ func TestPhrasePositionOverflow(t *testing.T) {
 }
 
 func TestMatcherStorageCancellation(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	m := storageMatcher("her")

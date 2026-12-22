@@ -103,6 +103,9 @@ func assertPrepareSparseTenThousand(t *testing.T) {
 	t.Logf("10k Prepare: analysed=%d loaded=%d source fetches=%d delta=%d+%d releases=%d chunks=%d writes=%v bytes=%d", p.Counters.DocumentsAnalysed, p.Counters.DocumentsRead, reads, len(p.Public), len(p.Private), len(p.Released), p.Counters.ChunksRecut, p.Counters.ObjectsWritten, p.Counters.BytesWritten)
 }
 func TestPrepareBoundScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	verified := false
 	suite := godog.TestSuite{Name: "prepare-bound", Options: &godog.Options{Format: "progress", Paths: []string{"specs/prepare_bound.feature"}, Strict: true, TestingT: t}, ScenarioInitializer: func(s *godog.ScenarioContext) {
 		s.Step(`^a committed ten thousand document generation$`, func() error { verified = false; return nil })

@@ -9,6 +9,9 @@ import (
 )
 
 func FuzzPrepareSequences(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte{0, 0, 1, 0, 1, 2, 2, 0, 3, 3, 0, 1, 1, 1, 4, 0, 1, 5, 5, 0, 6})
 	f.Add([]byte{0, 0, 1, 0, 1, 2, 0, 2, 3, 4, 1, 2, 5, 0, 0, 1, 0, 0, 0, 0, 5})
 	f.Add([]byte{6, 0, 2, 0, 1, 3, 5, 0, 0, 3, 0, 1, 4, 0, 0})

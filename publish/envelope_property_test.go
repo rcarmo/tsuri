@@ -9,6 +9,9 @@ import (
 )
 
 func FuzzEnvelopeHead(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	s, base, _, _ := preparedEnvelope(f)
 	h, err := format.DecodeHead(base.Head)
 	if err != nil {

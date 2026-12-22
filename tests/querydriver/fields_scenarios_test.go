@@ -14,6 +14,9 @@ import (
 // TestFieldInputScenario executes the first thirteen root steps only. The rest
 // of SC-029 has separate incremental, storage and allocation acceptance.
 func TestFieldInputScenario(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	raw, err := os.ReadFile("../../specs/features/searchable-text.feature")
 	if err != nil {
 		t.Fatal(err)

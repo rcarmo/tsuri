@@ -16,6 +16,9 @@ import (
 )
 
 func TestPrepareSpooledInstallsDuringComposition(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	changes, docs := spooledFixture(t, 35)
 	scratch := t.TempDir()
@@ -80,6 +83,9 @@ func TestPrepareSpooledInstallsDuringComposition(t *testing.T) {
 }
 
 func TestPrepareSpooledEarlyInstallFailureAndRetry(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"write", "cancel", "damage"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
@@ -179,6 +185,9 @@ func TestPrepareSpooledEarlyInstallFailureAndRetry(t *testing.T) {
 }
 
 func TestPrepareSpooledInitial(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	changes, docs := spooledFixture(t, 35)
 	docs[4].Extraction.Language = "pt"
@@ -233,6 +242,9 @@ func TestPrepareSpooledInitial(t *testing.T) {
 }
 
 func TestPrepareSpooledFailure(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	changes, _ := spooledFixture(t, 4)
 	scratch := t.TempDir()

@@ -27,6 +27,9 @@ func (c *lookupPollContext) Err() error {
 }
 
 func TestObjectCachedLookupAllocations(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	e, f, ds := objectFixture(t)
 	q := e.beginRequest()
 	loadObject(t, q, ds[0])
@@ -68,6 +71,9 @@ func TestObjectCachedLookupAllocations(t *testing.T) {
 }
 
 func TestObjectRequestTeardown(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	f := reviewedMatchFixture(t)
 	q := f.e.beginRequest()
@@ -110,6 +116,9 @@ func TestObjectRequestTeardown(t *testing.T) {
 }
 
 func TestSnapshotRefreshCheckpoints(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	e, f, ds := objectFixture(t)
 	now := time.Date(2026, 11, 4, 17, 0, 0, 0, time.UTC)
@@ -186,6 +195,9 @@ func TestSnapshotRefreshCheckpoints(t *testing.T) {
 }
 
 func TestDataFailurePreservesQueryAdmission(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	f := reviewedQueryFixture(t)
 	ref := dataReference(t, f)
@@ -234,6 +246,9 @@ func TestDataFailurePreservesQueryAdmission(t *testing.T) {
 }
 
 func TestDataRefreshCheckpoints(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	f := reviewedQueryFixture(t)
 	ref := dataReference(t, f)

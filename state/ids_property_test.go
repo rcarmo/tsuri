@@ -12,6 +12,9 @@ import (
 // The oracle retains holders in ordinary maps; it does not use Registry's
 // validation, allocation or free-list traversal to derive expected results.
 func TestSC075RegistrySequences(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	rng := rand.New(rand.NewPCG(29, 73))
 	registry := Registry{}
 	live := map[string]uint32{}
@@ -110,6 +113,9 @@ func TestSC075RegistrySequences(t *testing.T) {
 	}
 }
 func TestSC075StrictRegistryJSON(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, bad := range []string{`{"next":0,"next":1,"quarantine":[]}`, `{"next":0,"quarantine":[],"extra":1}`, `{"Next":0,"quarantine":[]}`, `{"next":null,"quarantine":[]}`, `{"next":0,"quarantine":null}`, `{"next":0}`, `{"next":0,"quarantine":[]} {}`, `{"next":-1,"quarantine":[]}`, `{"next":0.5,"quarantine":[]}`} {
 		var r Registry
 		if e := r.UnmarshalJSON([]byte(bad)); e == nil {
@@ -130,6 +136,9 @@ func TestSC075StrictRegistryJSON(t *testing.T) {
 	}
 }
 func FuzzRegistryJSON(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte(`{"next":0,"quarantine":[]}`))
 	f.Add([]byte(`{"next":9,"quarantine":[[0,"a",7],[5,"b",8]]}`))
 	f.Add([]byte(`{"next":4294967296,"quarantine":[]}`))

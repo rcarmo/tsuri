@@ -13,6 +13,9 @@ import (
 )
 
 func TestSC071VariableSizedRows(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	c := Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
 	makeTerm := func(key string, size int) Item {
 		item, e := c.Item(format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: 9999, WordCount: 1, Surfaces: []string{strings.Repeat("a", size)}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}})
@@ -60,6 +63,9 @@ func TestSC071VariableSizedRows(t *testing.T) {
 	}
 }
 func TestSC071RootCollapse(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	c := keyCollection()
 	items := keyItems(t, 8000)
 	built, e := Build(testContext, c, items)
@@ -84,6 +90,9 @@ func TestSC071RootCollapse(t *testing.T) {
 	}
 }
 func TestSC070ContextAndShape(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	c := keyCollection()
 	rows := keyItems(t, 3)
 	b := builder{ctx: testContext, collection: c, objects: map[format.Digest]Object{}}
@@ -122,6 +131,9 @@ func TestSC070ContextAndShape(t *testing.T) {
 	}
 }
 func TestSC070ItemOwnership(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	c := Collection{Role: format.RoleStats, Context: format.Context{Profile: "en"}, FieldCount: 2}
 	row := format.StatRow{DocDelta: 0, Fields: []format.FieldWords{{Field: 0, Words: 7}, {Field: 1, Words: 1}}}
 	item, e := c.Item(row)

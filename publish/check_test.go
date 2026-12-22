@@ -107,6 +107,9 @@ func TestCheckPlanRejectsDeltaForgeries(t *testing.T) {
 	}
 }
 func TestCheckPlanScenario(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	verified := false
 	done := func() error {
 		if !verified {
@@ -129,6 +132,9 @@ func TestCheckPlanScenario(t *testing.T) {
 }
 
 func TestCheckPlanSharedPrivateClosure(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s, _, doc, o := preparedEnvelope(t)
 	docs := make([]build.Document, 256)
 	changes := build.ChangeSet{Complete: true}

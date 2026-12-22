@@ -117,6 +117,9 @@ func TestEnvelopeAcceptsPreparedCandidateReadOnly(t *testing.T) {
 	}
 }
 func TestEnvelopeRejectsForgeries(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, c := range []struct {
 		name  string
 		forge func(*build.Plan)

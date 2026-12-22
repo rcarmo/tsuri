@@ -133,6 +133,9 @@ func TestPrepareEmptyRemovalAndRestoration(t *testing.T) {
 	}
 }
 func TestPrepareSharedLookupIntervals(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s := prepareStore(t)
 	o := prepareOptions()
 	docs := []Document{}

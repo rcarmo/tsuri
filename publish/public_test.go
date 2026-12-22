@@ -30,6 +30,9 @@ func provePublic(t testing.TB, s *state.Store, p *build.Plan) publicProof {
 	return proof
 }
 func TestPublicValidTransitions(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s, p, a, o := preparedEnvelope(t)
 	provePublic(t, s, p)
 	fixtureCommit(t, s, p)
@@ -97,6 +100,9 @@ func resealPublicManifest(t testing.TB, p *build.Plan) {
 	p.Pointer.HeadTag = hash(p.Head)
 }
 func TestPublicRejectsCanonicalForgeries(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"values-row", "reused-child", "manifest-total", "stale-terms"} {
 		t.Run(mode, func(t *testing.T) {
 			s, p, doc, o := preparedEnvelope(t)
@@ -153,6 +159,9 @@ func TestPublicRejectsCanonicalForgeries(t *testing.T) {
 	}
 }
 func TestPublicSparseBound(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s, p, doc, o := preparedEnvelope(t)
 	docs := make([]build.Document, 512)
 	changes := build.ChangeSet{Complete: true}
@@ -197,6 +206,9 @@ func TestPublicSparseBound(t *testing.T) {
 	t.Logf("512-holder public proof: fetches=%d; public+global/interval fetches=%d fragments=%d", publicReads, reads, fragments)
 }
 func TestPublicTransitionScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	verified := false
 	done := func() error {
 		if !verified {

@@ -9,6 +9,9 @@ import (
 
 // SC-027 collection assembly only; filtering, facets and sorting need the engine.
 func TestFilterAssemblyScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	passed := false
 	run := func(name string, check func(*testing.T)) error {
 		passed = t.Run(name, check)

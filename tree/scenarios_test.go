@@ -8,6 +8,9 @@ import (
 )
 
 func TestTreeScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	passed := false
 	run := func(checks ...func(*testing.T)) error {
 		for i, check := range checks {

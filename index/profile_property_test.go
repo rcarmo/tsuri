@@ -15,6 +15,9 @@ import (
 )
 
 func TestBuildProfileConcurrent(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	docs := profileFixture(t)
 	expected, err := BuildProfile(context.Background(), "en", []string{"genre"}, docs)
 	if err != nil {
@@ -43,6 +46,9 @@ func TestBuildProfileConcurrent(t *testing.T) {
 	}
 }
 func TestBuildProfileBoundaryAndHTML(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	metadata := make([]string, 254)
 	for i := range metadata {
 		metadata[i] = fmt.Sprintf("m%03d", i)
@@ -84,6 +90,9 @@ func TestBuildProfileBoundaryAndHTML(t *testing.T) {
 	}
 }
 func FuzzBuildProfile(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte{0, 1, 8, 16, 128, 255})
 	f.Add([]byte("field totals"))
 	f.Fuzz(func(t *testing.T, input []byte) {

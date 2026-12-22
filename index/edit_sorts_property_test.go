@@ -15,6 +15,9 @@ import (
 )
 
 func FuzzEditSorts(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte{255, 255, 0, 1, 2, 3, 4, 5})
 	f.Add([]byte{63, 0, 24, 23, 255, 128, 0})
 	f.Add([]byte{3, 255, 0, 0, 0, 1})

@@ -98,6 +98,9 @@ func checkTermOracle(t testing.TB, documents []FieldDocument, result tree.Result
 }
 
 func FuzzBuildTerms(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte{0, 1, 2, 3, 4, 5, 128, 255})
 	f.Add([]byte("same retrieval keys, multiple surfaces and runs"))
 	f.Fuzz(func(t *testing.T, input []byte) {

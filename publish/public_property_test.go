@@ -12,6 +12,9 @@ import (
 )
 
 func FuzzPublicTransitions(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte{0, 1, 4, 2})
 	f.Add([]byte{9, 10, 12})
 	f.Fuzz(func(t *testing.T, operations []byte) {
@@ -57,6 +60,9 @@ func FuzzPublicTransitions(f *testing.F) {
 	})
 }
 func TestPublicReadOnlyErrors(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s, p, doc, o := preparedEnvelope(t)
 	fixtureCommit(t, s, p)
 	o.Client = nil

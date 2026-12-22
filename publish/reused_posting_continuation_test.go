@@ -138,6 +138,9 @@ func addPostingObjects(p *build.Plan, objects []tree.Object) {
 }
 
 func TestReusedPostingPlanRejection(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"stale-weight", "wrong-field", "missing-reused-chunk"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()
@@ -227,6 +230,9 @@ func TestReusedPostingPlanRejection(t *testing.T) {
 }
 
 func TestReusedPostingExactDelta(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"orphan-posting", "missing-addition", "erased-release"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()

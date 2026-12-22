@@ -20,6 +20,9 @@ import (
 // TestSC073SparsePublishedGeneration verifies one candidate against an actual
 // published parent and independently rebuilt public generations with fixed IDs.
 func TestSC073SparsePublishedGeneration(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	base := t.TempDir()
 	store, err := state.Open(filepath.Join(base, "private"), filepath.Join(base, "public"))

@@ -19,6 +19,9 @@ import (
 )
 
 func TestNativeRejectsContextualForgeries(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"posting-length", "posting-id", "member-id", "sort-id", "fragment-id", "fragment-url", "fragment-length", "values-id", "stats-id", "child-range", "nested-context"} {
 		t.Run(mode, func(t *testing.T) {
 			ctx := context.Background()

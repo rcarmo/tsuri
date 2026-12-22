@@ -54,6 +54,9 @@ func spooledPlanFixtureWithCount(t *testing.T, count int) (*state.Store, *build.
 }
 
 func TestSpooledPlanHandoff(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	store, original, spool, _ := spooledPlanFixture(t)
 	raw, err := build.SavePlan(ctx, store, original)
@@ -104,6 +107,9 @@ func TestSpooledPlanHandoff(t *testing.T) {
 }
 
 func TestSpooledPlanHandoffCorruption(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	for _, mode := range []string{"missing", "corrupt"} {
 		t.Run(mode, func(t *testing.T) {
@@ -137,6 +143,9 @@ func TestSpooledPlanHandoffCorruption(t *testing.T) {
 }
 
 func TestSpooledPlanVerification(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	t.Run("verify and publish", func(t *testing.T) {
 		store, plan, _, _ := spooledPlanFixture(t)

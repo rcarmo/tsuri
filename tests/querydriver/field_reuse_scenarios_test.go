@@ -13,6 +13,9 @@ import (
 
 // This runner executes the direct posting reuse step only, not full SC-029.
 func TestFieldReuseScenario(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	raw, err := os.ReadFile("../../specs/features/searchable-text.feature")
 	if err != nil {
 		t.Fatal(err)

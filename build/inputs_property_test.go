@@ -12,6 +12,9 @@ import (
 )
 
 func TestInputsConcurrentOwnership(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	d := document(t, "a")
 	input := ChangeSet{Changes: []Change{{Upsert: &d}}}
 	expected, err := Fingerprint(state.Config{}, d)
@@ -45,6 +48,9 @@ func TestInputsConcurrentOwnership(t *testing.T) {
 }
 
 func FuzzNormalise(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add("+a\n+b\n-a\n+a", true)
 	f.Add("z\na\nz\n-b\n+a", false)
 	f.Add("+café\n-東京\n+東京\n-café", true)

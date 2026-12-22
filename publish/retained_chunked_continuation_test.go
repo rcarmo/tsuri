@@ -97,6 +97,9 @@ func retainedChunkClosure(t testing.TB, s *state.Store, manifest format.Descript
 }
 
 func TestChunkedPublicationRetainedClosure(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	base := t.TempDir()
 	s, err := state.Open(filepath.Join(base, "private"), filepath.Join(base, "public"))

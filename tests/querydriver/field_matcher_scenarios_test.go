@@ -13,6 +13,9 @@ import (
 
 // TestFieldMatcherScenario executes the four canonical matcher steps only.
 func TestFieldMatcherScenario(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	const path = "../../specs/features/searchable-text.feature"
 	raw, err := os.ReadFile(path)
 	if err != nil {

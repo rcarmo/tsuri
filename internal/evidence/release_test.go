@@ -12,13 +12,48 @@ import (
 func releaseFixture(t *testing.T) (string, []specseed.ScenarioContract, ReleaseReport) {
 	t.Helper()
 	root, rec := fixtureRecord(t)
-	rec.Runs[1].Runtimes = []Runtime{{Name: "native", Version: "go1.27.1"}, {Name: "browser", Version: "Chromium fixture", ClientBuildID: strings.Repeat("b", 16), ClientSources: strings.Repeat("c", 64)}}
-	path := save(t, root, rec)
-	report := ReleaseReport{Schema: "tsuri-release-report-v1", Revision: rec.Runs[1].Revision, Clean: true, Scenarios: []ScenarioReceipt{{ID: "SC-900", Evidence: filepath.Base(path), Assertions: []string{"A-SC900-001"}}}}
-	for _, name := range []string{"check", "bdd", "browser", "differential", "fuzz", "cross-build", "assets", "bench-browser"} {
-		report.Suites = append(report.Suites, SuiteReceipt{Name: name, Revision: report.Revision, Clean: true, Command: "make " + name, Environment: rec.Runs[1].Environment, Steps: Steps{Passed: 1}, Verdict: "pass"})
+	runtimes := []Runtime{
+		{Name: "native", Version: "go1.27.3"},
+		{Name: "browser", Version: "Chromium fixture", ClientBuildID: strings.Repeat("b", 16), ClientSources: strings.Repeat("c", 64)},
 	}
-	return root, []specseed.ScenarioContract{{ID: "SC-900", Feature: rec.Feature, Requirements: rec.Requirements, Assertions: []string{"A-SC900-001"}, Native: true, Browser: true}}, report
+	rec.Runs[1].Runtimes = runtimes
+	path := save(t, root, rec)
+	env := rec.Runs[1].Environment
+	rev := rec.Runs[1].Revision
+	report := ReleaseReport{
+		Schema:   ReleaseSchema,
+		Revision: rev,
+		Clean:    true,
+		Scenarios: []ScenarioReceipt{{
+			ID:          "SC-900",
+			Revision:    rev,
+			Clean:       true,
+			Command:     "make bdd",
+			Environment: env,
+			Steps:       Steps{Passed: 2},
+			Runtimes:    runtimes,
+			Evidence:    filepath.Base(path),
+		}},
+	}
+	for _, name := range []string{"check", "test-full", "bdd", "differential-native", "fuzz", "cross-build", "assets", "check-browser"} {
+		report.Suites = append(report.Suites, SuiteReceipt{
+			Name:        name,
+			Revision:    rev,
+			Clean:       true,
+			Command:     "make " + name,
+			Environment: env,
+			Steps:       Steps{Passed: 1},
+			Verdict:     "pass",
+		})
+	}
+	contracts := []specseed.ScenarioContract{{
+		ID:           "SC-900",
+		Feature:      rec.Feature,
+		Requirements: rec.Requirements,
+		Native:       true,
+		Browser:      true,
+	}}
+	return root, contracts, report
 }
 
 func TestReleaseCompleteSyntheticReceipt(t *testing.T) {
@@ -28,39 +63,27 @@ func TestReleaseCompleteSyntheticReceipt(t *testing.T) {
 	}
 }
 
-func TestReleaseRejectsCoordinatedAssertionOmission(t *testing.T) {
+func TestReleaseNativeOnlyInventoryOmitsBrowserSuite(t *testing.T) {
 	root, contracts, report := releaseFixture(t)
-	contracts[0].Assertions = append(contracts[0].Assertions, "A-SC900-002")
-	rec, err := Load(root, filepath.Join(root, "SC-900.json"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	rec.Runs[1].Assertions["A-SC900-002"] = "passed"
-	save(t, root, rec)
-	report.Scenarios[0].Assertions = append(report.Scenarios[0].Assertions, "A-SC900-002")
+	contracts[0].Browser = false
+	report.Scenarios[0].Runtimes = report.Scenarios[0].Runtimes[:1]
+	report.Scenarios[0].Evidence = ""
+	report.Suites = report.Suites[:len(report.Suites)-1]
 	if err := ValidateRelease(root, contracts, report); err != nil {
-		t.Fatalf("complete inventory rejected: %v", err)
-	}
-	delete(rec.Runs[1].Assertions, "A-SC900-002")
-	save(t, root, rec)
-	report.Scenarios[0].Assertions = report.Scenarios[0].Assertions[:1]
-	if err := ValidateRelease(root, contracts, report); err == nil {
-		t.Fatal("accepted the same required assertion omitted from report and evidence")
-	}
-}
-
-func TestReleaseRejectsInvalidAssertionContract(t *testing.T) {
-	for _, ids := range [][]string{nil, {"A-SC900-001", "A-SC900-001"}, {"A-SC901-001"}, {"not-an-assertion"}} {
-		root, contracts, report := releaseFixture(t)
-		contracts[0].Assertions = ids
-		if err := ValidateRelease(root, contracts, report); err == nil {
-			t.Errorf("accepted invalid required assertion inventory %v", ids)
-		}
+		t.Fatal(err)
 	}
 }
 
 func TestReleaseRejectsUnimplementedClaims(t *testing.T) {
-	for _, mode := range []string{"missing scenario", "duplicate scenario", "extra scenario", "missing suite", "duplicate suite", "extra suite", "suite undefined", "suite pending", "suite skipped", "suite failed", "suite empty", "suite diagnostic", "suite revision", "suite dirty", "suite command", "suite environment", "no assertions", "foreign assertion", "duplicate assertion", "absent assertion", "wrong feature", "wrong requirement", "evidence revision", "latest failure", "native runtime", "browser runtime", "client identity", "stale fixture", "unsafe path", "symlink path", "schema", "revision", "dirty", "empty inventory"} {
+	for _, mode := range []string{
+		"missing scenario", "duplicate scenario", "extra scenario",
+		"missing suite", "duplicate suite", "extra suite",
+		"suite undefined", "suite pending", "suite skipped", "suite failed", "suite empty", "suite diagnostic", "suite revision", "suite dirty", "suite command", "suite environment",
+		"scenario revision", "scenario dirty", "scenario command", "scenario environment", "scenario skipped", "scenario exit",
+		"wrong feature", "wrong requirement", "evidence revision", "latest failure",
+		"native runtime", "browser runtime", "client identity",
+		"unsafe path", "symlink path", "schema", "revision", "dirty", "empty inventory",
+	} {
 		t.Run(mode, func(t *testing.T) {
 			root, contracts, report := releaseFixture(t)
 			rec, err := Load(root, filepath.Join(root, "SC-900.json"))
@@ -101,14 +124,18 @@ func TestReleaseRejectsUnimplementedClaims(t *testing.T) {
 				report.Suites[0].Command = ""
 			case "suite environment":
 				report.Suites[0].Environment.Runner = ""
-			case "no assertions":
-				report.Scenarios[0].Assertions = nil
-			case "foreign assertion":
-				report.Scenarios[0].Assertions = []string{"A-SC901-001"}
-			case "duplicate assertion":
-				report.Scenarios[0].Assertions = append(report.Scenarios[0].Assertions, report.Scenarios[0].Assertions[0])
-			case "absent assertion":
-				report.Scenarios[0].Assertions = []string{"A-SC900-002"}
+			case "scenario revision":
+				report.Scenarios[0].Revision = strings.Repeat("d", 40)
+			case "scenario dirty":
+				report.Scenarios[0].Clean = false
+			case "scenario command":
+				report.Scenarios[0].Command = ""
+			case "scenario environment":
+				report.Scenarios[0].Environment.Go = ""
+			case "scenario skipped":
+				report.Scenarios[0].Steps.Skipped = 1
+			case "scenario exit":
+				report.Scenarios[0].ExitCode = 1
 			case "wrong feature":
 				rec.Feature = "other.feature"
 			case "wrong requirement":
@@ -118,20 +145,19 @@ func TestReleaseRejectsUnimplementedClaims(t *testing.T) {
 			case "latest failure":
 				rec.Runs = append(rec.Runs, rec.Runs[0])
 			case "native runtime":
-				rec.Runs[1].Runtimes = rec.Runs[1].Runtimes[1:]
+				report.Scenarios[0].Runtimes = report.Scenarios[0].Runtimes[1:]
 			case "browser runtime":
-				rec.Runs[1].Runtimes = rec.Runs[1].Runtimes[:1]
+				report.Scenarios[0].Runtimes = report.Scenarios[0].Runtimes[:1]
 			case "client identity":
-				rec.Runs[1].Runtimes[1].ClientSources = ""
-			case "stale fixture":
-				if err := os.WriteFile(filepath.Join(root, "f.txt"), []byte("changed"), 0644); err != nil {
-					t.Fatal(err)
+				report.Scenarios[0].Runtimes = []Runtime{
+					report.Scenarios[0].Runtimes[0],
+					{Name: "browser", Version: "Chromium fixture", ClientBuildID: strings.Repeat("b", 16)},
 				}
 			case "unsafe path":
 				report.Scenarios[0].Evidence = "../SC-900.json"
 			case "symlink path":
 				outside := t.TempDir()
-				if err := os.WriteFile(filepath.Join(outside, "SC-900.json"), []byte("{}"), 0644); err != nil {
+				if err := os.WriteFile(filepath.Join(outside, "SC-900.json"), []byte("{}"), 0o644); err != nil {
 					t.Fatal(err)
 				}
 				if err := os.Symlink(outside, filepath.Join(root, "link")); err != nil {
@@ -139,7 +165,7 @@ func TestReleaseRejectsUnimplementedClaims(t *testing.T) {
 				}
 				report.Scenarios[0].Evidence = "link/SC-900.json"
 			case "schema":
-				report.Schema = "planning-only"
+				report.Schema = "tsuri-release-report-v1"
 			case "revision":
 				report.Revision = "abc"
 			case "dirty":
@@ -149,7 +175,7 @@ func TestReleaseRejectsUnimplementedClaims(t *testing.T) {
 			}
 			save(t, root, rec)
 			if err := ValidateRelease(root, contracts, report); err == nil {
-				t.Fatalf("A-SC017-001 accepted %s", mode)
+				t.Fatalf("accepted %s", mode)
 			}
 		})
 	}

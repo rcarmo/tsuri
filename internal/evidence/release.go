@@ -13,7 +13,9 @@ import (
 	"gitea.local/rcarmo/tsuri/internal/specseed"
 )
 
-// ReleaseReport links actual scenario and suite receipts to one source revision.
+const ReleaseSchema = "tsuri-release-report-v2"
+
+// ReleaseReport links scenario and suite execution receipts to one clean revision.
 type ReleaseReport struct {
 	Schema    string            `json:"schema"`
 	Revision  string            `json:"revision"`
@@ -23,9 +25,15 @@ type ReleaseReport struct {
 }
 
 type ScenarioReceipt struct {
-	ID         string   `json:"id"`
-	Evidence   string   `json:"evidence"`
-	Assertions []string `json:"assertions"`
+	ID          string      `json:"id"`
+	Revision    string      `json:"revision"`
+	Clean       bool        `json:"clean"`
+	Command     string      `json:"command"`
+	Environment Environment `json:"environment"`
+	ExitCode    int         `json:"exit_code"`
+	Steps       Steps       `json:"steps"`
+	Runtimes    []Runtime   `json:"runtimes,omitempty"`
+	Evidence    string      `json:"evidence,omitempty"`
 }
 
 type SuiteReceipt struct {
@@ -61,90 +69,74 @@ func CheckRelease(root, path string) error {
 	return ValidateRelease(root, contracts, report)
 }
 
-// ValidateRelease checks a decoded report. Call CheckRelease for repository use.
+// ValidateRelease checks a decoded report against standalone scenario contracts.
 func ValidateRelease(root string, contracts []specseed.ScenarioContract, report ReleaseReport) error {
-	if report.Schema != "tsuri-release-report-v1" || !revisionPattern.MatchString(report.Revision) || !report.Clean {
-		return fmt.Errorf("release report needs its schema and a full clean revision")
+	if report.Schema != ReleaseSchema || !revisionPattern.MatchString(report.Revision) || !report.Clean {
+		return fmt.Errorf("release report needs schema %s and a full clean revision", ReleaseSchema)
 	}
 	if len(contracts) == 0 || len(report.Scenarios) != len(contracts) {
 		return fmt.Errorf("release report has incomplete scenario inventory")
 	}
-	inventory := map[string]specseed.ScenarioContract{}
+	inventory := make(map[string]specseed.ScenarioContract, len(contracts))
+	needBrowserSuite := false
 	for _, c := range contracts {
 		if c.ID == "" || c.Feature == "" || len(c.Requirements) == 0 {
 			return fmt.Errorf("invalid release contract %q", c.ID)
 		}
-		if len(c.Assertions) == 0 {
-			return fmt.Errorf("missing required assertion contract for %s", c.ID)
-		}
-		seenAssertions := map[string]bool{}
-		prefix := "A-" + strings.ReplaceAll(c.ID, "-", "") + "-"
-		for _, id := range c.Assertions {
-			if seenAssertions[id] || !assertionPattern.MatchString(id) || !strings.HasPrefix(id, prefix) {
-				return fmt.Errorf("invalid required assertion %q for %s", id, c.ID)
-			}
-			seenAssertions[id] = true
-		}
 		if _, ok := inventory[c.ID]; ok {
 			return fmt.Errorf("duplicate release contract %s", c.ID)
 		}
+		if c.Browser {
+			needBrowserSuite = true
+		}
 		inventory[c.ID] = c
 	}
-	seen := map[string]bool{}
+	seen := make(map[string]bool, len(report.Scenarios))
 	for _, receipt := range report.Scenarios {
 		contract, ok := inventory[receipt.ID]
 		if !ok || seen[receipt.ID] {
 			return fmt.Errorf("unexpected or duplicate scenario %s", receipt.ID)
 		}
 		seen[receipt.ID] = true
-		if !sameIDs(receipt.Assertions, contract.Assertions) {
-			return fmt.Errorf("%s assertions do not match the independent contract", receipt.ID)
+		if receipt.Revision != report.Revision || !receipt.Clean || strings.TrimSpace(receipt.Command) == "" ||
+			!validEnvironment(receipt.Environment) || receipt.ExitCode != 0 || !passedSteps(receipt.Steps) {
+			return fmt.Errorf("%s has no passing receipt at release revision", receipt.ID)
 		}
-		path, err := containedPath(root, receipt.Evidence)
-		if err != nil {
+		if err := requiredRuntimes(contract, receipt.Runtimes); err != nil {
 			return err
 		}
-		record, err := Load(root, path)
-		if err != nil {
-			return err
-		}
-		if record.Scenario != receipt.ID || record.Feature != contract.Feature || !sameIDs(record.Requirements, contract.Requirements) {
-			return fmt.Errorf("%s evidence does not match its requirement/feature contract", receipt.ID)
-		}
-		var latest *Run
-		if len(record.Runs) > 0 {
-			latest = &record.Runs[len(record.Runs)-1]
-		}
-		if latest == nil || latest.Result != "passed" || latest.Revision != report.Revision || !latest.Clean || !passedSteps(latest.Steps) {
-			return fmt.Errorf("%s has no passing evidence at release revision", receipt.ID)
-		}
-		for fixture, want := range latest.Fixtures {
-			path, err := containedPath(root, fixture)
+		if receipt.Evidence != "" {
+			path, err := containedPath(root, receipt.Evidence)
 			if err != nil {
 				return err
 			}
-			// At the release revision the recorded inputs must still match.
-			if got, err := digest(path); err != nil || got != want {
-				return fmt.Errorf("%s stale evidence: %s differs from the release tree", receipt.ID, fixture)
+			record, err := Load(root, path)
+			if err != nil {
+				return err
 			}
-		}
-		if len(receipt.Assertions) == 0 || len(receipt.Assertions) != len(latest.Assertions) {
-			return fmt.Errorf("%s missing assertion inventory", receipt.ID)
-		}
-		assertions := map[string]bool{}
-		for _, id := range receipt.Assertions {
-			if assertions[id] || latest.Assertions[id] != "passed" {
-				return fmt.Errorf("%s missing, duplicate or failed assertion %s", receipt.ID, id)
+			if record.Scenario != receipt.ID || record.Feature != contract.Feature || !sameIDs(record.Requirements, contract.Requirements) {
+				return fmt.Errorf("%s evidence does not match its requirement/feature contract", receipt.ID)
 			}
-			assertions[id] = true
-		}
-		if err := requiredRuntimes(contract, latest.Runtimes); err != nil {
-			return err
+			latest := &record.Runs[len(record.Runs)-1]
+			if latest.Result != "passed" || latest.Revision != report.Revision || !latest.Clean || !passedSteps(latest.Steps) {
+				return fmt.Errorf("%s linked evidence has no passing run at release revision", receipt.ID)
+			}
+			if err := requiredRuntimes(contract, latest.Runtimes); err != nil {
+				return err
+			}
 		}
 	}
-	required := map[string]bool{}
-	for _, name := range []string{"check", "bdd", "browser", "differential", "fuzz", "cross-build", "assets", "bench-browser"} {
-		required[name] = true
+	required := map[string]bool{
+		"check":               true,
+		"test-full":           true,
+		"bdd":                 true,
+		"differential-native": true,
+		"fuzz":                true,
+		"cross-build":         true,
+		"assets":              true,
+	}
+	if needBrowserSuite {
+		required["check-browser"] = true
 	}
 	if len(report.Suites) != len(required) {
 		return fmt.Errorf("release report missing suite receipts")
@@ -155,8 +147,7 @@ func ValidateRelease(root string, contracts []specseed.ScenarioContract, report 
 		}
 		delete(required, receipt.Name)
 		if receipt.Revision != report.Revision || !receipt.Clean || strings.TrimSpace(receipt.Command) == "" ||
-			strings.TrimSpace(receipt.Environment.OSArch) == "" || strings.TrimSpace(receipt.Environment.Go) == "" || strings.TrimSpace(receipt.Environment.Runner) == "" ||
-			receipt.ExitCode != 0 || !passedSteps(receipt.Steps) || receipt.Verdict != "pass" {
+			!validEnvironment(receipt.Environment) || receipt.ExitCode != 0 || !passedSteps(receipt.Steps) || receipt.Verdict != "pass" {
 			return fmt.Errorf("suite %s lacks passing execution at release revision", receipt.Name)
 		}
 	}

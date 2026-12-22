@@ -67,6 +67,9 @@ func TestGCCrashChild(t *testing.T) {
 	t.Fatal("GC crash boundary was not reached")
 }
 func TestGCAbruptFailureMatrix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, h, _, _, _, _ := gcFixture(t)
 	p, e := PlanGC(ctx, s, gcOptions())

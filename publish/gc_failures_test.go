@@ -35,6 +35,9 @@ func (h *gcHost) Delete(ctx context.Context, name string) error {
 	return nil
 }
 func TestGCDurableFailureMatrix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, h, _, _, _, _ := gcFixture(t)
 	p, e := PlanGC(ctx, s, gcOptions())
@@ -90,6 +93,9 @@ func TestGCDurableFailureMatrix(t *testing.T) {
 	t.Logf("checked %d actual GC durability boundaries", len(events))
 }
 func TestGCHostFailuresAndActiveBlocking(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	for _, after := range []bool{false, true} {
 		t.Run(fmt.Sprint(after), func(t *testing.T) {
@@ -124,6 +130,9 @@ func TestGCHostFailuresAndActiveBlocking(t *testing.T) {
 	}
 }
 func TestGCHostWithoutDeleteAndCandidateConflict(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, h, _, _, doc, opts := gcFixture(t)
 	p, e := PlanGC(ctx, s, gcOptions())
@@ -147,6 +156,9 @@ func TestGCHostWithoutDeleteAndCandidateConflict(t *testing.T) {
 }
 
 func TestGCOwnsValidatedWorklists(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, h, _, second, _, _ := gcFixture(t)
 	p, e := PlanGC(ctx, s, gcOptions())

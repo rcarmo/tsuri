@@ -17,6 +17,9 @@ import (
 
 // A-SC026-025: export includes every sparse statistics and posting dependency.
 func TestHotFullExportClosure(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	root := t.TempDir()
 	source, destination := filepath.Join(root, "source"), filepath.Join(root, "export")

@@ -35,6 +35,9 @@ func nextPrivate(t testing.TB, s *state.Store, changes build.ChangeSet, o build.
 	return p
 }
 func TestPrivateValidTransitions(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"initial", "update", "addition", "removal", "unknown-removal", "unchanged", "complete-omission", "complete-unchanged", "config", "restoration", "url-swap"} {
 		t.Run(mode, func(t *testing.T) {
 			s, p, doc, o := preparedEnvelope(t)
@@ -139,6 +142,9 @@ func forgePrivateLeaf(t testing.TB, p *build.Plan, role format.Role, mutate func
 	t.Fatal("private leaf not found")
 }
 func TestPrivateRejectsCanonicalForgeries(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"field-keys", "fingerprint", "document-url", "registry", "url-owner", "changed-input", "erased-input"} {
 		t.Run(mode, func(t *testing.T) {
 			s, p, _, _ := preparedEnvelope(t)
@@ -172,6 +178,9 @@ func TestPrivateRejectsCanonicalForgeries(t *testing.T) {
 	}
 }
 func TestPrivateSparseBound(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s, p, doc, o := preparedEnvelope(t)
 	docs := make([]build.Document, 512)
 	changes := build.ChangeSet{Complete: true}
@@ -218,6 +227,9 @@ func TestPrivateSparseBound(t *testing.T) {
 	t.Logf("512-holder private proof: holders=%d analysed=%d fragments=%d fetches=%d; parent docs level=%d entries=%d", proof.HoldersRead, proof.Analysed, fragments, reads, p.Parent.Pointer.Docs.Native().Level, len(p.Parent.Pointer.Docs.Native().Entries))
 }
 func TestPrivateTransitionScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	verified := false
 	done := func() error {
 		if !verified {

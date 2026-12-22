@@ -44,6 +44,9 @@ func checkFilterOracle(t testing.TB, docs []FilterDocument, result tree.Result) 
 	}
 }
 func TestBuildFiltersConcurrent(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	docs := filterFixture()
 	expected, err := BuildFilters(context.Background(), "en", docs)
 	if err != nil {
@@ -72,6 +75,9 @@ func TestBuildFiltersConcurrent(t *testing.T) {
 	}
 }
 func FuzzBuildFilters(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte("overlapping field/value memberships"))
 	f.Add([]byte{0, 1, 2, 0, 1, 2, 255})
 	f.Fuzz(func(t *testing.T, input []byte) {

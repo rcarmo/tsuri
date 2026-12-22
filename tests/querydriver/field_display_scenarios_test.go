@@ -13,6 +13,9 @@ import (
 
 // TestFieldDisplayScenario executes the two lazy-display/dependency steps only.
 func TestFieldDisplayScenario(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	const path = "../../specs/features/searchable-text.feature"
 	raw, err := os.ReadFile(path)
 	if err != nil {

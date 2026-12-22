@@ -11,6 +11,9 @@ import (
 )
 
 func TestLayoutCommandProcesses(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	root, err := filepath.Abs(filepath.Join("..", ".."))
 	if err != nil {
 		t.Fatal(err)

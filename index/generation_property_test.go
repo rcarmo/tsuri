@@ -16,6 +16,9 @@ import (
 )
 
 func TestBuildGenerationStoredManifestLimit(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, count := range []int{24000, 40000} {
 		t.Run(fmt.Sprint(count), func(t *testing.T) {
 			assets := make([]format.Asset, count)
@@ -50,6 +53,9 @@ func TestBuildGenerationStoredManifestLimit(t *testing.T) {
 }
 
 func TestBuildGenerationChunkedClosure(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	extraction, err := analysis.ExtractText("common", "en", 24)
 	if err != nil {
 		t.Fatal(err)
@@ -91,6 +97,9 @@ func TestBuildGenerationChunkedClosure(t *testing.T) {
 }
 
 func TestBuildGenerationConcurrent(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	options, docs := generationFixture(t)
 	want, err := BuildGeneration(context.Background(), options, docs)
 	if err != nil {
@@ -113,6 +122,9 @@ func TestBuildGenerationConcurrent(t *testing.T) {
 }
 
 func FuzzBuildGeneration(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte{0, 1, 2, 3})
 	f.Add([]byte("metadata e ação"))
 	f.Fuzz(func(t *testing.T, data []byte) {

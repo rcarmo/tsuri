@@ -269,6 +269,9 @@ func TestSC070AllRoleClosureTransitions(t *testing.T) {
 }
 
 func TestSC071ThousandEdits(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	c := keyCollection()
 	items := keyItems(t, 10000)
 	built, err := Build(testContext, c, items)

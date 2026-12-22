@@ -80,6 +80,9 @@ func streamPrefixFixture(t testing.TB) (*matchFixture, []string) {
 }
 
 func TestPrefixStreamConsumption(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, staged := range []bool{false, true} {
 		for _, corrupt := range []bool{false, true} {
 			t.Run(fmt.Sprintf("staged-%v-corrupt-%v", staged, corrupt), func(t *testing.T) {

@@ -10,6 +10,9 @@ import (
 )
 
 func FuzzPrivateTransitions(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte{0, 1, 3, 0, 4, 2})
 	f.Add([]byte{1, 3, 2, 0, 0})
 	f.Fuzz(func(t *testing.T, operations []byte) {
@@ -41,6 +44,9 @@ func FuzzPrivateTransitions(f *testing.F) {
 	})
 }
 func TestPrivateReadFailuresAndCancellation(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s, p, doc, o := preparedEnvelope(t)
 	fixtureCommit(t, s, p)
 	o.Client = nil

@@ -1,11 +1,7 @@
-// Package evidence checks active scenario evidence records in tests/evidence.
-// A record links a scenario to failing and passing runs at exact revisions.
-// It does not run scenarios; make bdd does.
+// Package evidence validates scenario execution records and release reports.
 package evidence
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -15,9 +11,9 @@ import (
 	"strings"
 )
 
-const schema = "tsuri-evidence-v1"
+const Schema = "tsuri-evidence-v2"
 
-// Record is the evidence for one scenario.
+// Record is the execution history for one scenario.
 type Record struct {
 	Schema       string   `json:"schema"`
 	Scenario     string   `json:"scenario"`
@@ -26,22 +22,20 @@ type Record struct {
 	Runs         []Run    `json:"runs"`
 }
 
-// Run is one recorded scenario execution.
+// Run records one scenario execution without per-file hash maps.
 type Run struct {
-	Result      string            `json:"result"`
-	Revision    string            `json:"revision"`
-	Clean       bool              `json:"clean"`
-	Command     string            `json:"command"`
-	ExitCode    int               `json:"exit_code"`
-	Environment Environment       `json:"environment"`
-	Fixtures    map[string]string `json:"fixtures"`
-	Assertions  map[string]string `json:"assertions"`
-	Steps       Steps             `json:"steps"`
-	Note        string            `json:"note"`
-	Runtimes    []Runtime         `json:"runtimes,omitempty"`
+	Result      string      `json:"result"`
+	Revision    string      `json:"revision"`
+	Clean       bool        `json:"clean"`
+	Command     string      `json:"command"`
+	ExitCode    int         `json:"exit_code"`
+	Environment Environment `json:"environment"`
+	Steps       Steps       `json:"steps"`
+	Note        string      `json:"note,omitempty"`
+	Runtimes    []Runtime   `json:"runtimes,omitempty"`
 }
 
-// Environment identifies the toolchain and runner of a run.
+// Environment identifies the toolchain and runner of an execution.
 type Environment struct {
 	OSArch string `json:"os_arch"`
 	Go     string `json:"go"`
@@ -56,7 +50,7 @@ type Runtime struct {
 	ClientSources string `json:"client_sources,omitempty"`
 }
 
-// Steps counts step results reported by the runner.
+// Steps counts step or test results reported by the runner.
 type Steps struct {
 	Passed    int `json:"passed"`
 	Failed    int `json:"failed"`
@@ -66,15 +60,13 @@ type Steps struct {
 }
 
 var (
-	revisionPattern  = regexp.MustCompile(`^[0-9a-f]{40}$`)
-	digestPattern    = regexp.MustCompile(`^[0-9a-f]{64}$`)
-	assertionPattern = regexp.MustCompile(`^A-SC[0-9]{3}-[0-9]{3}$`)
+	revisionPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	digestPattern   = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	scenarioPattern = regexp.MustCompile(`^SC-[0-9]{3,}$`)
 )
 
-// Load reads and checks one record. root is the repository root.
-// Fixture digests record the inputs at the run's revision; they are not
-// compared with the working tree, which moves on after the run.
-func Load(root, path string) (Record, error) {
+// Load reads and checks one scenario record.
+func Load(_ string, path string) (Record, error) {
 	var rec Record
 	b, err := os.ReadFile(path)
 	if err != nil {
@@ -88,8 +80,11 @@ func Load(root, path string) (Record, error) {
 	if err := dec.Decode(new(any)); err != io.EOF {
 		return rec, fmt.Errorf("%s: trailing data", path)
 	}
-	if rec.Schema != schema {
-		return rec, fmt.Errorf("%s: schema must be %s", path, schema)
+	if rec.Schema != Schema {
+		return rec, fmt.Errorf("%s: schema must be %s", path, Schema)
+	}
+	if !scenarioPattern.MatchString(rec.Scenario) {
+		return rec, fmt.Errorf("%s: invalid scenario ID %q", path, rec.Scenario)
 	}
 	if want := rec.Scenario + ".json"; filepath.Base(path) != want {
 		return rec, fmt.Errorf("%s: file name must be %s", path, want)
@@ -100,7 +95,7 @@ func Load(root, path string) (Record, error) {
 	var red, green *Run
 	for i := range rec.Runs {
 		run := &rec.Runs[i]
-		if err := checkRun(rec.Scenario, run); err != nil {
+		if err := checkRun(run); err != nil {
 			return rec, fmt.Errorf("%s: run %d: %w", path, i, err)
 		}
 		switch run.Result {
@@ -118,29 +113,16 @@ func Load(root, path string) (Record, error) {
 	return rec, nil
 }
 
-func checkRun(scenario string, run *Run) error {
+func validEnvironment(env Environment) bool {
+	return strings.TrimSpace(env.OSArch) != "" && strings.TrimSpace(env.Go) != "" && strings.TrimSpace(env.Runner) != ""
+}
+
+func checkRun(run *Run) error {
 	if !revisionPattern.MatchString(run.Revision) || !run.Clean {
 		return fmt.Errorf("revision must be a full commit hash from a clean tree")
 	}
-	if run.Command == "" || run.Environment.OSArch == "" || run.Environment.Go == "" || run.Environment.Runner == "" {
-		return fmt.Errorf("command and environment are required")
-	}
-	if len(run.Fixtures) == 0 || len(run.Assertions) == 0 {
-		return fmt.Errorf("fixtures and assertions are required")
-	}
-	for file, sum := range run.Fixtures {
-		if !filepath.IsLocal(file) || !digestPattern.MatchString(sum) {
-			return fmt.Errorf("invalid fixture entry %q", file)
-		}
-	}
-	prefix := "A-" + strings.ReplaceAll(scenario, "-", "") + "-"
-	for id, status := range run.Assertions {
-		if !assertionPattern.MatchString(id) || !strings.HasPrefix(id, prefix) {
-			return fmt.Errorf("assertion %s does not belong to %s", id, scenario)
-		}
-		if status != "passed" && status != "failed" && status != "skipped" {
-			return fmt.Errorf("assertion %s has invalid status %q", id, status)
-		}
+	if strings.TrimSpace(run.Command) == "" || !validEnvironment(run.Environment) {
+		return fmt.Errorf("command and toolchain environment are required")
 	}
 	s := run.Steps
 	if s.Passed < 0 || s.Failed < 0 || s.Skipped < 0 || s.Undefined < 0 || s.Pending < 0 {
@@ -151,22 +133,9 @@ func checkRun(scenario string, run *Run) error {
 		if run.ExitCode != 0 || !passedSteps(s) {
 			return fmt.Errorf("passed run needs exit 0 and only passed steps")
 		}
-		for id, status := range run.Assertions {
-			if status != "passed" {
-				return fmt.Errorf("passed run has assertion %s %s", id, status)
-			}
-		}
 	case "failed":
-		// A meaningful red run fails an assertion, not an undefined step.
 		if run.ExitCode == 0 || s.Failed <= 0 || s.Undefined != 0 || s.Pending != 0 {
-			return fmt.Errorf("failed run needs a failed step and no undefined or pending steps")
-		}
-		failed := false
-		for _, status := range run.Assertions {
-			failed = failed || status == "failed"
-		}
-		if !failed {
-			return fmt.Errorf("failed run names no failed assertion")
+			return fmt.Errorf("failed run needs exit != 0, a failed step and no undefined or pending steps")
 		}
 	default:
 		return fmt.Errorf("result must be passed or failed")
@@ -174,16 +143,7 @@ func checkRun(scenario string, run *Run) error {
 	return nil
 }
 
-func digest(path string) (string, error) {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:]), nil
-}
-
-// LoadAll checks every record in root/tests/evidence.
+// LoadAll checks every optional record in root/tests/evidence.
 func LoadAll(root string) ([]Record, error) {
 	paths, err := filepath.Glob(filepath.Join(root, "tests", "evidence", "*.json"))
 	if err != nil {

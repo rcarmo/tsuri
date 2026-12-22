@@ -37,6 +37,9 @@ func sparsePostingDocuments() []FieldDocument {
 }
 
 func TestPostingAssemblySparseOracle(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	docs := sparsePostingDocuments()
 	original := sparsePostingDocuments()

@@ -344,6 +344,9 @@ func TestGCRetentionPolicy(t *testing.T) {
 	}
 }
 func TestGCScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	tests := map[string]func(*testing.T){"A-SC010-G003": TestGCExpiredGenerationAndOrphans, "A-SC010-G004": TestGCRejectsChangedWorklists, "A-SC010-G005": TestGCOrphanFailureRetryIdentity, "A-SC010-G006": TestGCPinsCandidatesAndPendingPublication, "A-SC010-G007": TestGCOwnsValidatedWorklists, "A-SC010-G008": TestGCTargetBookkeepingRetryBeforeIntent}
 	executed := false
 	suite := godog.TestSuite{Name: "interval-gc", Options: &godog.Options{Format: "progress", Paths: []string{"specs/gc.feature"}, TestingT: t, Strict: true}, ScenarioInitializer: func(sc *godog.ScenarioContext) {

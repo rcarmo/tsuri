@@ -42,6 +42,9 @@ func TestPrepareAbruptCrashChild(t *testing.T) {
 }
 
 func TestPrepareAbruptFailureMatrix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	baseline := prepareStore(t)
 	doc := document(t, "a")

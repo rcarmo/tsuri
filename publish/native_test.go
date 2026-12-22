@@ -56,6 +56,9 @@ func nativeView(t testing.TB, s *state.Store, p *build.Plan) Candidate {
 	}}
 }
 func TestNativeRejectsUnverifiedCandidate(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"absent", "asset", "fetch", "manifest", "totals", "client", "parent", "oversized", "cancelled-fetch"} {
 		t.Run(mode, func(t *testing.T) {
 			s, p, _, _ := preparedEnvelope(t)
@@ -125,6 +128,9 @@ func TestNativeRejectsUnverifiedCandidate(t *testing.T) {
 	}
 }
 func TestNativeRecovery(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, p, _, _ := preparedEnvelope(t)
 	h := openHost(t, s.OutputDir(), LocalHostOptions{})
@@ -147,6 +153,9 @@ func TestNativeRecovery(t *testing.T) {
 	}
 }
 func TestNativeScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	suite := godog.TestSuite{Name: "native-publication", ScenarioInitializer: func(s *godog.ScenarioContext) {
 		s.Step(`^a stored candidate published with the native verifier$`, func() { TestNativeRecovery(t) })
 		s.Step(`^recovery verifies the visible generation again$`, func() { TestNativeRejectsUnverifiedCandidate(t) })
@@ -177,6 +186,9 @@ func nativeCommit(t testing.TB, s *state.Store, p *build.Plan, h Host, now time.
 	}
 }
 func TestNativeSparseContexts(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	base := t.TempDir()
 	s, err := state.Open(filepath.Join(base, "private"), filepath.Join(base, "public"))
@@ -249,6 +261,9 @@ func TestNativeSparseContexts(t *testing.T) {
 }
 
 func TestNativeExpiryAndCollection(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	s, first, doc, opts := preparedEnvelope(t)
 	h := openHost(t, s.OutputDir(), LocalHostOptions{})

@@ -15,6 +15,9 @@ import (
 )
 
 func TestInlinePostingProbeBounded(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	documents := largeTerms(100)
 	for i := range documents {
 		documents[i].Analysis.Terms[0].Surface = strings.Repeat("x", 5000)
@@ -52,6 +55,9 @@ func TestInlinePostingProbeBounded(t *testing.T) {
 }
 
 func FuzzEditTerms(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte{63, 255, 1, 2, 3, 4, 5, 6, 7, 8, 9})
 	f.Add([]byte{5, 0, 23, 24, 255, 0, 128})
 	f.Add([]byte{40, 2, 0, 0, 0, 0, 0})

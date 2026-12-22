@@ -1,6 +1,0 @@
-{
-  "go": "go version go1.27.1 linux/amd64",
-  "go_executable": "/usr/local/bin/go",
-  "playwright_executable": "/workspace/bin/pw-browsers/chromium-1234/chrome-linux64/chrome",
-  "playwright_version": "Google Chrome for Testing 151.0.7922.34"
-}

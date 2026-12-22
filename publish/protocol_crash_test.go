@@ -69,6 +69,9 @@ func TestPublicationCrashChild(t *testing.T) {
 	t.Fatal("crash point was not reached")
 }
 func TestPublicationAbruptFailureMatrix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	var events []state.Event
 	s, p, h, o := protocolFixture(t)

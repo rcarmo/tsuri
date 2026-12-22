@@ -22,6 +22,9 @@ func storageTestEvents(actions ...string) []byte {
 	return []byte(b.String())
 }
 func TestFieldStorageExecutionMismatches(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, tc := range []struct {
 		name string
 		raw  []byte

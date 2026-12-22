@@ -8,6 +8,9 @@ import (
 )
 
 func TestPrepareStoreWorkScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	verified := false
 	check := func() error {
 		if !verified {

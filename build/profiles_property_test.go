@@ -10,6 +10,9 @@ import (
 )
 
 func FuzzComposeProfiles(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	for _, seed := range [][]byte{{0}, {255}, {3, 7, 11, 15, 19, 23, 27, 31}, {2, 6, 10, 14}, {1, 5, 9, 13, 17, 21, 25, 29}} {
 		f.Add(seed)
 	}

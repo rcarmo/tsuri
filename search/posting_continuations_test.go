@@ -47,6 +47,9 @@ func mixedPostingFixture(t testing.TB) *queryFixture {
 }
 
 func TestMixedPostingQuery(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	f := mixedPostingFixture(t)
 	kinds := map[string]format.Kind{}
 	for _, o := range f.generation.Objects {
@@ -198,6 +201,9 @@ func postingRouteOracle(f *postingRouteFixture, low, high uint32) (paths []strin
 }
 
 func TestPostingRouteContinuation(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	f := canonicalPostingFixture(t)
 	for _, budget := range []int64{-1, 1, 0} {
 		for _, staged := range []bool{false, true} {
@@ -294,6 +300,9 @@ func TestPostingRouteContinuation(t *testing.T) {
 }
 
 func TestPostingCachedContext(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	f := canonicalPostingFixture(t)
 	var descriptor format.Descriptor
 	var parent format.Entry
@@ -369,6 +378,9 @@ func TestPostingCachedContext(t *testing.T) {
 }
 
 func TestPostingMatcherLateFailure(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, staged := range []bool{false, true} {
 		f := canonicalPostingFixture(t)
 		paths := postingRouteOracle(f, 0, ^uint32(0))
@@ -413,6 +425,9 @@ func TestPostingMatcherLateFailure(t *testing.T) {
 }
 
 func TestVerifyPostingLateFailure(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	f := mixedPostingFixture(t)
 	var chunks []string
 	for _, o := range f.generation.Objects {

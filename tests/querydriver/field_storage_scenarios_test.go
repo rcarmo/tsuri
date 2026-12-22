@@ -13,6 +13,9 @@ import (
 
 // TestFieldStorageScenario executes the three canonical storage steps only.
 func TestFieldStorageScenario(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	const path = "../../specs/features/searchable-text.feature"
 	raw, err := os.ReadFile(path)
 	if err != nil {

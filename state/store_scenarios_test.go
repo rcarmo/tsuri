@@ -9,6 +9,9 @@ import (
 
 // This is the private-store slice of SC-074, not the host protocol acceptance.
 func TestSC074StoreScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	passed := false
 	run := func(name string, checks ...func(*testing.T)) error {
 		passed = true

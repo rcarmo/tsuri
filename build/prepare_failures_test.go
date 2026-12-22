@@ -241,6 +241,9 @@ func TestPrepareMalformedIdentitiesDoNotCreateSource(t *testing.T) {
 }
 
 func TestPrepareReturnedFaultMatrix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	ctx := context.Background()
 	events := 0
 	run := func(t *testing.T, failAt int) {

@@ -8,6 +8,9 @@ import (
 )
 
 func TestPrepareControllerScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	verified := false
 	suite := godog.TestSuite{Name: "prepare-controller", Options: &godog.Options{Format: "progress", Paths: []string{"specs/prepare.feature"}, Strict: true, TestingT: t}, ScenarioInitializer: func(s *godog.ScenarioContext) {
 		reset := func() error { verified = false; return nil }

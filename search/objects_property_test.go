@@ -30,6 +30,9 @@ func assertCacheState(t *testing.T, e *Engine) {
 }
 
 func FuzzObjectRequests(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	f.Add([]byte{0, 0, 1, 0, 2, 4, 5, 6, 7}, int64(1500))
 	f.Add([]byte{0, 0, 0, 2, 0, 2}, int64(-1))
 	f.Fuzz(func(t *testing.T, actions []byte, budget int64) {

@@ -8,6 +8,9 @@ import (
 )
 
 func TestGenerationAssemblyScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	passed := false
 	run := func(name string, check func(*testing.T)) error {
 		passed = t.Run(name, check)

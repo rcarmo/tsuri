@@ -14,6 +14,9 @@ import (
 )
 
 func TestStoreDurableFaultMatrix(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	injected := errors.New("durable-step fault")
 	var events []Event
 	capture := false
@@ -111,6 +114,9 @@ func TestStoreDurableFaultMatrix(t *testing.T) {
 	}
 }
 func TestStoreCandidateAndObjectFaults(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	stored, d, e := format.Encode(format.KeyLeaf{Rows: []format.KeyRow{{SourceKey: "key", DocID: 0}}})
 	if e != nil {
 		t.Fatal(e)
@@ -177,6 +183,9 @@ func TestStoreCandidateAndObjectFaults(t *testing.T) {
 	}
 }
 func TestStoreContentBindingAndPanicUnlock(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s := freshStore(t)
 	commitFixture(t, s, pointerFixture(t, 1))
 	prepareFixture(t, s, pointerFixture(t, 2))
@@ -223,6 +232,9 @@ func TestStoreFlockProcessHelper(t *testing.T) {
 	}
 }
 func TestStoreFlockAcrossProcesses(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	s := freshStore(t)
 	if e := s.WithLock(ctx, func(*Locked) error {
 		timeout, cancel := context.WithTimeout(ctx, 5*time.Second)

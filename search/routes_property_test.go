@@ -7,6 +7,9 @@ import (
 )
 
 func FuzzRouteRanges(f *testing.F) {
+	if testing.Short() {
+		f.Skip("full suite")
+	}
 	base := routedFixture(f)
 	f.Add(uint16(5), uint16(601), uint8(0), true)
 	f.Add(uint16(311), uint16(1500), uint8(1), false)

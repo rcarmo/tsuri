@@ -8,6 +8,9 @@ import (
 )
 
 func TestPrepareProfileCompositionScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	passed := false
 	start := func() error { passed = false; return nil }
 	verified := func() error {

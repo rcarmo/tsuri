@@ -100,22 +100,40 @@ func measureCandidateStorage(t *testing.T, id, mode string, maxAllocs, maxBytes 
 }
 
 func TestFieldClauseTrackingStorage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	measureCandidateStorage(t, "A-SC029-067", "dense", 0, 4000000)
 }
 func TestFieldSingleUnitDirectStorage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	measureCandidateStorage(t, "A-SC029-068", "single", 0, 2500000)
 }
 func TestRankPackedMultiUnitStorage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	measureCandidateStorage(t, "A-SC029-073", "multi", 250, 0)
 }
 func TestFieldMultiUnitDirectStorage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	measureCandidateStorage(t, "A-SC029-074", "multi", 0, 1900000)
 }
 func TestFieldCandidateRecordStorage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	measureCandidateStorage(t, "A-SC029-075", "dense", 100, 0)
 }
 
 func TestCandidateStorageOwnership(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"dense", "single", "multi"} {
 		t.Run(mode, func(t *testing.T) {
 			c := candidateStorageFixture(mode)
@@ -190,6 +208,9 @@ func TestCandidateStorageOwnership(t *testing.T) {
 }
 
 func TestCandidateStorageReviewedMismatches(t *testing.T) {
+	if testing.Short() {
+		t.Skip("full suite")
+	}
 	for _, mode := range []string{"dense", "single", "multi"} {
 		for _, fault := range []string{"missing", "id", "score", "nan", "capacity", "ids", "field-hit"} {
 			t.Run(mode+"/"+fault, func(t *testing.T) {
