@@ -2,7 +2,7 @@
 // file against the search head, imports it and calls start(). The build
 // writes the digests of the other client assets below, so they are
 // verified before they run.
-const ASSETS = {"core.wasm":{"digest":"542a47bc4f0cd9c733429f4a1ff6ae70610dc104b4c35aeae768c27af34e7c0b","size":830875},"wasm_exec.js":{"digest":"1bc8ef0cecde66497b1fae4308cddb6b771e48c9c0fe5b90c9e8dd88385e6d22","size":9837},"worker.js":{"digest":"7c4c8d4c005b887920dfe9bdcb94f9d16f7f21d3d9b7279182cf22c439a7f8b9","size":13607}};
+const ASSETS = {"core.wasm":{"digest":"952fcacbeb5cf4049bbbff3e586f7f0bb3b2dbe4da0c0e53f31d9960a1021e64","size":866656},"wasm_exec.js":{"digest":"ff6c5cf42d1d932d3a5045bebc0807bf2e86d4dde5b1fd7db55fae5cb8b6d62f","size":3955},"worker.js":{"digest":"539c0acac7c97fb3ba485ecc92a724827b26b0d35352c18074bfb36836208483","size":15460}};
 const SUPPORTED_MAJOR = 3;
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -137,13 +137,44 @@ export async function start(options) {
   }
 }
 
-async function startClient({ headURL, head, headText, assetBase }) {
+const PUBLIC_PATH = /^(?:manifests|objects)\/[0-9a-f]{64}\.cbor\.gz(?![\s\S])/;
+async function tryPrefetch(base, ref) {
+  if (!ref || typeof ref.path !== 'string' || !PUBLIC_PATH.test(ref.path) || !Number.isSafeInteger(ref.size) || ref.size < 1) return null;
+  try {
+    const r = await fetch(new URL(ref.path, base), { credentials: 'same-origin', redirect: 'error' });
+    if (!r.ok) return null;
+    const b = await read(r, ref.size, 'size_limit', ref.path);
+    return [ref.path, b];
+  } catch (_) { return null; }
+}
+
+async function startClient({ headURL, head, headText, assetBase, profile }) {
   if (!head || head.format_major !== SUPPORTED_MAJOR) {
     throw fail('incompatible_format', 'this client reads format ' + SUPPORTED_MAJOR + ', the index is format ' + (head && head.format_major));
   }
   const base = new URL(".", headURL).href;
-  const [wasm, exec, worker] = await Promise.all(['core.wasm', 'wasm_exec.js', 'worker.js'].map(n => fetchAsset(assetBase, n)));
+  const prefetchTasks = [];
+  if (head.manifest) prefetchTasks.push(tryPrefetch(base, head.manifest));
+  if (Array.isArray(head.profiles) && head.profiles.length > 0) {
+    const docLang = typeof document !== 'undefined' && document.documentElement && document.documentElement.lang
+      ? document.documentElement.lang.split('-')[0].toLowerCase() : '';
+    const targetProf = profile || docLang || (head.profiles.length === 1 ? head.profiles[0].name : '');
+    const pRef = targetProf && head.profiles.find(p => p && p.name === targetProf);
+    if (pRef) prefetchTasks.push(tryPrefetch(base, pRef));
+  }
+  const [[wasm, exec, worker], prefetchedEntries] = await Promise.all([
+    Promise.all(['core.wasm', 'wasm_exec.js', 'worker.js'].map(n => fetchAsset(assetBase, n))),
+    Promise.all(prefetchTasks),
+  ]);
   const module = await WebAssembly.compile(wasm);
+  const prefetched = {};
+  const transfer = [];
+  for (const item of prefetchedEntries) {
+    if (item) {
+      prefetched[item[0]] = item[1];
+      transfer.push(item[1].buffer);
+    }
+  }
   const dec = new TextDecoder('utf-8', { fatal: true });
   const src = dec.decode(exec) + '\n;\n' + dec.decode(worker);
   const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
@@ -165,12 +196,13 @@ async function startClient({ headURL, head, headText, assetBase }) {
     return terminal;
   };
   const workerFailure = message => stop(fail("worker_failed", message || "the search worker failed"));
-  const call = (op, ...args) => new Promise((resolve, reject) => {
+  const callTransfer = (op, args, xfer) => new Promise((resolve, reject) => {
     if (terminal) return reject(terminal);
     const id = ++next;
     pending.set(id, { resolve, reject });
     try {
-      w.postMessage({ id, op, args });
+      if (xfer && xfer.length > 0) w.postMessage({ id, op, args }, xfer);
+      else w.postMessage({ id, op, args });
     } catch (error) {
       if (error && error.name === "DataCloneError") {
         pending.delete(id);
@@ -180,6 +212,7 @@ async function startClient({ headURL, head, headText, assetBase }) {
       }
     }
   });
+  const call = (op, ...args) => callTransfer(op, args, null);
   let profiles;
   try {
     w.onmessage = ev => {
@@ -205,10 +238,43 @@ async function startClient({ headURL, head, headText, assetBase }) {
     };
     w.onerror = ev => workerFailure(ev.message);
     w.onmessageerror = ev => workerFailure(ev.message || "cannot decode search worker response");
-    profiles = await call("init", module, base, headText);
+    const initArgs = transfer.length > 0 ? [module, base, headText, prefetched] : [module, base, headText];
+    profiles = await callTransfer("init", initArgs, transfer);
   } catch (error) {
     throw stop(normalise(error, "client_failed"));
   }
+
+  let dataQueue = [];
+  let dataScheduled = false;
+  const flushDataQueue = () => {
+    dataScheduled = false;
+    const batch = dataQueue;
+    dataQueue = [];
+    if (batch.length === 1) {
+      call('data', batch[0].ref).then(
+        raw => batch[0].resolve(JSON.parse(raw)),
+        err => batch[0].reject(err),
+      );
+      return;
+    }
+    call('dataBatch', batch.map(item => item.ref)).then(
+      items => {
+        for (let i = 0; i < batch.length; i++) {
+          const res = items[i];
+          if (res && res.ok) batch[i].resolve(res.value);
+          else batch[i].reject(fail(res && res.error && res.error.code || 'failed', res && res.error && res.error.message || 'data failed'));
+        }
+      },
+      err => { for (const item of batch) item.reject(err); },
+    );
+  };
+  const enqueueData = ref => new Promise((resolve, reject) => {
+    dataQueue.push({ ref, resolve, reject });
+    if (!dataScheduled) {
+      dataScheduled = true;
+      queueMicrotask(flushDataQueue);
+    }
+  });
 
   const client = {
     profiles: async () => profiles.slice(),
@@ -233,7 +299,7 @@ async function startClient({ headURL, head, headText, assetBase }) {
             id: h.doc, score: h.score,
             data: () => {
               if (!cached) {
-                cached = call('data', ref).then(JSON.parse);
+                cached = enqueueData(ref);
                 cached.catch(() => { cached = undefined; });
               }
               return cached;
