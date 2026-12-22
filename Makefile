@@ -181,7 +181,19 @@ bench-browser:
 	@mkdir -p $(dir $(BENCH_REPORT))
 	TSURI_HARNESS_EXCLUSIVE=1 TSURI_BENCH_REPORT=$(abspath $(BENCH_REPORT)) $(HARNESS) benchmark tests $(GO) test -tags bdd -count=1 -timeout 60m -run TestBrowserBenchmark -v ./tests/bdd
 
-.PHONY: refcorpus-tools refcorpus-measure
+.PHONY: refcorpus-tools refcorpus-measure bench-build
+BENCH_PROFILE ?= r1k
+BENCH_CHUNK_KIB ?= 64
+BENCH_OPS ?= noop:1,typo:1,insert3:1,add:1,remove:1,body:10
+BENCH_BUILD_REPORT ?= $(TSURI_TMP_ROOT)/runs/bench-$(BENCH_PROFILE)-$(BENCH_CHUNK_KIB)k.json
+BENCH_FLAGS ?=
+bench-build: | temp-dirs
+	TSURI_HARNESS_EXCLUSIVE=1 $(HARNESS) refcorpus-build build $(GO) build -o '$(TSURI_BUILD_DIR)/refcorpus' ./cmd/refcorpus
+	@work=$$(mktemp -d '$(TSURI_TMP_ROOT)/runs/bench.XXXXXX'); \
+	trap 'rm -rf "$$work"' EXIT; \
+	'$(TSURI_BUILD_DIR)/refcorpus' bench --profile '$(BENCH_PROFILE)' --chunk-kib '$(BENCH_CHUNK_KIB)' \
+	  --cgroup-tool '$(CURDIR)/tools/cgroup-run.sh' --ops '$(BENCH_OPS)' \
+	  --work "$$work" --report '$(BENCH_BUILD_REPORT)' $(BENCH_FLAGS)
 PAGES ?= 1000
 METRICS_REPORT ?= $(TSURI_TMP_ROOT)/runs/refcorpus-report.json
 REFCORPUS_OPS ?= body:1,body:10,body:100,meta:1,tag:1,add:1,remove:1,noop:1

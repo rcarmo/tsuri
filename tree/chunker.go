@@ -51,13 +51,17 @@ var canonical schemaCodec
 func fail(code format.Code, message string, args ...any) error {
 	return &format.Error{Code: code, Message: fmt.Sprintf(message, args...)}
 }
+
+// DefaultBounds sets the pre-compression target, minimum and maximum chunk size.
+var DefaultBounds = Bounds{65536, 16384, 262144}
+
 func Parameters(role format.Role, level uint8) (Bounds, error) {
 	if role.LeafKind() == 0 || level >= format.MaxLevels {
 		return Bounds{}, fail(format.CodeInvalid, "tree role or level")
 	}
 	// One bound for every role and level: fewer, larger objects minimise
 	// client requests (docs/decisions/pagefind-application.md).
-	return Bounds{65536, 16384, 262144}, nil
+	return DefaultBounds, nil
 }
 func keyValid(role format.Role, k format.Key) bool {
 	switch role {

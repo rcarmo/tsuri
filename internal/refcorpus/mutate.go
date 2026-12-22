@@ -44,7 +44,7 @@ func (m *Mutator) Snapshot() []Op {
 // Apply returns the next operation, without changing state on error.
 func (m *Mutator) Apply(kind string) (Op, error) {
 	switch kind {
-	case "body", "meta", "tag", "add", "remove":
+	case "body", "typo", "insert3", "meta", "tag", "add", "remove":
 	default:
 		return Op{}, fmt.Errorf("refcorpus: unknown mutation %q", kind)
 	}
@@ -70,6 +70,16 @@ func (m *Mutator) Apply(kind string) (Op, error) {
 			return Op{}, fmt.Errorf("refcorpus: body revision exhausted")
 		}
 		rev.Body++
+	case "typo":
+		if rev.Typo == ^uint32(0) {
+			return Op{}, fmt.Errorf("refcorpus: typo revision exhausted")
+		}
+		rev.Typo++
+	case "insert3":
+		if rev.Insert3 == ^uint32(0) {
+			return Op{}, fmt.Errorf("refcorpus: insert3 revision exhausted")
+		}
+		rev.Insert3++
 	case "meta":
 		if rev.Meta == ^uint32(0) {
 			return Op{}, fmt.Errorf("refcorpus: metadata revision exhausted")

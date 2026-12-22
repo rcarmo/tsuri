@@ -14,3 +14,4 @@ Files here record choices that need the maintainer's agreement. A file with `"st
 | `footprint-reduction.md` | Compact in-memory assembly, lower-memory runtime settings and size-oriented WASM build | measured on the controlled 2,500-page corpus; representative R10k pending |
 | `typed-record-codec.md` | Allocation-free schema preflight, typed shared codec and direct reader metadata checks | measured against 6aaddfb; representative R10k pending |
 | `word-analysis-allocations.md` | Fixed-size document-local word reuse and plain-ASCII identity paths | measured against f1732c5; no GC tuning or format change |
+| `r10k-baseline-measurements.md` | Staged 2,000-word `R1k`/`R5k`/`R10k` baseline under a 1 GiB child cgroup | measured at `7bc4164`; legacy writer hits 1 GiB cap on `R10k` and times out on incremental edits |

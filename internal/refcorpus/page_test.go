@@ -122,3 +122,55 @@ func TestTagRevisionAlwaysChangesMembership(t *testing.T) {
 		}
 	}
 }
+
+func TestR10kTwoThousandWordDistributionAndPrefixes(t *testing.T) {
+	r1k, r5k, r10k := R1k(), R5k(), R10k()
+	g1, err := New(r1k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g5, err := New(r5k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	g10, err := New(r10k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Prefix property: identical indices produce byte-identical pages across R1k, R5k and R10k.
+	for _, idx := range []int{0, 1, 17, 500, 999} {
+		p1, _ := g1.Page(idx, Rev{})
+		p5, _ := g5.Page(idx, Rev{})
+		p10, _ := g10.Page(idx, Rev{})
+		if p1 != p5 || p5 != p10 {
+			t.Fatalf("prefix mismatch at index %d", idx)
+		}
+	}
+
+	total, english := 0, 0
+	for i := range r10k.Pages {
+		p, err := g10.Page(i, Rev{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Lang == "en" {
+			english++
+		}
+		total += p.BodyTokens
+	}
+	mean := float64(total) / float64(r10k.Pages)
+	if mean < 1940 || mean > 2060 || english < 6800 || english > 7200 {
+		t.Fatalf("R10k mean %.2f (want ~2000), English %d/10000", mean, english)
+	}
+	t.Logf("R10k mean source words %.2f; English %d/10000", mean, english)
+
+	base, _ := g10.Page(0, Rev{})
+	typoPage, _ := g10.Page(0, Rev{Typo: 1})
+	ins3Page, _ := g10.Page(0, Rev{Insert3: 1})
+	if typoPage.BodyTokens != base.BodyTokens || typoPage.HTML == base.HTML || !strings.Contains(typoPage.HTML, "qzx1") {
+		t.Fatal("typo revision did not replace exactly one word")
+	}
+	if ins3Page.BodyTokens != base.BodyTokens+3 {
+		t.Fatalf("insert3 tokens = %d, want %d", ins3Page.BodyTokens, base.BodyTokens+3)
+	}
+}

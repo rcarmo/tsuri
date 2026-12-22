@@ -35,7 +35,7 @@ func ParseBatches(text string) ([]Batch, error) {
 			return nil, fmt.Errorf("invalid batch size %q", item)
 		}
 		switch parts[0] {
-		case "body", "meta", "tag", "add", "remove":
+		case "body", "typo", "insert3", "meta", "tag", "add", "remove":
 		case "noop":
 			if n != 1 {
 				return nil, fmt.Errorf("noop count must be one")
