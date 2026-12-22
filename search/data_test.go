@@ -51,8 +51,13 @@ func TestDataResolution(t *testing.T) {
 			if err != nil || r.DocID != hit.DocID || r.URL == "" || !reflect.DeepEqual(r.Reference(), ref) {
 				t.Fatalf("resolution %+v %v", r, err)
 			}
-			if len(f.f.requests) != 1 {
-				t.Fatalf("reference resolution requests: %v", f.f.requests)
+			// Cold cache (<0 or 1): ProfileIndex + PageLeaf + Fragment (3); warm cache (0): first hit loads PageLeaf + Fragment (2), subsequent hits in same PageLeaf load only Fragment (1)!
+			if cache < 0 || cache == 1 {
+				if len(f.f.requests) != 3 {
+					t.Fatalf("reference resolution requests (cache=%d): got %v want 3", cache, f.f.requests)
+				}
+			} else if len(f.f.requests) < 1 || len(f.f.requests) > 2 {
+				t.Fatalf("reference resolution requests (cache=%d): got %v want 1..2", cache, f.f.requests)
 			}
 			step, err := driveData(t, f.e.BeginData(ref))
 			if err != nil || step.Fragment == nil || step.Fragment.DocID != hit.DocID || step.Fragment.URL != r.URL || !reflect.DeepEqual(step.Result.Reference(), ref) {

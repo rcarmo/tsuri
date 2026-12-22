@@ -1,13 +1,14 @@
 package tree
 
 import (
-	"gitea.local/rcarmo/tsuri/format"
 	"testing"
+
+	"gitea.local/rcarmo/tsuri/format"
 )
 
 func TestCheckedReaderChild(t *testing.T) {
-	c := Collection{Role: format.RoleStats, Context: format.Context{Profile: "en"}, FieldCount: 2}
-	item, err := c.Item(format.StatRow{DocDelta: 1, Fields: []format.FieldWords{{Field: 0, Words: 3}, {Field: 1, Words: 2}}})
+	c := Collection{Role: format.RoleSorts, Context: format.Context{Profile: "en", Field: "date"}, SortType: 1}
+	item, err := c.Item(format.SortRow{DocDelta: 1, Value: "2026-01-01"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +37,7 @@ func TestCheckedReaderChild(t *testing.T) {
 	if err = CheckChild(c, parent, 0, r); err != nil {
 		t.Fatalf("valid child: %v", err)
 	}
-	for _, mode := range []string{"count", "range", "aggregate", "level", "context", "kind", "width"} {
+	for _, mode := range []string{"count", "range", "level", "context", "kind", "sorttype"} {
 		t.Run(mode, func(t *testing.T) {
 			p, collection, level := parent, c, uint8(0)
 			want := format.CodeInvalid
@@ -45,19 +46,16 @@ func TestCheckedReaderChild(t *testing.T) {
 				p.Count++
 			case "range":
 				p.High = format.IDKey(2)
-			case "aggregate":
-				p.Aggregate = append([]uint64(nil), p.Aggregate...)
-				p.Aggregate[1]++
 			case "level":
 				level = 1
 			case "context":
 				collection.Context.Profile = "pt"
 				want = format.CodeAnalyser
 			case "kind":
-				p.Child.Kind = format.KindValuesLeaf
+				p.Child.Kind = format.KindMemberChunk
 				want = format.CodeKind
-			case "width":
-				collection.FieldCount = 3
+			case "sorttype":
+				collection.SortType = 0
 			}
 			if err := CheckChild(collection, p, level, r); format.CodeOf(err) != want {
 				t.Fatalf("check=%v want=%s", err, want)

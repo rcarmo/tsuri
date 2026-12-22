@@ -92,7 +92,7 @@ func TestFieldDisplayReviewedVectors(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	before := append([]format.Span(nil), body.Spans...)
+	before := append(format.SpanList(nil), body.Spans...)
 	out[0].Spans[0].Start++
 	if !reflect.DeepEqual(before, body.Spans) {
 		t.Fatal("A-SC029-065 body aliases fragment")

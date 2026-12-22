@@ -44,7 +44,7 @@ func TestCodecReviewedMismatches(t *testing.T) {
 		{"missing decoded record", "A-SC025-001", func(w *world) { delete(w.got, "fragment") }, (*world).recordsEqual},
 		{"kind coverage", "A-SC025-001", func(w *world) {
 			for i, c := range w.cases {
-				if c.Name == "doc-leaf" {
+				if c.Name == "sort-leaf" {
 					w.cases = append(w.cases[:i:i], w.cases[i+1:]...)
 					break
 				}
@@ -64,7 +64,7 @@ func TestCodecReviewedMismatches(t *testing.T) {
 			d.err = fmt.Errorf("not the reviewed failure")
 			w.got["gzip-crc"] = d
 		}, (*world).defects},
-		{"missing major failure", "A-SC025-008", func(w *world) { delete(w.got, "major-3") }, (*world).majors},
+		{"missing major failure", "A-SC025-008", func(w *world) { delete(w.got, "major-2") }, (*world).majors},
 		{"missing digest-width failure", "A-SC025-010", func(w *world) { delete(w.got, "digest-length-31") }, (*world).digestWidths},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -86,8 +86,7 @@ func TestCodecBoundaryContracts(t *testing.T) {
 		name string
 		run  func() error
 	}{
-		{"contexts", w.contexts}, {"invalid encode", w.invalidEncode}, {"private public", w.privatePublic},
-		{"sequential reuse", w.reuse}, {"concurrent ownership", w.concurrent},
+		{"contexts", w.contexts}, {"invalid encode", w.invalidEncode}, {"sequential reuse", w.reuse}, {"concurrent ownership", w.concurrent},
 	} {
 		t.Run(check.name, func(t *testing.T) {
 			if err := check.run(); err != nil {

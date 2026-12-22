@@ -14,7 +14,7 @@ func TestSelectionRouteIDInputs(t *testing.T) {
 	for _, ids := range [][]uint32{{7, 7}, {99, 7}} {
 		f := selectionFixture(t)
 		q := f.e.beginRequest()
-		root := f.e.manifest.Profiles[0].Sorts[0]
+		root := profileIndexOf(t, f, 0).Sorts[0]
 		_, err := newRoute(context.Background(), q, tree.Collection{Role: format.RoleSorts, SortType: root.Type, Context: format.Context{Profile: "en", Field: root.Field}}, root.Root, routeSpan{IDs: ids})
 		if err == nil || len(f.f.requests) != 0 {
 			t.Fatal("bad IDs accepted", ids, err)
@@ -23,7 +23,7 @@ func TestSelectionRouteIDInputs(t *testing.T) {
 	// The public ID domain is the full uint32 range, including its high bit.
 	f := selectionFixture(t)
 	q := f.e.beginRequest()
-	root := f.e.manifest.Profiles[0].Sorts[0]
+	root := profileIndexOf(t, f, 0).Sorts[0]
 	r, err := newRoute(context.Background(), q, tree.Collection{Role: format.RoleSorts, SortType: root.Type, Context: format.Context{Profile: "en", Field: root.Field}}, root.Root, routeSpan{IDs: []uint32{^uint32(0)}})
 	if err != nil {
 		t.Fatal(err)
@@ -35,7 +35,7 @@ func TestSelectionRouteIDInputs(t *testing.T) {
 	for _, empty := range []bool{false, true} {
 		f := selectionFixture(t)
 		q := f.e.beginRequest()
-		root := f.e.manifest.Profiles[0].Sorts[0]
+		root := profileIndexOf(t, f, 0).Sorts[0]
 		ids := []uint32{7}
 		if empty {
 			ids = []uint32{}
@@ -74,7 +74,7 @@ func TestSelectionNamedFilterPaths(t *testing.T) {
 	}
 	col := tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}
 	built := selectionTree(t, f, col, rows)
-	f.e.manifest.Profiles[0].Filters = built.Root
+	mutateProfileIndex(t, f, 0, func(pi *format.ProfileIndex) { pi.Filters = built.Root })
 	want := map[string]bool{}
 	all := map[string]bool{}
 	records := map[format.Digest]format.Record{}

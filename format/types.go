@@ -1,4 +1,4 @@
-// Package format implements the tsuri-format-2 object codec (TSURI-005).
+// Package format implements the tsuri-format-3 object codec (TSURI-005).
 package format
 
 import (
@@ -6,13 +6,14 @@ import (
 	"cmp"
 	"encoding/json"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 )
 
 const (
 	Magic          = "tsuri"
-	Major          = 2
+	Major          = 3
 	Minor          = 0
 	Analyser       = "tsuri-analysis-v1"
 	Ranking        = "tsuri-ranking-v1"
@@ -25,22 +26,19 @@ type Kind uint8
 
 const (
 	KindManifest Kind = iota + 1
+	KindProfileIndex
 	KindNode
 	KindTermLeaf
 	KindPostingChunk
 	KindFilterLeaf
 	KindMemberChunk
-	KindStatsLeaf
-	KindValuesLeaf
 	KindSortLeaf
 	KindFragment
-	KindDocLeaf      Kind = 64
-	KindKeyLeaf      Kind = 65
-	KindIntervalLeaf Kind = 66
+	KindPageLeaf
 )
 
-func (k Kind) Valid() bool   { return k >= 1 && k <= 10 || k >= 64 && k <= 66 }
-func (k Kind) Private() bool { return k >= 64 }
+func (k Kind) Valid() bool   { return k >= KindManifest && k <= KindPageLeaf }
+func (k Kind) Private() bool { return false }
 
 type Role uint8
 
@@ -49,12 +47,8 @@ const (
 	RolePostings
 	RoleFilters
 	RoleMembers
-	RoleStats
-	RoleValues
 	RoleSorts
-	RoleDocs      Role = 64
-	RoleKeys      Role = 65
-	RoleIntervals Role = 66
+	RolePages
 )
 
 func (r Role) LeafKind() Kind {
@@ -67,23 +61,15 @@ func (r Role) LeafKind() Kind {
 		return KindFilterLeaf
 	case RoleMembers:
 		return KindMemberChunk
-	case RoleStats:
-		return KindStatsLeaf
-	case RoleValues:
-		return KindValuesLeaf
 	case RoleSorts:
 		return KindSortLeaf
-	case RoleDocs:
-		return KindDocLeaf
-	case RoleKeys:
-		return KindKeyLeaf
-	case RoleIntervals:
-		return KindIntervalLeaf
+	case RolePages:
+		return KindPageLeaf
 	}
 	return 0
 }
 
-// Digest is lower-case hexadecimal in Go/JSON and exactly 32 bytes in CBOR.
+// Digest is lower-case hexadecimal in Go/JSON and 32 raw bytes in CBOR.
 type Digest string
 
 func (d Digest) Valid() bool {
@@ -100,6 +86,7 @@ func (d Digest) Valid() bool {
 	}
 	return true
 }
+
 func (v Digest) MarshalCBOR() ([]byte, error) { return MarshalValue(v) }
 func (v *Digest) UnmarshalCBOR(raw []byte) error {
 	if v == nil {
@@ -123,13 +110,15 @@ type Descriptor struct {
 
 func (d Descriptor) Path() string {
 	dir := "objects"
-	if d.Kind == KindManifest {
+	if d.Kind == KindManifest || d.Kind == KindProfileIndex {
 		dir = "manifests"
 	}
 	return dir + "/" + string(d.Digest) + ".cbor.gz"
 }
+
 func (d Descriptor) Validate(private bool) error {
-	if !d.Kind.Valid() || !d.Digest.Valid() || d.Kind.Private() && !private {
+	_ = private
+	if !d.Kind.Valid() || !d.Digest.Valid() {
 		return fail(CodeDescriptor, "invalid descriptor")
 	}
 	if d.StoredSize == 0 || d.DecodedSize == 0 || d.StoredSize > MaxStoredSize || d.DecodedSize > MaxDecodedSize {
@@ -183,6 +172,7 @@ func (k Key) MarshalJSON() ([]byte, error) {
 	}
 	return nil, fmt.Errorf("invalid key")
 }
+
 func Compare(a, b Key) int {
 	if a.Type != b.Type {
 		return int(a.Type) - int(b.Type)
@@ -210,14 +200,16 @@ type Root struct {
 	Entries []Entry
 }
 type Node Root
+
 type Entry struct {
-	_         struct{} `cbor:",toarray"`
-	Low       Key
-	High      Key
-	Child     Descriptor
-	Count     uint32
-	Aggregate []uint64
+	_     struct{} `cbor:",toarray"`
+	Low   Key
+	High  Key
+	Child Descriptor
+	Count uint32
 }
+
+// Manifest is the compact top-level generation map pointing to per-language ProfileIndex objects.
 type Manifest struct {
 	_        struct{} `cbor:",toarray"`
 	Lineage  string
@@ -225,49 +217,95 @@ type Manifest struct {
 	Analyser string
 	Ranking  string
 	Assets   []Asset
-	Profiles []Profile
+	Profiles []ProfileRef
 }
+
 type Asset struct {
 	_      struct{} `cbor:",toarray"`
 	Path   string
 	Digest Digest
 	Size   uint32
 }
-type Profile struct {
+
+type ProfileRef struct {
 	_         struct{} `cbor:",toarray"`
 	Name      string
 	Documents uint32
-	Fields    []Field
-	Terms     Root // one terms tree for every field, keyed by TermKey
-	Stats     Root
-	Values    Root
-	Filters   Root
-	Sorts     []SortRoot
-	Pages     []Page
+	Index     Descriptor
 }
 
-// Page maps one profile document to its fragment, so result data loads the
-// fragment without a values read. Rows ascend by ID and mirror the values rows.
-type Page struct {
+// ProfileIndex holds one language profile's routing roots and co-located document columns.
+type ProfileIndex struct {
+	_          struct{} `cbor:",toarray"`
+	Analyser   string
+	Ranking    string
+	Name       string
+	Documents  uint32
+	Fields     []Field
+	Terms      Root
+	Filters    Root
+	Pages      Root
+	Sorts      []SortRoot
+	DocDeltas  []uint32
+	URLRanks   []uint32
+	FieldWords []uint32
+}
+
+// PageRow maps a delta-encoded document ID to its Fragment descriptor inside a PageLeaf.
+type PageRow struct {
 	_           struct{} `cbor:",toarray"`
-	ID          uint32
+	DocDelta    uint32
 	Digest      Digest
 	StoredSize  uint32
 	DecodedSize uint32
 }
 
-// Fragment returns the fragment descriptor of p.
-func (p Page) Fragment() Descriptor {
+func (p PageRow) Fragment() Descriptor {
 	return Descriptor{Kind: KindFragment, Digest: p.Digest, StoredSize: p.StoredSize, DecodedSize: p.DecodedSize}
 }
 
-// PageOf returns the fragment of the document id, if the profile holds it.
-func (p Profile) PageOf(id uint32) (Descriptor, bool) {
-	i, ok := slices.BinarySearchFunc(p.Pages, id, func(row Page, id uint32) int { return cmp.Compare(row.ID, id) })
-	if !ok {
-		return Descriptor{}, false
+type PageLeaf struct {
+	_       struct{} `cbor:",toarray"`
+	Profile string
+	Pages   []PageRow
+}
+
+// Page holds one expanded document's scoring metadata in memory.
+type Page struct {
+	DocDelta uint32
+	URLRank  uint32
+	Words    []uint32
+}
+
+// ExpandPages returns absolute-ID Page views backed by ProfileIndex's flat FieldWords slice.
+func (p ProfileIndex) ExpandPages() []Page {
+	fc := len(p.Fields)
+	out := make([]Page, len(p.DocDeltas))
+	var abs uint32
+	for i, d := range p.DocDeltas {
+		abs += d
+		var w []uint32
+		if fc > 0 && (i+1)*fc <= len(p.FieldWords) {
+			w = p.FieldWords[i*fc : (i+1)*fc : (i+1)*fc]
+		}
+		var rank uint32
+		if i < len(p.URLRanks) {
+			rank = p.URLRanks[i]
+		}
+		out[i] = Page{DocDelta: abs, URLRank: rank, Words: w}
 	}
-	return p.Pages[i].Fragment(), true
+	return out
+}
+
+// PageInExpanded binary-searches an expanded absolute-ID Page slice.
+func PageInExpanded(expanded []Page, id uint32) (Page, bool) {
+	i, ok := slices.BinarySearchFunc(expanded, id, func(row Page, target uint32) int {
+		return cmp.Compare(row.DocDelta, target)
+	})
+	if !ok {
+		return Page{}, false
+	}
+	return expanded[i], true
 }
 
 type Field struct {
@@ -276,51 +314,308 @@ type Field struct {
 	Documents  uint32
 	TotalWords uint64
 }
+
 type SortRoot struct {
 	_     struct{} `cbor:",toarray"`
 	Field string
 	Type  uint8
 	Root  Root
 }
+
+// TermList front-codes sorted Term keys on the wire while exposing full Keys in Go.
+type TermList []Term
+
 type TermLeaf struct {
 	_        struct{} `cbor:",toarray"`
 	Analyser string
 	Profile  string
-	Terms    []Term
+	Terms    TermList
 }
 
-// Term is one retrieval key in one field. A profile's terms tree orders terms
-// by TermKey, so every field's entry for a key shares a leaf.
+// Term is one retrieval key in one field (Field indexes ProfileIndex.Fields).
+// Surfaces holds non-Key surface strings; Run.Surface == 0 denotes Key itself,
+// and Run.Surface == k (k >= 1) denotes Surfaces[k-1].
 type Term struct {
-	_     struct{} `cbor:",toarray"`
-	Key   string
-	Field string
-	DF    uint32
-	Body  PostingBody
+	_        struct{} `cbor:",toarray"`
+	Key      string
+	Field    uint8
+	DF       uint32
+	Surfaces []string
+	Body     PostingBody
 }
 
-// TermKey is the tree key of a retrieval key in a field. NUL sorts below every
-// key byte, so a key prefix still routes to all of its fields.
-func TermKey(key, field string) Key { return TextKey(key + "\x00" + field) }
+// TermKey encodes (key, fieldIdx) using 1+fieldIdx (0x01..0x7f) after NUL so
+// keys contain one NUL, remain valid UTF-8 for <=126 fields, and sort compactly.
+func TermKey(key string, field uint8) Key {
+	var b [2]byte
+	b[0] = 0
+	if field < 127 {
+		b[1] = 1 + field
+		return TextKey(key + string(b[:]))
+	}
+	return TextKey(key + "\x00" + string(rune(1+uint32(field))))
+}
 
-// TreeKey returns the terms tree key of t.
 func (t Term) TreeKey() Key { return TermKey(t.Key, t.Field) }
+
+// LessSurface orders Key (index 0) before non-Key surfaces in UTF-8 byte order.
+func LessSurface(key, a, b string) bool {
+	if a == b {
+		return false
+	}
+	if a == key {
+		return true
+	}
+	if b == key {
+		return false
+	}
+	return a < b
+}
+
+type DocRun struct {
+	_         struct{} `cbor:",toarray"`
+	Weight    uint8
+	Flags     uint8
+	Surface   string
+	Positions []uint32
+}
+
+type DocPosting struct {
+	_     struct{} `cbor:",toarray"`
+	DocID uint32
+	Runs  []DocRun
+}
+
+// DocPostingWeights returns the winning-position primary and variant weight sums for one DocPosting.
+func DocPostingWeights(dp DocPosting) (uint32, uint32) {
+	if len(dp.Runs) == 1 {
+		r := dp.Runs[0]
+		total := uint32(r.Weight) * uint32(len(r.Positions))
+		if r.Flags&FlagVariant != 0 {
+			return 0, total
+		}
+		return total, 0
+	}
+	type posHit struct {
+		pos     uint32
+		val     uint16
+		weight  uint8
+		variant bool
+	}
+	var hits []posHit
+	for _, r := range dp.Runs {
+		isVar := r.Flags&FlagVariant != 0
+		val := uint16(r.Weight) * 2
+		if isVar {
+			val = uint16(r.Weight)
+		}
+		var pos uint32
+		for _, delta := range r.Positions {
+			pos += delta
+			hits = append(hits, posHit{pos: pos, val: val, weight: r.Weight, variant: isVar})
+		}
+	}
+	slices.SortFunc(hits, func(a, b posHit) int {
+		if c := cmp.Compare(a.pos, b.pos); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(b.val, a.val); c != 0 {
+			return c
+		}
+		if a.variant != b.variant {
+			if !a.variant {
+				return -1
+			}
+			return 1
+		}
+		return 0
+	})
+	var prim, vari uint32
+	for j, h := range hits {
+		if j > 0 && hits[j-1].pos == h.pos {
+			continue
+		}
+		if h.variant {
+			vari += uint32(h.weight)
+		} else {
+			prim += uint32(h.weight)
+		}
+	}
+	return prim, vari
+}
+
+// ComputePostingSummary derives exact delta-encoded document IDs and per-document
+// winning-position primary and variant weight sums for BM25 scoring of chunked terms.
+func ComputePostingSummary(docs []DocPosting) ([]uint32, []uint32, []uint32, error) {
+	n := len(docs)
+	sDocs := make([]uint32, n)
+	sPrim := make([]uint32, n)
+	sVar := make([]uint32, n)
+	type posHit struct {
+		pos     uint32
+		val     uint16
+		weight  uint8
+		variant bool
+	}
+	var scratch []posHit
+	var prev uint32
+	for i, dp := range docs {
+		if i > 0 && dp.DocID <= prev {
+			return nil, nil, nil, fail(CodeOrder, "document IDs")
+		}
+		d := dp.DocID
+		if i > 0 {
+			d = dp.DocID - prev
+		}
+		prev = dp.DocID
+		sDocs[i] = d
+		if len(dp.Runs) == 1 {
+			r := dp.Runs[0]
+			total := uint32(r.Weight) * uint32(len(r.Positions))
+			if r.Flags&FlagVariant != 0 {
+				sVar[i] = total
+			} else {
+				sPrim[i] = total
+			}
+			continue
+		}
+		scratch = scratch[:0]
+		for _, r := range dp.Runs {
+			isVar := r.Flags&FlagVariant != 0
+			val := uint16(r.Weight) * 2
+			if isVar {
+				val = uint16(r.Weight)
+			}
+			var pos uint32
+			for _, delta := range r.Positions {
+				pos += delta
+				scratch = append(scratch, posHit{pos: pos, val: val, weight: r.Weight, variant: isVar})
+			}
+		}
+		slices.SortFunc(scratch, func(a, b posHit) int {
+			if c := cmp.Compare(a.pos, b.pos); c != 0 {
+				return c
+			}
+			if c := cmp.Compare(b.val, a.val); c != 0 {
+				return c
+			}
+			if a.variant != b.variant {
+				if !a.variant {
+					return -1
+				}
+				return 1
+			}
+			return 0
+		})
+		var prim, vari uint32
+		for j, h := range scratch {
+			if j > 0 && scratch[j-1].pos == h.pos {
+				continue
+			}
+			if h.variant {
+				vari += uint32(h.weight)
+			} else {
+				prim += uint32(h.weight)
+			}
+		}
+		sPrim[i] = prim
+		sVar[i] = vari
+	}
+	return sDocs, sPrim, sVar, nil
+}
+
+// PackPostings builds a sorted non-Key surface dictionary and packed Postings.
+func PackPostings(key string, docs []DocPosting, deltaIDs bool) ([]string, []Posting, error) {
+	var surfSet []string
+	for _, dp := range docs {
+		for _, r := range dp.Runs {
+			if r.Surface != key {
+				surfSet = append(surfSet, r.Surface)
+			}
+		}
+	}
+	if len(surfSet) > 1 {
+		slices.Sort(surfSet)
+		surfSet = slices.Compact(surfSet)
+	}
+	surfaces := []string{}
+	if len(surfSet) > 0 {
+		surfaces = surfSet
+	}
+	out := make([]Posting, len(docs))
+	var prev uint32
+	for i, dp := range docs {
+		if i > 0 && dp.DocID <= prev {
+			return nil, nil, fail(CodeOrder, "document IDs")
+		}
+		d := dp.DocID
+		if deltaIDs && i > 0 {
+			d = dp.DocID - prev
+		}
+		prev = dp.DocID
+		runs := make([]Run, len(dp.Runs))
+		for j, r := range dp.Runs {
+			var sidx uint32
+			if r.Surface != key {
+				pos, _ := slices.BinarySearch(surfaces, r.Surface)
+				sidx = uint32(pos + 1)
+			}
+			runs[j] = Run{Weight: r.Weight, Flags: r.Flags, Surface: sidx, Positions: r.Positions}
+		}
+		out[i] = Posting{DocDelta: d, Runs: runs}
+	}
+	return surfaces, out, nil
+}
+
+// UnpackPostings resolves delta-encoded Postings and their dictionary into absolute-ID DocPostings.
+func UnpackPostings(key string, surfaces []string, postings []Posting) ([]DocPosting, error) {
+	out := make([]DocPosting, len(postings))
+	var abs uint64
+	for i, p := range postings {
+		abs += uint64(p.DocDelta)
+		if abs > math.MaxUint32 {
+			return nil, fail(CodeOverflow, "absolute ID")
+		}
+		runs := make([]DocRun, len(p.Runs))
+		for j, r := range p.Runs {
+			s, ok := SurfaceAt(key, surfaces, r.Surface)
+			if !ok {
+				return nil, fail(CodeInvalid, "surface index out of range")
+			}
+			runs[j] = DocRun{Weight: r.Weight, Flags: r.Flags, Surface: s, Positions: r.Positions}
+		}
+		out[i] = DocPosting{DocID: uint32(abs), Runs: runs}
+	}
+	return out, nil
+}
+
+// SurfaceAt resolves Run.Surface against key and surfaces (0 == key, k >= 1 == surfaces[k-1]).
+func SurfaceAt(key string, surfaces []string, idx uint32) (string, bool) {
+	if idx == 0 {
+		return key, true
+	}
+	if int(idx-1) >= len(surfaces) {
+		return "", false
+	}
+	return surfaces[idx-1], true
+}
 
 type PostingChunk struct {
 	_        struct{} `cbor:",toarray"`
 	Analyser string
 	Profile  string
-	Field    string
+	Field    uint8
 	Key      string
+	Surfaces []string
 	Postings []Posting
 }
+
 type Posting struct {
-	_         struct{} `cbor:",toarray"`
-	DocDelta  uint32
-	WordCount uint32
-	Surfaces  []string
-	Runs      []Run
+	_        struct{} `cbor:",toarray"`
+	DocDelta uint32
+	Runs     []Run
 }
+
 type Run struct {
 	_         struct{} `cbor:",toarray"`
 	Weight    uint8
@@ -340,9 +635,12 @@ const (
 )
 
 type PostingBody struct {
-	Chunked  bool
-	Postings []Posting
-	Root     Root
+	Chunked        bool
+	Postings       []Posting
+	Root           Root
+	SummaryDocs    []uint32
+	SummaryPrimary []uint32
+	SummaryVariant []uint32
 }
 
 func (v PostingBody) MarshalCBOR() ([]byte, error) { return MarshalValue(v) }
@@ -363,6 +661,7 @@ type FilterLeaf struct {
 	Profile     string
 	Memberships []Membership
 }
+
 type Membership struct {
 	_     struct{} `cbor:",toarray"`
 	Field string
@@ -370,6 +669,7 @@ type Membership struct {
 	Count uint32
 	Body  MemberBody
 }
+
 type MemberBody struct {
 	Chunked bool
 	Docs    []uint32
@@ -396,32 +696,7 @@ type MemberChunk struct {
 	Value   string
 	Docs    []uint32
 }
-type StatsLeaf struct {
-	_       struct{} `cbor:",toarray"`
-	Profile string
-	Rows    []StatRow
-}
-type StatRow struct {
-	_        struct{} `cbor:",toarray"`
-	DocDelta uint32
-	Fields   []FieldWords
-}
-type FieldWords struct {
-	_     struct{} `cbor:",toarray"`
-	Field uint8
-	Words uint32
-}
-type ValuesLeaf struct {
-	_       struct{} `cbor:",toarray"`
-	Profile string
-	Rows    []ValueRow
-}
-type ValueRow struct {
-	_        struct{} `cbor:",toarray"`
-	DocDelta uint32
-	URL      string
-	Fragment Descriptor
-}
+
 type SortLeaf struct {
 	_       struct{} `cbor:",toarray"`
 	Profile string
@@ -429,27 +704,33 @@ type SortLeaf struct {
 	Type    uint8
 	Rows    []SortRow
 }
+
 type SortRow struct {
 	_        struct{} `cbor:",toarray"`
 	DocDelta uint32
 	Value    string
 }
+
+// SpanList delta-encodes [SpanGaps, SpanLens] on the wire while exposing []Span in Go.
+type SpanList []Span
+
 type Fragment struct {
 	_       struct{} `cbor:",toarray"`
 	DocID   uint32
 	URL     string
 	Title   string
 	Text    string
-	Spans   []Span
+	Spans   SpanList
 	Anchors []Anchor
 	Meta    []Meta
 	Filters []Filter
 }
+
 type Span struct {
-	_     struct{} `cbor:",toarray"`
 	Start uint32
 	End   uint32
 }
+
 type Anchor struct {
 	_       struct{} `cbor:",toarray"`
 	ID      string
@@ -458,65 +739,34 @@ type Anchor struct {
 	Start   uint32
 	End     uint32
 }
+
 type Meta struct {
 	_     struct{} `cbor:",toarray"`
 	Key   string
 	Value string
 }
+
 type Filter struct {
 	_      struct{} `cbor:",toarray"`
 	Field  string
 	Values []string
 }
-type DocLeaf struct {
-	_    struct{} `cbor:",toarray"`
-	Docs []DocRecord
+
+// FieldWords and DocSort remain Go value helpers for private record caching.
+type FieldWords struct {
+	Field uint8
+	Words uint32
 }
-type DocRecord struct {
-	_           struct{} `cbor:",toarray"`
-	DocID       uint32
-	SourceKey   string
-	Fingerprint Digest
-	Profile     string
-	URL         string
-	FieldKeys   []FieldKeys
-	Filters     []Filter
-	Sorts       []DocSort
-	Fragment    Descriptor
-}
+
 type FieldKeys struct {
-	_     struct{} `cbor:",toarray"`
 	Field string
 	Keys  []string
 }
+
 type DocSort struct {
-	_     struct{} `cbor:",toarray"`
 	Field string
 	Type  uint8
 	Value string
-}
-type KeyLeaf struct {
-	_    struct{} `cbor:",toarray"`
-	Rows []KeyRow
-}
-type KeyRow struct {
-	_         struct{} `cbor:",toarray"`
-	SourceKey string
-	DocID     uint32
-}
-type IntervalLeaf struct {
-	_    struct{} `cbor:",toarray"`
-	Rows []IntervalRow
-}
-type IntervalRow struct {
-	_         struct{} `cbor:",toarray"`
-	Digest    Digest
-	Intervals []Interval
-}
-type Interval struct {
-	_        struct{} `cbor:",toarray"`
-	Added    uint64
-	Released uint64
 }
 
 // Record is one stored payload. Embedded roots are validated separately.
@@ -526,28 +776,22 @@ type Record interface {
 }
 
 func (Manifest) Kind() Kind            { return KindManifest }
+func (ProfileIndex) Kind() Kind        { return KindProfileIndex }
 func (Node) Kind() Kind                { return KindNode }
 func (TermLeaf) Kind() Kind            { return KindTermLeaf }
 func (PostingChunk) Kind() Kind        { return KindPostingChunk }
 func (FilterLeaf) Kind() Kind          { return KindFilterLeaf }
 func (MemberChunk) Kind() Kind         { return KindMemberChunk }
-func (StatsLeaf) Kind() Kind           { return KindStatsLeaf }
-func (ValuesLeaf) Kind() Kind          { return KindValuesLeaf }
 func (SortLeaf) Kind() Kind            { return KindSortLeaf }
 func (Fragment) Kind() Kind            { return KindFragment }
-func (DocLeaf) Kind() Kind             { return KindDocLeaf }
-func (KeyLeaf) Kind() Kind             { return KindKeyLeaf }
-func (IntervalLeaf) Kind() Kind        { return KindIntervalLeaf }
+func (PageLeaf) Kind() Kind            { return KindPageLeaf }
 func (r Manifest) Validate() error     { return validate(r) }
+func (r ProfileIndex) Validate() error { return validate(r) }
 func (r Node) Validate() error         { return validate(r) }
 func (r TermLeaf) Validate() error     { return validate(r) }
 func (r PostingChunk) Validate() error { return validate(r) }
 func (r FilterLeaf) Validate() error   { return validate(r) }
 func (r MemberChunk) Validate() error  { return validate(r) }
-func (r StatsLeaf) Validate() error    { return validate(r) }
-func (r ValuesLeaf) Validate() error   { return validate(r) }
 func (r SortLeaf) Validate() error     { return validate(r) }
 func (r Fragment) Validate() error     { return validate(r) }
-func (r DocLeaf) Validate() error      { return validate(r) }
-func (r KeyLeaf) Validate() error      { return validate(r) }
-func (r IntervalLeaf) Validate() error { return validate(r) }
+func (r PageLeaf) Validate() error     { return validate(r) }

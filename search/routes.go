@@ -44,7 +44,6 @@ func cloneRouteKey(k format.Key) format.Key {
 func cloneRouteEntry(e format.Entry) format.Entry {
 	e.Low = cloneRouteKey(e.Low)
 	e.High = cloneRouteKey(e.High)
-	e.Aggregate = append([]uint64(nil), e.Aggregate...)
 	return e
 }
 func (s routeSpan) entries(entries []format.Entry) []format.Entry {
@@ -79,8 +78,8 @@ func newRoute(ctx context.Context, q *objectRequest, c tree.Collection, root for
 	if err := q.guard(ctx); err != nil {
 		return fail(err)
 	}
-	if c.Context.Private || c.Role >= 64 {
-		return fail(failure(path, format.CodeDescriptor, "private collection in public reader"))
+	if c.Role.LeafKind() == 0 {
+		return fail(failure(path, format.CodeDescriptor, "unknown collection role in public reader"))
 	}
 	if err := tree.CheckRoot(c, root); err != nil {
 		return fail(err)
@@ -104,7 +103,7 @@ func newRoute(ctx context.Context, q *objectRequest, c tree.Collection, root for
 		}
 	}
 	if span.IDs != nil {
-		if c.Role != format.RoleSorts && c.Role != format.RoleStats && c.Role != format.RoleValues && c.Role != format.RoleMembers {
+		if c.Role != format.RoleSorts && c.Role != format.RoleMembers && c.Role != format.RolePages && c.Role != format.RolePostings {
 			return fail(failure(path, format.CodeInvalid, "candidate IDs require an ID collection"))
 		}
 		for i, id := range span.IDs {

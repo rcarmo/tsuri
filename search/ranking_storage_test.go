@@ -29,13 +29,14 @@ func rankingStorageFixture(mode string, sparse bool) *QueryCursor {
 		}
 		return unitViews(raw)
 	}
-	body := queryField{field: format.Field{Name: "body", Documents: count, TotalWords: 200000}, words: make(map[uint32]uint32, count)}
-	title := queryField{field: format.Field{Name: "title", Documents: count, TotalWords: 200000}, words: make(map[uint32]uint32, count)}
-	for _, id := range ids {
-		body.words[id], title.words[id] = 20, 20
+	body := queryField{index: 0, field: format.Field{Name: "body", Documents: count, TotalWords: 200000}}
+	title := queryField{index: 1, field: format.Field{Name: "title", Documents: count, TotalWords: 200000}}
+	pages := make([]format.Page, count)
+	for i, id := range ids {
+		pages[i] = format.Page{DocDelta: id, Words: []uint32{20, 20}}
 	}
 	e := &Engine{head: format.Head{Manifest: format.FileRef{Path: "manifest.json", Digest: format.Digest(strings.Repeat("a", 64))}}}
-	c := &QueryCursor{e: e, q: e.startRequest(), profile: format.Profile{Name: "en", Documents: count}, fields: []queryField{body, title}}
+	c := &QueryCursor{e: e, q: e.startRequest(), profile: format.ProfileIndex{Name: "en", Documents: count}, pages: pages, fields: []queryField{body, title}}
 	e.query = c
 	switch mode {
 	case "dense":
@@ -44,7 +45,7 @@ func rankingStorageFixture(mode string, sparse bool) *QueryCursor {
 		c.fields = c.fields[:1]
 		c.matches = []queryClause{{{unit(ids, 0, 24)}}, {{unit(ids[count-1:], 0, 24)}}}
 	case "cross-field":
-		c.fields[1].words[ids[count-1]] = 10
+		pages[count-1].Words[1] = 10
 		c.matches = []queryClause{{{unit(ids, 2, 24)}, nil}, {nil, {unit(ids[count-1:], 0, 48)}}}
 	default:
 		panic("unknown ranking fixture")
@@ -299,9 +300,9 @@ func TestRankingStorageInvalidStatistics(t *testing.T) {
 			case "zero-total":
 				c.fields[0].field.TotalWords = 0
 			case "missing-length":
-				delete(c.fields[0].words, 9999)
+				c.pages = c.pages[:9999]
 			case "zero-length":
-				c.fields[0].words[9999] = 0
+				c.pages[9999].Words[0] = 0
 			case "cancelled":
 				var cancel context.CancelFunc
 				ctx, cancel = context.WithCancel(ctx)

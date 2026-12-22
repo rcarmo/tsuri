@@ -191,13 +191,18 @@ func indexClosure(files map[string][]byte, manifest format.Descriptor) ([]string
 		switch r := record.(type) {
 		case *format.Manifest:
 			for _, p := range r.Profiles {
-				add(p.Stats)
-				add(p.Values)
-				add(p.Filters)
-				add(p.Terms)
-				for _, sort := range p.Sorts {
-					add(sort.Root)
-				}
+				queue = append(queue, p.Index)
+			}
+		case *format.ProfileIndex:
+			add(r.Filters)
+			add(r.Terms)
+			add(r.Pages)
+			for _, s := range r.Sorts {
+				add(s.Root)
+			}
+		case *format.PageLeaf:
+			for _, page := range r.Pages {
+				queue = append(queue, page.Fragment())
 			}
 		case *format.Node:
 			add(format.Root(*r))
@@ -213,10 +218,6 @@ func indexClosure(files map[string][]byte, manifest format.Descriptor) ([]string
 				if m.Body.Chunked {
 					add(m.Body.Root)
 				}
-			}
-		case *format.ValuesLeaf:
-			for _, row := range r.Rows {
-				queue = append(queue, row.Fragment)
 			}
 		}
 	}
@@ -364,12 +365,13 @@ func (w *indexWorld) locality() error {
 	if e != nil {
 		return e
 	}
-	p := gen.Manifest.Profiles[0]
-	termRoute, _, e := indexRoute(w.localFiles, p.Terms, format.TermKey("boat", "body"))
+	pref := gen.Manifest.Profiles[0]
+	pi := gen.ProfileIndexes["en"]
+	termRoute, _, e := indexRoute(w.localFiles, pi.Terms, format.TermKey("boat", 0))
 	if e != nil {
 		return e
 	}
-	w.observation.route = termRoute
+	w.observation.route = append([]string{pref.Index.Path()}, termRoute...)
 	w.fetcher = &defectFetcher{files: w.localFiles}
 	now := time.Date(2026, 11, 3, 20, 0, 0, 0, time.UTC)
 	w.engine, e = search.OpenWith(context.Background(), w.fetcher, search.Options{CacheBytes: -1, Now: func() time.Time { return now }})
@@ -385,24 +387,28 @@ func (w *indexWorld) dataFetchesFragment() error {
 	if len(w.observation.response.Results) != 1 {
 		return fmt.Errorf("A-SC026-005 locality query has no unique result")
 	}
-	p := w.localManifest.Profiles[0]
-	_, record, e := indexRoute(w.localFiles, p.Values, format.IDKey(0))
+	pref := w.localManifest.Profiles[0]
+	piRec, e := format.DecodeRecord(w.localFiles[pref.Index.Path()], pref.Index, format.Context{Profile: pref.Name})
+	if e != nil {
+		return e
+	}
+	pageRoute, record, e := indexRoute(w.localFiles, piRec.(*format.ProfileIndex).Pages, format.IDKey(0))
 	if e != nil {
 		return e
 	}
 	var fragment format.Descriptor
 	var id uint32
-	for _, row := range record.(*format.ValuesLeaf).Rows {
+	for _, row := range record.(*format.PageLeaf).Pages {
 		id += row.DocDelta
 		if id == 0 {
-			fragment = row.Fragment
+			fragment = row.Fragment()
 			break
 		}
 	}
 	if fragment.Digest == "" {
 		return fmt.Errorf("missing independently routed holder")
 	}
-	w.observation.route = []string{fragment.Path()}
+	w.observation.route = append(append([]string{pref.Index.Path()}, pageRoute...), fragment.Path())
 	w.fetcher.requests = nil
 	w.observation.data, w.observation.fragment, w.observation.err = w.engine.Data(context.Background(), w.observation.response.Results[0].Reference())
 	w.observation.requests = slices.Clone(w.fetcher.requests)

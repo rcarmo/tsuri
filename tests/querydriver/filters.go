@@ -317,7 +317,7 @@ func (w *filterWorld) onlyNamedLeaf(field, value string) error {
 	if err != nil {
 		return err
 	}
-	root := g.Manifest.Profiles[0].Filters
+	root := g.ProfileIndexes["en"].Filters
 	var leaves []string
 	var collect func(format.Root) error
 	collect = func(r format.Root) error {

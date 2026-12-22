@@ -179,8 +179,8 @@ func TestBuildFiltersValidation(t *testing.T) {
 	}
 }
 func TestBuildTermsRejectsNULContext(t *testing.T) {
-	for _, names := range [][2]string{{"en\x00", "body"}, {"en", "body\x00"}} {
-		if _, err := BuildTerms(context.Background(), names[0], names[1], nil); format.CodeOf(err) == "" {
+	for _, prof := range []string{"", "en\x00"} {
+		if _, err := BuildTerms(context.Background(), prof, 0, nil); format.CodeOf(err) == "" {
 			t.Fatal("NUL context accepted for empty terms", err)
 		}
 	}

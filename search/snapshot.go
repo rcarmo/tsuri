@@ -268,6 +268,17 @@ func (c *SnapshotCursor) Next(ctx context.Context) (SnapshotStep, error) {
 			return c.fail(failure("head.json", format.CodeInvalid, "client entry differs from manifest assets"))
 		}
 	}
+	if len(c.head.Profiles) > 0 {
+		if len(c.head.Profiles) != len(c.manifest.Profiles) {
+			return c.fail(failure("head.json", format.CodeInvalid, "head profiles differ from manifest"))
+		}
+		for i, hp := range c.head.Profiles {
+			mp := c.manifest.Profiles[i]
+			if hp.Name != mp.Name || hp.Path != mp.Index.Path() || hp.Digest != mp.Index.Digest || hp.Size != mp.Index.StoredSize {
+				return c.fail(failure("head.json", format.CodeInvalid, "head profile entry differs from manifest"))
+			}
+		}
+	}
 	opened := c.sampled
 	if !c.refresh {
 		opened = c.e.options.Now()

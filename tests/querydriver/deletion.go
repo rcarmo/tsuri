@@ -149,27 +149,35 @@ type deletionWorld struct {
 	parent                 *state.Snapshot
 	plan                   *build.Plan
 	oldClosure, newClosure map[format.Digest]format.Descriptor
-	oldProfile, newProfile format.Profile
+	oldProfile, newProfile format.ProfileIndex
 	observation            deletionObservation
 }
 
-func deletionProfile(s *state.Store, d format.Descriptor) (format.Profile, error) {
+func deletionProfile(s *state.Store, d format.Descriptor) (format.ProfileIndex, error) {
 	b, e := fetchStagingOrPublic(s, d)
 	if e != nil {
-		return format.Profile{}, e
+		return format.ProfileIndex{}, e
 	}
 	r, e := format.DecodeRecord(b, d, format.Context{})
 	if e != nil {
-		return format.Profile{}, e
+		return format.ProfileIndex{}, e
 	}
 	for _, p := range r.(*format.Manifest).Profiles {
 		if p.Name == "en" {
-			return p, nil
+			pb, pe := fetchStagingOrPublic(s, p.Index)
+			if pe != nil {
+				return format.ProfileIndex{}, pe
+			}
+			pr, pe := format.DecodeRecord(pb, p.Index, format.Context{Profile: p.Name})
+			if pe != nil {
+				return format.ProfileIndex{}, pe
+			}
+			return *pr.(*format.ProfileIndex), nil
 		}
 	}
-	return format.Profile{}, fmt.Errorf("missing en profile")
+	return format.ProfileIndex{}, fmt.Errorf("missing en profile")
 }
-func deletionBody(p format.Profile) format.Root {
+func deletionBody(p format.ProfileIndex) format.Root {
 	return p.Terms
 }
 
@@ -215,8 +223,8 @@ func deletionPostings(term format.Term) ([]uint32, error) {
 	}
 	return ids, nil
 }
-func deletionTerm(s *state.Store, p format.Profile, key string) (string, []uint32, error) {
-	d, r, e := deletionRoute(s, deletionBody(p), format.TermKey(key, "body"))
+func deletionTerm(s *state.Store, p format.ProfileIndex, key string) (string, []uint32, error) {
+	d, r, e := deletionRoute(s, deletionBody(p), format.TermKey(key, 0))
 	if e != nil {
 		return "", nil, e
 	}
@@ -225,14 +233,14 @@ func deletionTerm(s *state.Store, p format.Profile, key string) (string, []uint3
 		return "", nil, fmt.Errorf("body route is not a term leaf")
 	}
 	for _, t := range leaf.Terms {
-		if t.Key == key && t.Field == "body" {
+		if t.Key == key && t.Field == 0 {
 			ids, e := deletionPostings(t)
 			return d.Path(), ids, e
 		}
 	}
 	return "", nil, fmt.Errorf("routed body term absent")
 }
-func deletionFilter(s *state.Store, p format.Profile, field, value string) (string, []uint32, error) {
+func deletionFilter(s *state.Store, p format.ProfileIndex, field, value string) (string, []uint32, error) {
 	// A filter route uses the codec's field/value key encoding.
 	key := format.TextKey(field + "\x00" + value)
 	d, r, e := deletionRoute(s, p.Filters, key)
@@ -355,7 +363,7 @@ func (w *deletionWorld) initialise(key string) error {
 			keys = append(keys, term.Key)
 		}
 		if len(keys) > 1 && (w.observation.solePath == "" || d.Path() < w.observation.solePath) {
-			route, _, e := deletionRoute(w.site.store, deletionBody(w.oldProfile), format.TermKey(keys[0], "body"))
+			route, _, e := deletionRoute(w.site.store, deletionBody(w.oldProfile), format.TermKey(keys[0], 0))
 			if e != nil {
 				return e
 			}
@@ -479,10 +487,10 @@ func (w *deletionWorld) staging() error {
 			empty = len(r.Postings) == 0
 		case *format.MemberChunk:
 			empty = len(r.Docs) == 0
-		case *format.StatsLeaf:
-			empty = len(r.Rows) == 0
-		case *format.ValuesLeaf:
-			empty = len(r.Rows) == 0
+		case *format.ProfileIndex:
+			empty = len(r.DocDeltas) == 0
+		case *format.PageLeaf:
+			empty = len(r.Pages) == 0
 		case *format.SortLeaf:
 			empty = len(r.Rows) == 0
 		case *format.Node:

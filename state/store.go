@@ -388,45 +388,15 @@ func (tx *Locked) WriteCandidateRecords(docs []CachedDoc) error {
 	return tx.replace("candidate.records.bin", raw)
 }
 
-func (tx *Locked) OpenTermsReader() (*TermStreamReader, error) {
+func (tx *Locked) ReadRecordsSelective(wantKeys func(string) bool) ([]CachedDoc, error) {
 	if e := tx.check(); e != nil {
 		return nil, e
 	}
-	f, e := tx.root.Open("terms.bin")
-	if errors.Is(e, os.ErrNotExist) {
-		return nil, nil
+	raw, e := readBounded(tx.ctx, tx.root, "records.bin", MaxRecordsBytes)
+	if e != nil || raw == nil {
+		return nil, e
 	}
-	if e != nil {
-		return nil, corrupt(e)
-	}
-	return NewTermStreamReader(f)
-}
-
-func (tx *Locked) CreateCandidateTerms() (*TermStreamWriter, string, error) {
-	if e := tx.check(); e != nil {
-		return nil, "", e
-	}
-	f, temp, e := tx.newTempFile(".")
-	if e != nil {
-		return nil, "", e
-	}
-	w, e := NewTermStreamWriter(f)
-	if e != nil {
-		_ = f.Close()
-		_ = tx.cleanup(temp)
-		return nil, "", e
-	}
-	return w, temp, nil
-}
-
-func (tx *Locked) InstallCandidateTerms(temp string) error {
-	if e := tx.check(); e != nil {
-		return e
-	}
-	if e := tx.root.Rename(temp, "candidate.terms.bin"); e != nil {
-		return corrupt(e)
-	}
-	return tx.syncDir(".", "candidate.terms.bin")
+	return DecodeRecordsSelective(raw, wantKeys)
 }
 
 func (tx *Locked) WriteRoot(p Pointer) error {
@@ -505,5 +475,5 @@ func (tx *Locked) ReadRecordsLight() ([]CachedDoc, error) {
 	if e != nil || raw == nil {
 		return nil, e
 	}
-	return DecodeRecordsSelective(raw, func(string) bool { return false })
+	return DecodeRecordsLight(raw)
 }

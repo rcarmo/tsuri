@@ -249,8 +249,8 @@ func TestNGenerationGCAndTwoPassSync(t *testing.T) {
 	if err != nil || len(snap.Pointer.Retained) != 2 {
 		t.Fatalf("retained list after GC = %+v %v", snap, err)
 	}
-	if _, err := os.Stat(filepath.Join(mirror, "manifests", string(manifests[0].Profiles[0].Pages[0].Digest)+".cbor.gz")); err == nil {
-		t.Fatal("unexpected fragment digest in manifests")
+	if _, err := os.Stat(filepath.Join(mirror, filepath.FromSlash(manifests[0].Profiles[0].Index.Path()))); err == nil {
+		t.Fatal("expired generation ProfileIndex survived GC in mirror")
 	}
 	// Checkids.bin pruned p1.html's source key string (released at gen 3? Wait: gen 3 == oldestRetained, so Revision <= oldest prunes its key!)
 	reg, err := store.ReadIDs(ctx)

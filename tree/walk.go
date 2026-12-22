@@ -73,16 +73,16 @@ func Walk(ctx context.Context, fetch Fetch, c Collection, root format.Root, lowe
 
 // Totals reads the checked aggregate carried by an embedded root; it performs
 // no fetch and owns the returned aggregate slice.
-func Totals(root format.Root) (uint32, []uint64, error) {
+func Totals(root format.Root) (uint32, error) {
 	if e := root.Validate(); e != nil {
-		return 0, nil, e
+		return 0, e
 	}
 	if len(root.Entries) == 0 {
-		return 0, nil, nil
+		return 0, nil
 	}
 	summary, e := nodeSummary(root.Entries, format.Descriptor{})
 	if e != nil {
-		return 0, nil, e
+		return 0, e
 	}
-	return summary.Count, summary.Aggregate, nil
+	return summary.Count, nil
 }

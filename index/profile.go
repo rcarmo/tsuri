@@ -14,7 +14,6 @@ import (
 // ErrSortTypeConflict denotes incompatible types for a live sort field.
 var ErrSortTypeConflict = errors.New("sort_type_conflict")
 
-// Document has an assigned ID; this package does not allocate document IDs.
 type Document struct {
 	ID         uint32
 	URL, Title string
@@ -25,7 +24,6 @@ type FieldAnalysis struct {
 	Analysis analysis.Analysis
 }
 
-// Contribution holds keys and descriptors, never extraction text.
 type Contribution struct {
 	DocID     uint32
 	FieldKeys []format.FieldKeys
@@ -39,13 +37,14 @@ type DocumentAnalysis struct {
 	Contribution Contribution
 }
 type ProfileResult struct {
-	Profile       format.Profile
+	Ref           format.ProfileRef
+	ProfileIndex  format.ProfileIndex
+	ProfileObject tree.Object
 	Objects       []tree.Object
 	Contributions []Contribution
 }
 
-// BuildProfile assembles one live profile. All counters are derived from the
-// statistics root. Empty generations must omit profiles instead of calling it.
+// BuildProfile assembles one live profile and encodes its ProfileIndex object.
 func BuildProfile(ctx context.Context, name string, metadata []string, documents []Document) (ProfileResult, error) {
 	if err := ctx.Err(); err != nil {
 		return ProfileResult{}, err
@@ -86,17 +85,13 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 			sortTypes[value.Field] = value.Type
 		}
 	}
-	p := format.Profile{Name: name, Fields: make([]format.Field, len(names)), Sorts: []format.SortRoot{}}
+
 	indices := make(map[string]uint8, len(names))
 	for i, field := range names {
 		indices[field] = uint8(i)
 	}
 	fieldDocs := make([][]packedFieldDocument, len(names))
-	statCollection := tree.Collection{Role: format.RoleStats, Context: format.Context{Profile: name}, FieldCount: uint32(len(names))}
-	valueCollection := tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: name}}
-	stats := make([]tree.Item, 0, len(docs))
-	values := make([]tree.Item, 0, len(docs))
-	pages := make([]PageChange, 0, len(docs))
+	pageInputs := make([]PageInput, 0, len(docs))
 	filters := make([]FilterDocument, 0, len(docs))
 	sortRows := make(map[string][]format.SortRow)
 	contributions := make([]Contribution, 0, len(docs))
@@ -107,6 +102,11 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 			objects[object.Descriptor.Digest] = object
 		}
 	}
+
+	// Track optional metadata presence explicitly (even if empty metadata were disallowed,
+	// non-empty metadata fields may have 0 searchable word tokens, e.g. punctuation-only).
+	metaPresent := make([]uint32, len(names))
+
 	for _, doc := range docs {
 		analysed, err := AnalyseDocument(ctx, name, metadata, doc)
 		if err != nil {
@@ -119,7 +119,8 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 			}
 		}
 		contributions = append(contributions, analysed.Contribution)
-		row := format.StatRow{DocDelta: doc.ID, Fields: make([]format.FieldWords, 0, len(analysed.Fields))}
+		docWords := make([]uint32, len(names))
+		docPresent := make([]bool, len(names))
 		for _, field := range analysed.Fields {
 			index, exists := indices[field.Name]
 			if !exists {
@@ -139,20 +140,17 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 				}
 			}
 			fieldDocs[index] = append(fieldDocs[index], packed)
-			row.Fields = append(row.Fields, format.FieldWords{Field: index, Words: field.Analysis.WordCount})
+			docWords[index] = field.Analysis.WordCount
+			docPresent[index] = true
+			metaPresent[index]++
 		}
-		item, err := statCollection.Item(row)
-		if err != nil {
-			return ProfileResult{}, err
-		}
-		stats = append(stats, item)
-		item, err = valueCollection.Item(format.ValueRow{DocDelta: doc.ID, URL: doc.URL, Fragment: analysed.Fragment.Descriptor})
-		if err != nil {
-			return ProfileResult{}, err
-		}
-		values = append(values, item)
-		fragment := analysed.Fragment.Descriptor
-		pages = append(pages, PageChange{ID: doc.ID, Fragment: &fragment})
+		pageInputs = append(pageInputs, PageInput{
+			ID:       doc.ID,
+			URL:      doc.URL,
+			Fragment: analysed.Fragment.Descriptor,
+			Words:    docWords,
+			Present:  docPresent,
+		})
 		filter := FilterDocument{ID: doc.ID, Filters: make(map[string][]string, len(analysed.Contribution.Filters))}
 		for _, entry := range analysed.Contribution.Filters {
 			filter.Filters[entry.Field] = entry.Values
@@ -162,47 +160,27 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 			sortRows[entry.Field] = append(sortRows[entry.Field], format.SortRow{DocDelta: doc.ID, Value: entry.Value})
 		}
 	}
-	statResult, err := finishCollection(ctx, statCollection, stats, nil)
+
+	pagesLayout, err := BuildPagesLayout(ctx, name, names, pageInputs, nil, nil)
 	if err != nil {
 		return ProfileResult{}, err
 	}
-	p.Stats = statResult.Root
-	addObjects(statResult.Objects)
-	valueResult, err := finishCollection(ctx, valueCollection, values, nil)
-	if err != nil {
-		return ProfileResult{}, err
-	}
-	p.Values = valueResult.Root
-	addObjects(valueResult.Objects)
-	if p.Pages, err = EditPages(nil, pages); err != nil {
-		return ProfileResult{}, err
-	}
+	addObjects(pagesLayout.Objects)
+	_ = metaPresent
+
 	filterResult, err := BuildFilters(ctx, name, filters)
 	if err != nil {
 		return ProfileResult{}, err
 	}
-	p.Filters = filterResult.Root
 	addObjects(filterResult.Objects)
-	count, aggregate, err := tree.Totals(p.Stats)
-	if err != nil {
-		return ProfileResult{}, err
-	}
-	if count != uint32(len(docs)) || len(aggregate) != 2*len(names) {
-		return ProfileResult{}, invalid(format.CodeInvalid, "statistics totals differ from profile")
-	}
-	p.Documents = count
-	for i, field := range names {
-		if aggregate[2*i] > math.MaxUint32 {
-			return ProfileResult{}, invalid(format.CodeOverflow, "field document count overflow")
-		}
-		p.Fields[i] = format.Field{Name: field, Documents: uint32(aggregate[2*i]), TotalWords: aggregate[2*i+1]}
-	}
-	terms, err := buildPackedProfileTerms(ctx, name, names, fieldDocs)
+
+	terms, err := buildPackedProfileTerms(ctx, name, fieldDocs)
 	if err != nil {
 		return ProfileResult{}, err
 	}
 	addObjects(terms.Objects)
-	p.Terms = terms.Root
+
+	sorts := make([]format.SortRoot, 0, len(sortRows))
 	for _, field := range mapKeys(sortRows) {
 		kind := sortTypes[field]
 		collection := tree.Collection{Role: format.RoleSorts, Context: format.Context{Profile: name, Field: field}, SortType: kind}
@@ -219,9 +197,37 @@ func BuildProfile(ctx context.Context, name string, metadata []string, documents
 			return ProfileResult{}, err
 		}
 		addObjects(result.Objects)
-		p.Sorts = append(p.Sorts, format.SortRoot{Field: field, Type: kind, Root: result.Root})
+		sorts = append(sorts, format.SortRoot{Field: field, Type: kind, Root: result.Root})
 	}
-	result := ProfileResult{Profile: p, Objects: objectList(objects), Contributions: contributions}
+
+	pi := format.ProfileIndex{
+		Analyser:   format.Analyser,
+		Ranking:    format.Ranking,
+		Name:       name,
+		Documents:  uint32(len(docs)),
+		Fields:     pagesLayout.Fields,
+		Terms:      terms.Root,
+		Filters:    filterResult.Root,
+		Pages:      pagesLayout.Root,
+		Sorts:      sorts,
+		DocDeltas:  pagesLayout.DocDeltas,
+		URLRanks:   pagesLayout.URLRanks,
+		FieldWords: pagesLayout.FieldWords,
+	}
+	stored, descriptor, err := format.Encode(pi)
+	if err != nil {
+		return ProfileResult{}, err
+	}
+	pObj := tree.Object{Descriptor: descriptor, Stored: stored}
+	objects[descriptor.Digest] = pObj
+	ref := format.ProfileRef{Name: name, Documents: pi.Documents, Index: descriptor}
+	result := ProfileResult{
+		Ref:           ref,
+		ProfileIndex:  pi,
+		ProfileObject: pObj,
+		Objects:       objectList(objects),
+		Contributions: contributions,
+	}
 	if err := ctx.Err(); err != nil {
 		return ProfileResult{}, err
 	}

@@ -57,7 +57,7 @@ func (w *world) readGoldens(path string) error {
 	if err = d.Decode(&trailing); err != io.EOF {
 		return fmt.Errorf("codec fixture trailing data: %v", err)
 	}
-	if suite.Format != "tsuri-format-2" || len(suite.Cases) != 95 {
+	if suite.Format != "tsuri-format-3" || len(suite.Cases) != 92 {
 		return fmt.Errorf("codec fixture contract: %s/%d", suite.Format, len(suite.Cases))
 	}
 	seen := map[string]bool{}
@@ -166,7 +166,7 @@ func (w *world) recordsEqual() error {
 		}
 		kinds[r.Kind()] = true
 	}
-	if count == 0 || len(kinds) != 13 {
+	if count == 0 || len(kinds) != 10 {
 		return fmt.Errorf("A-SC025-001 incomplete valid kinds: %v", kinds)
 	}
 	return nil
@@ -216,7 +216,7 @@ type occurrence struct {
 	Variant              bool
 }
 
-func expand(postings []format.Posting) []occurrence {
+func expand(key string, surfaces []string, postings []format.Posting) []occurrence {
 	var out []occurrence
 	var doc uint32
 	for _, p := range postings {
@@ -225,7 +225,8 @@ func expand(postings []format.Posting) []occurrence {
 			var pos uint32
 			for _, delta := range r.Positions {
 				pos += delta
-				out = append(out, occurrence{doc, pos, p.Surfaces[r.Surface], r.Weight, r.Flags & 3, (r.Flags >> 2) & 3, r.Flags&16 != 0})
+				surf, _ := format.SurfaceAt(key, surfaces, r.Surface)
+				out = append(out, occurrence{doc, pos, surf, r.Weight, r.Flags & 3, (r.Flags >> 2) & 3, r.Flags&16 != 0})
 			}
 		}
 	}
@@ -250,7 +251,7 @@ func (w *world) provenance(table *godog.Table) error {
 	if !ok {
 		return fmt.Errorf("A-SC025-003 wrong posting type")
 	}
-	got := expand(chunk.Postings)
+	got := expand(chunk.Key, chunk.Surfaces, chunk.Postings)
 	var rows [][]string
 	for _, o := range got {
 		rows = append(rows, []string{fmt.Sprint(o.Doc), fmt.Sprint(o.Position), o.Surface, fmt.Sprint(o.Weight), fmt.Sprint(o.Origin), fmt.Sprint(o.Kind), fmt.Sprint(o.Variant)})
@@ -277,7 +278,7 @@ func (w *world) flags() error {
 	if !ok || len(leaf.Terms) != 1 || leaf.Terms[0].Body.Chunked || len(leaf.Terms[0].Body.Postings) != 1 {
 		return fmt.Errorf("A-SC025-003 missing inline flag fixture")
 	}
-	occurrences := expand(leaf.Terms[0].Body.Postings)
+	occurrences := expand(leaf.Terms[0].Key, leaf.Terms[0].Surfaces, leaf.Terms[0].Body.Postings)
 	if len(occurrences) != 2 {
 		return fmt.Errorf("A-SC025-003 flag occurrence count")
 	}
@@ -296,7 +297,7 @@ func (w *world) contexts() error {
 	if err != nil {
 		return err
 	}
-	good := format.Context{Analyser: format.Analyser, Profile: "pt", Field: "body", Key: "ma"}
+	good := format.Context{Analyser: format.Analyser, Profile: "pt", Field: "0", Key: "ma"}
 	if r, err := format.DecodeRecord(stored, c.Descriptor, good); err != nil || r == nil {
 		return fmt.Errorf("A-SC025-004 own context rejected: %v", err)
 	}
@@ -308,7 +309,7 @@ func (w *world) contexts() error {
 		case 1:
 			bad.Profile = "en"
 		case 2:
-			bad.Field = "title"
+			bad.Field = "1"
 		}
 		if r, err := format.DecodeRecord(stored, c.Descriptor, bad); r != nil || format.CodeOf(err) != format.CodeAnalyser {
 			return fmt.Errorf("A-SC025-004 mismatch %d: %T/%v", i, r, err)
@@ -519,26 +520,6 @@ func (w *world) majors() error {
 	}
 	return nil
 }
-func (w *world) privatePublic() error {
-	count := 0
-	for _, c := range w.cases {
-		if c.Code != "" || !c.Descriptor.Kind.Private() {
-			continue
-		}
-		count++
-		b, err := w.stored(c)
-		if err != nil {
-			return err
-		}
-		if r, err := format.DecodeRecord(b, c.Descriptor, format.Context{}); r != nil || format.CodeOf(err) != format.CodeDescriptor {
-			return fmt.Errorf("A-SC025-009 public private-kind %d: %T/%v", c.Descriptor.Kind, r, err)
-		}
-	}
-	if count != 3 {
-		return fmt.Errorf("A-SC025-009 missing private kinds")
-	}
-	return nil
-}
 func (w *world) digestWidths() error {
 	var names []string
 	for _, c := range w.cases {
@@ -560,9 +541,9 @@ func (w *world) digestWidths() error {
 // Initialise registers the same callbacks in root and focused BDD runners.
 func Initialise(ctx *godog.ScenarioContext, root string) {
 	w := &world{root: root}
-	ctx.Step(`^the 95 independent codec cases in "([^"]+)"$`, w.readGoldens)
+	ctx.Step(`^the 92 independent codec cases in "([^"]+)"$`, w.readGoldens)
 	ctx.Step(`^I decode every codec case with its descriptor and context$`, w.decodeAll)
-	ctx.Step(`^every valid codec case matches its reviewed record across all 13 kinds$`, w.recordsEqual)
+	ctx.Step(`^every valid codec case matches its reviewed record across all 10 kinds$`, w.recordsEqual)
 	ctx.Step(`^every valid codec case re-encodes to its independent CBOR digest and round-trips$`, w.reencodeAll)
 	ctx.Step(`^the posting chunk preserves these handwritten occurrence coordinates:$`, w.provenance)
 	ctx.Step(`^inline posting flags preserve compound and variant emoji provenance$`, w.flags)
@@ -573,6 +554,5 @@ func Initialise(ctx *godog.ScenarioContext, root string) {
 	ctx.Step(`^concurrent codec calls retain caller-owned input records and encoded outputs$`, w.concurrent)
 	ctx.Step(`^encoded objects retain no unused backing buffer capacity$`, w.compactEncoding)
 	ctx.Step(`^every independently encoded other major fails with unsupported_major and no record$`, w.majors)
-	ctx.Step(`^all three private kinds fail with descriptor in a public context$`, w.privatePublic)
 	ctx.Step(`^digest byte strings of zero 31 and 33 bytes fail with malformed and no record$`, w.digestWidths)
 }

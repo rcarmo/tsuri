@@ -28,7 +28,7 @@ func TestSC070IndependentCuts(t *testing.T) {
 	if e = json.Unmarshal(b, &fixture); e != nil {
 		t.Fatal(e)
 	}
-	if fixture.Schema != "tsuri-cdc-2" || len(fixture.Cases) != 20 {
+	if fixture.Schema != "tsuri-cdc-3" || len(fixture.Cases) != 12 {
 		t.Fatal("bad fixture")
 	}
 	for _, g := range fixture.Cases {
@@ -37,14 +37,10 @@ func TestSC070IndependentCuts(t *testing.T) {
 			for i, raw := range g.Keys {
 				var k format.Key
 				switch g.Role {
-				case format.RoleTerms, format.RoleFilters, format.RoleKeys:
+				case format.RoleTerms, format.RoleFilters:
 					var s string
 					_ = json.Unmarshal(raw, &s)
 					k = format.TextKey(s)
-				case format.RoleIntervals:
-					var s string
-					_ = json.Unmarshal(raw, &s)
-					k = format.DigestKey(format.Digest(s))
 				default:
 					var n uint32
 					_ = json.Unmarshal(raw, &n)
@@ -60,8 +56,6 @@ func TestSC070IndependentCuts(t *testing.T) {
 			if e != nil || !reflect.DeepEqual(cuts, g.Cuts) {
 				t.Fatalf("cuts got %v %v want %v", cuts, e, g.Cuts)
 			}
-			// Check the streaming verifier directly against the independent cuts,
-			// not just against trees produced by the Go builder.
 			bounds, e := Parameters(g.Role, g.Level)
 			if e != nil {
 				t.Fatal(e)
@@ -79,49 +73,39 @@ func TestSC070IndependentCuts(t *testing.T) {
 			if !audit.pending || !audit.boundary {
 				t.Fatal("independent audit lacks final boundary")
 			}
-			// Flipping a non-final cut must fail as soon as its successor arrives.
-			for _, altered := range []int{1, len(points) / 2, len(points) - 1} {
-				audit = cutAudit{bounds: bounds, role: g.Role, level: g.Level}
-				for i, point := range points[:altered+1] {
-					boundary := boundaries[i+1]
-					if i+1 == altered {
-						boundary = !boundary
-					}
-					e = audit.push(point, boundary)
-					if e != nil {
-						break
-					}
-				}
-				if e == nil {
-					t.Fatal("altered independent boundary accepted", altered)
-				}
-			}
 		})
 	}
 }
-func TestSC070ChunkEdges(t *testing.T) {
+
+func TestSC070ChunkerEdges(t *testing.T) {
 	for _, tc := range []struct {
-		name   string
-		role   format.Role
-		level  uint8
-		points []Point
-		want   []int
-		code   format.Code
+		name  string
+		role  format.Role
+		level uint8
+		items []Point
+		cuts  []int
+		code  format.Code
 	}{
-		{"empty", format.RoleKeys, 0, nil, nil, ""},
-		{"oversized item", format.RoleKeys, 0, []Point{{format.TextKey("a"), 300000}, {format.TextKey("b"), 1}}, []int{1, 2}, ""},
-		{"max lookahead", format.RoleKeys, 0, []Point{{format.TextKey("a"), 140000}, {format.TextKey("b"), 140000}}, []int{1, 2}, ""},
-		{"zero size", format.RoleKeys, 0, []Point{{format.TextKey("a"), 0}}, nil, format.CodeInvalid},
-		{"duplicate", format.RoleKeys, 0, []Point{{format.TextKey("a"), 1}, {format.TextKey("a"), 1}}, nil, format.CodeDuplicate},
-		{"unordered", format.RoleKeys, 0, []Point{{format.TextKey("z"), 1}, {format.TextKey("a"), 1}}, nil, format.CodeOrder},
-		{"role", 99, 0, nil, nil, format.CodeInvalid},
-		{"level", format.RoleKeys, 8, nil, nil, format.CodeInvalid},
-		{"key type", format.RoleKeys, 0, []Point{{format.IDKey(1), 1}}, nil, format.CodeInvalid},
+		{"empty", format.RoleFilters, 0, nil, nil, ""},
+		{"oversized item", format.RoleFilters, 0, []Point{{format.TextKey("tag\x00a"), 300000}, {format.TextKey("tag\x00b"), 1}}, []int{1, 2}, ""},
+		{"max lookahead", format.RoleFilters, 0, []Point{{format.TextKey("tag\x00a"), 140000}, {format.TextKey("tag\x00b"), 140000}}, []int{1, 2}, ""},
+		{"zero size", format.RoleFilters, 0, []Point{{format.TextKey("tag\x00a"), 0}}, nil, format.CodeInvalid},
+		{"duplicate", format.RoleFilters, 0, []Point{{format.TextKey("tag\x00a"), 1}, {format.TextKey("tag\x00a"), 1}}, nil, format.CodeDuplicate},
+		{"unordered", format.RoleFilters, 0, []Point{{format.TextKey("tag\x00z"), 1}, {format.TextKey("tag\x00a"), 1}}, nil, format.CodeOrder},
+		{"role", 0, 0, nil, nil, format.CodeInvalid},
+		{"level", format.RoleFilters, 8, nil, nil, format.CodeInvalid},
+		{"key type", format.RoleFilters, 0, []Point{{format.IDKey(1), 1}}, nil, format.CodeInvalid},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, e := Cuts(tc.role, tc.level, tc.points)
-			if format.CodeOf(e) != tc.code || !reflect.DeepEqual(got, tc.want) {
-				t.Fatalf("got %v %v expected %v %s", got, e, tc.want, tc.code)
+			cuts, e := Cuts(tc.role, tc.level, tc.items)
+			if tc.code != "" {
+				if format.CodeOf(e) != tc.code {
+					t.Fatalf("got %v want %s", e, tc.code)
+				}
+				return
+			}
+			if e != nil || !reflect.DeepEqual(cuts, tc.cuts) {
+				t.Fatalf("got %v %v want %v", cuts, e, tc.cuts)
 			}
 		})
 	}

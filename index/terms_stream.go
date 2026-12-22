@@ -1,8 +1,11 @@
 package index
 
 import (
+	"cmp"
 	"context"
 	"math"
+	"slices"
+	"strconv"
 	"strings"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -13,22 +16,49 @@ import (
 // TermOccurrence is one analysed occurrence of a document field.
 type TermOccurrence struct {
 	ID, WordCount uint32
-	Field         string
+	Field         uint8
 	Term          analysis.Term
 }
 
-// compareOccurrences orders occurrences by key then field, as the shared terms
-// tree orders TermKey: keys contain no NUL, so the tuple and composite orders
-// agree.
 func compareOccurrences(a, b TermOccurrence) int {
 	if c := strings.Compare(a.Term.Key, b.Term.Key); c != 0 {
 		return c
 	}
-	return strings.Compare(a.Field, b.Field)
+	return cmp.Compare(a.Field, b.Field)
 }
 
-// BuildTermsStream assembles a profile's terms tree from occurrences ordered
-// by key, field and document ID.
+func packedPostingSize(key string, surfs []string, docDelta uint32, runs []format.DocRun) int {
+	// Posting array(2): DocDelta + Runs array
+	n := 1 + cborWidth(docDelta) + cborWidth(uint32(len(runs)))
+	for _, r := range runs {
+		var sidx uint32
+		if r.Surface != key {
+			pos, _ := slices.BinarySearch(surfs, r.Surface)
+			sidx = uint32(pos + 1)
+		}
+		// Run array(4): Weight, Flags, Surface, Positions
+		n += 1 + cborWidth(uint32(r.Weight)) + cborWidth(uint32(r.Flags)) + cborWidth(sidx) + cborWidth(uint32(len(r.Positions)))
+		for _, p := range r.Positions {
+			n += cborWidth(p)
+		}
+	}
+	return n
+}
+
+func recomputeInlineBytes(key string, surfs []string, inline []format.DocPosting) uint64 {
+	var total uint64
+	var prev uint32
+	for i, dp := range inline {
+		d := dp.DocID
+		if i > 0 {
+			d = dp.DocID - prev
+		}
+		prev = dp.DocID
+		total += uint64(packedPostingSize(key, surfs, d, dp.Runs))
+	}
+	return total
+}
+
 func BuildTermsStream(ctx context.Context, profile string, next func() (TermOccurrence, bool, error), sink func(tree.Object) error) (format.Root, error) {
 	return BuildTermsStreamObserved(ctx, profile, next, sink, nil)
 }
@@ -57,7 +87,7 @@ func BuildTermsStreamObserved(ctx context.Context, profile string, next func() (
 			done, have = true, false
 			return nil
 		}
-		if !validName(row.Field) || !validName(row.Term.Key) || !validName(row.Term.Surface) {
+		if !validName(row.Term.Key) || !validName(row.Term.Surface) {
 			return invalid(format.CodeInvalid, "invalid retrieval key or surface")
 		}
 		if row.Term.Position >= row.WordCount {
@@ -89,41 +119,43 @@ func BuildTermsStreamObserved(ctx context.Context, profile string, next func() (
 		}
 		previous, started = head, true
 		same := func() bool { return have && pending.Term.Key == key && pending.Field == field }
-		postings := func() (format.Posting, bool, error) {
+		postings := func() (format.DocPosting, bool, error) {
 			if !same() {
-				return format.Posting{}, false, nil
+				return format.DocPosting{}, false, nil
 			}
 			id, words, first := pending.ID, pending.WordCount, pending.Term
 			if err := read(); err != nil {
-				return format.Posting{}, false, err
+				return format.DocPosting{}, false, err
 			}
 			doc := termDocument{words: words}
 			if same() && pending.ID == id {
 				doc.terms = append(doc.terms, first)
 				for same() && pending.ID == id {
 					if pending.WordCount != words {
-						return format.Posting{}, false, invalid(format.CodeInvalid, "posting word counts differ")
+						return format.DocPosting{}, false, invalid(format.CodeInvalid, "posting word counts differ")
 					}
 					doc.terms = append(doc.terms, pending.Term)
 					if err := read(); err != nil {
-						return format.Posting{}, false, err
+						return format.DocPosting{}, false, err
 					}
 				}
 			}
 			if have && (compareOccurrences(pending, head) < 0 || same() && pending.ID < id) {
-				return format.Posting{}, false, invalid(format.CodeOrder, "unordered occurrences")
+				return format.DocPosting{}, false, invalid(format.CodeOrder, "unordered occurrences")
 			}
 			observePosting(ctx, profile, field, id)
-			var posting format.Posting
+			var posting format.DocPosting
 			var err error
 			if len(doc.terms) == 0 {
-				posting, err = singletons.posting(id, words, first)
+				posting, err = singletons.posting(id, first)
 			} else {
-				posting, err = assemblePosting(id, &doc)
+				posting, err = assembleDocPosting(id, key, &doc)
 			}
 			return posting, err == nil, err
 		}
-		inline := make([]format.Posting, 0)
+
+		inline := make([]format.DocPosting, 0)
+		var inlineSurfs []string
 		var inlineBytes uint64
 		var count uint32
 		var last uint32
@@ -136,41 +168,63 @@ func BuildTermsStreamObserved(ctx context.Context, profile string, next func() (
 			if !ok {
 				break
 			}
+			for _, r := range p.Runs {
+				if uint64(len(r.Positions)) > 131072 {
+					return tree.Item{}, false, invalid(format.CodeMalformed, "oversized run positions")
+				}
+			}
 			if count == math.MaxUint32 {
 				return tree.Item{}, false, invalid(format.CodeOverflow, "too many postings")
 			}
-			if count > 0 && p.DocDelta <= last {
+			if count > 0 && p.DocID <= last {
 				return tree.Item{}, false, invalid(format.CodeOrder, "unordered posting IDs")
 			}
-			last = p.DocDelta
-			delta := p
+			docDelta := p.DocID
 			if count > 0 {
-				delta.DocDelta -= inline[len(inline)-1].DocDelta
+				docDelta -= last
 			}
-			size, err := delta.CBORSize()
-			if err != nil {
-				return tree.Item{}, false, err
+			last = p.DocID
+			surfChanged := false
+			for _, r := range p.Runs {
+				if r.Surface != key {
+					pos, found := slices.BinarySearch(inlineSurfs, r.Surface)
+					if !found {
+						inlineSurfs = slices.Insert(inlineSurfs, pos, r.Surface)
+						surfChanged = true
+					}
+				}
 			}
 			inline = append(inline, p)
 			count++
-			inlineBytes += uint64(size)
+			if surfChanged {
+				inlineBytes = recomputeInlineBytes(key, inlineSurfs, inline)
+			} else {
+				inlineBytes += uint64(packedPostingSize(key, inlineSurfs, docDelta, p.Runs))
+			}
 			if inlineBytes+uint64(2+cborWidth(count)) > uint64(tree.InlineLimit) {
 				chunked = true
 				break
 			}
 		}
+
 		term := format.Term{Key: key, Field: field}
 		if !chunked {
-			term.DF = count
-			for i := len(inline) - 1; i > 0; i-- {
-				inline[i].DocDelta -= inline[i-1].DocDelta
+			surfs, packed, err := format.PackPostings(key, inline, true)
+			if err != nil {
+				return tree.Item{}, false, err
 			}
-			term.Body.Postings = inline
+			term.DF = count
+			term.Surfaces = surfs
+			term.Body.Postings = packed
 		} else {
-			pc := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: profile, Field: field, Key: key}}
+			pc := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: profile, Field: strconv.FormatUint(uint64(field), 10), Key: key}}
+			sDocs := make([]uint32, 0, len(inline)*2)
+			sPrim := make([]uint32, 0, len(inline)*2)
+			sVar := make([]uint32, 0, len(inline)*2)
+			var prevSumID uint32
 			at := 0
 			root, err := tree.BuildStream(ctx, pc, func() (tree.Item, bool, error) {
-				var p format.Posting
+				var p format.DocPosting
 				if at < len(inline) {
 					p = inline[at]
 					at++
@@ -184,12 +238,21 @@ func BuildTermsStreamObserved(ctx context.Context, profile string, next func() (
 					if count == math.MaxUint32 {
 						return tree.Item{}, false, invalid(format.CodeOverflow, "too many postings")
 					}
-					if p.DocDelta <= last {
+					if p.DocID <= last {
 						return tree.Item{}, false, invalid(format.CodeOrder, "unordered posting IDs")
 					}
-					last = p.DocDelta
+					last = p.DocID
 					count++
 				}
+				d := p.DocID
+				if len(sDocs) > 0 {
+					d = p.DocID - prevSumID
+				}
+				prevSumID = p.DocID
+				pr, vr := format.DocPostingWeights(p)
+				sDocs = append(sDocs, d)
+				sPrim = append(sPrim, pr)
+				sVar = append(sVar, vr)
 				item, err := pc.TrustedItem(p)
 				return item, err == nil, err
 			}, sink)
@@ -197,7 +260,8 @@ func BuildTermsStreamObserved(ctx context.Context, profile string, next func() (
 				return tree.Item{}, false, err
 			}
 			term.DF = count
-			term.Body = format.PostingBody{Chunked: true, Root: root}
+			term.Surfaces = []string{}
+			term.Body = format.PostingBody{Chunked: true, Root: root, SummaryDocs: sDocs, SummaryPrimary: sPrim, SummaryVariant: sVar}
 		}
 		if onTerm != nil {
 			if err := onTerm(term); err != nil {

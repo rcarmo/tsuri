@@ -109,26 +109,32 @@ func Publish(ctx context.Context, store *state.Store, plan *build.Plan, opts Opt
 			return err
 		}
 
-		// Collect staged objects from .tsuri/staging/objects plus client files.
+		// Collect staged objects and per-profile ProfileIndex manifests from .tsuri/staging plus client files.
 		stageRoot := filepath.Join(store.Dir(), "staging")
 		var objectBatch []publicfs.BatchFile
-		objectsStageDir := filepath.Join(stageRoot, "objects")
-		if entries, readErr := os.ReadDir(objectsStageDir); readErr == nil {
-			for _, ent := range entries {
-				if ent.IsDir() {
-					continue
+		for _, subdir := range []string{"objects", "manifests"} {
+			dirPath := filepath.Join(stageRoot, subdir)
+			if entries, readErr := os.ReadDir(dirPath); readErr == nil {
+				for _, ent := range entries {
+					if ent.IsDir() {
+						continue
+					}
+					rel := subdir + "/" + ent.Name()
+					if rel == plan.ManifestObject.Descriptor.Path() {
+						continue
+					}
+					raw, re := os.ReadFile(filepath.Join(dirPath, ent.Name()))
+					if re != nil {
+						return re
+					}
+					objectBatch = append(objectBatch, publicfs.BatchFile{
+						Path:  rel,
+						Bytes: raw,
+					})
 				}
-				raw, re := os.ReadFile(filepath.Join(objectsStageDir, ent.Name()))
-				if re != nil {
-					return re
-				}
-				objectBatch = append(objectBatch, publicfs.BatchFile{
-					Path:  "objects/" + ent.Name(),
-					Bytes: raw,
-				})
+			} else if !errors.Is(readErr, fs.ErrNotExist) {
+				return readErr
 			}
-		} else if !errors.Is(readErr, fs.ErrNotExist) {
-			return readErr
 		}
 		for _, cf := range plan.ClientFiles {
 			objectBatch = append(objectBatch, publicfs.BatchFile{Path: cf.Path, Bytes: cf.Bytes})

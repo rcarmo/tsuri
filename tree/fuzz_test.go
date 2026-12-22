@@ -10,7 +10,7 @@ import (
 )
 
 func TestHashZeroAllocations(t *testing.T) {
-	key := format.TermKey("duckment", "body")
+	key := format.TermKey("duckment", 0)
 	allocs := testing.AllocsPerRun(50, func() {
 		if _, err := Hash(format.RoleTerms, 0, key); err != nil {
 			t.Fatal(err)
@@ -28,13 +28,12 @@ func FuzzCleanLeafReuseMatchesBuild(f *testing.F) {
 	c := Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
 	term := func(key string, size int) (Item, error) {
 		return c.Item(format.Term{
-			Key:   key,
-			Field: "body",
-			DF:    1,
+			Key:      key,
+			Field:    0,
+			DF:       1,
+			Surfaces: []string{strings.Repeat("x", size)},
 			Body: format.PostingBody{Postings: []format.Posting{{
-				WordCount: 1,
-				Surfaces:  []string{strings.Repeat("x", size)},
-				Runs:      []format.Run{{Positions: []uint32{0}}},
+				Runs: []format.Run{{Surface: 1, Positions: []uint32{0}}},
 			}}},
 		})
 	}
@@ -46,9 +45,9 @@ func FuzzCleanLeafReuseMatchesBuild(f *testing.F) {
 		}
 		original = append(original, row)
 	}
-	oldLimits := DefaultBounds
-	DefaultBounds = Bounds{Target: 4096, Min: 1024, Max: 16384}
-	defer func() { DefaultBounds = oldLimits }()
+	oldLimits := DefaultTermLeafBounds
+	DefaultTermLeafBounds = Bounds{Target: 4096, Min: 1024, Max: 16384}
+	defer func() { DefaultTermLeafBounds = oldLimits }()
 
 	built, e := Build(testContext, c, original)
 	if e != nil {
@@ -79,7 +78,7 @@ func FuzzCleanLeafReuseMatchesBuild(f *testing.F) {
 		for i := 0; i+2 < len(data); i += 3 {
 			index := int(data[i])
 			key := fmt.Sprintf("k%03d", index)
-			tk := format.TermKey(key, "body")
+			tk := format.TermKey(key, 0)
 			dirty = append(dirty, tk)
 			if data[i+2]%3 == 0 {
 				delete(next, tk.Text)
@@ -116,9 +115,8 @@ func FuzzCleanLeafReuseMatchesBuild(f *testing.F) {
 			it := items[at]
 			at++
 			return LazyItem{
-				Key:       it.key,
-				Size:      it.EncodedSize(),
-				Aggregate: it.aggregate,
+				Key:  it.key,
+				Size: it.EncodedSize(),
 				Materialise: func() (Item, error) {
 					return it, nil
 				},

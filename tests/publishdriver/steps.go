@@ -131,7 +131,7 @@ func identifiers(s *state.Store) (map[string]uint32, error) {
 }
 
 func termRoute(s *state.Store, r format.Root, key string) (format.Descriptor, error) {
-	key = format.TermKey(key, "body").Text
+	key = format.TermKey(key, 0).Text
 	entries := r.Entries
 	for len(entries) > 0 {
 		var d format.Descriptor
@@ -402,7 +402,15 @@ func (w *world) unrelated() error {
 	var body format.Root
 	for _, p := range r.(*format.Manifest).Profiles {
 		if p.Name == "en" {
-			body = p.Terms
+			pb, pe := w.store.FetchPublic(context.Background(), p.Index)
+			if pe != nil {
+				return pe
+			}
+			pr, pe := format.DecodeRecord(pb, p.Index, format.Context{Profile: p.Name})
+			if pe != nil {
+				return pe
+			}
+			body = pr.(*format.ProfileIndex).Terms
 		}
 	}
 	objects, e := rootClosure(w.store, body)

@@ -53,7 +53,7 @@ func unpackAnalysisFlags(flags uint8) (string, string, bool) {
 	return origin, kind, flags&format.FlagVariant != 0
 }
 
-func writeFieldOccurrencesBinary(bw *bufio.Writer, docID uint32, field string, a analysis.Analysis) error {
+func writeFieldOccurrencesBinary(bw *bufio.Writer, docID uint32, field uint8, a analysis.Analysis) error {
 	if len(a.Terms) == 0 {
 		return nil
 	}
@@ -61,8 +61,7 @@ func writeFieldOccurrencesBinary(bw *bufio.Writer, docID uint32, field string, a
 	buf = append(buf, 1) // block tag
 	buf = binary.AppendUvarint(buf, uint64(docID))
 	buf = binary.AppendUvarint(buf, uint64(a.WordCount))
-	buf = binary.AppendUvarint(buf, uint64(len(field)))
-	buf = append(buf, field...)
+	buf = append(buf, field)
 	buf = binary.AppendUvarint(buf, uint64(len(a.Terms)))
 	if _, err := bw.Write(buf); err != nil {
 		return err
@@ -93,7 +92,7 @@ type fieldOccurrencesReader struct {
 	r         *bufio.Reader
 	docID     uint32
 	words     uint32
-	field     string
+	field     uint8
 	remaining uint64
 	scratch   []byte
 }
@@ -127,13 +126,9 @@ func (d *fieldOccurrencesReader) next() (index.TermOccurrence, bool, error) {
 		}
 		id, e1 := binary.ReadUvarint(d.r)
 		words, e2 := binary.ReadUvarint(d.r)
-		flen, e3 := binary.ReadUvarint(d.r)
-		if e1 != nil || e2 != nil || e3 != nil || flen > 1<<16 {
-			return index.TermOccurrence{}, false, io.ErrUnexpectedEOF
-		}
-		fld, e4 := d.readStr(flen)
-		cnt, e5 := binary.ReadUvarint(d.r)
-		if e4 != nil || e5 != nil {
+		fld, e3 := d.r.ReadByte()
+		cnt, e4 := binary.ReadUvarint(d.r)
+		if e1 != nil || e2 != nil || e3 != nil || e4 != nil {
 			return index.TermOccurrence{}, false, io.ErrUnexpectedEOF
 		}
 		d.docID, d.words, d.field, d.remaining = uint32(id), uint32(words), fld, cnt

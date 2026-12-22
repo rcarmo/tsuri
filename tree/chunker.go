@@ -15,17 +15,16 @@ import (
 // RootLimit bounds an embedded root for every role except terms.
 const RootLimit = 4096
 
-// DefaultTermsRootLimit bounds an embedded terms root.
-const DefaultTermsRootLimit = 128 << 10
+// DefaultTermsRootLimit bounds an embedded terms root inside ProfileIndex.
+const DefaultTermsRootLimit = 64 << 10
 
 var TermsRootLimit = DefaultTermsRootLimit
 
-// DefaultInlineLimit bounds a posting body stored inside its leaf.
-const DefaultInlineLimit = 4 << 20
+// DefaultInlineLimit bounds a posting body stored inside its TermLeaf (24 KiB decoded).
+const DefaultInlineLimit = 24 << 10
 
 var InlineLimit = DefaultInlineLimit
 
-// RootLimitFor returns the embedded-root limit of role.
 func RootLimitFor(role format.Role) int {
 	if role == format.RoleTerms {
 		return TermsRootLimit
@@ -39,8 +38,14 @@ type Point struct {
 	Size uint32
 }
 
-// DefaultBounds sets the pre-compression target, minimum and maximum chunk size.
-var DefaultBounds = Bounds{65536, 16384, 262144}
+// DefaultTermLeafBounds sizes RoleTerms level-0 leaves (20 KiB target, ~6-8 KiB gzip)
+// so single-word and phrase queries transfer compact leaves while keeping 1 leaf fetch.
+var DefaultTermLeafBounds = Bounds{Target: 20480, Min: 6144, Max: 65536}
+var DefaultPageLeafBounds = Bounds{Target: 4096, Min: 1024, Max: 16384}
+var DefaultNodeBounds = Bounds{Target: 16384, Min: 4096, Max: 65536}
+
+// DefaultBounds sizes overflow chunks, filter/sort leaves and internal nodes (64 KiB target).
+var DefaultBounds = Bounds{Target: 65536, Min: 16384, Max: 262144}
 
 type schemaCodec struct{}
 
@@ -56,17 +61,22 @@ func Parameters(role format.Role, level uint8) (Bounds, error) {
 	if role.LeafKind() == 0 || level >= format.MaxLevels {
 		return Bounds{}, fail(format.CodeInvalid, "tree role or level")
 	}
+	if level > 0 {
+		return DefaultNodeBounds, nil
+	}
+	if role == format.RoleTerms {
+		return DefaultTermLeafBounds, nil
+	}
+	if role == format.RolePages {
+		return DefaultPageLeafBounds, nil
+	}
 	return DefaultBounds, nil
 }
 
 func keyValid(role format.Role, k format.Key) bool {
 	switch role {
-	case format.RoleKeys:
-		return k.Type == format.TextKeyType && k.Text != "" && utf8.ValidString(k.Text) && !strings.ContainsRune(k.Text, 0)
 	case format.RoleTerms, format.RoleFilters:
 		return k.Type == format.TextKeyType && utf8.ValidString(k.Text) && strings.Count(k.Text, "\x00") == 1 && !strings.HasPrefix(k.Text, "\x00") && !strings.HasSuffix(k.Text, "\x00")
-	case format.RoleIntervals:
-		return k.Type == format.DigestKeyType && k.Digest.Valid()
 	default:
 		return role.LeafKind() != 0 && k.Type == format.IDKeyType
 	}
@@ -111,7 +121,7 @@ func Hash(role format.Role, level uint8, key format.Key) (uint32, error) {
 	if !keyValid(role, key) {
 		return 0, fail(format.CodeInvalid, "key type or content differs from role")
 	}
-	const prefix = "tsuri-cdc-2"
+	const prefix = "tsuri-cdc-3"
 	var stack [256]byte
 	var buf []byte
 	need := len(prefix) + 2 + 9
@@ -158,8 +168,7 @@ func probabilisticCut(b Bounds, size uint64, itemSize, hash uint32) bool {
 	return uint64(hash) < threshold
 }
 
-// Cuts returns exclusive end indexes. Sizes use absolute-ID item encodings,
-// independently of the delta encodings chosen for emitted leaf payloads.
+// Cuts returns exclusive end indexes.
 func Cuts(role format.Role, level uint8, items []Point) ([]int, error) {
 	b, e := Parameters(role, level)
 	if e != nil {

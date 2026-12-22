@@ -14,12 +14,7 @@ func TestRouteAllPublicRoles(t *testing.T) {
 	for role := format.RoleTerms; role <= format.RoleSorts; role++ {
 		t.Run(fmt.Sprint(role), func(t *testing.T) {
 			e, f, _ := objectFixture(t)
-			fragment, fd, err := format.Encode(format.Fragment{DocID: 0, URL: "/zero"})
-			if err != nil {
-				t.Fatal(err)
-			}
-			f.files[fd.Path()] = fragment
-			c := tree.Collection{Role: role, Context: format.Context{Profile: "en", Field: "body", Key: "key", Value: "set"}, FieldCount: 2, SortType: 1}
+			c := tree.Collection{Role: role, Context: format.Context{Profile: "en", Field: "0", Key: "key", Value: "set"}, SortType: 1}
 			if role == format.RoleTerms {
 				c.Context.Field = ""
 			}
@@ -27,21 +22,16 @@ func TestRouteAllPublicRoles(t *testing.T) {
 			for i := range 120 {
 				id := uint32(i * 2)
 				key := fmt.Sprintf("k%03d", i)
-				posting := format.Posting{DocDelta: id, WordCount: 3, Surfaces: []string{key}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0, 1}}}}
 				var row any
 				switch role {
 				case format.RoleTerms:
-					row = format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{posting}}}
+					row = format.Term{Key: key, Field: 0, DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: 0, Runs: []format.Run{{Weight: 24, Positions: []uint32{0, 1}}}}}}}
 				case format.RolePostings:
-					row = posting
+					row = format.DocPosting{DocID: id, Runs: []format.DocRun{{Weight: 24, Surface: "key", Positions: []uint32{0, 1}}}}
 				case format.RoleFilters:
-					row = format.Membership{Field: "body", Value: key, Count: 1, Body: format.MemberBody{Docs: []uint32{id}}}
+					row = format.Membership{Field: "body", Value: key, Count: 1, Body: format.MemberBody{Docs: []uint32{0}}}
 				case format.RoleMembers:
 					row = id
-				case format.RoleStats:
-					row = format.StatRow{DocDelta: id, Fields: []format.FieldWords{{Field: 0, Words: uint32(i)}, {Field: 1, Words: 2}}}
-				case format.RoleValues:
-					row = format.ValueRow{DocDelta: id, URL: "/" + key, Fragment: fd}
 				case format.RoleSorts:
 					row = format.SortRow{DocDelta: id, Value: key}
 				}

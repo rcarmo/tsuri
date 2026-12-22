@@ -112,12 +112,34 @@ func GC(ctx context.Context, store *state.Store, opts GCOptions) (*GCPlan, error
 				for _, asset := range m.Assets {
 					reachable[asset.Path] = true
 				}
-				refs, re := index.PublicReferences(m)
+				queue, re := index.PublicReferences(m)
 				if re != nil {
 					return re
 				}
-				for _, ref := range refs {
-					reachable[ref.Path()] = true
+				for len(queue) > 0 {
+					ref := queue[len(queue)-1]
+					queue = queue[:len(queue)-1]
+					p := ref.Path()
+					if reachable[p] {
+						continue
+					}
+					reachable[p] = true
+					switch ref.Kind {
+					case format.KindProfileIndex, format.KindNode, format.KindTermLeaf, format.KindFilterLeaf, format.KindPageLeaf:
+						cRaw, ce := store.FetchPublic(ctx, ref)
+						if ce != nil {
+							return ce
+						}
+						cRec, cde := format.DecodeRecord(cRaw, ref, format.Context{})
+						if cde != nil {
+							return cde
+						}
+						children, cre := index.PublicReferences(cRec)
+						if cre != nil {
+							return cre
+						}
+						queue = append(queue, children...)
+					}
 				}
 			} else {
 				expiredRevs = append(expiredRevs, g.Revision)

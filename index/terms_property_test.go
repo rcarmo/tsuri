@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -21,12 +22,9 @@ type occurrence struct {
 func checkTermOracle(t testing.TB, documents []FieldDocument, result tree.Result) {
 	t.Helper()
 	expected := make(map[occurrence]bool)
-	words := make(map[uint32]uint32)
 	frequencies := make(map[string]map[uint32]bool)
 	for _, doc := range documents {
-		words[doc.ID] = doc.Analysis.WordCount
 		for _, term := range doc.Analysis.Terms {
-			// Independent literal wire flags; do not use the assembler's conversion.
 			origin := map[string]uint8{"body": 0, "heading": 1, "attribute": 2}[term.Origin]
 			kind := map[string]uint8{"word": 0, "compound": 4, "emoji": 8}[term.Kind]
 			flags := origin | kind
@@ -49,41 +47,34 @@ func checkTermOracle(t testing.TB, documents []FieldDocument, result tree.Result
 		if term.DF != uint32(len(frequencies[term.Key])) {
 			t.Fatal("wrong document frequency")
 		}
-		rows := term.Body.Postings
-		absolute := term.Body.Chunked
-		if absolute {
-			collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: term.Key}}
+		var docPostings []format.DocPosting
+		if term.Body.Chunked {
+			collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: strconv.FormatUint(uint64(term.Field), 10), Key: term.Key}}
 			if err := tree.Verify(context.Background(), fetchObjects(result), collection, term.Body.Root); err != nil {
 				t.Fatal(err)
 			}
 			if err := tree.Walk(context.Background(), fetchObjects(result), collection, term.Body.Root, nil, func(item tree.Item) (bool, error) {
 				value, err := collection.Value(item)
 				if err == nil {
-					rows = append(rows, value.(format.Posting))
+					docPostings = append(docPostings, value.(format.DocPosting))
 				}
 				return true, err
 			}); err != nil {
 				t.Fatal(err)
 			}
+		} else {
+			var err error
+			docPostings, err = format.UnpackPostings(term.Key, term.Surfaces, term.Body.Postings)
+			if err != nil {
+				t.Fatal(err)
+			}
 		}
-		var doc uint32
-		for _, row := range rows {
-			if absolute {
-				doc = row.DocDelta
-			} else {
-				doc += row.DocDelta
-			}
-			if row.WordCount != words[doc] {
-				t.Fatal("posting lost field word count")
-			}
+		for _, row := range docPostings {
 			for _, run := range row.Runs {
-				if int(run.Surface) >= len(row.Surfaces) {
-					t.Fatal("surface outside dictionary")
-				}
 				var position uint32
 				for _, delta := range run.Positions {
 					position += delta
-					key := occurrence{term.Key, row.Surfaces[run.Surface], doc, position, run.Weight, run.Flags}
+					key := occurrence{term.Key, run.Surface, row.DocID, position, run.Weight, run.Flags}
 					if actual[key] {
 						t.Fatal("duplicate emitted occurrence")
 					}
@@ -116,7 +107,7 @@ func FuzzBuildTerms(f *testing.F) {
 			term := analysis.Term{Key: fmt.Sprintf("w:%d", b%5), Surface: fmt.Sprintf("s:%d", b%3), Position: uint32(i / len(docs)), Weight: 24 * (b%3 + 1), Origin: []string{"body", "heading", "attribute"}[b%3], Kind: []string{analysis.KindWord, analysis.KindCompound, analysis.KindEmoji}[(b/3)%3], Variant: b&128 != 0}
 			docs[index].Analysis.Terms = append(docs[index].Analysis.Terms, term)
 		}
-		result, err := BuildTerms(context.Background(), "en", "body", docs)
+		result, err := BuildTerms(context.Background(), "en", 0, docs)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -125,7 +116,7 @@ func FuzzBuildTerms(f *testing.F) {
 		for i := range docs {
 			slices.Reverse(docs[i].Analysis.Terms)
 		}
-		again, err := BuildTerms(context.Background(), "en", "body", docs)
+		again, err := BuildTerms(context.Background(), "en", 0, docs)
 		if err != nil || !reflect.DeepEqual(result, again) {
 			t.Fatal("permutation changed field bytes", err)
 		}

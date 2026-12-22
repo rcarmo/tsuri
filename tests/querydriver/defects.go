@@ -17,7 +17,7 @@ import (
 )
 
 var defectGoldens = map[string]string{
-	"unsupported format major": "major-3", "incorrect digest": "digest-before-gzip",
+	"unsupported format major": "major-2", "incorrect digest": "digest-before-gzip",
 	"truncated encoded object": "gzip-truncated", "integer overflow": "integer-overflow",
 	"invalid text span": "invalid-span", "duplicate document ID": "duplicate-doc-id",
 	"excessive decoded size": "decoded-long",
@@ -135,12 +135,12 @@ func (w *defectWorld) generation(cases map[string]defectCase, defect *defectCase
 		}
 		return d, e
 	}
-	profile := &gen.Manifest.Profiles[0]
-	if profile.Name != "pt" || len(profile.Filters.Entries) != 1 {
+	pref := &gen.Manifest.Profiles[0]
+	pi := gen.ProfileIndexes["pt"]
+	if pref.Name != "pt" || len(pi.Filters.Entries) != 1 {
 		return nil, fmt.Errorf("defect fixture profile/filter shape differs")
 	}
 	if !memberCase {
-		// The fragment golden has hand-authored spans and a stable holder identity.
 		good := cases["fragment"]
 		raw, e := w.golden(good)
 		if e != nil {
@@ -166,31 +166,26 @@ func (w *defectWorld) generation(cases map[string]defectCase, defect *defectCase
 				return nil, e
 			}
 		}
-		if len(profile.Values.Entries) != 1 {
-			return nil, fmt.Errorf("defect fixture shape differs")
+		if len(pi.Pages.Entries) != 1 {
+			return nil, fmt.Errorf("defect pages fixture shape differs")
 		}
-		valuesEntry := &profile.Values.Entries[0]
-		values, e := format.DecodeRecord(files[valuesEntry.Child.Path()], valuesEntry.Child, format.Context{})
+		pageEntry := &pi.Pages.Entries[0]
+		pagesRec, e := format.DecodeRecord(files[pageEntry.Child.Path()], pageEntry.Child, format.Context{})
 		if e != nil {
 			return nil, e
 		}
-		v := values.(*format.ValuesLeaf)
-		if len(v.Rows) != 2 {
-			return nil, fmt.Errorf("defect values fixture differs")
+		pleaf := pagesRec.(*format.PageLeaf)
+		if len(pleaf.Pages) != 2 {
+			return nil, fmt.Errorf("defect page leaf differs")
 		}
-		v.Rows[0].Fragment = d3
-		v.Rows[1].Fragment = d7
-		profile.Pages = []format.Page{
-			{ID: 3, Digest: d3.Digest, StoredSize: d3.StoredSize, DecodedSize: d3.DecodedSize},
-			{ID: 7, Digest: d7.Digest, StoredSize: d7.StoredSize, DecodedSize: d7.DecodedSize},
-		}
-		valuesEntry.Child, e = encode(*v)
+		pleaf.Pages[0].Digest, pleaf.Pages[0].StoredSize, pleaf.Pages[0].DecodedSize = d3.Digest, d3.StoredSize, d3.DecodedSize
+		pleaf.Pages[1].Digest, pleaf.Pages[1].StoredSize, pleaf.Pages[1].DecodedSize = d7.Digest, d7.StoredSize, d7.DecodedSize
+		pageEntry.Child, e = encode(*pleaf)
 		if e != nil {
 			return nil, e
 		}
 	} else {
-		// The builder, not a fixture override, must choose a chunked membership.
-		filterEntry := &profile.Filters.Entries[0]
+		filterEntry := &pi.Filters.Entries[0]
 		record, e := format.DecodeRecord(files[filterEntry.Child.Path()], filterEntry.Child, format.Context{})
 		if e != nil {
 			return nil, e
@@ -224,6 +219,11 @@ func (w *defectWorld) generation(cases map[string]defectCase, defect *defectCase
 			}
 		}
 	}
+	piDesc, e := encode(pi)
+	if e != nil {
+		return nil, e
+	}
+	pref.Index = piDesc
 	manifest, e := encode(gen.Manifest)
 	if e != nil {
 		return nil, e

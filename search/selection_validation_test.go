@@ -16,12 +16,11 @@ func TestSelectionCountsAndContext(t *testing.T) {
 		req := Request{Profile: "en", Filters: []Filter{{Field: "tag", Any: []string{"bulk"}}}, Sort: &Sort{Field: "number"}}
 		switch mode {
 		case "count":
+			// Forge Manifest.Profiles[0].Documents != ProfileIndex.Documents (or membership > Documents)
 			f.e.manifest.Profiles[0].Documents = 4999
 		case "member-context":
-			// Re-encode under a valid descriptor with an incorrect collection context;
-			// parent descriptor integrity alone cannot establish field identity.
-			root := f.e.manifest.Profiles[0].Filters
-			entry := root.Entries[0]
+			pi := profileIndexOf(t, f, 0)
+			entry := pi.Filters.Entries[0]
 			r, err := format.DecodeRecord(f.f.files[entry.Child.Path()], entry.Child, format.Context{Profile: "en"})
 			if err != nil {
 				t.Fatal(err)
@@ -31,17 +30,20 @@ func TestSelectionCountsAndContext(t *testing.T) {
 			bulk.Body.Root = selectionTree(t, f, tree.Collection{Role: format.RoleMembers, Context: format.Context{Profile: "en", Field: "wrong", Value: "bulk"}}, []any{uint32(0)}).Root
 			bulk.Count = 1
 			fresh := selectionTree(t, f, tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}, []any{*bulk})
-			f.e.manifest.Profiles[0].Filters = fresh.Root
+			mutateProfileIndex(t, f, 0, func(p *format.ProfileIndex) { p.Filters = fresh.Root })
 		case "sort-type":
-			for i := range f.e.manifest.Profiles[0].Sorts {
-				if f.e.manifest.Profiles[0].Sorts[i].Field == "number" {
-					f.e.manifest.Profiles[0].Sorts[i].Type = 1
+			mutateProfileIndex(t, f, 0, func(p *format.ProfileIndex) {
+				for i := range p.Sorts {
+					if p.Sorts[i].Field == "number" {
+						p.Sorts[i].Type = 1
+					}
 				}
-			}
+			})
 		case "missing-member":
 			delete(f.f.files, desc[0].Path())
 		case "missing-sort":
-			for _, r := range f.e.manifest.Profiles[0].Sorts {
+			pi := profileIndexOf(t, f, 0)
+			for _, r := range pi.Sorts {
 				if r.Field == "number" {
 					delete(f.f.files, r.Root.Entries[0].Child.Path())
 				}

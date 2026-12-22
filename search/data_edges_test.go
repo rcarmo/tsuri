@@ -160,10 +160,51 @@ func TestDataMissingRowsAndFragment(t *testing.T) {
 	for _, kind := range []string{"page", "fragment", "identity", "length", "field-display"} {
 		f := reviewedQueryFixture(t)
 		ref := dataReference(t, f)
-		p := &f.e.manifest.Profiles[0]
 		switch kind {
 		case "page":
-			p.Pages = nil
+			mutateProfileIndex(t, f, 0, func(pi *format.ProfileIndex) {
+				pageRows := auditRows(t, f, index.PagesCollection(pi.Name), pi.Pages)
+				fc := len(pi.Fields)
+				var keptRows []any
+				var deltas, ranks, fwords []uint32
+				var prev uint32
+				var rnk uint32
+				for i, rowAny := range pageRows {
+					pr := rowAny.(format.PageRow)
+					if pr.DocDelta == ref.DocID {
+						continue
+					}
+					keptRows = append(keptRows, pr)
+					d := pr.DocDelta
+					if len(deltas) > 0 {
+						d -= prev
+					}
+					prev = pr.DocDelta
+					deltas = append(deltas, d)
+					ranks = append(ranks, rnk)
+					rnk++
+					fwords = append(fwords, pi.FieldWords[i*fc:(i+1)*fc]...)
+				}
+				pi.Pages = selectionTree(t, f, index.PagesCollection(pi.Name), keptRows).Root
+				pi.Documents = uint32(len(deltas))
+				pi.DocDeltas = deltas
+				pi.URLRanks = ranks
+				pi.FieldWords = fwords
+				for fi := range pi.Fields {
+					pi.Fields[fi].Documents = 0
+					pi.Fields[fi].TotalWords = 0
+				}
+				for i := 0; i < len(deltas); i++ {
+					for fi := 0; fi < fc; fi++ {
+						w := fwords[i*fc+fi]
+						if fi < 2 || w > 0 {
+							pi.Fields[fi].Documents++
+						}
+						pi.Fields[fi].TotalWords += uint64(w)
+					}
+				}
+			})
+			ref.Generation = string(f.e.Generation())
 		default:
 			for _, o := range f.generation.Objects {
 				if o.Descriptor.Kind != format.KindFragment {
@@ -194,11 +235,18 @@ func TestDataMissingRowsAndFragment(t *testing.T) {
 					t.Fatal(e)
 				}
 				f.f.files[d.Path()] = raw
-				for i := range p.Pages {
-					if p.Pages[i].ID == ref.DocID {
-						p.Pages[i] = format.Page{ID: ref.DocID, Digest: d.Digest, StoredSize: d.StoredSize, DecodedSize: d.DecodedSize}
+				mutateProfileIndex(t, f, 0, func(pi *format.ProfileIndex) {
+					rows := auditRows(t, f, index.PagesCollection(pi.Name), pi.Pages)
+					for i := range rows {
+						pr := rows[i].(format.PageRow)
+						if pr.DocDelta == ref.DocID {
+							pr.Digest, pr.StoredSize, pr.DecodedSize = d.Digest, d.StoredSize, d.DecodedSize
+							rows[i] = pr
+						}
 					}
-				}
+					pi.Pages = selectionTree(t, f, index.PagesCollection(pi.Name), rows).Root
+				})
+				ref.Generation = string(f.e.Generation())
 				break
 			}
 		}

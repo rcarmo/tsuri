@@ -1,56 +1,56 @@
 package index
 
 import (
+	"context"
 	"reflect"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/format"
 )
 
-func TestEditPages(t *testing.T) {
-	_, a, err := format.Encode(format.Fragment{DocID: 0, URL: "/a"})
+func TestBuildPagesLayout(t *testing.T) {
+	ctx := context.Background()
+	_, a, err := format.Encode(format.Fragment{DocID: 2, URL: "/z"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, b, err := format.Encode(format.Fragment{DocID: 7, URL: "/b"})
+	_, b, err := format.Encode(format.Fragment{DocID: 7, URL: "/a"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	parent := []format.Page{{ID: 0, Digest: a.Digest, StoredSize: a.StoredSize, DecodedSize: a.DecodedSize}}
-	before := append([]format.Page(nil), parent...)
-	changes := []PageChange{{ID: 7, Fragment: &b}, {ID: 0}}
-	got, err := EditPages(parent, changes)
+	names := []string{"body", "title", "meta:genre"}
+	inputs := []PageInput{
+		{ID: 7, URL: "/a", Fragment: b, Words: []uint32{5, 2, 1}},
+		{ID: 2, URL: "/z", Fragment: a, Words: []uint32{3, 0, 0}},
+	}
+	layout, err := BuildPagesLayout(ctx, "en", names, inputs, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := format.Profile{Pages: got}
-	if d, ok := p.PageOf(7); !ok || d != b {
-		t.Fatal("wrong fragment lookup", d, ok)
+	if !reflect.DeepEqual(layout.DocDeltas, []uint32{2, 5}) || !reflect.DeepEqual(layout.URLRanks, []uint32{1, 0}) || !reflect.DeepEqual(layout.FieldWords, []uint32{3, 0, 0, 5, 2, 1}) {
+		t.Fatalf("unexpected layout columns: %+v", layout)
 	}
-	if _, ok := p.PageOf(0); ok {
-		t.Fatal("removed page remains")
+	if len(layout.Objects) != 1 || layout.Root.Level != 1 {
+		t.Fatalf("unexpected pages tree: %+v", layout.Root)
 	}
-	if !reflect.DeepEqual(parent, before) || changes[0].ID != 7 {
-		t.Fatal("input mutated")
+	wantFields := []format.Field{
+		{Name: "body", Documents: 2, TotalWords: 8},
+		{Name: "title", Documents: 2, TotalWords: 2},
+		{Name: "meta:genre", Documents: 1, TotalWords: 1},
 	}
-	if _, err := EditPages(parent, []PageChange{{ID: 0}, {ID: 0, Fragment: &a}}); format.CodeOf(err) != format.CodeDuplicate {
+	if !reflect.DeepEqual(layout.Fields, wantFields) {
+		t.Fatalf("fields = %+v, want %+v", layout.Fields, wantFields)
+	}
+	if _, err := BuildPagesLayout(ctx, "en", names, []PageInput{inputs[0], inputs[0]}, nil, nil); format.CodeOf(err) != format.CodeDuplicate {
 		t.Fatal("duplicate accepted", err)
 	}
 	bad := b
 	bad.Kind = format.KindTermLeaf
-	if _, err := EditPages(parent, []PageChange{{ID: 7, Fragment: &bad}}); format.CodeOf(err) != format.CodeDescriptor {
+	if _, err := BuildPagesLayout(ctx, "en", names, []PageInput{{ID: 7, URL: "/a", Fragment: bad, Words: []uint32{1, 1, 0}}}, nil, nil); format.CodeOf(err) != format.CodeDescriptor {
 		t.Fatal("non-fragment accepted", err)
 	}
-	got, err = EditPages(parent, nil)
-	if err != nil || !reflect.DeepEqual(got, parent) {
-		t.Fatal("no-op differs", err)
-	}
-	got[0].ID = 9
-	if parent[0].ID != 0 {
-		t.Fatal("output aliases parent")
-	}
-	got, err = EditPages(nil, nil)
-	if err != nil || got == nil || len(got) != 0 {
-		t.Fatal("empty table is not canonical", err)
+	empty, err := BuildPagesLayout(ctx, "en", names, nil, nil, nil)
+	if err != nil || len(empty.DocDeltas) != 0 || len(empty.Root.Entries) != 0 || len(empty.Fields) != 3 {
+		t.Fatal("empty layout is not canonical", err)
 	}
 }

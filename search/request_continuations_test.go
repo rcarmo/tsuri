@@ -98,7 +98,7 @@ func TestObjectRequestTeardown(t *testing.T) {
 	if q.live || q.seen != nil || q.cursor != nil || q.routes != nil || q.matchers != nil || f.e.request != next || !next.live || f.e.CacheStats().PendingObjects != 0 {
 		t.Fatal("A-SC026-012: replaced request retained ownership")
 	}
-	if record.record != nil || record.check != nil || record.waiting || !route.done || route.stack != nil || route.loading != nil || !matcher.done || matcher.terms != nil || matcher.postings != nil || matcher.leaf != nil || matcher.current != nil || matcher.units != nil || matcher.jobs != nil || matcher.words != nil || matcher.need != nil {
+	if record.record != nil || record.check != nil || record.waiting || !route.done || route.stack != nil || route.loading != nil || !matcher.done || matcher.terms != nil || matcher.postings != nil || matcher.leaf != nil || matcher.current != nil || matcher.units != nil || matcher.jobs != nil || matcher.pages != nil || matcher.need != nil {
 		t.Fatal("A-SC026-012: replaced request retained borrowed records or matching buffers")
 	}
 	if err := matcher.Supply(ctx, *step.Need, nil, errors.New("late old failure")); CodeOf(err) != CodeInconsistent || f.e.request != next || !next.live {
@@ -142,7 +142,7 @@ func TestSnapshotRefreshCheckpoints(t *testing.T) {
 	}
 	preserved := func() {
 		t.Helper()
-		if e.head != head || e.manifest != manifest || e.opened != opened || e.request != q || !q.live || q.cursor != c || !c.waiting || c.need != need || !maps.Equal(q.seen, seen) || !maps.Equal(e.cache, cached) || e.CacheStats() != stats || e.oldest != oldest || e.newest != newest || e.active != nil {
+		if !reflect.DeepEqual(e.head, head) || e.manifest != manifest || e.opened != opened || e.request != q || !q.live || q.cursor != c || !c.waiting || c.need != need || !maps.Equal(q.seen, seen) || !maps.Equal(e.cache, cached) || e.CacheStats() != stats || e.oldest != oldest || e.newest != newest || e.active != nil {
 			t.Fatal("A-SC010-005: refresh changed committed metadata or request/cache identity")
 		}
 	}
@@ -220,8 +220,8 @@ func TestDataFailurePreservesQueryAdmission(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if f.e.CacheStats().PendingObjects != 0 {
-		t.Fatal("data fetched dependencies before the fragment")
+	if f.e.CacheStats().PendingObjects != 1 {
+		t.Fatalf("expected 1 pending PageLeaf before fragment, got %d", f.e.CacheStats().PendingObjects)
 	}
 	if err := c.Supply(ctx, need, nil, errors.New("missing fragment")); CodeOf(err) != CodeFetch {
 		t.Fatalf("A-SC026-014: fragment failure=%v", err)
@@ -235,7 +235,7 @@ func TestDataFailurePreservesQueryAdmission(t *testing.T) {
 	if err != nil || fragment == nil || result.DocID != ref.DocID || !reflect.DeepEqual(result.Reference(), ref) || f.e.CacheStats().PendingObjects != 0 {
 		t.Fatalf("A-SC026-014: repaired data=%+v %v", result, err)
 	}
-	if len(f.f.requests) != 1 || f.f.requests[0].Path != need.Path {
+	if len(f.f.requests) != 2 || f.f.requests[1].Path != need.Path {
 		t.Fatalf("A-SC026-014: failed dependencies were not refetched: %v", f.f.requests)
 	}
 	for d, cached := range committed {
@@ -266,7 +266,7 @@ func TestDataRefreshCheckpoints(t *testing.T) {
 	f.f.files["head.json"] = head
 	f.f.requests = nil
 	result, fragment, err = f.e.Data(ctx, ref)
-	if err != nil || fragment == nil || result.DocID != ref.DocID || f.e.Generation() != generation || f.e.opened != f.now || len(f.f.requests) != 2 || f.f.requests[0].Path != "head.json" {
+	if err != nil || fragment == nil || result.DocID != ref.DocID || f.e.Generation() != generation || f.e.opened != f.now || len(f.f.requests) != 3 || f.f.requests[0].Path != "head.json" {
 		t.Fatalf("A-SC026-014: same-head repair failed: %+v %v %v", result, err, f.f.requests)
 	}
 	m := f.generation.Manifest

@@ -569,18 +569,19 @@ func (w *loadingWorld) fixture() error {
 		return err
 	}
 	w.site = serveBrowserGeneration(w.generation, nil)
-	for _, field := range w.generation.Generation.Manifest.Profiles[0].Fields {
+	pi := w.generation.Generation.ProfileIndexes["en"]
+	for fi, field := range pi.Fields {
 		if field.Name != "body" {
 			continue
 		}
-		err = generationLeaves(w.generation, w.generation.Generation.Manifest.Profiles[0].Terms, func(d layoutformat.Descriptor, record any) error {
+		err = generationLeaves(w.generation, pi.Terms, func(d layoutformat.Descriptor, record any) error {
 			leaf, ok := record.(*layoutformat.TermLeaf)
 			if !ok {
 				return fmt.Errorf("term leaf decoded as %T", record)
 			}
 			matching := false
 			for _, term := range leaf.Terms {
-				if term.Field == field.Name && strings.HasPrefix(term.Key, "fish") {
+				if term.Field == uint8(fi) && strings.HasPrefix(term.Key, "fish") {
 					matching = true
 				}
 			}

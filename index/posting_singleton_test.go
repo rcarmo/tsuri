@@ -22,28 +22,30 @@ func TestPostingSingletonOwnership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !reflect.DeepEqual(a[0].Surfaces, []string{"herons"}) {
+		t.Fatalf("term surfaces = %+v", a[0].Surfaces)
+	}
 	for _, p := range a[0].Body.Postings {
-		if p.WordCount != 5 || len(p.Runs) != 1 || p.Runs[0].Flags != format.OriginHeading|format.KindWord|format.FlagVariant || p.Runs[0].Weight != 48 || !reflect.DeepEqual(p.Runs[0].Positions, []uint32{2}) {
-			t.Fatalf("A-SC029-054 singleton content%+v", p)
+		if len(p.Runs) != 1 || p.Runs[0].Flags != format.OriginHeading|format.KindWord|format.FlagVariant || p.Runs[0].Weight != 48 || p.Runs[0].Surface != 1 || !reflect.DeepEqual(p.Runs[0].Positions, []uint32{2}) {
+			t.Fatalf("singleton content %+v", p)
 		}
 	}
 	a[0].Body.Postings[0].Runs[0].Positions[0] = 4
 	a[0].Body.Postings[0].Runs[0].Weight = 1
-	a[0].Body.Postings[0].Surfaces[0] = "changed"
+	a[0].Surfaces[0] = "changed"
 	for i := 1; i < 3; i++ {
 		p := a[0].Body.Postings[i]
-		if p.Runs[0].Positions[0] != 2 || p.Runs[0].Weight != 48 || p.Surfaces[0] != "herons" {
-			t.Fatal("A-SC029-054 sibling posting aliases")
+		if p.Runs[0].Positions[0] != 2 || p.Runs[0].Weight != 48 {
+			t.Fatal("sibling posting aliases")
 		}
 	}
-	if b[0].Body.Postings[0].Runs[0].Positions[0] != 2 || b[0].Body.Postings[0].Surfaces[0] != "herons" || docs[0].Analysis.Terms[0].Surface != "herons" {
-		t.Fatal("A-SC029-054 posting aliases input or other assembly")
+	if b[0].Body.Postings[0].Runs[0].Positions[0] != 2 || b[0].Surfaces[0] != "herons" || docs[0].Analysis.Terms[0].Surface != "herons" {
+		t.Fatal("posting aliases input or other assembly")
 	}
 	p := a[0].Body.Postings[1]
 	p.Runs = append(p.Runs, format.Run{})
-	p.Surfaces = append(p.Surfaces, "extra")
 	p.Runs[0].Positions = append(p.Runs[0].Positions, 1)
-	if len(a[0].Body.Postings[2].Runs) != 1 || a[0].Body.Postings[2].Surfaces[0] != "herons" || a[0].Body.Postings[2].Runs[0].Positions[0] != 2 {
-		t.Fatal("A-SC029-054 appended posting crosses capacity boundary")
+	if len(a[0].Body.Postings[2].Runs) != 1 || a[0].Body.Postings[2].Runs[0].Positions[0] != 2 {
+		t.Fatal("appended posting crosses capacity boundary")
 	}
 }

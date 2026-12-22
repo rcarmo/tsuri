@@ -5,7 +5,6 @@ import (
 	"sort"
 
 	"gitea.local/rcarmo/tsuri/analysis"
-
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/tree"
 )
@@ -20,6 +19,7 @@ type GenerationOptions struct {
 type GenerationResult struct {
 	Manifest       format.Manifest
 	ManifestObject tree.Object
+	ProfileIndexes map[string]format.ProfileIndex
 	Objects        []tree.Object
 	Contributions  []Contribution
 }
@@ -35,7 +35,7 @@ func BuildGeneration(ctx context.Context, options GenerationOptions, documents [
 	if _, err := fieldNames(options.Metadata); err != nil {
 		return GenerationResult{}, err
 	}
-	manifest := format.Manifest{Lineage: options.Lineage, Revision: options.Revision, Analyser: format.Analyser, Ranking: format.Ranking, Assets: append([]format.Asset{}, options.Assets...), Profiles: []format.Profile{}}
+	manifest := format.Manifest{Lineage: options.Lineage, Revision: options.Revision, Analyser: format.Analyser, Ranking: format.Ranking, Assets: append([]format.Asset{}, options.Assets...), Profiles: []format.ProfileRef{}}
 	if err := manifest.Validate(); err != nil {
 		return GenerationResult{}, err
 	}
@@ -57,6 +57,7 @@ func BuildGeneration(ctx context.Context, options GenerationOptions, documents [
 		groups[profile] = append(groups[profile], doc)
 	}
 	objects := make(map[format.Digest]tree.Object)
+	profileIndexes := make(map[string]format.ProfileIndex, len(groups))
 	contributions := []Contribution{}
 	sortTypes := make(map[string]uint8)
 	for _, name := range mapKeys(groups) {
@@ -64,13 +65,14 @@ func BuildGeneration(ctx context.Context, options GenerationOptions, documents [
 		if err != nil {
 			return GenerationResult{}, err
 		}
-		for _, root := range profile.Profile.Sorts {
+		for _, root := range profile.ProfileIndex.Sorts {
 			if kind, exists := sortTypes[root.Field]; exists && kind != root.Type {
 				return GenerationResult{}, ErrSortTypeConflict
 			}
 			sortTypes[root.Field] = root.Type
 		}
-		manifest.Profiles = append(manifest.Profiles, profile.Profile)
+		manifest.Profiles = append(manifest.Profiles, profile.Ref)
+		profileIndexes[name] = profile.ProfileIndex
 		contributions = append(contributions, profile.Contributions...)
 		for _, object := range profile.Objects {
 			objects[object.Descriptor.Digest] = object
@@ -86,7 +88,7 @@ func BuildGeneration(ctx context.Context, options GenerationOptions, documents [
 	object := tree.Object{Descriptor: descriptor, Stored: stored}
 	objects[descriptor.Digest] = object
 	sort.Slice(contributions, func(i, j int) bool { return contributions[i].DocID < contributions[j].DocID })
-	result := GenerationResult{Manifest: manifest, ManifestObject: object, Objects: objectList(objects), Contributions: contributions}
+	result := GenerationResult{Manifest: manifest, ManifestObject: object, ProfileIndexes: profileIndexes, Objects: objectList(objects), Contributions: contributions}
 	if err := ctx.Err(); err != nil {
 		return GenerationResult{}, err
 	}

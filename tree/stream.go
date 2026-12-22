@@ -46,7 +46,7 @@ type LazyItem struct {
 	Key         format.Key
 	Dirty       bool
 	Size        uint32
-	Aggregate   []uint64
+	SkipEntry   *format.Entry
 	Materialise func() (Item, error)
 }
 
@@ -68,9 +68,8 @@ func BuildStream(ctx context.Context, c Collection, next func() (Item, bool, err
 			return LazyItem{}, false, fail(format.CodeInvalid, "invalid item size")
 		}
 		return LazyItem{
-			Key:       item.key,
-			Size:      sz,
-			Aggregate: item.aggregate,
+			Key:  item.key,
+			Size: sz,
 			Materialise: func() (Item, error) {
 				return item, nil
 			},
@@ -95,6 +94,17 @@ type leafDone struct {
 // parent leaf descriptors when reuse matches and encoding dirty leaves across
 // bounded workers in deterministic order.
 func BuildLazyStream(ctx context.Context, c Collection, reuse *ReusePolicy, next func() (LazyItem, bool, error), sink func(Object) error) (format.Root, error) {
+	if next == nil {
+		return format.Root{}, fail(format.CodeInvalid, "missing stream source or sink")
+	}
+	return BuildSplicedStream(ctx, c, reuse, func(bool) (LazyItem, bool, error) {
+		return next()
+	}, sink)
+}
+
+// BuildSplicedStream passes atBoundary == true to next whenever the leaf buffer
+// is empty, allowing next to return a clean parent SkipEntry without decoding it.
+func BuildSplicedStream(ctx context.Context, c Collection, reuse *ReusePolicy, next func(atBoundary bool) (LazyItem, bool, error), sink func(Object) error) (format.Root, error) {
 	if err := ctx.Err(); err != nil {
 		return format.Root{}, err
 	}
@@ -110,6 +120,9 @@ func BuildLazyStream(ctx context.Context, c Collection, reuse *ReusePolicy, next
 	}
 
 	workers := min(max(runtime.GOMAXPROCS(0), 1), 4)
+	if c.Role == format.RolePostings {
+		workers = 1
+	}
 	subCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -152,48 +165,70 @@ func BuildLazyStream(ctx context.Context, c Collection, reuse *ReusePolicy, next
 
 	var entries []format.Entry
 	var sinkErr error
-	collectorDone := make(chan struct{})
-	go func() {
-		defer close(collectorDone)
-		pending := map[int]leafDone{}
-		expect := 0
-		for res := range results {
-			if sinkErr != nil {
-				continue
+	pending := map[int]leafDone{}
+	expect := 0
+	handleRes := func(res leafDone) error {
+		if sinkErr != nil {
+			return sinkErr
+		}
+		if res.err != nil {
+			sinkErr = res.err
+			cancel()
+			return sinkErr
+		}
+		pending[res.seq] = res
+		for {
+			cur, ok := pending[expect]
+			if !ok {
+				break
 			}
-			if res.err != nil {
-				sinkErr = res.err
-				cancel()
-				continue
-			}
-			pending[res.seq] = res
-			for {
-				cur, ok := pending[expect]
-				if !ok {
-					break
-				}
-				delete(pending, expect)
-				expect++
-				if cur.object != nil {
-					if cur.object.Descriptor.Kind == c.Role.LeafKind() {
-						if observe := workObserver(ctx).Chunk; observe != nil {
-							observe(c.Role, cur.object.Descriptor)
-						}
-					}
-					if e := sink(*cur.object); e != nil {
-						sinkErr = e
-						cancel()
-						break
+			delete(pending, expect)
+			expect++
+			if cur.object != nil {
+				if cur.object.Descriptor.Kind == c.Role.LeafKind() {
+					if observe := workObserver(ctx).Chunk; observe != nil {
+						observe(c.Role, cur.object.Descriptor)
 					}
 				}
-				entries = append(entries, cur.entry)
+				if e := sink(*cur.object); e != nil {
+					sinkErr = e
+					cancel()
+					return sinkErr
+				}
+			}
+			entries = append(entries, cur.entry)
+		}
+		return nil
+	}
+	inFlight := 0
+	sendJob := func(job leafJob) error {
+		for inFlight >= workers {
+			select {
+			case <-subCtx.Done():
+				return subCtx.Err()
+			case res := <-results:
+				inFlight--
+				if e := handleRes(res); e != nil {
+					return e
+				}
 			}
 		}
-	}()
+		select {
+		case <-subCtx.Done():
+			return subCtx.Err()
+		case jobs <- job:
+			inFlight++
+			if workers == 1 {
+				res := <-results
+				inFlight--
+				return handleRes(res)
+			}
+			return nil
+		}
+	}
 
 	var leaf []LazyItem
 	var size uint64
-	var prevHash uint32
 	var previous Point
 	seq := 0
 
@@ -214,12 +249,7 @@ func BuildLazyStream(ctx context.Context, c Collection, reuse *ReusePolicy, next
 				clear(leaf)
 				leaf = leaf[:0]
 				size = 0
-				select {
-				case <-subCtx.Done():
-					return subCtx.Err()
-				case jobs <- leafJob{seq: mySeq, reuse: &eCopy}:
-					return nil
-				}
+				return sendJob(leafJob{seq: mySeq, reuse: &eCopy})
 			}
 		}
 		items := make([]Item, len(leaf))
@@ -236,27 +266,50 @@ func BuildLazyStream(ctx context.Context, c Collection, reuse *ReusePolicy, next
 		clear(leaf)
 		leaf = leaf[:0]
 		size = 0
-		select {
-		case <-subCtx.Done():
-			return subCtx.Err()
-		case jobs <- leafJob{seq: mySeq, items: items}:
-			return nil
-		}
+		return sendJob(leafJob{seq: mySeq, items: items})
 	}
 
+	havePrevious := false
 	var streamErr error
 	for {
 		if e := subCtx.Err(); e != nil {
 			streamErr = e
 			break
 		}
-		li, ok, e := next()
+		li, ok, e := next(len(leaf) == 0)
 		if e != nil {
 			streamErr = e
 			break
 		}
 		if !ok {
 			break
+		}
+		if li.SkipEntry != nil {
+			if len(leaf) != 0 {
+				streamErr = fail(format.CodeInvalid, "cannot splice entry mid-leaf")
+				break
+			}
+			if havePrevious {
+				cmp := format.Compare(previous.Key, li.SkipEntry.Low)
+				if cmp == 0 {
+					streamErr = fail(format.CodeDuplicate, "duplicate tree key")
+					break
+				}
+				if cmp > 0 {
+					streamErr = fail(format.CodeOrder, "unordered tree keys")
+					break
+				}
+			}
+			previous = Point{Key: li.SkipEntry.High, Size: 1}
+			havePrevious = true
+			eCopy := *li.SkipEntry
+			mySeq := seq
+			seq++
+			if e := sendJob(leafJob{seq: mySeq, reuse: &eCopy}); e != nil {
+				streamErr = e
+				break
+			}
+			continue
 		}
 		if li.Size == 0 {
 			streamErr = fail(format.CodeInvalid, "invalid item size")
@@ -268,7 +321,7 @@ func BuildLazyStream(ctx context.Context, c Collection, reuse *ReusePolicy, next
 			break
 		}
 		point := Point{Key: li.Key, Size: li.Size}
-		if len(leaf) != 0 {
+		if havePrevious {
 			cmp := format.Compare(previous.Key, point.Key)
 			if cmp == 0 {
 				streamErr = fail(format.CodeDuplicate, "duplicate tree key")
@@ -278,28 +331,35 @@ func BuildLazyStream(ctx context.Context, c Collection, reuse *ReusePolicy, next
 				streamErr = fail(format.CodeOrder, "unordered tree keys")
 				break
 			}
-			if size+uint64(point.Size) > uint64(bounds.Max) || probabilisticCut(bounds, size, previous.Size, prevHash) {
-				if e := submitLeaf(); e != nil {
-					streamErr = e
-					break
-				}
+		}
+		if len(leaf) != 0 && size+uint64(point.Size) > uint64(bounds.Max) {
+			if e := submitLeaf(); e != nil {
+				streamErr = e
+				break
 			}
 		}
 		leaf = append(leaf, li)
 		size += uint64(point.Size)
 		previous = point
-		prevHash = h
+		havePrevious = true
+		if probabilisticCut(bounds, size, point.Size, h) {
+			if e := submitLeaf(); e != nil {
+				streamErr = e
+				break
+			}
+		}
 	}
 	if streamErr == nil && len(leaf) != 0 {
 		streamErr = submitLeaf()
 	}
-	if streamErr != nil {
-		cancel()
-	}
 	close(jobs)
-	wg.Wait()
-	close(results)
-	<-collectorDone
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+	for res := range results {
+		_ = handleRes(res)
+	}
 
 	if streamErr != nil && (sinkErr == nil || streamErr != context.Canceled) {
 		return format.Root{}, streamErr

@@ -28,7 +28,7 @@ func TestBuildGenerationStoredManifestLimit(t *testing.T) {
 				assets[i] = format.Asset{Path: name, Digest: format.Digest(fmt.Sprintf("%x", digest)), Size: 1}
 			}
 			options := GenerationOptions{Lineage: "budget", Revision: 1, Assets: assets}
-			_, descriptor, err := format.Encode(format.Manifest{Lineage: options.Lineage, Revision: 1, Analyser: format.Analyser, Ranking: format.Ranking, Assets: assets, Profiles: []format.Profile{}})
+			_, descriptor, err := format.Encode(format.Manifest{Lineage: options.Lineage, Revision: 1, Analyser: format.Analyser, Ranking: format.Ranking, Assets: assets, Profiles: []format.ProfileRef{}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -63,7 +63,9 @@ func TestBuildGenerationChunkedClosure(t *testing.T) {
 	extraction.Fields = &analysis.Fields{Filters: map[string][]string{"tag": {"all"}}}
 	docs := make([]Document, 4200)
 	for i := range docs {
-		docs[i] = Document{ID: uint32(i), URL: fmt.Sprintf("/doc/%d/%s", i, strings.Repeat("x", 2000)), Extraction: extraction}
+		ex := extraction
+		ex.Fields = &analysis.Fields{Filters: map[string][]string{"tag": {"all", fmt.Sprintf("u%04d-%s", i, strings.Repeat("x", 200))}}}
+		docs[i] = Document{ID: uint32(i), URL: fmt.Sprintf("/doc/%d", i), Extraction: ex}
 	}
 	result, err := BuildGeneration(context.Background(), GenerationOptions{Lineage: "chunks", Revision: 1}, docs)
 	if err != nil {

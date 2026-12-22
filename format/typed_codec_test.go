@@ -39,7 +39,7 @@ func oracleValue(v reflect.Value) any {
 	if v.Type() == reflect.TypeOf(PostingBody{}) {
 		b := v.Interface().(PostingBody)
 		if b.Chunked {
-			return []any{uint8(1), oracleValue(reflect.ValueOf(b.Root))}
+			return []any{uint8(1), oracleValue(reflect.ValueOf(b.Root)), oracleValue(reflect.ValueOf(b.SummaryDocs)), oracleValue(reflect.ValueOf(b.SummaryPrimary)), oracleValue(reflect.ValueOf(b.SummaryVariant))}
 		}
 		return []any{uint8(0), oracleValue(reflect.ValueOf(b.Postings))}
 	}
@@ -49,6 +49,37 @@ func oracleValue(v reflect.Value) any {
 			return []any{uint8(1), oracleValue(reflect.ValueOf(b.Root))}
 		}
 		return []any{uint8(0), oracleValue(reflect.ValueOf(b.Docs))}
+	}
+	if v.Type() == reflect.TypeOf(SpanList(nil)) {
+		s := v.Interface().(SpanList)
+		gaps := make([]any, len(s))
+		lens := make([]any, len(s))
+		var prevEnd uint32
+		for i, sp := range s {
+			gaps[i] = uint64(sp.Start - prevEnd)
+			lens[i] = uint64(sp.End - sp.Start)
+			prevEnd = sp.End
+		}
+		return []any{gaps, lens}
+	}
+	if v.Type() == reflect.TypeOf(TermList(nil)) {
+		tl := v.Interface().(TermList)
+		rows := make([]any, len(tl))
+		prevKey := ""
+		for i, t := range tl {
+			sh := 0
+			lim := min(len(prevKey), min(len(t.Key), 255))
+			for sh < lim && prevKey[sh] == t.Key[sh] {
+				sh++
+			}
+			surfs := make([]any, len(t.Surfaces))
+			for j, sf := range t.Surfaces {
+				surfs[j] = sf
+			}
+			rows[i] = []any{uint8(sh), t.Key[sh:], t.Field, t.DF, surfs, oracleValue(reflect.ValueOf(t.Body))}
+			prevKey = t.Key
+		}
+		return rows
 	}
 	switch v.Kind() {
 	case reflect.Struct:
@@ -136,7 +167,7 @@ func TestMalformedSchemaDoesNotAllocateClaimedRows(t *testing.T) {
 }
 
 func TestPostingSizeDoesNotAllocate(t *testing.T) {
-	row := Posting{DocDelta: 7, WordCount: 9, Surfaces: []string{"heron"}, Runs: []Run{{Weight: 24, Positions: []uint32{0, 2}}}}
+	row := Posting{DocDelta: 7, Runs: []Run{{Weight: 24, Positions: []uint32{0, 2}}}}
 	want, err := MarshalValue(row)
 	if err != nil {
 		t.Fatal(err)
@@ -200,7 +231,7 @@ func FuzzTypedRecordWire(f *testing.F) {
 }
 
 func TestStructuralFailuresPrecedeSubsetFailures(t *testing.T) {
-	prefix := []byte{0x85, 0x65, 't', 's', 'u', 'r', 'i', 2, 0, 10}
+	prefix := []byte{0x85, 0x65, 't', 's', 'u', 'r', 'i', 3, 0, uint8(KindFragment)}
 	for _, tc := range []struct {
 		name    string
 		payload []byte

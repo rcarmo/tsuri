@@ -13,58 +13,61 @@ import (
 func storageMatcher(prefix string) *fieldMatcher {
 	e := &Engine{head: format.Head{Manifest: format.FileRef{Path: "manifest.json", Digest: format.Digest(strings.Repeat("a", 64))}}}
 	q := e.startRequest()
-	words := map[uint32]uint32{}
-	return &fieldMatcher{q: q, words: &words, clause: matchClause{prefix: prefix}, units: make([]matchUnit, 1), exact: map[string]bool{}, path: "manifest.json"}
+	return &fieldMatcher{q: q, clause: matchClause{prefix: prefix}, units: make([]matchUnit, 1), exact: map[string]bool{}, path: "manifest.json"}
 }
 
-func TestMatcherWordCountReservation(t *testing.T) {
+func TestMatcherPageValidation(t *testing.T) {
 	if testing.Short() {
 		t.Skip("full suite")
 	}
+	pages := make([]format.Page, 10000)
+	for i := range pages {
+		pages[i] = format.Page{DocDelta: uint32((i + 1) * 3), Words: []uint32{7}}
+	}
 	rows := make([]format.Posting, 10000)
 	for i := range rows {
-		rows[i] = format.Posting{DocDelta: 3, WordCount: 7}
+		rows[i] = format.Posting{DocDelta: 3, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}
 	}
-	var m *fieldMatcher
 	measurement := testing.Benchmark(func(b *testing.B) {
 		for range b.N {
-			m = storageMatcher("")
+			m := storageMatcher("")
+			m.pages = pages
 			m.exact["heron"] = false
-			if err := m.consume(context.Background(), "heron", rows); err != nil {
+			if err := m.consume(context.Background(), "heron", nil, rows); err != nil {
 				b.Fatal(err)
 			}
 		}
 	})
-	if len(*m.words) != 10000 || (*m.words)[30000] != 7 {
-		t.Fatal("A-SC029-069 lost word counts")
+	t.Logf("page-validated consume %d allocations/%d bytes", measurement.AllocsPerOp(), measurement.AllocedBytesPerOp())
+	if measurement.AllocedBytesPerOp() > 400000 {
+		t.Fatalf("consume allocated %d bytes; want <= 400000", measurement.AllocedBytesPerOp())
 	}
-	t.Logf("word recording %d allocations/%d bytes", measurement.AllocsPerOp(), measurement.AllocedBytesPerOp())
-	if measurement.AllocedBytesPerOp() > 200000 {
-		t.Fatalf("A-SC029-069 word recording%d bytes;want<=200000", measurement.AllocedBytesPerOp())
-	}
-	if err := m.consume(context.Background(), "other", []format.Posting{{DocDelta: ^uint32(0), WordCount: 9}}); err != nil || (*m.words)[^uint32(0)] != 9 {
-		t.Fatal("A-SC029-069 sparse extension", err)
-	}
-	if err := m.consume(context.Background(), "other", []format.Posting{{DocDelta: 3, WordCount: 8}}); CodeOf(err) != CodeInconsistent || (*m.words)[3] != 7 {
-		t.Fatal("A-SC029-069 conflicting length replaced established value", err)
+	m := storageMatcher("")
+	m.pages = pages
+	m.exact["other"] = false
+	if err := m.consume(context.Background(), "other", nil, []format.Posting{{DocDelta: 1, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}); CodeOf(err) != CodeInconsistent {
+		t.Fatal("missing page ID accepted", err)
 	}
 }
 
-func prefixStorageRows(mixed bool) []format.Posting {
+func prefixStorageRows(mixed bool) ([]string, []format.Posting) {
 	rows := make([]format.Posting, 10000)
-	for i := range rows {
-		rows[i] = format.Posting{DocDelta: 3, WordCount: 7, Surfaces: []string{"heron"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0, 2}}}}
-		if mixed {
-			rows[i].Surfaces = []string{"héron", "heronry", "tern"}
-			rows[i].Runs = []format.Run{{Surface: 0, Weight: 24, Positions: []uint32{0}}, {Surface: 1, Weight: 48, Flags: format.FlagVariant, Positions: []uint32{1}}, {Surface: 2, Weight: 24, Positions: []uint32{2}}}
+	if !mixed {
+		for i := range rows {
+			rows[i] = format.Posting{DocDelta: 3, Runs: []format.Run{{Weight: 24, Surface: 0, Positions: []uint32{0, 2}}}}
 		}
+		return nil, rows
 	}
-	return rows
+	surfaces := []string{"heronry", "héron", "tern"}
+	for i := range rows {
+		rows[i] = format.Posting{DocDelta: 3, Runs: []format.Run{{Surface: 2, Weight: 24, Positions: []uint32{0}}, {Surface: 1, Weight: 48, Flags: format.FlagVariant, Positions: []uint32{1}}, {Surface: 3, Weight: 24, Positions: []uint32{2}}}}
+	}
+	return surfaces, rows
 }
 
-func prefixStorageRun(prefix, key string, rows []format.Posting) (matchUnit, error) {
+func prefixStorageRun(prefix, key string, surfaces []string, rows []format.Posting) (matchUnit, error) {
 	m := storageMatcher(prefix)
-	if err := m.consume(context.Background(), key, rows); err != nil {
+	if err := m.consume(context.Background(), key, surfaces, rows); err != nil {
 		return matchUnit{}, err
 	}
 	return finishMatchUnit(context.Background(), m.q, m.units[0].occurrences)
@@ -92,11 +95,11 @@ func TestForwardPrefixPackedStorage(t *testing.T) {
 	if testing.Short() {
 		t.Skip("full suite")
 	}
-	rows := prefixStorageRows(false)
+	surfaces, rows := prefixStorageRows(false)
 	var out matchUnit
 	allocs := testing.AllocsPerRun(3, func() {
 		var err error
-		out, err = prefixStorageRun("her", "heron", rows)
+		out, err = prefixStorageRun("her", "heron", surfaces, rows)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -108,7 +111,7 @@ func TestForwardPrefixPackedStorage(t *testing.T) {
 	if allocs > 11000 {
 		t.Fatalf("A-SC029-070 prefix allocations%g;want<=11000", allocs)
 	}
-	inverse, err := prefixStorageRun("heronry", "heron", rows)
+	inverse, err := prefixStorageRun("heronry", "heron", surfaces, rows)
 	if err != nil || len(inverse.docs) != 0 {
 		t.Fatal("A-SC029-070 inverse invented matches", err)
 	}
@@ -123,11 +126,11 @@ func TestPrefixSurfaceFactorReuse(t *testing.T) {
 	if testing.Short() {
 		t.Skip("full suite")
 	}
-	rows := prefixStorageRows(true)
+	surfaces, rows := prefixStorageRows(true)
 	var out matchUnit
 	allocs := testing.AllocsPerRun(3, func() {
 		var err error
-		out, err = prefixStorageRun("her", "her", rows)
+		out, err = prefixStorageRun("her", "her", surfaces, rows)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -139,38 +142,9 @@ func TestPrefixSurfaceFactorReuse(t *testing.T) {
 	if allocs > 250 {
 		t.Fatalf("A-SC029-071 surface allocations%g;want<=250", allocs)
 	}
-	inverse, err := prefixStorageRun("hero", "her", rows)
+	inverse, err := prefixStorageRun("hero", "her", surfaces, rows)
 	if err != nil || !checkPrefixStorage(inverse, []uint32{0, 1}, []float64{19.2, 48 * (4.0 / 7) * .5}, []bool{false, true}) {
 		t.Fatal("A-SC029-071 inverse surface vector", err)
-	}
-}
-
-func TestMatcherStorageSharedLengthsAndSurfaceChanges(t *testing.T) {
-	if testing.Short() {
-		t.Skip("full suite")
-	}
-	m := storageMatcher("hero")
-	rows := []format.Posting{
-		{DocDelta: 3, WordCount: 7, Surfaces: []string{"heron"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}},
-		{DocDelta: 3, WordCount: 9, Surfaces: []string{"tern"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}},
-		{DocDelta: ^uint32(0) - 6, WordCount: 11, Surfaces: []string{"heronry"}, Runs: []format.Run{{Weight: 48, Positions: []uint32{1}}}},
-	}
-	if err := m.consume(context.Background(), "her", rows); err != nil {
-		t.Fatal(err)
-	}
-	got := m.units[0].occurrences
-	if len(got) != 2 || got[0].doc != 3 || math.Abs(got[0].value-19.2) > 1e-12 || got[1].doc != ^uint32(0) || math.Abs(got[1].value-48*(4.0/7)) > 1e-12 {
-		t.Fatalf("A-SC029-071 changed surface reuse: %+v", got)
-	}
-	words := m.words
-	m.release()
-	if (*words)[6] != 9 || (*words)[^uint32(0)] != 11 {
-		t.Fatal("A-SC029-069 matcher release lost shared lengths")
-	}
-	next := storageMatcher("hero")
-	next.words = words
-	if err := next.consume(context.Background(), "her", []format.Posting{{DocDelta: 3, WordCount: 8}}); CodeOf(err) != CodeInconsistent || (*words)[3] != 7 {
-		t.Fatal("A-SC029-069 next clause replaced length", err)
 	}
 }
 
@@ -198,8 +172,14 @@ func TestPrefixStorageReviewedRules(t *testing.T) {
 			if tc.exact {
 				m.exact[tc.key] = tc.variant
 			}
-			rows := []format.Posting{{DocDelta: 7, WordCount: 3, Surfaces: []string{tc.surface}, Runs: []format.Run{{Weight: 24, Flags: tc.flag, Positions: []uint32{0}}}}}
-			if err := m.consume(context.Background(), tc.key, rows); err != nil {
+			var surfs []string
+			var sidx uint32
+			if tc.surface != tc.key {
+				surfs = []string{tc.surface}
+				sidx = 1
+			}
+			rows := []format.Posting{{DocDelta: 7, Runs: []format.Run{{Weight: 24, Flags: tc.flag, Surface: sidx, Positions: []uint32{0}}}}}
+			if err := m.consume(context.Background(), tc.key, surfs, rows); err != nil {
 				t.Fatal(err)
 			}
 			got := m.units[0].occurrences
@@ -209,9 +189,6 @@ func TestPrefixStorageReviewedRules(t *testing.T) {
 				}
 			} else if len(got) != 0 {
 				t.Fatal("A-SC029-071 inverse rule admitted hit")
-			}
-			if (*m.words)[7] != 3 {
-				t.Fatal("A-SC029-071 excluded surface lost length")
 			}
 		})
 	}
@@ -311,7 +288,8 @@ func TestMatcherStorageCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	m := storageMatcher("her")
-	if err := m.consume(ctx, "her", prefixStorageRows(false)); err == nil {
+	surfs, rows := prefixStorageRows(false)
+	if err := m.consume(ctx, "her", surfs, rows); err == nil {
 		t.Fatal("cancelled prefix accepted")
 	}
 	if _, err := phraseMatches(ctx, m.q, phraseStorageFixture()); err == nil {

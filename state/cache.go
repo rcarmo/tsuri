@@ -6,20 +6,15 @@ import (
 	"compress/flate"
 	"encoding/binary"
 	"encoding/hex"
-	"errors"
 	"io"
 	"math"
-	"os"
 	"slices"
 	"strings"
 
 	"gitea.local/rcarmo/tsuri/format"
 )
 
-const (
-	recordsMagic = "TSRC\x03\x00"
-	termsMagic   = "TSTM\x03\x00"
-)
+const recordsMagic = "TSRC\x03\x01"
 
 // CachedDoc stores one live document's metadata and contribution summary in records.bin.
 type CachedDoc struct {
@@ -33,6 +28,10 @@ type CachedDoc struct {
 	Filters     []format.Filter
 	Sorts       []format.DocSort
 	FieldKeys   []format.FieldKeys
+
+	// Compact lazy representation retained when DecodeRecordsSelective skips FieldKeys.
+	vocab    *[]string
+	packedFK []byte
 }
 
 func appendString(dst []byte, s string) []byte {
@@ -80,22 +79,239 @@ func readDigestBytes(r *bufio.Reader) (format.Digest, error) {
 	return format.Digest(hex.EncodeToString(raw[:])), nil
 }
 
-// EncodeRecords serialises live documents sorted by SourceKey using flate.BestSpeed.
+// unpackFieldKeys expands packedFK against vocab into owned FieldKeys slices.
+func unpackFieldKeys(vocab []string, packed []byte) ([]format.FieldKeys, error) {
+	r := bytes.NewReader(packed)
+	fkCount, err := binary.ReadUvarint(r)
+	if err != nil || fkCount > 256 {
+		return nil, fail(CodeCorruptState, "invalid packed field-key group count")
+	}
+	out := make([]format.FieldKeys, fkCount)
+	for i := range out {
+		fnLen, err := binary.ReadUvarint(r)
+		if err != nil || fnLen > 4096 {
+			return nil, fail(CodeCorruptState, "invalid packed field-key name")
+		}
+		fnBytes := make([]byte, fnLen)
+		if _, err := io.ReadFull(r, fnBytes); err != nil {
+			return nil, io.ErrUnexpectedEOF
+		}
+		kc, err := binary.ReadUvarint(r)
+		if err != nil || kc > 1_000_000 {
+			return nil, fail(CodeCorruptState, "invalid packed field-key count")
+		}
+		keys := make([]string, kc)
+		var idx uint64
+		for m := range keys {
+			delta, err := binary.ReadUvarint(r)
+			if err != nil {
+				return nil, io.ErrUnexpectedEOF
+			}
+			idx += delta
+			if idx >= uint64(len(vocab)) {
+				return nil, fail(CodeCorruptState, "packed field-key vocabulary index out of range")
+			}
+			keys[m] = vocab[idx]
+		}
+		out[i] = format.FieldKeys{Field: string(fnBytes), Keys: keys}
+	}
+	return out, nil
+}
+
+// markUsedVocab marks every vocabulary index referenced in packed.
+func markUsedVocab(packed []byte, used []bool) error {
+	r := bytes.NewReader(packed)
+	fkCount, err := binary.ReadUvarint(r)
+	if err != nil {
+		return err
+	}
+	for range int(fkCount) {
+		fnLen, err := binary.ReadUvarint(r)
+		if err != nil {
+			return err
+		}
+		if _, err := r.Seek(int64(fnLen), io.SeekCurrent); err != nil {
+			return err
+		}
+		kc, err := binary.ReadUvarint(r)
+		if err != nil {
+			return err
+		}
+		var idx uint64
+		for range int(kc) {
+			delta, err := binary.ReadUvarint(r)
+			if err != nil {
+				return err
+			}
+			idx += delta
+			if idx >= uint64(len(used)) {
+				return fail(CodeCorruptState, "packed field-key vocabulary index out of range")
+			}
+			used[idx] = true
+		}
+	}
+	return nil
+}
+
+// transcodePackedFK rewrites packedFK from oldVocab indices to newVocab indices via oldToNew.
+func transcodePackedFK(dst []byte, packed []byte, oldToNew []uint32) ([]byte, error) {
+	r := bytes.NewReader(packed)
+	fkCount, err := binary.ReadUvarint(r)
+	if err != nil {
+		return nil, err
+	}
+	var tmp [16]byte
+	inner := make([]byte, 0, len(packed)+16)
+	inner = binary.AppendUvarint(inner, fkCount)
+	for range int(fkCount) {
+		fnLen, err := binary.ReadUvarint(r)
+		if err != nil {
+			return nil, err
+		}
+		inner = binary.AppendUvarint(inner, fnLen)
+		start := len(inner)
+		inner = append(inner, make([]byte, fnLen)...)
+		if _, err := io.ReadFull(r, inner[start:]); err != nil {
+			return nil, err
+		}
+		kc, err := binary.ReadUvarint(r)
+		if err != nil {
+			return nil, err
+		}
+		inner = binary.AppendUvarint(inner, kc)
+		var oldIdx uint64
+		var prevNew uint32
+		for m := range int(kc) {
+			delta, err := binary.ReadUvarint(r)
+			if err != nil {
+				return nil, err
+			}
+			oldIdx += delta
+			newIdx := oldToNew[oldIdx]
+			newDelta := newIdx
+			if m > 0 {
+				newDelta = newIdx - prevNew
+			}
+			prevNew = newIdx
+			inner = binary.AppendUvarint(inner, uint64(newDelta))
+		}
+	}
+	_ = tmp
+	dst = binary.AppendUvarint(dst, uint64(len(inner)))
+	return append(dst, inner...), nil
+}
+
+// EncodeRecords serialises live documents sorted by SourceKey with a shared term dictionary.
 func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 	sorted := slices.Clone(docs)
 	slices.SortFunc(sorted, func(a, b CachedDoc) int { return strings.Compare(a.SourceKey, b.SourceKey) })
+
+	// 1. Build sorted unique term vocabulary across all documents.
+	usedByVocab := map[*[]string][]bool{}
+	var extraTerms []string
+	for i := range sorted {
+		d := &sorted[i]
+		if d.FieldKeys == nil && d.vocab != nil && len(d.packedFK) > 0 {
+			used := usedByVocab[d.vocab]
+			if used == nil {
+				used = make([]bool, len(*d.vocab))
+				usedByVocab[d.vocab] = used
+			}
+			if err := markUsedVocab(d.packedFK, used); err != nil {
+				return nil, corrupt(err)
+			}
+		} else {
+			for _, fk := range d.FieldKeys {
+				extraTerms = append(extraTerms, fk.Keys...)
+			}
+		}
+	}
+	if len(extraTerms) > 1 {
+		slices.Sort(extraTerms)
+		extraTerms = slices.Compact(extraTerms)
+	}
+	var vocab []string
+	if len(usedByVocab) == 1 && len(extraTerms) == 0 {
+		for vp, used := range usedByVocab {
+			old := *vp
+			vocab = make([]string, 0, len(old))
+			for idx, ok := range used {
+				if ok {
+					vocab = append(vocab, old[idx])
+				}
+			}
+		}
+	} else {
+		vocab = slices.Clone(extraTerms)
+		for vp, used := range usedByVocab {
+			old := *vp
+			for idx, ok := range used {
+				if ok {
+					vocab = append(vocab, old[idx])
+				}
+			}
+		}
+		if len(vocab) > 1 {
+			slices.Sort(vocab)
+			vocab = slices.Compact(vocab)
+		}
+	}
+
+	// Precompute O(1) remap tables for any reused vocabularies.
+	remaps := map[*[]string][]uint32{}
+	for vp, used := range usedByVocab {
+		old := *vp
+		remap := make([]uint32, len(old))
+		vIdx := 0
+		for oldIdx, ok := range used {
+			if !ok {
+				continue
+			}
+			target := old[oldIdx]
+			for vIdx < len(vocab) && vocab[vIdx] < target {
+				vIdx++
+			}
+			remap[oldIdx] = uint32(vIdx)
+		}
+		remaps[vp] = remap
+	}
+
 	var out bytes.Buffer
 	out.WriteString(recordsMagic)
-	zw, err := flate.NewWriter(&out, flate.BestSpeed)
+	zw, err := flate.NewWriter(&out, 4)
 	if err != nil {
 		return nil, corrupt(err)
 	}
-	bw := bufio.NewWriterSize(zw, 128<<10)
-	buf := make([]byte, 0, 512)
+	bw := bufio.NewWriterSize(zw, 256<<10)
+	buf := make([]byte, 0, 1024)
+
+	// Write vocabulary header: count + front-coded sorted terms.
+	buf = binary.AppendUvarint(buf[:0], uint64(len(vocab)))
+	if _, err := bw.Write(buf); err != nil {
+		return nil, corrupt(err)
+	}
+	prevTerm := ""
+	for _, term := range vocab {
+		buf = buf[:0]
+		sh := 0
+		lim := min(len(prevTerm), min(len(term), 255))
+		for sh < lim && prevTerm[sh] == term[sh] {
+			sh++
+		}
+		buf = append(buf, byte(sh))
+		buf = appendString(buf, term[sh:])
+		prevTerm = term
+		if _, err := bw.Write(buf); err != nil {
+			return nil, corrupt(err)
+		}
+	}
+
+	// Write document count and rows.
 	buf = binary.AppendUvarint(buf[:0], uint64(len(sorted)))
 	if _, err := bw.Write(buf); err != nil {
 		return nil, corrupt(err)
 	}
+	fkInner := make([]byte, 0, 512)
 	prevKey := ""
 	for i, d := range sorted {
 		if !keyValid(d.SourceKey) || (i > 0 && sorted[i-1].SourceKey == d.SourceKey) || !keyValid(d.URL) || !keyValid(d.Profile) {
@@ -146,21 +362,36 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 			buf = append(buf, srt.Type)
 			buf = appendString(buf, srt.Value)
 		}
-		buf = binary.AppendUvarint(buf, uint64(len(d.FieldKeys)))
-		for _, fk := range d.FieldKeys {
-			buf = appendString(buf, fk.Field)
-			buf = binary.AppendUvarint(buf, uint64(len(fk.Keys)))
-			prevTerm := ""
-			for _, k := range fk.Keys {
-				sh := 0
-				lim := min(len(prevTerm), min(len(k), 255))
-				for sh < lim && prevTerm[sh] == k[sh] {
-					sh++
-				}
-				buf = append(buf, byte(sh))
-				buf = appendString(buf, k[sh:])
-				prevTerm = k
+
+		if d.FieldKeys == nil && d.vocab != nil && len(d.packedFK) > 0 {
+			buf, e = transcodePackedFK(buf, d.packedFK, remaps[d.vocab])
+			if e != nil {
+				return nil, corrupt(e)
 			}
+		} else {
+			fkInner = binary.AppendUvarint(fkInner[:0], uint64(len(d.FieldKeys)))
+			for _, fk := range d.FieldKeys {
+				fkInner = appendString(fkInner, fk.Field)
+				fkInner = binary.AppendUvarint(fkInner, uint64(len(fk.Keys)))
+				var prevIdx uint32
+				for m, k := range fk.Keys {
+					idx, ok := slices.BinarySearch(vocab, k)
+					if !ok {
+						return nil, fail(CodeCorruptState, "missing term key in vocabulary")
+					}
+					delta := uint32(idx)
+					if m > 0 {
+						if uint32(idx) < prevIdx {
+							return nil, fail(CodeCorruptState, "unordered document FieldKeys")
+						}
+						delta = uint32(idx) - prevIdx
+					}
+					prevIdx = uint32(idx)
+					fkInner = binary.AppendUvarint(fkInner, uint64(delta))
+				}
+			}
+			buf = binary.AppendUvarint(buf, uint64(len(fkInner)))
+			buf = append(buf, fkInner...)
 		}
 		if _, err := bw.Write(buf); err != nil {
 			return nil, corrupt(err)
@@ -175,9 +406,21 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// DecodeRecords parses records.bin into sorted CachedDoc entries.
+// DecodeRecords parses records.bin into sorted CachedDoc entries with expanded FieldKeys.
 func DecodeRecords(raw []byte) ([]CachedDoc, error) {
 	return DecodeRecordsSelective(raw, func(string) bool { return true })
+}
+
+// DecodeRecordsLight skips reading FieldKeys payloads completely (for fast no-op checks).
+func DecodeRecordsLight(raw []byte) ([]CachedDoc, error) {
+	return decodeRecords(raw, nil, false)
+}
+
+// DecodeRecordsSelective expands FieldKeys only where wantKeys(sourceKey) is true,
+// retaining compact packedFK bytes on unchanged documents so EncodeRecords can
+// re-emit them without allocating per-document string slices.
+func DecodeRecordsSelective(raw []byte, wantKeys func(string) bool) ([]CachedDoc, error) {
+	return decodeRecords(raw, wantKeys, true)
 }
 
 func skipBytes(r *bufio.Reader, n uint64) error {
@@ -192,20 +435,74 @@ func skipBytes(r *bufio.Reader, n uint64) error {
 	return nil
 }
 
-// DecodeRecordsSelective decodes FieldKeys strings only for documents where wantKeys(sourceKey) is true.
-func DecodeRecordsSelective(raw []byte, wantKeys func(string) bool) ([]CachedDoc, error) {
+func decodeRecords(raw []byte, wantKeys func(string) bool, retainPacked bool) ([]CachedDoc, error) {
 	if len(raw) < len(recordsMagic) || string(raw[:len(recordsMagic)]) != recordsMagic {
 		return nil, fail(CodeCorruptState, "invalid record cache header")
 	}
 	zr := flate.NewReader(bytes.NewReader(raw[len(recordsMagic):]))
 	defer zr.Close()
-	br := bufio.NewReaderSize(zr, 128<<10)
+	br := bufio.NewReaderSize(zr, 256<<10)
+
+	vocabCount, err := binary.ReadUvarint(br)
+	if err != nil || vocabCount > 10_000_000 {
+		return nil, fail(CodeCorruptState, "invalid record vocabulary count")
+	}
+	needVocab := retainPacked || wantKeys != nil
+	var vocab []string
+	var scratch []byte
+	if needVocab {
+		vocab = make([]string, vocabCount)
+		// Pack all vocabulary UTF-8 bytes into pages to avoid 200k tiny heap objects.
+		var arena []byte
+		prevT := ""
+		for i := range vocab {
+			shB, e := br.ReadByte()
+			if e != nil {
+				return nil, fail(CodeCorruptState, "truncated record vocabulary")
+			}
+			sh := int(shB)
+			if sh > len(prevT) {
+				return nil, fail(CodeCorruptState, "invalid record vocabulary prefix")
+			}
+			slen, e := binary.ReadUvarint(br)
+			if e != nil || slen > 1<<16 {
+				return nil, fail(CodeCorruptState, "invalid record vocabulary suffix")
+			}
+			total := sh + int(slen)
+			if cap(arena)-len(arena) < total {
+				arena = make([]byte, 0, max(total, 256<<10))
+			}
+			start := len(arena)
+			arena = arena[:start+total]
+			copy(arena[start:], prevT[:sh])
+			if _, e := io.ReadFull(br, arena[start+sh:]); e != nil {
+				return nil, fail(CodeCorruptState, "truncated record vocabulary suffix")
+			}
+			prevT = string(arena[start : start+total])
+			vocab[i] = prevT
+		}
+	} else {
+		for range int(vocabCount) {
+			if _, e := br.ReadByte(); e != nil {
+				return nil, fail(CodeCorruptState, "truncated record vocabulary")
+			}
+			slen, e := binary.ReadUvarint(br)
+			if e != nil || slen > 1<<16 {
+				return nil, fail(CodeCorruptState, "invalid record vocabulary suffix")
+			}
+			if e := skipBytes(br, slen); e != nil {
+				return nil, fail(CodeCorruptState, "truncated record vocabulary suffix")
+			}
+		}
+	}
+	vocabPtr := &vocab
+
 	count, err := binary.ReadUvarint(br)
 	if err != nil || count > 1_000_000 {
 		return nil, fail(CodeCorruptState, "invalid record cache count")
 	}
 	docs := make([]CachedDoc, count)
-	var scratch []byte
+	var packedArena []byte
 	prevKey := ""
 	for i := range docs {
 		shByte, err := br.ReadByte()
@@ -317,58 +614,38 @@ func DecodeRecordsSelective(raw []byte, wantKeys func(string) bool) ([]CachedDoc
 			srts[j] = format.DocSort{Field: fn, Type: tp, Value: sv}
 		}
 
-		fkCount, err := binary.ReadUvarint(br)
-		if err != nil || fkCount > 256 {
-			return nil, fail(CodeCorruptState, "invalid cached field-key group count")
+		fkBytesLen, err := binary.ReadUvarint(br)
+		if err != nil || fkBytesLen > 16<<20 {
+			return nil, fail(CodeCorruptState, "invalid cached field-key payload size")
 		}
-		loadFK := wantKeys == nil || wantKeys(key)
 		var fks []format.FieldKeys
-		if loadFK {
-			fks = make([]format.FieldKeys, fkCount)
-		}
-		for j := range int(fkCount) {
-			fn, e := readString(br, &scratch, 4096)
-			if e != nil {
-				return nil, fail(CodeCorruptState, "truncated cached field-key name")
+		var docPacked []byte
+		var docVocab *[]string
+		expand := wantKeys != nil && wantKeys(key)
+		if expand || retainPacked {
+			n := int(fkBytesLen)
+			if cap(packedArena)-len(packedArena) < n {
+				packedArena = make([]byte, 0, max(n, 256<<10))
 			}
-			kc, e := binary.ReadUvarint(br)
-			if e != nil || kc > 1_000_000 {
-				return nil, fail(CodeCorruptState, "invalid cached field-key count")
+			start := len(packedArena)
+			packedArena = packedArena[:start+n]
+			docPacked = packedArena[start : start+n : start+n]
+			if _, e := io.ReadFull(br, docPacked); e != nil {
+				return nil, fail(CodeCorruptState, "truncated cached field-key payload")
 			}
-			if !loadFK {
-				for range int(kc) {
-					if _, e := br.ReadByte(); e != nil {
-						return nil, fail(CodeCorruptState, "truncated cached term prefix")
-					}
-					slen, e := binary.ReadUvarint(br)
-					if e != nil || slen > 1<<16 {
-						return nil, fail(CodeCorruptState, "truncated cached term suffix")
-					}
-					if e := skipBytes(br, slen); e != nil {
-						return nil, fail(CodeCorruptState, "truncated cached term suffix")
-					}
+			if expand {
+				fks, err = unpackFieldKeys(vocab, docPacked)
+				if err != nil {
+					return nil, err
 				}
-				continue
+				docPacked = nil
+			} else {
+				docVocab = vocabPtr
 			}
-			keys := make([]string, kc)
-			prevT := ""
-			for m := range keys {
-				tshB, e := br.ReadByte()
-				if e != nil {
-					return nil, fail(CodeCorruptState, "truncated cached term prefix")
-				}
-				tsh := int(tshB)
-				if tsh > len(prevT) {
-					return nil, fail(CodeCorruptState, "invalid cached term prefix")
-				}
-				tsuf, e := readString(br, &scratch, 1<<16)
-				if e != nil {
-					return nil, fail(CodeCorruptState, "truncated cached term suffix")
-				}
-				prevT = prevT[:tsh] + tsuf
-				keys[m] = prevT
+		} else {
+			if e := skipBytes(br, fkBytesLen); e != nil {
+				return nil, fail(CodeCorruptState, "truncated cached field-key payload")
 			}
-			fks[j] = format.FieldKeys{Field: fn, Keys: keys}
 		}
 
 		docs[i] = CachedDoc{
@@ -387,6 +664,8 @@ func DecodeRecordsSelective(raw []byte, wantKeys func(string) bool) ([]CachedDoc
 			Filters:    flts,
 			Sorts:      srts,
 			FieldKeys:  fks,
+			vocab:      docVocab,
+			packedFK:   docPacked,
 		}
 	}
 	var extra [1]byte
@@ -394,186 +673,4 @@ func DecodeRecordsSelective(raw []byte, wantKeys func(string) bool) ([]CachedDoc
 		return nil, fail(CodeCorruptState, "trailing bytes in record cache")
 	}
 	return docs, nil
-}
-
-// CachedTermRow is one entry in terms.bin, ordered by Profile then TermKey(Key, Field).
-type CachedTermRow struct {
-	Profile string
-	Key     string
-	Field   string
-	RawCBOR []byte // canonical CBOR of format.Term
-}
-
-// TermStreamWriter writes sorted CachedTermRow entries compressed with flate.BestSpeed.
-type TermStreamWriter struct {
-	file     *os.File
-	zw       *flate.Writer
-	bw       *bufio.Writer
-	prevProf string
-	prevKey  string
-	prevFld  string
-	buf      []byte
-}
-
-func NewTermStreamWriter(f *os.File) (*TermStreamWriter, error) {
-	if _, err := f.WriteString(termsMagic); err != nil {
-		return nil, corrupt(err)
-	}
-	zw, err := flate.NewWriter(f, flate.BestSpeed)
-	if err != nil {
-		return nil, corrupt(err)
-	}
-	return &TermStreamWriter{
-		file: f,
-		zw:   zw,
-		bw:   bufio.NewWriterSize(zw, 256<<10),
-		buf:  make([]byte, 0, 512),
-	}, nil
-}
-
-func (w *TermStreamWriter) WriteRow(row CachedTermRow) error {
-	sameProf := row.Profile == w.prevProf && w.prevProf != ""
-	sameFld := row.Field == w.prevFld && w.prevFld != ""
-	var hdr byte = 1 // non-zero record tag
-	if sameProf {
-		hdr |= 1 << 1
-	}
-	if sameFld {
-		hdr |= 1 << 2
-	}
-	b := w.buf[:0]
-	b = append(b, hdr)
-	if !sameProf {
-		b = appendString(b, row.Profile)
-		w.prevProf = row.Profile
-		w.prevKey = ""
-	}
-	shared := 0
-	limit := min(len(w.prevKey), min(len(row.Key), 255))
-	for shared < limit && w.prevKey[shared] == row.Key[shared] {
-		shared++
-	}
-	b = append(b, byte(shared))
-	b = appendString(b, row.Key[shared:])
-	w.prevKey = row.Key
-	if !sameFld {
-		b = appendString(b, row.Field)
-		w.prevFld = row.Field
-	}
-	b = binary.AppendUvarint(b, uint64(len(row.RawCBOR)))
-	w.buf = b
-	if _, err := w.bw.Write(b); err != nil {
-		return corrupt(err)
-	}
-	if _, err := w.bw.Write(row.RawCBOR); err != nil {
-		return corrupt(err)
-	}
-	return nil
-}
-
-func (w *TermStreamWriter) Finish() error {
-	// Zero marker terminates the stream cleanly before flate EOF.
-	if err := w.bw.WriteByte(0); err != nil {
-		return corrupt(err)
-	}
-	if err := w.bw.Flush(); err != nil {
-		return corrupt(err)
-	}
-	if err := w.zw.Close(); err != nil {
-		return corrupt(err)
-	}
-	if err := w.file.Sync(); err != nil {
-		return corrupt(err)
-	}
-	return corrupt(w.file.Close())
-}
-
-func (w *TermStreamWriter) Abort() error {
-	return w.file.Close()
-}
-
-// TermStreamReader streams CachedTermRow entries sequentially from terms.bin.
-type TermStreamReader struct {
-	file     *os.File
-	zr       io.ReadCloser
-	br       *bufio.Reader
-	prevProf string
-	prevKey  string
-	prevFld  string
-	scratch  []byte
-	done     bool
-}
-
-func NewTermStreamReader(f *os.File) (*TermStreamReader, error) {
-	var magic [len(termsMagic)]byte
-	if _, err := io.ReadFull(f, magic[:]); err != nil || string(magic[:]) != termsMagic {
-		_ = f.Close()
-		return nil, fail(CodeCorruptState, "invalid terms cache header")
-	}
-	zr := flate.NewReader(f)
-	return &TermStreamReader{
-		file:    f,
-		zr:      zr,
-		br:      bufio.NewReaderSize(zr, 256<<10),
-		scratch: make([]byte, 256),
-	}, nil
-}
-
-func (r *TermStreamReader) Next() (CachedTermRow, bool, error) {
-	if r.done {
-		return CachedTermRow{}, false, nil
-	}
-	hdr, err := r.br.ReadByte()
-	if err != nil {
-		return CachedTermRow{}, false, fail(CodeCorruptState, "truncated terms cache")
-	}
-	if hdr == 0 {
-		r.done = true
-		return CachedTermRow{}, false, nil
-	}
-	prof := r.prevProf
-	if hdr&(1<<1) == 0 {
-		prof, err = readString(r.br, &r.scratch, 256)
-		if err != nil || !keyValid(prof) {
-			return CachedTermRow{}, false, fail(CodeCorruptState, "invalid terms cache profile")
-		}
-		r.prevProf = prof
-		r.prevKey = ""
-	}
-	shByte, err := r.br.ReadByte()
-	if err != nil {
-		return CachedTermRow{}, false, fail(CodeCorruptState, "truncated terms cache key")
-	}
-	sh := int(shByte)
-	if sh > len(r.prevKey) {
-		return CachedTermRow{}, false, fail(CodeCorruptState, "invalid terms cache prefix")
-	}
-	suf, err := readString(r.br, &r.scratch, 1<<16)
-	if err != nil {
-		return CachedTermRow{}, false, fail(CodeCorruptState, "truncated terms cache suffix")
-	}
-	key := r.prevKey[:sh] + suf
-	r.prevKey = key
-
-	fld := r.prevFld
-	if hdr&(1<<2) == 0 {
-		fld, err = readString(r.br, &r.scratch, 4096)
-		if err != nil || !keyValid(fld) {
-			return CachedTermRow{}, false, fail(CodeCorruptState, "invalid terms cache field")
-		}
-		r.prevFld = fld
-	}
-	rawLen, err := binary.ReadUvarint(r.br)
-	if err != nil || rawLen == 0 || rawLen > format.MaxDecodedSize {
-		return CachedTermRow{}, false, fail(CodeCorruptState, "invalid terms cache payload size")
-	}
-	raw := make([]byte, rawLen)
-	if _, err := io.ReadFull(r.br, raw); err != nil {
-		return CachedTermRow{}, false, fail(CodeCorruptState, "truncated terms cache payload")
-	}
-	return CachedTermRow{Profile: prof, Key: key, Field: fld, RawCBOR: raw}, true, nil
-}
-
-func (r *TermStreamReader) Close() error {
-	return errors.Join(r.zr.Close(), r.file.Close())
 }

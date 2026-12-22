@@ -5,6 +5,7 @@ import (
 	"errors"
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -25,14 +26,13 @@ func generationFixture(t testing.TB) (GenerationOptions, []Document) {
 	return options, docs
 }
 
-// Verify each contextual root and require every emitted object to be reachable.
 func verifyGenerationClosure(t testing.TB, result GenerationResult) {
 	t.Helper()
 	ctx := context.Background()
 	objects := map[format.Digest]tree.Object{}
 	for i, object := range result.Objects {
-		if object.Descriptor.Kind.Private() || i > 0 && result.Objects[i-1].Descriptor.Digest >= object.Descriptor.Digest {
-			t.Fatal("non-public or unordered closure")
+		if i > 0 && result.Objects[i-1].Descriptor.Digest >= object.Descriptor.Digest {
+			t.Fatal("unordered closure")
 		}
 		objects[object.Descriptor.Digest] = object
 	}
@@ -75,34 +75,40 @@ func verifyGenerationClosure(t testing.TB, result GenerationResult) {
 			t.Fatal(err)
 		}
 	}
-	for _, p := range result.Manifest.Profiles {
-		walk(tree.Collection{Role: format.RoleStats, Context: format.Context{Profile: p.Name}, FieldCount: uint32(len(p.Fields))}, p.Stats, nil)
-		walk(tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: p.Name}}, p.Values, func(value any) {
-			row := value.(format.ValueRow)
-			raw, _ := fetch(ctx, row.Fragment)
-			record, err := format.DecodeRecord(raw, row.Fragment, format.Context{})
+	for _, pref := range result.Manifest.Profiles {
+		piRaw, _ := fetch(ctx, pref.Index)
+		piRec, err := format.DecodeRecord(piRaw, pref.Index, format.Context{Profile: pref.Name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		pi := piRec.(*format.ProfileIndex)
+		walk(PagesCollection(pi.Name), pi.Pages, func(value any) {
+			row := value.(format.PageRow)
+			fDesc := row.Fragment()
+			fRaw, _ := fetch(ctx, fDesc)
+			fRec, err := format.DecodeRecord(fRaw, fDesc, format.Context{})
 			if err != nil {
 				t.Fatal(err)
 			}
-			fragment := record.(*format.Fragment)
-			if fragment.DocID != row.DocDelta || fragment.URL != row.URL {
+			fragment := fRec.(*format.Fragment)
+			if fragment.DocID != row.DocDelta {
 				t.Fatal("fragment identity differs")
 			}
 		})
-		walk(tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: p.Name}}, p.Terms, func(value any) {
+		walk(tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: pi.Name}}, pi.Terms, func(value any) {
 			term := value.(format.Term)
 			if term.Body.Chunked {
-				walk(tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: p.Name, Field: term.Field, Key: term.Key}}, term.Body.Root, nil)
+				walk(tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: pi.Name, Field: strconv.FormatUint(uint64(term.Field), 10), Key: term.Key}}, term.Body.Root, nil)
 			}
 		})
-		walk(tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: p.Name}}, p.Filters, func(value any) {
+		walk(tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: pi.Name}}, pi.Filters, func(value any) {
 			filter := value.(format.Membership)
 			if filter.Body.Chunked {
-				walk(tree.Collection{Role: format.RoleMembers, Context: format.Context{Profile: p.Name, Field: filter.Field, Value: filter.Value}}, filter.Body.Root, nil)
+				walk(tree.Collection{Role: format.RoleMembers, Context: format.Context{Profile: pi.Name, Field: filter.Field, Value: filter.Value}}, filter.Body.Root, nil)
 			}
 		})
-		for _, root := range p.Sorts {
-			walk(tree.Collection{Role: format.RoleSorts, Context: format.Context{Profile: p.Name, Field: root.Field}, SortType: root.Type}, root.Root, nil)
+		for _, root := range pi.Sorts {
+			walk(tree.Collection{Role: format.RoleSorts, Context: format.Context{Profile: pi.Name, Field: root.Field}, SortType: root.Type}, root.Root, nil)
 		}
 	}
 	if len(seen) != len(objects) {

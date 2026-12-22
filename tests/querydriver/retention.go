@@ -246,7 +246,15 @@ func (w *retentionWorld) retiredPaths() ([]string, error) {
 	var root format.Root
 	for _, p := range r.(*format.Manifest).Profiles {
 		if p.Name == "en" {
-			root = p.Terms
+			pb, pe := w.store.FetchPublic(c, p.Index)
+			if pe != nil {
+				return nil, pe
+			}
+			pr, pe := format.DecodeRecord(pb, p.Index, format.Context{Profile: p.Name})
+			if pe != nil {
+				return nil, pe
+			}
+			root = pr.(*format.ProfileIndex).Terms
 		}
 	}
 	entries := root.Entries

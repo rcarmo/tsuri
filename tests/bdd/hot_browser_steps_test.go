@@ -104,17 +104,18 @@ func (w *hotBrowserWorld) fixture() error {
 			next.ServeHTTP(rw, r)
 		})
 	})
-	for _, field := range w.generation.Generation.Manifest.Profiles[0].Fields {
+	pi := w.generation.Generation.ProfileIndexes["en"]
+	for fi, field := range pi.Fields {
 		if field.Name != "body" {
 			continue
 		}
-		err = generationLeaves(w.generation, w.generation.Generation.Manifest.Profiles[0].Terms, func(_ format.Descriptor, record any) error {
+		err = generationLeaves(w.generation, pi.Terms, func(_ format.Descriptor, record any) error {
 			leaf, ok := record.(*format.TermLeaf)
 			if !ok {
 				return fmt.Errorf("term leaf decoded as %T", record)
 			}
 			for _, term := range leaf.Terms {
-				if term.Field != field.Name || !term.Body.Chunked {
+				if term.Field != uint8(fi) || !term.Body.Chunked {
 					continue
 				}
 				if term.Key == "heron" && term.DF != hotDocuments {

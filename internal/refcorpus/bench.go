@@ -144,11 +144,20 @@ type stepWorkerOutput struct {
 }
 
 func applyChunkKiB(chunkKiB int) error {
+	tree.DefaultBounds = tree.Bounds{Target: 65536, Min: 16384, Max: 262144}
 	switch chunkKiB {
-	case 0, 64:
-		tree.DefaultBounds = tree.Bounds{Target: 65536, Min: 16384, Max: 262144}
+	case 0, 20:
+		tree.DefaultTermLeafBounds = tree.Bounds{Target: 20480, Min: 6144, Max: 65536}
+		tree.InlineLimit = 24 << 10
 	case 16:
-		tree.DefaultBounds = tree.Bounds{Target: 16384, Min: 4096, Max: 65536}
+		tree.DefaultTermLeafBounds = tree.Bounds{Target: 16384, Min: 4096, Max: 65536}
+		tree.InlineLimit = 16 << 10
+	case 24:
+		tree.DefaultTermLeafBounds = tree.Bounds{Target: 24576, Min: 8192, Max: 65536}
+		tree.InlineLimit = 32 << 10
+	case 64:
+		tree.DefaultTermLeafBounds = tree.Bounds{Target: 65536, Min: 16384, Max: 262144}
+		tree.InlineLimit = 64 << 10
 	default:
 		return fmt.Errorf("unsupported chunk target %d KiB", chunkKiB)
 	}
@@ -291,7 +300,7 @@ func RunBenchStep(ctx context.Context, specPath, outPath string) (err error) {
 // Bench executes the full staged benchmark and cleans up temporary profiles/work.
 func Bench(ctx context.Context, o BenchOptions) (BenchReport, error) {
 	if o.ChunkKiB == 0 {
-		o.ChunkKiB = 64
+		o.ChunkKiB = 20
 	}
 	if err := applyChunkKiB(o.ChunkKiB); err != nil {
 		return BenchReport{}, err
@@ -641,6 +650,8 @@ func kindName(k format.Kind) string {
 	switch k {
 	case format.KindManifest:
 		return "Manifest"
+	case format.KindProfileIndex:
+		return "ProfileIndex"
 	case format.KindNode:
 		return "Node"
 	case format.KindTermLeaf:
@@ -651,20 +662,12 @@ func kindName(k format.Kind) string {
 		return "FilterLeaf"
 	case format.KindMemberChunk:
 		return "MemberChunk"
-	case format.KindStatsLeaf:
-		return "StatsLeaf"
-	case format.KindValuesLeaf:
-		return "ValuesLeaf"
 	case format.KindSortLeaf:
 		return "SortLeaf"
 	case format.KindFragment:
 		return "Fragment"
-	case format.KindDocLeaf:
-		return "DocLeaf"
-	case format.KindKeyLeaf:
-		return "KeyLeaf"
-	case format.KindIntervalLeaf:
-		return "IntervalLeaf"
+	case format.KindPageLeaf:
+		return "PageLeaf"
 	default:
 		return fmt.Sprintf("Kind(%d)", k)
 	}
@@ -875,15 +878,17 @@ func traceColdAndWarmQueries(ctx context.Context, outDir string, g *Generator, p
 		}
 		queryTraces := fetcher.fetched[openCount:]
 		var queryBytes int64
-		hasNode, hasLeaf, hasChunk := false, false, false
+		hasProfileIdx, hasNode, hasLeaf, hasChunk := false, false, false, false
 		for _, ft := range queryTraces {
 			queryBytes += ft.Bytes
-			if strings.HasPrefix(ft.Path, "objects/") {
+			if strings.HasPrefix(ft.Path, "manifests/") {
+				hasProfileIdx = true
+			} else if strings.HasPrefix(ft.Path, "objects/") {
 				if k, _, e := inspectObjectKind(filepath.Join(outDir, filepath.FromSlash(ft.Path))); e == nil {
 					switch k {
 					case format.KindNode:
 						hasNode = true
-					case format.KindTermLeaf, format.KindFilterLeaf, format.KindSortLeaf, format.KindStatsLeaf, format.KindValuesLeaf:
+					case format.KindTermLeaf, format.KindFilterLeaf, format.KindSortLeaf, format.KindPageLeaf:
 						hasLeaf = true
 					case format.KindPostingChunk, format.KindMemberChunk:
 						hasChunk = true
@@ -908,6 +913,11 @@ func traceColdAndWarmQueries(ctx context.Context, outDir string, g *Generator, p
 
 		// Dependent RTT depth: head -> manifest (2) + [routing node if any] + [leaf batch] + [overflow chunk batch] + [fragment batch]
 		stages := openCount
+		if hasProfileIdx {
+			// ProfileIndex is prefetched alongside Manifest when using head.Profiles in browser,
+			// or 1 step on sequential Go Engine.
+			stages++
+		}
 		if hasNode {
 			stages++
 		}

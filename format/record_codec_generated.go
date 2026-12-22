@@ -96,19 +96,15 @@ func (v Root) validStrings() bool {
 }
 
 func (v Entry) appendCBOR(w *valueWriter) {
-	w.array(5)
+	w.array(4)
 	v.Low.appendCBOR(w)
 	v.High.appendCBOR(w)
 	v.Child.appendCBOR(w)
 	w.uint(uint64(v.Count))
-	w.array(len(v.Aggregate))
-	for _, item := range v.Aggregate {
-		w.uint(uint64(item))
-	}
 }
 func (v Entry) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
 func (v *Entry) readCBOR(r *valueReader) {
-	r.fixedArray(5)
+	r.fixedArray(4)
 	if r.err != nil {
 		return
 	}
@@ -127,30 +123,6 @@ func (v *Entry) readCBOR(r *valueReader) {
 	v.Count = uint32(r.uint(32))
 	if r.err != nil {
 		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item uint64
-				item = uint64(r.uint(64))
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Aggregate = make([]uint64, n)
-			for i := range v.Aggregate {
-				v.Aggregate[i] = uint64(r.uint(64))
-				if r.err != nil {
-					return
-				}
-			}
-		}
 	}
 }
 func (v Entry) validStrings() bool {
@@ -234,7 +206,7 @@ func (v *Manifest) readCBOR(r *valueReader) {
 		}
 		if r.preflight {
 			for i := 0; i < n; i++ {
-				var item Profile
+				var item ProfileRef
 				item.readCBOR(r)
 				_ = item
 				if r.err != nil {
@@ -242,7 +214,7 @@ func (v *Manifest) readCBOR(r *valueReader) {
 				}
 			}
 		} else {
-			v.Profiles = make([]Profile, n)
+			v.Profiles = make([]ProfileRef, n)
 			for i := range v.Profiles {
 				v.Profiles[i].readCBOR(r)
 				if r.err != nil {
@@ -310,8 +282,45 @@ func (v Asset) validStrings() bool {
 	return true
 }
 
-func (v Profile) appendCBOR(w *valueWriter) {
-	w.array(9)
+func (v ProfileRef) appendCBOR(w *valueWriter) {
+	w.array(3)
+	w.text(v.Name)
+	w.uint(uint64(v.Documents))
+	v.Index.appendCBOR(w)
+}
+func (v ProfileRef) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
+func (v *ProfileRef) readCBOR(r *valueReader) {
+	r.fixedArray(3)
+	if r.err != nil {
+		return
+	}
+	v.Name = r.text()
+	if r.err != nil {
+		return
+	}
+	v.Documents = uint32(r.uint(32))
+	if r.err != nil {
+		return
+	}
+	v.Index.readCBOR(r)
+	if r.err != nil {
+		return
+	}
+}
+func (v ProfileRef) validStrings() bool {
+	if !validText(v.Name) {
+		return false
+	}
+	if !v.Index.validStrings() {
+		return false
+	}
+	return true
+}
+
+func (v ProfileIndex) appendCBOR(w *valueWriter) {
+	w.array(12)
+	w.text(v.Analyser)
+	w.text(v.Ranking)
 	w.text(v.Name)
 	w.uint(uint64(v.Documents))
 	w.array(len(v.Fields))
@@ -319,21 +328,40 @@ func (v Profile) appendCBOR(w *valueWriter) {
 		item.appendCBOR(w)
 	}
 	v.Terms.appendCBOR(w)
-	v.Stats.appendCBOR(w)
-	v.Values.appendCBOR(w)
 	v.Filters.appendCBOR(w)
+	v.Pages.appendCBOR(w)
 	w.array(len(v.Sorts))
 	for _, item := range v.Sorts {
 		item.appendCBOR(w)
 	}
-	w.array(len(v.Pages))
-	for _, item := range v.Pages {
-		item.appendCBOR(w)
+	w.array(len(v.DocDeltas))
+	for _, item := range v.DocDeltas {
+		w.uint(uint64(item))
+	}
+	w.array(len(v.URLRanks))
+	for _, item := range v.URLRanks {
+		w.uint(uint64(item))
+	}
+	w.array(len(v.FieldWords))
+	for _, item := range v.FieldWords {
+		w.uint(uint64(item))
 	}
 }
-func (v Profile) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *Profile) readCBOR(r *valueReader) {
-	r.fixedArray(9)
+func (v ProfileIndex) CBORSize() (int, error) {
+	w := valueWriter{}
+	v.appendCBOR(&w)
+	return w.n, w.err
+}
+func (v *ProfileIndex) readCBOR(r *valueReader) {
+	r.fixedArray(12)
+	if r.err != nil {
+		return
+	}
+	v.Analyser = r.text()
+	if r.err != nil {
+		return
+	}
+	v.Ranking = r.text()
 	if r.err != nil {
 		return
 	}
@@ -373,15 +401,11 @@ func (v *Profile) readCBOR(r *valueReader) {
 	if r.err != nil {
 		return
 	}
-	v.Stats.readCBOR(r)
-	if r.err != nil {
-		return
-	}
-	v.Values.readCBOR(r)
-	if r.err != nil {
-		return
-	}
 	v.Filters.readCBOR(r)
+	if r.err != nil {
+		return
+	}
+	v.Pages.readCBOR(r)
 	if r.err != nil {
 		return
 	}
@@ -416,17 +440,65 @@ func (v *Profile) readCBOR(r *valueReader) {
 		}
 		if r.preflight {
 			for i := 0; i < n; i++ {
-				var item Page
-				item.readCBOR(r)
+				var item uint32
+				item = uint32(r.uint(32))
 				_ = item
 				if r.err != nil {
 					return
 				}
 			}
 		} else {
-			v.Pages = make([]Page, n)
-			for i := range v.Pages {
-				v.Pages[i].readCBOR(r)
+			v.DocDeltas = make([]uint32, n)
+			for i := range v.DocDeltas {
+				v.DocDeltas[i] = uint32(r.uint(32))
+				if r.err != nil {
+					return
+				}
+			}
+		}
+	}
+	{
+		n := r.array()
+		if r.err != nil {
+			return
+		}
+		if r.preflight {
+			for i := 0; i < n; i++ {
+				var item uint32
+				item = uint32(r.uint(32))
+				_ = item
+				if r.err != nil {
+					return
+				}
+			}
+		} else {
+			v.URLRanks = make([]uint32, n)
+			for i := range v.URLRanks {
+				v.URLRanks[i] = uint32(r.uint(32))
+				if r.err != nil {
+					return
+				}
+			}
+		}
+	}
+	{
+		n := r.array()
+		if r.err != nil {
+			return
+		}
+		if r.preflight {
+			for i := 0; i < n; i++ {
+				var item uint32
+				item = uint32(r.uint(32))
+				_ = item
+				if r.err != nil {
+					return
+				}
+			}
+		} else {
+			v.FieldWords = make([]uint32, n)
+			for i := range v.FieldWords {
+				v.FieldWords[i] = uint32(r.uint(32))
 				if r.err != nil {
 					return
 				}
@@ -434,7 +506,13 @@ func (v *Profile) readCBOR(r *valueReader) {
 		}
 	}
 }
-func (v Profile) validStrings() bool {
+func (v ProfileIndex) validStrings() bool {
+	if !validText(v.Analyser) {
+		return false
+	}
+	if !validText(v.Ranking) {
+		return false
+	}
 	if !validText(v.Name) {
 		return false
 	}
@@ -446,13 +524,10 @@ func (v Profile) validStrings() bool {
 	if !v.Terms.validStrings() {
 		return false
 	}
-	if !v.Stats.validStrings() {
-		return false
-	}
-	if !v.Values.validStrings() {
-		return false
-	}
 	if !v.Filters.validStrings() {
+		return false
+	}
+	if !v.Pages.validStrings() {
 		return false
 	}
 	for _, item := range v.Sorts {
@@ -460,28 +535,23 @@ func (v Profile) validStrings() bool {
 			return false
 		}
 	}
-	for _, item := range v.Pages {
-		if !item.validStrings() {
-			return false
-		}
-	}
 	return true
 }
 
-func (v Page) appendCBOR(w *valueWriter) {
+func (v PageRow) appendCBOR(w *valueWriter) {
 	w.array(4)
-	w.uint(uint64(v.ID))
+	w.uint(uint64(v.DocDelta))
 	v.Digest.appendCBOR(w)
 	w.uint(uint64(v.StoredSize))
 	w.uint(uint64(v.DecodedSize))
 }
-func (v Page) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *Page) readCBOR(r *valueReader) {
+func (v PageRow) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
+func (v *PageRow) readCBOR(r *valueReader) {
 	r.fixedArray(4)
 	if r.err != nil {
 		return
 	}
-	v.ID = uint32(r.uint(32))
+	v.DocDelta = uint32(r.uint(32))
 	if r.err != nil {
 		return
 	}
@@ -498,9 +568,64 @@ func (v *Page) readCBOR(r *valueReader) {
 		return
 	}
 }
-func (v Page) validStrings() bool {
+func (v PageRow) validStrings() bool {
 	if !v.Digest.validStrings() {
 		return false
+	}
+	return true
+}
+
+func (v PageLeaf) appendCBOR(w *valueWriter) {
+	w.array(2)
+	w.text(v.Profile)
+	w.array(len(v.Pages))
+	for _, item := range v.Pages {
+		item.appendCBOR(w)
+	}
+}
+func (v PageLeaf) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
+func (v *PageLeaf) readCBOR(r *valueReader) {
+	r.fixedArray(2)
+	if r.err != nil {
+		return
+	}
+	v.Profile = r.text()
+	if r.err != nil {
+		return
+	}
+	{
+		n := r.array()
+		if r.err != nil {
+			return
+		}
+		if r.preflight {
+			for i := 0; i < n; i++ {
+				var item PageRow
+				item.readCBOR(r)
+				_ = item
+				if r.err != nil {
+					return
+				}
+			}
+		} else {
+			v.Pages = make([]PageRow, n)
+			for i := range v.Pages {
+				v.Pages[i].readCBOR(r)
+				if r.err != nil {
+					return
+				}
+			}
+		}
+	}
+}
+func (v PageLeaf) validStrings() bool {
+	if !validText(v.Profile) {
+		return false
+	}
+	for _, item := range v.Pages {
+		if !item.validStrings() {
+			return false
+		}
 	}
 	return true
 }
@@ -576,10 +701,7 @@ func (v TermLeaf) appendCBOR(w *valueWriter) {
 	w.array(3)
 	w.text(v.Analyser)
 	w.text(v.Profile)
-	w.array(len(v.Terms))
-	for _, item := range v.Terms {
-		item.appendCBOR(w)
-	}
+	v.Terms.appendCBOR(w)
 }
 func (v TermLeaf) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
 func (v *TermLeaf) readCBOR(r *valueReader) {
@@ -595,29 +717,9 @@ func (v *TermLeaf) readCBOR(r *valueReader) {
 	if r.err != nil {
 		return
 	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item Term
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Terms = make([]Term, n)
-			for i := range v.Terms {
-				v.Terms[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
+	v.Terms.readCBOR(r)
+	if r.err != nil {
+		return
 	}
 }
 func (v TermLeaf) validStrings() bool {
@@ -627,24 +729,26 @@ func (v TermLeaf) validStrings() bool {
 	if !validText(v.Profile) {
 		return false
 	}
-	for _, item := range v.Terms {
-		if !item.validStrings() {
-			return false
-		}
+	if !v.Terms.validStrings() {
+		return false
 	}
 	return true
 }
 
 func (v Term) appendCBOR(w *valueWriter) {
-	w.array(4)
+	w.array(5)
 	w.text(v.Key)
-	w.text(v.Field)
+	w.uint(uint64(v.Field))
 	w.uint(uint64(v.DF))
+	w.array(len(v.Surfaces))
+	for _, item := range v.Surfaces {
+		w.text(item)
+	}
 	v.Body.appendCBOR(w)
 }
 func (v Term) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
 func (v *Term) readCBOR(r *valueReader) {
-	r.fixedArray(4)
+	r.fixedArray(5)
 	if r.err != nil {
 		return
 	}
@@ -652,13 +756,37 @@ func (v *Term) readCBOR(r *valueReader) {
 	if r.err != nil {
 		return
 	}
-	v.Field = r.text()
+	v.Field = uint8(r.uint(8))
 	if r.err != nil {
 		return
 	}
 	v.DF = uint32(r.uint(32))
 	if r.err != nil {
 		return
+	}
+	{
+		n := r.array()
+		if r.err != nil {
+			return
+		}
+		if r.preflight {
+			for i := 0; i < n; i++ {
+				var item string
+				item = r.text()
+				_ = item
+				if r.err != nil {
+					return
+				}
+			}
+		} else {
+			v.Surfaces = make([]string, n)
+			for i := range v.Surfaces {
+				v.Surfaces[i] = r.text()
+				if r.err != nil {
+					return
+				}
+			}
+		}
 	}
 	v.Body.readCBOR(r)
 	if r.err != nil {
@@ -669,8 +797,10 @@ func (v Term) validStrings() bool {
 	if !validText(v.Key) {
 		return false
 	}
-	if !validText(v.Field) {
-		return false
+	for _, item := range v.Surfaces {
+		if !validText(item) {
+			return false
+		}
 	}
 	if !v.Body.validStrings() {
 		return false
@@ -678,12 +808,128 @@ func (v Term) validStrings() bool {
 	return true
 }
 
+func (v DocRun) appendCBOR(w *valueWriter) {
+	w.array(4)
+	w.uint(uint64(v.Weight))
+	w.uint(uint64(v.Flags))
+	w.text(v.Surface)
+	w.array(len(v.Positions))
+	for _, item := range v.Positions {
+		w.uint(uint64(item))
+	}
+}
+func (v DocRun) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
+func (v *DocRun) readCBOR(r *valueReader) {
+	r.fixedArray(4)
+	if r.err != nil {
+		return
+	}
+	v.Weight = uint8(r.uint(8))
+	if r.err != nil {
+		return
+	}
+	v.Flags = uint8(r.uint(8))
+	if r.err != nil {
+		return
+	}
+	v.Surface = r.text()
+	if r.err != nil {
+		return
+	}
+	{
+		n := r.array()
+		if r.err != nil {
+			return
+		}
+		if r.preflight {
+			for i := 0; i < n; i++ {
+				var item uint32
+				item = uint32(r.uint(32))
+				_ = item
+				if r.err != nil {
+					return
+				}
+			}
+		} else {
+			v.Positions = make([]uint32, n)
+			for i := range v.Positions {
+				v.Positions[i] = uint32(r.uint(32))
+				if r.err != nil {
+					return
+				}
+			}
+		}
+	}
+}
+func (v DocRun) validStrings() bool {
+	if !validText(v.Surface) {
+		return false
+	}
+	return true
+}
+
+func (v DocPosting) appendCBOR(w *valueWriter) {
+	w.array(2)
+	w.uint(uint64(v.DocID))
+	w.array(len(v.Runs))
+	for _, item := range v.Runs {
+		item.appendCBOR(w)
+	}
+}
+func (v DocPosting) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
+func (v *DocPosting) readCBOR(r *valueReader) {
+	r.fixedArray(2)
+	if r.err != nil {
+		return
+	}
+	v.DocID = uint32(r.uint(32))
+	if r.err != nil {
+		return
+	}
+	{
+		n := r.array()
+		if r.err != nil {
+			return
+		}
+		if r.preflight {
+			for i := 0; i < n; i++ {
+				var item DocRun
+				item.readCBOR(r)
+				_ = item
+				if r.err != nil {
+					return
+				}
+			}
+		} else {
+			v.Runs = make([]DocRun, n)
+			for i := range v.Runs {
+				v.Runs[i].readCBOR(r)
+				if r.err != nil {
+					return
+				}
+			}
+		}
+	}
+}
+func (v DocPosting) validStrings() bool {
+	for _, item := range v.Runs {
+		if !item.validStrings() {
+			return false
+		}
+	}
+	return true
+}
+
 func (v PostingChunk) appendCBOR(w *valueWriter) {
-	w.array(5)
+	w.array(6)
 	w.text(v.Analyser)
 	w.text(v.Profile)
-	w.text(v.Field)
+	w.uint(uint64(v.Field))
 	w.text(v.Key)
+	w.array(len(v.Surfaces))
+	for _, item := range v.Surfaces {
+		w.text(item)
+	}
 	w.array(len(v.Postings))
 	for _, item := range v.Postings {
 		item.appendCBOR(w)
@@ -695,7 +941,7 @@ func (v PostingChunk) CBORSize() (int, error) {
 	return w.n, w.err
 }
 func (v *PostingChunk) readCBOR(r *valueReader) {
-	r.fixedArray(5)
+	r.fixedArray(6)
 	if r.err != nil {
 		return
 	}
@@ -707,84 +953,11 @@ func (v *PostingChunk) readCBOR(r *valueReader) {
 	if r.err != nil {
 		return
 	}
-	v.Field = r.text()
+	v.Field = uint8(r.uint(8))
 	if r.err != nil {
 		return
 	}
 	v.Key = r.text()
-	if r.err != nil {
-		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item Posting
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Postings = make([]Posting, n)
-			for i := range v.Postings {
-				v.Postings[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-}
-func (v PostingChunk) validStrings() bool {
-	if !validText(v.Analyser) {
-		return false
-	}
-	if !validText(v.Profile) {
-		return false
-	}
-	if !validText(v.Field) {
-		return false
-	}
-	if !validText(v.Key) {
-		return false
-	}
-	for _, item := range v.Postings {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	return true
-}
-
-func (v Posting) appendCBOR(w *valueWriter) {
-	w.array(4)
-	w.uint(uint64(v.DocDelta))
-	w.uint(uint64(v.WordCount))
-	w.array(len(v.Surfaces))
-	for _, item := range v.Surfaces {
-		w.text(item)
-	}
-	w.array(len(v.Runs))
-	for _, item := range v.Runs {
-		item.appendCBOR(w)
-	}
-}
-func (v Posting) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *Posting) readCBOR(r *valueReader) {
-	r.fixedArray(4)
-	if r.err != nil {
-		return
-	}
-	v.DocDelta = uint32(r.uint(32))
-	if r.err != nil {
-		return
-	}
-	v.WordCount = uint32(r.uint(32))
 	if r.err != nil {
 		return
 	}
@@ -819,6 +992,72 @@ func (v *Posting) readCBOR(r *valueReader) {
 		}
 		if r.preflight {
 			for i := 0; i < n; i++ {
+				var item Posting
+				item.readCBOR(r)
+				_ = item
+				if r.err != nil {
+					return
+				}
+			}
+		} else {
+			v.Postings = make([]Posting, n)
+			for i := range v.Postings {
+				v.Postings[i].readCBOR(r)
+				if r.err != nil {
+					return
+				}
+			}
+		}
+	}
+}
+func (v PostingChunk) validStrings() bool {
+	if !validText(v.Analyser) {
+		return false
+	}
+	if !validText(v.Profile) {
+		return false
+	}
+	if !validText(v.Key) {
+		return false
+	}
+	for _, item := range v.Surfaces {
+		if !validText(item) {
+			return false
+		}
+	}
+	for _, item := range v.Postings {
+		if !item.validStrings() {
+			return false
+		}
+	}
+	return true
+}
+
+func (v Posting) appendCBOR(w *valueWriter) {
+	w.array(2)
+	w.uint(uint64(v.DocDelta))
+	w.array(len(v.Runs))
+	for _, item := range v.Runs {
+		item.appendCBOR(w)
+	}
+}
+func (v Posting) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
+func (v *Posting) readCBOR(r *valueReader) {
+	r.fixedArray(2)
+	if r.err != nil {
+		return
+	}
+	v.DocDelta = uint32(r.uint(32))
+	if r.err != nil {
+		return
+	}
+	{
+		n := r.array()
+		if r.err != nil {
+			return
+		}
+		if r.preflight {
+			for i := 0; i < n; i++ {
 				var item Run
 				item.readCBOR(r)
 				_ = item
@@ -838,11 +1077,6 @@ func (v *Posting) readCBOR(r *valueReader) {
 	}
 }
 func (v Posting) validStrings() bool {
-	for _, item := range v.Surfaces {
-		if !validText(item) {
-			return false
-		}
-	}
 	for _, item := range v.Runs {
 		if !item.validStrings() {
 			return false
@@ -1072,227 +1306,6 @@ func (v MemberChunk) validStrings() bool {
 	return true
 }
 
-func (v StatsLeaf) appendCBOR(w *valueWriter) {
-	w.array(2)
-	w.text(v.Profile)
-	w.array(len(v.Rows))
-	for _, item := range v.Rows {
-		item.appendCBOR(w)
-	}
-}
-func (v StatsLeaf) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *StatsLeaf) readCBOR(r *valueReader) {
-	r.fixedArray(2)
-	if r.err != nil {
-		return
-	}
-	v.Profile = r.text()
-	if r.err != nil {
-		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item StatRow
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Rows = make([]StatRow, n)
-			for i := range v.Rows {
-				v.Rows[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-}
-func (v StatsLeaf) validStrings() bool {
-	if !validText(v.Profile) {
-		return false
-	}
-	for _, item := range v.Rows {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	return true
-}
-
-func (v StatRow) appendCBOR(w *valueWriter) {
-	w.array(2)
-	w.uint(uint64(v.DocDelta))
-	w.array(len(v.Fields))
-	for _, item := range v.Fields {
-		item.appendCBOR(w)
-	}
-}
-func (v StatRow) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *StatRow) readCBOR(r *valueReader) {
-	r.fixedArray(2)
-	if r.err != nil {
-		return
-	}
-	v.DocDelta = uint32(r.uint(32))
-	if r.err != nil {
-		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item FieldWords
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Fields = make([]FieldWords, n)
-			for i := range v.Fields {
-				v.Fields[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-}
-func (v StatRow) validStrings() bool {
-	for _, item := range v.Fields {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	return true
-}
-
-func (v FieldWords) appendCBOR(w *valueWriter) {
-	w.array(2)
-	w.uint(uint64(v.Field))
-	w.uint(uint64(v.Words))
-}
-func (v FieldWords) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *FieldWords) readCBOR(r *valueReader) {
-	r.fixedArray(2)
-	if r.err != nil {
-		return
-	}
-	v.Field = uint8(r.uint(8))
-	if r.err != nil {
-		return
-	}
-	v.Words = uint32(r.uint(32))
-	if r.err != nil {
-		return
-	}
-}
-func (v FieldWords) validStrings() bool {
-	return true
-}
-
-func (v ValuesLeaf) appendCBOR(w *valueWriter) {
-	w.array(2)
-	w.text(v.Profile)
-	w.array(len(v.Rows))
-	for _, item := range v.Rows {
-		item.appendCBOR(w)
-	}
-}
-func (v ValuesLeaf) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *ValuesLeaf) readCBOR(r *valueReader) {
-	r.fixedArray(2)
-	if r.err != nil {
-		return
-	}
-	v.Profile = r.text()
-	if r.err != nil {
-		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item ValueRow
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Rows = make([]ValueRow, n)
-			for i := range v.Rows {
-				v.Rows[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-}
-func (v ValuesLeaf) validStrings() bool {
-	if !validText(v.Profile) {
-		return false
-	}
-	for _, item := range v.Rows {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	return true
-}
-
-func (v ValueRow) appendCBOR(w *valueWriter) {
-	w.array(3)
-	w.uint(uint64(v.DocDelta))
-	w.text(v.URL)
-	v.Fragment.appendCBOR(w)
-}
-func (v ValueRow) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *ValueRow) readCBOR(r *valueReader) {
-	r.fixedArray(3)
-	if r.err != nil {
-		return
-	}
-	v.DocDelta = uint32(r.uint(32))
-	if r.err != nil {
-		return
-	}
-	v.URL = r.text()
-	if r.err != nil {
-		return
-	}
-	v.Fragment.readCBOR(r)
-	if r.err != nil {
-		return
-	}
-}
-func (v ValueRow) validStrings() bool {
-	if !validText(v.URL) {
-		return false
-	}
-	if !v.Fragment.validStrings() {
-		return false
-	}
-	return true
-}
-
 func (v SortLeaf) appendCBOR(w *valueWriter) {
 	w.array(4)
 	w.text(v.Profile)
@@ -1394,10 +1407,7 @@ func (v Fragment) appendCBOR(w *valueWriter) {
 	w.text(v.URL)
 	w.text(v.Title)
 	w.text(v.Text)
-	w.array(len(v.Spans))
-	for _, item := range v.Spans {
-		item.appendCBOR(w)
-	}
+	v.Spans.appendCBOR(w)
 	w.array(len(v.Anchors))
 	for _, item := range v.Anchors {
 		item.appendCBOR(w)
@@ -1433,29 +1443,9 @@ func (v *Fragment) readCBOR(r *valueReader) {
 	if r.err != nil {
 		return
 	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item Span
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Spans = make([]Span, n)
-			for i := range v.Spans {
-				v.Spans[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
+	v.Spans.readCBOR(r)
+	if r.err != nil {
+		return
 	}
 	{
 		n := r.array()
@@ -1540,10 +1530,8 @@ func (v Fragment) validStrings() bool {
 	if !validText(v.Text) {
 		return false
 	}
-	for _, item := range v.Spans {
-		if !item.validStrings() {
-			return false
-		}
+	if !v.Spans.validStrings() {
+		return false
 	}
 	for _, item := range v.Anchors {
 		if !item.validStrings() {
@@ -1560,30 +1548,6 @@ func (v Fragment) validStrings() bool {
 			return false
 		}
 	}
-	return true
-}
-
-func (v Span) appendCBOR(w *valueWriter) {
-	w.array(2)
-	w.uint(uint64(v.Start))
-	w.uint(uint64(v.End))
-}
-func (v Span) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *Span) readCBOR(r *valueReader) {
-	r.fixedArray(2)
-	if r.err != nil {
-		return
-	}
-	v.Start = uint32(r.uint(32))
-	if r.err != nil {
-		return
-	}
-	v.End = uint32(r.uint(32))
-	if r.err != nil {
-		return
-	}
-}
-func (v Span) validStrings() bool {
 	return true
 }
 
@@ -1720,505 +1684,6 @@ func (v Filter) validStrings() bool {
 	return true
 }
 
-func (v DocLeaf) appendCBOR(w *valueWriter) {
-	w.array(1)
-	w.array(len(v.Docs))
-	for _, item := range v.Docs {
-		item.appendCBOR(w)
-	}
-}
-func (v DocLeaf) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *DocLeaf) readCBOR(r *valueReader) {
-	r.fixedArray(1)
-	if r.err != nil {
-		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item DocRecord
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Docs = make([]DocRecord, n)
-			for i := range v.Docs {
-				v.Docs[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-}
-func (v DocLeaf) validStrings() bool {
-	for _, item := range v.Docs {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	return true
-}
-
-func (v DocRecord) appendCBOR(w *valueWriter) {
-	w.array(9)
-	w.uint(uint64(v.DocID))
-	w.text(v.SourceKey)
-	v.Fingerprint.appendCBOR(w)
-	w.text(v.Profile)
-	w.text(v.URL)
-	w.array(len(v.FieldKeys))
-	for _, item := range v.FieldKeys {
-		item.appendCBOR(w)
-	}
-	w.array(len(v.Filters))
-	for _, item := range v.Filters {
-		item.appendCBOR(w)
-	}
-	w.array(len(v.Sorts))
-	for _, item := range v.Sorts {
-		item.appendCBOR(w)
-	}
-	v.Fragment.appendCBOR(w)
-}
-func (v DocRecord) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *DocRecord) readCBOR(r *valueReader) {
-	r.fixedArray(9)
-	if r.err != nil {
-		return
-	}
-	v.DocID = uint32(r.uint(32))
-	if r.err != nil {
-		return
-	}
-	v.SourceKey = r.text()
-	if r.err != nil {
-		return
-	}
-	v.Fingerprint.readCBOR(r)
-	if r.err != nil {
-		return
-	}
-	v.Profile = r.text()
-	if r.err != nil {
-		return
-	}
-	v.URL = r.text()
-	if r.err != nil {
-		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item FieldKeys
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.FieldKeys = make([]FieldKeys, n)
-			for i := range v.FieldKeys {
-				v.FieldKeys[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item Filter
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Filters = make([]Filter, n)
-			for i := range v.Filters {
-				v.Filters[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item DocSort
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Sorts = make([]DocSort, n)
-			for i := range v.Sorts {
-				v.Sorts[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-	v.Fragment.readCBOR(r)
-	if r.err != nil {
-		return
-	}
-}
-func (v DocRecord) validStrings() bool {
-	if !validText(v.SourceKey) {
-		return false
-	}
-	if !v.Fingerprint.validStrings() {
-		return false
-	}
-	if !validText(v.Profile) {
-		return false
-	}
-	if !validText(v.URL) {
-		return false
-	}
-	for _, item := range v.FieldKeys {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	for _, item := range v.Filters {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	for _, item := range v.Sorts {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	if !v.Fragment.validStrings() {
-		return false
-	}
-	return true
-}
-
-func (v FieldKeys) appendCBOR(w *valueWriter) {
-	w.array(2)
-	w.text(v.Field)
-	w.array(len(v.Keys))
-	for _, item := range v.Keys {
-		w.text(item)
-	}
-}
-func (v FieldKeys) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *FieldKeys) readCBOR(r *valueReader) {
-	r.fixedArray(2)
-	if r.err != nil {
-		return
-	}
-	v.Field = r.text()
-	if r.err != nil {
-		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item string
-				item = r.text()
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Keys = make([]string, n)
-			for i := range v.Keys {
-				v.Keys[i] = r.text()
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-}
-func (v FieldKeys) validStrings() bool {
-	if !validText(v.Field) {
-		return false
-	}
-	for _, item := range v.Keys {
-		if !validText(item) {
-			return false
-		}
-	}
-	return true
-}
-
-func (v DocSort) appendCBOR(w *valueWriter) {
-	w.array(3)
-	w.text(v.Field)
-	w.uint(uint64(v.Type))
-	w.text(v.Value)
-}
-func (v DocSort) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *DocSort) readCBOR(r *valueReader) {
-	r.fixedArray(3)
-	if r.err != nil {
-		return
-	}
-	v.Field = r.text()
-	if r.err != nil {
-		return
-	}
-	v.Type = uint8(r.uint(8))
-	if r.err != nil {
-		return
-	}
-	v.Value = r.text()
-	if r.err != nil {
-		return
-	}
-}
-func (v DocSort) validStrings() bool {
-	if !validText(v.Field) {
-		return false
-	}
-	if !validText(v.Value) {
-		return false
-	}
-	return true
-}
-
-func (v KeyLeaf) appendCBOR(w *valueWriter) {
-	w.array(1)
-	w.array(len(v.Rows))
-	for _, item := range v.Rows {
-		item.appendCBOR(w)
-	}
-}
-func (v KeyLeaf) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *KeyLeaf) readCBOR(r *valueReader) {
-	r.fixedArray(1)
-	if r.err != nil {
-		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item KeyRow
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Rows = make([]KeyRow, n)
-			for i := range v.Rows {
-				v.Rows[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-}
-func (v KeyLeaf) validStrings() bool {
-	for _, item := range v.Rows {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	return true
-}
-
-func (v KeyRow) appendCBOR(w *valueWriter) {
-	w.array(2)
-	w.text(v.SourceKey)
-	w.uint(uint64(v.DocID))
-}
-func (v KeyRow) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *KeyRow) readCBOR(r *valueReader) {
-	r.fixedArray(2)
-	if r.err != nil {
-		return
-	}
-	v.SourceKey = r.text()
-	if r.err != nil {
-		return
-	}
-	v.DocID = uint32(r.uint(32))
-	if r.err != nil {
-		return
-	}
-}
-func (v KeyRow) validStrings() bool {
-	if !validText(v.SourceKey) {
-		return false
-	}
-	return true
-}
-
-func (v IntervalLeaf) appendCBOR(w *valueWriter) {
-	w.array(1)
-	w.array(len(v.Rows))
-	for _, item := range v.Rows {
-		item.appendCBOR(w)
-	}
-}
-func (v IntervalLeaf) CBORSize() (int, error) {
-	w := valueWriter{}
-	v.appendCBOR(&w)
-	return w.n, w.err
-}
-func (v *IntervalLeaf) readCBOR(r *valueReader) {
-	r.fixedArray(1)
-	if r.err != nil {
-		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item IntervalRow
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Rows = make([]IntervalRow, n)
-			for i := range v.Rows {
-				v.Rows[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-}
-func (v IntervalLeaf) validStrings() bool {
-	for _, item := range v.Rows {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	return true
-}
-
-func (v IntervalRow) appendCBOR(w *valueWriter) {
-	w.array(2)
-	v.Digest.appendCBOR(w)
-	w.array(len(v.Intervals))
-	for _, item := range v.Intervals {
-		item.appendCBOR(w)
-	}
-}
-func (v IntervalRow) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *IntervalRow) readCBOR(r *valueReader) {
-	r.fixedArray(2)
-	if r.err != nil {
-		return
-	}
-	v.Digest.readCBOR(r)
-	if r.err != nil {
-		return
-	}
-	{
-		n := r.array()
-		if r.err != nil {
-			return
-		}
-		if r.preflight {
-			for i := 0; i < n; i++ {
-				var item Interval
-				item.readCBOR(r)
-				_ = item
-				if r.err != nil {
-					return
-				}
-			}
-		} else {
-			v.Intervals = make([]Interval, n)
-			for i := range v.Intervals {
-				v.Intervals[i].readCBOR(r)
-				if r.err != nil {
-					return
-				}
-			}
-		}
-	}
-}
-func (v IntervalRow) validStrings() bool {
-	if !v.Digest.validStrings() {
-		return false
-	}
-	for _, item := range v.Intervals {
-		if !item.validStrings() {
-			return false
-		}
-	}
-	return true
-}
-
-func (v Interval) appendCBOR(w *valueWriter) {
-	w.array(2)
-	w.uint(uint64(v.Added))
-	w.uint(uint64(v.Released))
-}
-func (v Interval) CBORSize() (int, error) { w := valueWriter{}; v.appendCBOR(&w); return w.n, w.err }
-func (v *Interval) readCBOR(r *valueReader) {
-	r.fixedArray(2)
-	if r.err != nil {
-		return
-	}
-	v.Added = uint64(r.uint(64))
-	if r.err != nil {
-		return
-	}
-	v.Released = uint64(r.uint(64))
-	if r.err != nil {
-		return
-	}
-}
-func (v Interval) validStrings() bool {
-	return true
-}
-
 func (v Node) appendCBOR(w *valueWriter) { Root(v).appendCBOR(w) }
 func (v *Node) readCBOR(r *valueReader)  { var root Root; root.readCBOR(r); *v = Node(root) }
 func (v Node) validStrings() bool        { return Root(v).validStrings() }
@@ -2227,6 +1692,10 @@ func nilRecord(r Record) bool {
 	case Manifest:
 		return false
 	case *Manifest:
+		return v == nil
+	case ProfileIndex:
+		return false
+	case *ProfileIndex:
 		return v == nil
 	case Node:
 		return false
@@ -2248,14 +1717,6 @@ func nilRecord(r Record) bool {
 		return false
 	case *MemberChunk:
 		return v == nil
-	case StatsLeaf:
-		return false
-	case *StatsLeaf:
-		return v == nil
-	case ValuesLeaf:
-		return false
-	case *ValuesLeaf:
-		return v == nil
 	case SortLeaf:
 		return false
 	case *SortLeaf:
@@ -2264,17 +1725,9 @@ func nilRecord(r Record) bool {
 		return false
 	case *Fragment:
 		return v == nil
-	case DocLeaf:
+	case PageLeaf:
 		return false
-	case *DocLeaf:
-		return v == nil
-	case KeyLeaf:
-		return false
-	case *KeyLeaf:
-		return v == nil
-	case IntervalLeaf:
-		return false
-	case *IntervalLeaf:
+	case *PageLeaf:
 		return v == nil
 	}
 	return true
@@ -2287,6 +1740,12 @@ func recordValue(r Record) Record {
 		if v != nil {
 			return *v
 		}
+	case ProfileIndex:
+		return v
+	case *ProfileIndex:
+		if v != nil {
+			return *v
+		}
 	case Node:
 		return v
 	case *Node:
@@ -2317,18 +1776,6 @@ func recordValue(r Record) Record {
 		if v != nil {
 			return *v
 		}
-	case StatsLeaf:
-		return v
-	case *StatsLeaf:
-		if v != nil {
-			return *v
-		}
-	case ValuesLeaf:
-		return v
-	case *ValuesLeaf:
-		if v != nil {
-			return *v
-		}
 	case SortLeaf:
 		return v
 	case *SortLeaf:
@@ -2341,21 +1788,9 @@ func recordValue(r Record) Record {
 		if v != nil {
 			return *v
 		}
-	case DocLeaf:
+	case PageLeaf:
 		return v
-	case *DocLeaf:
-		if v != nil {
-			return *v
-		}
-	case KeyLeaf:
-		return v
-	case *KeyLeaf:
-		if v != nil {
-			return *v
-		}
-	case IntervalLeaf:
-		return v
-	case *IntervalLeaf:
+	case *PageLeaf:
 		if v != nil {
 			return *v
 		}
@@ -2365,6 +1800,8 @@ func recordValue(r Record) Record {
 func readRecord(r *valueReader, record Record) {
 	switch v := record.(type) {
 	case *Manifest:
+		v.readCBOR(r)
+	case *ProfileIndex:
 		v.readCBOR(r)
 	case *Node:
 		v.readCBOR(r)
@@ -2376,19 +1813,11 @@ func readRecord(r *valueReader, record Record) {
 		v.readCBOR(r)
 	case *MemberChunk:
 		v.readCBOR(r)
-	case *StatsLeaf:
-		v.readCBOR(r)
-	case *ValuesLeaf:
-		v.readCBOR(r)
 	case *SortLeaf:
 		v.readCBOR(r)
 	case *Fragment:
 		v.readCBOR(r)
-	case *DocLeaf:
-		v.readCBOR(r)
-	case *KeyLeaf:
-		v.readCBOR(r)
-	case *IntervalLeaf:
+	case *PageLeaf:
 		v.readCBOR(r)
 	default:
 		r.err = fail(CodeInvalid, "unknown record")
@@ -2426,13 +1855,25 @@ func readValue(r *valueReader, value any) {
 			return
 		}
 		v.readCBOR(r)
-	case *Profile:
+	case *ProfileRef:
 		if v == nil {
 			r.err = fail(CodeInvalid, "nil value")
 			return
 		}
 		v.readCBOR(r)
-	case *Page:
+	case *ProfileIndex:
+		if v == nil {
+			r.err = fail(CodeInvalid, "nil value")
+			return
+		}
+		v.readCBOR(r)
+	case *PageRow:
+		if v == nil {
+			r.err = fail(CodeInvalid, "nil value")
+			return
+		}
+		v.readCBOR(r)
+	case *PageLeaf:
 		if v == nil {
 			r.err = fail(CodeInvalid, "nil value")
 			return
@@ -2457,6 +1898,18 @@ func readValue(r *valueReader, value any) {
 		}
 		v.readCBOR(r)
 	case *Term:
+		if v == nil {
+			r.err = fail(CodeInvalid, "nil value")
+			return
+		}
+		v.readCBOR(r)
+	case *DocRun:
+		if v == nil {
+			r.err = fail(CodeInvalid, "nil value")
+			return
+		}
+		v.readCBOR(r)
+	case *DocPosting:
 		if v == nil {
 			r.err = fail(CodeInvalid, "nil value")
 			return
@@ -2498,36 +1951,6 @@ func readValue(r *valueReader, value any) {
 			return
 		}
 		v.readCBOR(r)
-	case *StatsLeaf:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *StatRow:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *FieldWords:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *ValuesLeaf:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *ValueRow:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
 	case *SortLeaf:
 		if v == nil {
 			r.err = fail(CodeInvalid, "nil value")
@@ -2546,12 +1969,6 @@ func readValue(r *valueReader, value any) {
 			return
 		}
 		v.readCBOR(r)
-	case *Span:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
 	case *Anchor:
 		if v == nil {
 			r.err = fail(CodeInvalid, "nil value")
@@ -2565,60 +1982,6 @@ func readValue(r *valueReader, value any) {
 		}
 		v.readCBOR(r)
 	case *Filter:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *DocLeaf:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *DocRecord:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *FieldKeys:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *DocSort:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *KeyLeaf:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *KeyRow:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *IntervalLeaf:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *IntervalRow:
-		if v == nil {
-			r.err = fail(CodeInvalid, "nil value")
-			return
-		}
-		v.readCBOR(r)
-	case *Interval:
 		if v == nil {
 			r.err = fail(CodeInvalid, "nil value")
 			return
@@ -2649,6 +2012,18 @@ func readValue(r *valueReader, value any) {
 		}
 		v.readCBOR(r)
 	case *MemberBody:
+		if v == nil {
+			r.err = fail(CodeInvalid, "nil value")
+			return
+		}
+		v.readCBOR(r)
+	case *SpanList:
+		if v == nil {
+			r.err = fail(CodeInvalid, "nil value")
+			return
+		}
+		v.readCBOR(r)
+	case *TermList:
 		if v == nil {
 			r.err = fail(CodeInvalid, "nil value")
 			return

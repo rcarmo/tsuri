@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"gitea.local/rcarmo/tsuri/format"
@@ -131,7 +132,7 @@ func TestHasReferenceRoutesMetadataOnly(t *testing.T) {
 		t.Fatal("empty probe performed a read", found, err)
 	}
 	outside := target
-	outside.Low = format.TextKey("z")
+	outside.Low = format.TextKey("tag\x00z")
 	outside.High = outside.Low
 	found, err = HasReference(testContext, fetch, c, built.Root, 0, outside)
 	if err != nil || found || reads != 0 {
@@ -192,7 +193,7 @@ func TestHasReferencePreservesSharedLookupObjects(t *testing.T) {
 	}
 	source := objectSource(before.Objects)
 	updatedRows := slices.Clone(rows)
-	replacement, err := c.Item(format.KeyRow{SourceKey: rows[2500].Key().Text, DocID: 999999})
+	replacement, err := c.Item(format.Membership{Field: "tag", Value: strings.TrimPrefix(rows[2500].Key().Text, "tag\x00"), Count: 1, Body: format.MemberBody{Docs: []uint32{999999}}})
 	if err != nil {
 		t.Fatal(err)
 	}

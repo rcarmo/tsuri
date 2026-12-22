@@ -57,6 +57,84 @@ func queryFixtureFor(t testing.TB, docs []index.Document, metadata []string) *qu
 	f.requests = nil
 	return result
 }
+func profileIndexOf(t testing.TB, f *queryFixture, idx int) format.ProfileIndex {
+	t.Helper()
+	pref := f.e.manifest.Profiles[idx]
+	raw, ok := f.f.files[pref.Index.Path()]
+	if !ok {
+		t.Fatalf("missing profile index %s", pref.Index.Path())
+	}
+	rec, err := format.DecodeRecord(raw, pref.Index, format.Context{Profile: pref.Name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return *rec.(*format.ProfileIndex)
+}
+
+func mutateProfileIndex(t testing.TB, f *queryFixture, idx int, edit func(*format.ProfileIndex)) {
+	t.Helper()
+	pi := profileIndexOf(t, f, idx)
+	edit(&pi)
+	piRaw, piDesc, err := format.Encode(pi)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.f.files[piDesc.Path()] = piRaw
+	f.generation.Manifest.Profiles[idx] = format.ProfileRef{Name: pi.Name, Documents: pi.Documents, Index: piDesc}
+	mRaw, mDesc, err := format.Encode(f.generation.Manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.f.files[mDesc.Path()] = mRaw
+	h := format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: format.FileRef{Path: mDesc.Path(), Digest: mDesc.Digest, Size: mDesc.StoredSize}}
+	setHead(t, f.f, h)
+	f.e.head = h
+	mCopy := f.generation.Manifest
+	f.e.manifest = &mCopy
+	f.e.resetObjects()
+	f.f.requests = nil
+}
+
+func lookupPageRow(t testing.TB, f *queryFixture, idx int, id uint32) (format.PageRow, []string) {
+	t.Helper()
+	pi := profileIndexOf(t, f, idx)
+	c := index.PagesCollection(pi.Name)
+	var paths []string
+	entries := pi.Pages.Entries
+	for len(entries) > 0 {
+		var d format.Descriptor
+		for _, e := range entries {
+			if e.Low.ID <= id && id <= e.High.ID {
+				d = e.Child
+				break
+			}
+		}
+		if d.Digest == "" {
+			t.Fatalf("missing page route for %d", id)
+		}
+		paths = append(paths, d.Path())
+		rec, err := format.DecodeRecord(f.f.files[d.Path()], d, c.Context)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if node, ok := rec.(*format.Node); ok {
+			entries = node.Entries
+			continue
+		}
+		var abs uint32
+		for _, r := range rec.(*format.PageLeaf).Pages {
+			abs += r.DocDelta
+			if abs == id {
+				r.DocDelta = abs
+				return r, paths
+			}
+		}
+		break
+	}
+	t.Fatalf("page row %d not found", id)
+	return format.PageRow{}, nil
+}
+
 func reviewedQueryFixture(t testing.TB) *queryFixture {
 	return queryFixtureFor(t, []index.Document{
 		queryDocument(t, 0, "red red blue", "blue", map[string]string{"description": "red blue"}),
@@ -192,7 +270,7 @@ func assertCompactQueryReads(t testing.TB, f *queryFixture) {
 	}
 	for _, n := range f.f.requests {
 		switch kinds[n.Path] {
-		case format.KindNode, format.KindTermLeaf, format.KindPostingChunk:
+		case format.KindProfileIndex, format.KindNode, format.KindTermLeaf, format.KindPostingChunk:
 		default:
 			t.Fatalf("compact query fetched %s kind%d", n.Path, kinds[n.Path])
 		}

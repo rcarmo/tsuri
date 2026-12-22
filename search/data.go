@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/tree"
 )
 
 type DataStep struct {
@@ -17,18 +18,21 @@ type DataStep struct {
 	Fragment *format.Fragment
 }
 
-// DataCursor owns refresh, reference validation, routed rows and fragment loading.
 type DataCursor struct {
-	e        *Engine
-	q        *objectRequest
-	ref      ResultReference
-	refresh  *SnapshotCursor
-	record   *recordCursor
-	profile  format.Profile
-	fragment format.Descriptor
-	need     *Need
-	done     bool
-	terminal error
+	e            *Engine
+	q            *objectRequest
+	ref          ResultReference
+	refresh      *SnapshotCursor
+	profileRef   format.ProfileRef
+	profileLoad  *recordCursor
+	profileReady bool
+	pageRoute    *routeCursor
+	record       *recordCursor
+	profile      format.ProfileIndex
+	fragment     format.Descriptor
+	need         *Need
+	done         bool
+	terminal     error
 }
 
 func cloneReference(ref ResultReference) ResultReference {
@@ -104,8 +108,11 @@ func (c *DataCursor) release() {
 	c.q = nil
 	c.ref = ResultReference{}
 	c.refresh = nil
+	c.profileLoad = nil
+	c.pageRoute = nil
 	c.record = nil
-	c.profile = format.Profile{}
+	c.profile = format.ProfileIndex{}
+	c.profileRef = format.ProfileRef{}
 	c.fragment = format.Descriptor{}
 	c.need = nil
 	c.done = true
@@ -152,19 +159,33 @@ func (c *DataCursor) waiting(n *Need) DataStep {
 func (c *DataCursor) invalid(message string) error {
 	return failure(c.e.head.Manifest.Path, format.CodeInvalid, message)
 }
-func (c *DataCursor) begin(ctx context.Context) error {
+func (c *DataCursor) beginProfile() error {
 	if c.ref.Generation != string(c.e.Generation()) {
 		return failure(c.e.head.Manifest.Path, CodeInconsistent, "result belongs to a different snapshot")
 	}
 	for _, p := range c.e.manifest.Profiles {
 		if p.Name == c.ref.Profile {
-			c.profile = p
+			c.profileRef = p
 			break
 		}
 	}
-	if c.profile.Name == "" {
+	if c.profileRef.Name == "" {
 		return c.invalid("unknown result profile")
 	}
+	c.q = c.e.startRequest()
+	c.profileLoad = c.q.recordCursor(c.profileRef.Index, format.Context{Analyser: format.Analyser, Profile: c.profileRef.Name}, func(rec format.Record) error {
+		pi, ok := rec.(*format.ProfileIndex)
+		if !ok {
+			return failure(c.profileRef.Index.Path(), format.CodeKind, "expected profile index")
+		}
+		if pi.Ranking != c.e.manifest.Ranking || pi.Documents != c.profileRef.Documents {
+			return failure(c.profileRef.Index.Path(), CodeInconsistent, "profile index differs from manifest")
+		}
+		return nil
+	})
+	return nil
+}
+func (c *DataCursor) startPageRoute(ctx context.Context, pages []format.Page) error {
 	for _, loc := range c.ref.Locations {
 		known := false
 		for _, f := range c.profile.Fields {
@@ -174,15 +195,18 @@ func (c *DataCursor) begin(ctx context.Context) error {
 			}
 		}
 		if !known {
-			return c.invalid("unknown reference field")
+			return failure(c.profileRef.Index.Path(), format.CodeInvalid, "unknown reference field")
 		}
 	}
-	fragment, ok := c.profile.PageOf(c.ref.DocID)
-	if !ok {
-		return c.invalid("required result page is missing")
+	if _, ok := format.PageInExpanded(pages, c.ref.DocID); !ok {
+		return failure(c.profileRef.Index.Path(), format.CodeInvalid, "required result page is missing")
 	}
-	c.fragment = fragment
-	c.q = c.e.startRequest()
+	key := format.IDKey(c.ref.DocID)
+	r, err := newRoute(ctx, c.q, tree.Collection{Role: format.RolePages, Context: format.Context{Profile: c.profile.Name}}, c.profile.Pages, routeSpan{Low: &key, High: &key})
+	if err != nil {
+		return err
+	}
+	c.pageRoute = r
 	return nil
 }
 func (c *DataCursor) checkFragment(record format.Record) error {
@@ -190,8 +214,6 @@ func (c *DataCursor) checkFragment(record format.Record) error {
 	if !ok || f.DocID != c.ref.DocID {
 		return failure(c.fragment.Path(), CodeInconsistent, "fragment identity differs from page table")
 	}
-	// Reference field lengths come from verified postings; FieldDisplays
-	// rejects a fragment whose field lengths differ from them.
 	if _, err := FieldDisplays(f, c.ref.Locations, c.profile.Name); err != nil {
 		return wrap(c.fragment.Path(), err)
 	}
@@ -245,8 +267,71 @@ func (c *DataCursor) Next(ctx context.Context) (DataStep, error) {
 			return c.waiting(step.Need), nil
 		}
 		c.refresh = nil
-		if err = c.begin(ctx); err != nil {
+		if err = c.beginProfile(); err != nil {
 			return c.fail(err)
+		}
+	}
+	if !c.profileReady {
+		step, err := c.profileLoad.Next(ctx)
+		if err != nil {
+			return c.fail(err)
+		}
+		if err = c.guard(ctx); err != nil {
+			return c.fail(err)
+		}
+		if step.Need != nil {
+			return c.waiting(step.Need), nil
+		}
+		pi := step.Record.(*format.ProfileIndex)
+		c.profile = *pi
+		pages := c.e.pagesFor(c.profileRef.Index.Digest, pi)
+		c.profileLoad = nil
+		c.profileReady = true
+		if err = c.startPageRoute(ctx, pages); err != nil {
+			return c.fail(err)
+		}
+	}
+	for c.pageRoute != nil {
+		step, err := c.pageRoute.Next(ctx)
+		if err != nil {
+			return c.fail(err)
+		}
+		if err = c.guard(ctx); err != nil {
+			return c.fail(err)
+		}
+		if step.Need != nil {
+			return c.waiting(step.Need), nil
+		}
+		if step.Done {
+			return c.fail(failure(c.profileRef.Index.Path(), CodeInconsistent, "page leaf missing required document ID"))
+		}
+		leaf := step.Leaf.(*format.PageLeaf)
+		var abs uint32
+		found := false
+		for _, row := range leaf.Pages {
+			abs += row.DocDelta
+			if abs == c.ref.DocID {
+				c.fragment = row.Fragment()
+				found = true
+				break
+			}
+		}
+		if found {
+			// Advance route to Done so q.finish sees zero open routes!
+			for {
+				endStep, endErr := c.pageRoute.Next(ctx)
+				if endErr != nil {
+					return c.fail(endErr)
+				}
+				if endStep.Done {
+					break
+				}
+				if endStep.Need != nil {
+					return c.fail(failure(c.profileRef.Index.Path(), CodeInconsistent, "duplicate page leaf route"))
+				}
+			}
+			c.pageRoute = nil
+			break
 		}
 	}
 	if c.record == nil {
@@ -278,6 +363,10 @@ func (c *DataCursor) Supply(ctx context.Context, n Need, raw []byte, fetchErr er
 	var err error
 	if c.refresh != nil {
 		err = c.refresh.Supply(ctx, n, raw, fetchErr)
+	} else if c.profileLoad != nil {
+		err = c.profileLoad.Supply(ctx, n, raw, fetchErr)
+	} else if c.pageRoute != nil {
+		err = c.pageRoute.Supply(ctx, n, raw, fetchErr)
 	} else if c.record != nil {
 		err = c.record.Supply(ctx, n, raw, fetchErr)
 	} else {
@@ -303,8 +392,8 @@ func (c *DataCursor) run(ctx context.Context) (Result, *format.Fragment, error) 
 			return s.Result, s.Fragment, nil
 		}
 		n := *s.Need
-		raw, e := c.e.fetcher.Fetch(ctx, n.Path, n.Limit)
-		if err = c.Supply(ctx, n, raw, e); err != nil {
+		raw, fetchErr := c.e.fetcher.Fetch(ctx, n.Path, n.Limit)
+		if err = c.Supply(ctx, n, raw, fetchErr); err != nil {
 			return Result{}, nil, err
 		}
 	}

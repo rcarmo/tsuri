@@ -51,16 +51,12 @@ func TestBuildProfileCollections(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := result.Profile
-	if _, _, err := format.Encode(format.Manifest{Lineage: "test", Revision: 1, Analyser: format.Analyser, Ranking: format.Ranking, Profiles: []format.Profile{p}}); err != nil {
-		t.Fatal("assembled profile cannot be encoded in a manifest", err)
+	p := result.ProfileIndex
+	if _, _, err := format.Encode(format.Manifest{Lineage: "test", Revision: 1, Analyser: format.Analyser, Ranking: format.Ranking, Profiles: []format.ProfileRef{result.Ref}}); err != nil {
+		t.Fatal("assembled profile ref cannot be encoded in a manifest", err)
 	}
 	if p.Name != "en" || p.Documents != 2 || len(p.Fields) != 4 || len(result.Contributions) != 2 {
 		t.Fatal("incomplete profile", p)
-	}
-	_, totals, err := tree.Totals(p.Stats)
-	if err != nil || !reflect.DeepEqual(totals, []uint64{2, 3, 2, 1, 1, 1, 0, 0}) {
-		t.Fatal("wrong stats aggregates", totals, err)
 	}
 	names := []string{"body", "title", "meta:genre", "meta:missing"}
 	counts := []uint32{2, 2, 1, 0}
@@ -71,34 +67,31 @@ func TestBuildProfileCollections(t *testing.T) {
 		}
 	}
 	profileRows(t, result, tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}, p.Terms)
-	stats := profileRows(t, result, tree.Collection{Role: format.RoleStats, Context: format.Context{Profile: "en"}, FieldCount: 4}, p.Stats)
-	wantStats := []any{format.StatRow{DocDelta: 2, Fields: []format.FieldWords{{Field: 0, Words: 1}, {Field: 1}}}, format.StatRow{DocDelta: 7, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}, {Field: 2, Words: 1}}}}
-	if !reflect.DeepEqual(stats, wantStats) {
-		t.Fatalf("stats %+v, want %+v", stats, wantStats)
+	pages := p.ExpandPages()
+	if len(pages) != 2 || pages[0].DocDelta != 2 || pages[0].URLRank != 0 || pages[1].DocDelta != 7 || pages[1].URLRank != 1 {
+		t.Fatalf("unexpected expanded pages: %+v", pages)
 	}
-	values := profileRows(t, result, tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: "en"}}, p.Values)
-	if len(values) != 2 {
-		t.Fatal("missing values")
-	}
+	pageRows := profileRows(t, result, PagesCollection("en"), p.Pages)
 	fetch := fetchObjects(tree.Result{Objects: result.Objects})
-	for i, value := range values {
-		row := value.(format.ValueRow)
-		if row.DocDelta != result.Contributions[i].DocID || row.Fragment != result.Contributions[i].Fragment {
-			t.Fatal("summary/values mismatch")
+	for i, page := range pages {
+		prow := pageRows[i].(format.PageRow)
+		fragDesc := prow.Fragment()
+		if page.DocDelta != prow.DocDelta || page.DocDelta != result.Contributions[i].DocID || fragDesc != result.Contributions[i].Fragment {
+			t.Fatal("summary/pages mismatch")
 		}
-		raw, err := fetch(context.Background(), row.Fragment)
+		raw, err := fetch(context.Background(), fragDesc)
 		if err != nil {
 			t.Fatal(err)
 		}
-		record, err := format.DecodeRecord(raw, row.Fragment, format.Context{})
+		record, err := format.DecodeRecord(raw, fragDesc, format.Context{})
 		if err != nil {
 			t.Fatal(err)
 		}
 		fragment := record.(*format.Fragment)
-		if fragment.DocID != row.DocDelta || fragment.URL != row.URL {
-			t.Fatal("fragment/values mismatch")
+		if fragment.DocID != page.DocDelta {
+			t.Fatal("fragment/page ID mismatch")
 		}
-		if row.DocDelta == 7 {
+		if page.DocDelta == 7 {
 			if fragment.Title != "<b>Title</b>" || fragment.Text != "alpha beta" || !reflect.DeepEqual(fragment.Meta, []format.Meta{{Key: "genre", Value: "fiction"}, {Key: "unused", Value: "kept"}}) || !reflect.DeepEqual(fragment.Filters, []format.Filter{{Field: "tag", Values: []string{"one", "two"}}}) {
 				t.Fatalf("fragment lost source data: %+v", fragment)
 			}
@@ -175,7 +168,7 @@ func TestBuildProfileRejectsInvalidSources(t *testing.T) {
 	for name, change := range changes {
 		t.Run(name, func(t *testing.T) {
 			result, err := BuildProfile(context.Background(), "en", []string{"genre"}, change(profileFixture(t)))
-			if err == nil || len(result.Objects) != 0 || result.Profile.Name != "" || len(result.Contributions) != 0 {
+			if err == nil || len(result.Objects) != 0 || result.ProfileIndex.Name != "" || len(result.Contributions) != 0 {
 				t.Fatal("invalid profile returned partial output", err)
 			}
 		})

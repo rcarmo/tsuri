@@ -93,7 +93,7 @@ func TestReactorContentAddressedGeneration(t *testing.T) {
 		t.Fatal("compact query", string(raw))
 	}
 	for _, path := range paths {
-		if !strings.HasPrefix(path, "objects/") {
+		if !strings.HasPrefix(path, "objects/") && !strings.HasPrefix(path, "manifests/") {
 			t.Fatal("non-object query path", path)
 		}
 	}
@@ -138,7 +138,7 @@ func TestReactorFilterValueCounts(t *testing.T) {
 	}
 	allowed := map[string]bool{}
 	for _, o := range g.Objects {
-		if o.Descriptor.Kind == layout.KindFilterLeaf || o.Descriptor.Kind == layout.KindNode {
+		if o.Descriptor.Kind == layout.KindProfileIndex || o.Descriptor.Kind == layout.KindFilterLeaf || o.Descriptor.Kind == layout.KindNode {
 			allowed[o.Descriptor.Path()] = true
 		}
 	}
@@ -329,8 +329,9 @@ func TestLayoutReactorScenarios(t *testing.T) {
 			if err != nil {
 				tb.Fatal(err)
 			}
-			s.allowed = map[string]bool{}
-			for _, entry := range g.Manifest.Profiles[0].Filters.Entries {
+			pi := g.ProfileIndexes["en"]
+			s.allowed = map[string]bool{g.Manifest.Profiles[0].Index.Path(): true}
+			for _, entry := range pi.Filters.Entries {
 				s.allowed[entry.Child.Path()] = true
 			}
 			s.r = reactorOpen(tb, s.files)

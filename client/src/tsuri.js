@@ -3,7 +3,7 @@
 // writes the digests of the other client assets below, so they are
 // verified before they run.
 const ASSETS = /*@ASSETS*/{};
-const SUPPORTED_MAJOR = 2;
+const SUPPORTED_MAJOR = 3;
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
 const normalise = (error, code) => {

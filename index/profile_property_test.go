@@ -11,7 +11,6 @@ import (
 
 	"gitea.local/rcarmo/tsuri/analysis"
 	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/tree"
 )
 
 func TestBuildProfileConcurrent(t *testing.T) {
@@ -54,10 +53,10 @@ func TestBuildProfileBoundaryAndHTML(t *testing.T) {
 		metadata[i] = fmt.Sprintf("m%03d", i)
 	}
 	result, err := BuildProfile(context.Background(), "en", metadata, profileFixture(t))
-	if err != nil || len(result.Profile.Fields) != 256 {
+	if err != nil || len(result.ProfileIndex.Fields) != 256 {
 		t.Fatal("maximum field indices rejected", err)
 	}
-	if _, _, err := format.Encode(format.Manifest{Lineage: "test", Revision: 1, Analyser: format.Analyser, Ranking: format.Ranking, Profiles: []format.Profile{result.Profile}}); err != nil {
+	if _, _, err := format.Encode(format.Manifest{Lineage: "test", Revision: 1, Analyser: format.Analyser, Ranking: format.Ranking, Profiles: []format.ProfileRef{result.Ref}}); err != nil {
 		t.Fatal(err)
 	}
 	extraction, err := analysis.ExtractHTML("source", []byte(`<html lang="pt"><body><h1 id="sec">Café</h1><p>texto</p></body></html>`))
@@ -84,9 +83,9 @@ func TestBuildProfileBoundaryAndHTML(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	count, aggregate, err := tree.Totals(result.Profile.Stats)
-	if err != nil || count != 1 || !reflect.DeepEqual(aggregate, []uint64{1, 0, 1, 0}) {
-		t.Fatal("zero-length fields lost document membership", aggregate, err)
+	pi := result.ProfileIndex
+	if pi.Documents != 1 || pi.Fields[0].Documents != 1 || pi.Fields[0].TotalWords != 0 || pi.Fields[1].Documents != 1 || pi.Fields[1].TotalWords != 0 {
+		t.Fatalf("zero-length fields lost document membership: %+v", pi.Fields)
 	}
 }
 func FuzzBuildProfile(f *testing.F) {
@@ -133,11 +132,16 @@ func FuzzBuildProfile(f *testing.F) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		count, actual, err := tree.Totals(result.Profile.Stats)
-		if err != nil || count != 8 || !reflect.DeepEqual(expected, actual) {
-			t.Fatal("independent field totals differ", actual, expected, err)
+		pi := result.ProfileIndex
+		actual := make([]uint64, len(pi.Fields)*2)
+		for i, fl := range pi.Fields {
+			actual[2*i] = uint64(fl.Documents)
+			actual[2*i+1] = fl.TotalWords
 		}
-		if _, _, err := format.Encode(format.Manifest{Lineage: "test", Revision: 1, Analyser: format.Analyser, Ranking: format.Ranking, Profiles: []format.Profile{result.Profile}}); err != nil {
+		if pi.Documents != 8 || !reflect.DeepEqual(expected, actual) {
+			t.Fatal("independent field totals differ", actual, expected)
+		}
+		if _, _, err := format.Encode(format.Manifest{Lineage: "test", Revision: 1, Analyser: format.Analyser, Ranking: format.Ranking, Profiles: []format.ProfileRef{result.Ref}}); err != nil {
 			t.Fatal(err)
 		}
 		slices.Reverse(docs)

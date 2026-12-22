@@ -66,7 +66,7 @@ func readTerms(t testing.TB, result tree.Result) []format.Term {
 func TestBuildTermsRuns(t *testing.T) {
 	input := termsFixture()
 	before := termsFixture()
-	result, err := BuildTerms(context.Background(), "en", "body", input)
+	result, err := BuildTerms(context.Background(), "en", 0, input)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,12 +75,12 @@ func TestBuildTermsRuns(t *testing.T) {
 		t.Fatalf("wrong term rows: %+v", terms)
 	}
 	cafe := terms[0]
-	if cafe.DF != 2 || cafe.Body.Chunked {
+	if cafe.DF != 2 || cafe.Body.Chunked || !reflect.DeepEqual(cafe.Surfaces, []string{"cafe", "café"}) {
 		t.Fatalf("wrong dictionary/DF: %+v", cafe)
 	}
 	want := []format.Posting{
-		{DocDelta: 2, WordCount: 10, Surfaces: []string{"café"}, Runs: []format.Run{{Weight: 72, Flags: format.OriginHeading, Surface: 0, Positions: []uint32{2, 3}}}},
-		{DocDelta: 5, WordCount: 12, Surfaces: []string{"cafe", "café"}, Runs: []format.Run{{Weight: 24, Flags: format.OriginBody, Surface: 1, Positions: []uint32{3}}, {Weight: 24, Flags: format.OriginAttribute | format.KindCompound | format.FlagVariant, Surface: 0, Positions: []uint32{4}}}},
+		{DocDelta: 2, Runs: []format.Run{{Weight: 72, Flags: format.OriginHeading, Surface: 2, Positions: []uint32{2, 3}}}},
+		{DocDelta: 5, Runs: []format.Run{{Weight: 24, Flags: format.OriginBody, Surface: 2, Positions: []uint32{3}}, {Weight: 24, Flags: format.OriginAttribute | format.KindCompound | format.FlagVariant, Surface: 1, Positions: []uint32{4}}}},
 	}
 	if !reflect.DeepEqual(cafe.Body.Postings, want) {
 		t.Fatalf("runs %+v, want %+v", cafe.Body.Postings, want)
@@ -93,7 +93,7 @@ func TestBuildTermsRuns(t *testing.T) {
 	for i := range reordered {
 		slices.Reverse(reordered[i].Analysis.Terms)
 	}
-	again, err := BuildTerms(context.Background(), "en", "body", reordered)
+	again, err := BuildTerms(context.Background(), "en", 0, reordered)
 	if err != nil || !reflect.DeepEqual(result, again) {
 		t.Fatal("input order changed output", err)
 	}
@@ -112,17 +112,17 @@ func largeTerms(count int) []FieldDocument {
 	return docs
 }
 func TestBuildTermsChunked(t *testing.T) {
-	documents := largeTerms(2000)
-	result, err := BuildTerms(context.Background(), "en", "body", documents)
+	documents := largeTerms(4000)
+	result, err := BuildTerms(context.Background(), "en", 0, documents)
 	if err != nil {
 		t.Fatal(err)
 	}
 	terms := readTerms(t, result)
-	if len(terms) != 1 || !terms[0].Body.Chunked || terms[0].DF != 2000 || len(terms[0].Body.Postings) != 0 {
+	if len(terms) != 1 || !terms[0].Body.Chunked || terms[0].DF != 4000 || len(terms[0].Body.Postings) != 0 || len(terms[0].Surfaces) != 0 {
 		t.Fatal("large postings were not chunked")
 	}
 	term := terms[0]
-	collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: term.Key}}
+	collection := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "0", Key: term.Key}}
 	fetch := fetchObjects(result)
 	if err := tree.Verify(context.Background(), fetch, collection, term.Body.Root); err != nil {
 		t.Fatal(err)
@@ -133,8 +133,8 @@ func TestBuildTermsChunked(t *testing.T) {
 		if err != nil {
 			return false, err
 		}
-		row := value.(format.Posting)
-		if row.DocDelta != uint32(count*3) || row.WordCount != 2 {
+		row := value.(format.DocPosting)
+		if row.DocID != uint32(count*3) {
 			return false, fmt.Errorf("wrong absolute posting at %d", count)
 		}
 		count++
@@ -146,19 +146,19 @@ func TestBuildTermsChunked(t *testing.T) {
 		t.Fatal("incomplete postings closure")
 	}
 	checkTermOracle(t, documents, result)
-	if !reflect.DeepEqual(documents, largeTerms(2000)) {
+	if !reflect.DeepEqual(documents, largeTerms(4000)) {
 		t.Fatal("chunking mutated input")
 	}
 }
 
 func TestBuildTermsSurfaceLocality(t *testing.T) {
 	documents := largeTerms(40000)
-	before, err := BuildTerms(context.Background(), "en", "body", documents)
+	before, err := BuildTerms(context.Background(), "en", 0, documents)
 	if err != nil {
 		t.Fatal(err)
 	}
 	documents[0].Analysis.Terms = append(documents[0].Analysis.Terms, analysis.Term{Key: "w:common", Surface: "aaa", Position: 1, Weight: 24, Origin: "body", Kind: analysis.KindWord})
-	after, err := BuildTerms(context.Background(), "en", "body", documents)
+	after, err := BuildTerms(context.Background(), "en", 0, documents)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,11 +185,18 @@ func TestBuildTermsSurfaceLocality(t *testing.T) {
 }
 
 func TestBuildTermsInlineBoundary(t *testing.T) {
-	documents := largeTerms(215)
-	for i := range 7 {
-		documents[i].Analysis.WordCount = 24
+	saved := tree.InlineLimit
+	tree.InlineLimit = 4096
+	defer func() { tree.InlineLimit = saved }()
+
+	// Each posting is 10 bytes when pos < 24, 11 bytes when pos == 24.
+	// 2 (body header) + 3 (array len 409) + 409*10 = 4095; 1 posting with pos=24 => 4096 exact!
+	documents := largeTerms(409)
+	for i := range 2 {
+		documents[i].Analysis.WordCount = 25
 	}
-	result, err := BuildTerms(context.Background(), "en", "body", documents)
+	documents[0].Analysis.Terms[0].Position = 24
+	result, err := BuildTerms(context.Background(), "en", 0, documents)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,8 +208,8 @@ func TestBuildTermsInlineBoundary(t *testing.T) {
 	if err != nil || len(raw) != 4096 {
 		t.Fatal("boundary fixture is not exactly 4 KiB", len(raw), err)
 	}
-	documents[7].Analysis.WordCount = 24
-	result, err = BuildTerms(context.Background(), "en", "body", documents)
+	documents[1].Analysis.Terms[0].Position = 24
+	result, err = BuildTerms(context.Background(), "en", 0, documents)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +221,7 @@ func TestBuildTermsInlineBoundary(t *testing.T) {
 
 func TestBuildTermsNativeAnalyses(t *testing.T) {
 	for _, language := range []string{"en", "pt"} {
-		for _, field := range []string{"body", "title", "meta:genre"} {
+		for _, field := range []uint8{0, 1, 2} {
 			extraction, err := analysis.ExtractText("Café cafés co-operar 👩‍💻", language, 24)
 			if err != nil {
 				t.Fatal(err)
@@ -234,7 +241,7 @@ func TestBuildTermsNativeAnalyses(t *testing.T) {
 
 func TestBuildTermsConcurrent(t *testing.T) {
 	input := termsFixture()
-	expected, err := BuildTerms(context.Background(), "en", "body", input)
+	expected, err := BuildTerms(context.Background(), "en", 0, input)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +249,7 @@ func TestBuildTermsConcurrent(t *testing.T) {
 	for range 8 {
 		go func() {
 			for range 10 {
-				got, err := BuildTerms(context.Background(), "en", "body", input)
+				got, err := BuildTerms(context.Background(), "en", 0, input)
 				if err != nil || !reflect.DeepEqual(expected, got) {
 					results <- fmt.Errorf("concurrent assembly changed output: %v", err)
 					return
@@ -262,7 +269,7 @@ func TestBuildTermsConcurrent(t *testing.T) {
 }
 
 func TestBuildTermsInvalidAndEmpty(t *testing.T) {
-	result, err := BuildTerms(context.Background(), "en", "body", nil)
+	result, err := BuildTerms(context.Background(), "en", 0, nil)
 	if err != nil || result.Root.Role != format.RoleTerms || len(result.Root.Entries) != 0 || len(result.Objects) != 0 {
 		t.Fatal("bad empty field", err)
 	}
@@ -285,20 +292,15 @@ func TestBuildTermsInvalidAndEmpty(t *testing.T) {
 	}
 	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {
-			result, err := BuildTerms(context.Background(), "en", "body", change(termsFixture()))
+			result, err := BuildTerms(context.Background(), "en", 0, change(termsFixture()))
 			if format.CodeOf(err) == "" || len(result.Objects) != 0 || len(result.Root.Entries) != 0 {
 				t.Fatal("bad analysis accepted or partial result returned", err)
 			}
 		})
 	}
-	for _, names := range [][2]string{{"", "body"}, {"en", ""}, {"en", string([]byte{0xff})}} {
-		if _, err := BuildTerms(context.Background(), names[0], names[1], nil); format.CodeOf(err) == "" {
-			t.Fatal("bad context accepted", err)
-		}
-	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if result, err := BuildTerms(ctx, "en", "body", termsFixture()); !errors.Is(err, context.Canceled) || len(result.Objects) != 0 {
-		t.Fatal("cancelled assembly returned results", err)
+	if result, err := BuildTerms(ctx, "en", 0, termsFixture()); !errors.Is(err, context.Canceled) || len(result.Objects) != 0 {
+		t.Fatal("cancelled build returned output", err)
 	}
 }

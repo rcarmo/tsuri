@@ -49,7 +49,8 @@ func unpackTermFlags(flags uint8) (string, string, bool) {
 type runEncoder struct {
 	w       *bufio.Writer
 	prevKey string
-	prevFld string
+	prevFld uint8
+	haveFld bool
 	buf     []byte
 }
 
@@ -63,7 +64,7 @@ func (e *runEncoder) encode(row TermOccurrence) error {
 		return err
 	}
 	sameKey := row.Term.Key == e.prevKey
-	sameFld := row.Field == e.prevFld
+	sameFld := e.haveFld && row.Field == e.prevFld
 	sameSurf := row.Term.Surface == row.Term.Key
 	var hdr byte = flags
 	if sameKey {
@@ -93,9 +94,9 @@ func (e *runEncoder) encode(row TermOccurrence) error {
 		e.prevKey = row.Term.Key
 	}
 	if !sameFld {
-		b = binary.AppendUvarint(b, uint64(len(row.Field)))
-		b = append(b, row.Field...)
+		b = append(b, row.Field)
 		e.prevFld = row.Field
+		e.haveFld = true
 	}
 	if !sameSurf {
 		b = binary.AppendUvarint(b, uint64(len(row.Term.Surface)))
@@ -109,7 +110,8 @@ func (e *runEncoder) encode(row TermOccurrence) error {
 type runDecoder struct {
 	r       *bufio.Reader
 	prevKey string
-	prevFld string
+	prevFld uint8
+	haveFld bool
 	scratch []byte
 }
 
@@ -180,15 +182,13 @@ func (d *runDecoder) decode(out *TermOccurrence) error {
 	}
 	fld := d.prevFld
 	if hdr&(1<<6) == 0 {
-		fldLen, e := binary.ReadUvarint(d.r)
-		if e != nil || fldLen > 1<<16 {
-			return io.ErrUnexpectedEOF
-		}
-		fld, e = d.readString(int(fldLen))
+		fb, e := d.r.ReadByte()
 		if e != nil {
 			return io.ErrUnexpectedEOF
 		}
+		fld = fb
 		d.prevFld = fld
+		d.haveFld = true
 	}
 	surf := key
 	if hdr&(1<<7) == 0 {
@@ -361,7 +361,7 @@ func BuildTermsSortedObserved(ctx context.Context, profile, scratch string, batc
 			break
 		}
 		// Validate before writing binary run so invalid flags/spans fail with exact codes.
-		if !validName(row.Field) || !validName(row.Term.Key) || !validName(row.Term.Surface) {
+		if !validName(row.Term.Key) || !validName(row.Term.Surface) {
 			return format.Root{}, invalid(format.CodeInvalid, "invalid retrieval key or surface")
 		}
 		if row.Term.Position >= row.WordCount {

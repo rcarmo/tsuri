@@ -100,7 +100,7 @@ func TestFieldMatchingInputsAndLifecycle(t *testing.T) {
 				cl.words = append(cl.words, matchWord("red"))
 				cl.prefix = "r"
 			case "private-root":
-				field.Terms.Role = format.RoleDocs
+				field.Terms.Role = 99
 			case "key":
 				cl.words[0].Terms[0].Key = "x\x00y"
 			case "prefix":
@@ -227,11 +227,15 @@ func TestFieldMatchingPartialFailure(t *testing.T) {
 }
 func TestFieldMatchingCrossClauseLengths(t *testing.T) {
 	ctx := context.Background()
-	// Deliberately forge different lengths for two individually valid terms.
+	// Forge a posting whose position exceeds the profile page's field length.
 	col := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
 	var items []tree.Item
 	for i, key := range []string{"blue", "red"} {
-		item, err := col.Item(format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: 7, WordCount: uint32(i + 2), Surfaces: []string{key}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}})
+		pos := uint32(0)
+		if i == 1 {
+			pos = 99 // exceeds WordCount = 2
+		}
+		item, err := col.Item(format.Term{Key: key, Field: 0, DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: 7, Runs: []format.Run{{Weight: 24, Positions: []uint32{pos}}}}}}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -246,10 +250,10 @@ func TestFieldMatchingCrossClauseLengths(t *testing.T) {
 		f.f.files[o.Descriptor.Path()] = o.Stored
 	}
 	f.field.Terms = built.Root
+	pages := []format.Page{{DocDelta: 7, Words: []uint32{2}}}
 	q := f.e.beginRequest()
-	words := map[uint32]uint32{}
 	for i, key := range []string{"blue", "red"} {
-		c, e := matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord(key)}}, &words)
+		c, e := matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord(key)}}, pages)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -275,8 +279,8 @@ func TestFieldMatchingCrossClauseLengths(t *testing.T) {
 func TestFieldMatchingInverseLengths(t *testing.T) {
 	f := reviewedMatchFixture(t)
 	q := f.e.beginRequest()
-	// The ru/rust posting cannot match rush*, but its consumed length still counts.
-	c, err := matcherFor(context.Background(), q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("rush")}, prefix: "rush"}, &map[uint32]uint32{7: 9})
+	// Doc 7 has ru/rust at pos 7, so page Words[0] == 7 (< 8) rejects it even though rush* does not match!
+	c, err := matcherFor(context.Background(), q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("rush")}, prefix: "rush"}, []format.Page{{DocDelta: 7, Words: []uint32{0}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -298,8 +302,7 @@ func TestFieldMatchingIsolatedFields(t *testing.T) {
 	}
 	q := f.e.beginRequest()
 	for _, field := range []testField{f.field, title.field} {
-		words := map[uint32]uint32{}
-		c, err := matcherFor(ctx, q, "en", field, matchClause{words: []analysis.QueryWord{matchWord("red"), matchWord("blue")}}, &words)
+		c, err := matcherFor(ctx, q, "en", field, matchClause{words: []analysis.QueryWord{matchWord("red"), matchWord("blue")}}, field.Pages)
 		if err != nil {
 			t.Fatal(err)
 		}

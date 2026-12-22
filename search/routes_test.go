@@ -40,7 +40,7 @@ func routedFixture(t testing.TB) *routeFixture {
 	sort.Strings(keys)
 	var items []tree.Item
 	for i, key := range keys {
-		item, err := c.Item(format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: uint32(i), WordCount: 1, Surfaces: []string{key}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}})
+		item, err := c.Item(format.Term{Key: key, Field: 0, DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: uint32(i), Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -65,7 +65,7 @@ func routedFixture(t testing.TB) *routeFixture {
 	f.requests = nil
 	return &routeFixture{e: e, f: f, c: c, root: b.Root, keys: keys, records: records}
 }
-func textKey(s string) *format.Key { k := format.TermKey(s, "body"); return &k }
+func textKey(s string) *format.Key { k := format.TermKey(s, 0); return &k }
 func oracleIntersects(e format.Entry, s routeSpan) bool {
 	if s.Low != nil && format.Compare(e.High, *s.Low) < 0 {
 		return false
@@ -295,9 +295,9 @@ func TestStagedRouteForgeries(t *testing.T) {
 			}
 		})
 	}
-	// Statistics aggregate forgery uses an actual checked leaf and matching shape.
-	c := tree.Collection{Role: format.RoleStats, Context: format.Context{Profile: "en"}, FieldCount: 2}
-	item, err := c.Item(format.StatRow{DocDelta: 7, Fields: []format.FieldWords{{Field: 0, Words: 3}, {Field: 1, Words: 2}}})
+	// Count forgery uses an actual checked leaf and matching shape.
+	c := tree.Collection{Role: format.RoleSorts, Context: format.Context{Profile: "en", Field: "rank"}, SortType: 0}
+	item, err := c.Item(format.SortRow{DocDelta: 7, Value: "1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +308,7 @@ func TestStagedRouteForgeries(t *testing.T) {
 	for _, o := range b.Objects {
 		f.f.files[o.Descriptor.Path()] = o.Stored
 	}
-	b.Root.Entries[0].Aggregate[1]++
+	b.Root.Entries[0].Count++
 	q = f.e.beginRequest()
 	r, err = newRoute(ctx, q, c, b.Root, routeSpan{})
 	if err != nil {
@@ -316,7 +316,7 @@ func TestStagedRouteForgeries(t *testing.T) {
 	}
 	step, err := r.runNext(ctx)
 	if CodeOf(err) != format.CodeInvalid || step.Leaf != nil || f.e.CacheStats().PendingObjects != 0 {
-		t.Fatalf("stats aggregate: %v", err)
+		t.Fatalf("entry count forgery: %v", err)
 	}
 }
 
@@ -386,7 +386,7 @@ func TestStagedRouteOwnership(t *testing.T) {
 	q := f.e.beginRequest()
 	root := f.root
 	root.Entries = append([]format.Entry(nil), root.Entries...)
-	low, high := format.TermKey(f.keys[0], "body"), format.TermKey(f.keys[800], "body")
+	low, high := format.TermKey(f.keys[0], 0), format.TermKey(f.keys[800], 0)
 	span := routeSpan{Low: &low, High: &high}
 	r, err := newRoute(ctx, q, f.c, root, span)
 	if err != nil {

@@ -59,92 +59,67 @@ func auditRows(t testing.TB, f *queryFixture, c tree.Collection, root format.Roo
 	return rows
 }
 func TestVerifyCrossCollection(t *testing.T) {
-	for _, mode := range []string{"stats-id", "posting-length", "filter-member", "sort-member", "fragment-identity", "fragment-length", "missing-object", "noncanonical-values", "field-documents", "field-words"} {
+	for _, mode := range []string{"posting-id", "posting-position", "filter-member", "sort-member", "fragment-identity", "fragment-length", "url-rank", "missing-object", "field-documents"} {
 		t.Run(mode, func(t *testing.T) {
 			f := selectionFixture(t)
-			m := f.generation.Manifest
-			p := &m.Profiles[0]
-			switch mode {
-			case "field-documents":
-				c := tree.Collection{Role: format.RoleStats, FieldCount: uint32(len(p.Fields)), Context: format.Context{Profile: "en"}}
-				rows := auditRows(t, f, c, p.Stats)
-				p.Fields = append(p.Fields, format.Field{Name: "meta:absent", Documents: 1})
-				c.FieldCount++
-				p.Stats = selectionTree(t, f, c, rows).Root
-			case "field-words":
-				p.Fields[0].TotalWords++
-			case "stats-id":
-				c := tree.Collection{Role: format.RoleStats, FieldCount: uint32(len(p.Fields)), Context: format.Context{Profile: "en"}}
-				rows := auditRows(t, f, c, p.Stats)
-				v := rows[1].(format.StatRow)
-				v.DocDelta = 8
-				rows[1] = v
-				p.Stats = selectionTree(t, f, c, rows).Root
-			case "posting-length":
-				c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
-				rows := auditRows(t, f, c, p.Terms)
-				v := rows[0].(format.Term)
-				if v.Body.Chunked {
-					t.Fatal("expected inline fixture")
-				}
-				v.Body.Postings[0].WordCount++
-				rows[0] = v
-				p.Terms = selectionTree(t, f, c, rows).Root
-			case "filter-member":
-				p.Filters = selectionTree(t, f, tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}, []any{format.Membership{Field: "tag", Value: "forged", Count: 1, Body: format.MemberBody{Docs: []uint32{88}}}}).Root
-			case "sort-member":
-				root := &p.Sorts[0]
-				root.Root = selectionTree(t, f, tree.Collection{Role: format.RoleSorts, SortType: root.Type, Context: format.Context{Profile: "en", Field: root.Field}}, []any{format.SortRow{DocDelta: 88, Value: "forged"}}).Root
-			case "fragment-identity", "fragment-length":
-				c := tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: "en"}}
-				rows := auditRows(t, f, c, p.Values)
-				v := rows[0].(format.ValueRow)
-				rec, e := format.DecodeRecord(f.f.files[v.Fragment.Path()], v.Fragment, format.Context{})
-				if e != nil {
-					t.Fatal(e)
-				}
-				frag := rec.(*format.Fragment)
-				if mode == "fragment-identity" {
-					frag.URL = "/forged"
-				} else {
-					frag.Spans = frag.Spans[:1]
-				}
-				raw, d, e := format.Encode(frag)
-				if e != nil {
-					t.Fatal(e)
-				}
-				f.f.files[d.Path()] = raw
-				v.Fragment = d
-				rows[0] = v
-				p.Values = selectionTree(t, f, c, rows).Root
-			case "noncanonical-values":
-				c := tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: "en"}}
-				rows := auditRows(t, f, c, p.Values)
-				var entries []format.Entry
-				for _, part := range [][]any{rows[:2], rows[2:]} {
-					leaf := format.ValuesLeaf{Profile: "en"}
-					var previous uint32
-					for i, v := range part {
-						row := v.(format.ValueRow)
-						id := row.DocDelta
-						if i > 0 {
-							row.DocDelta -= previous
-						}
-						previous = id
-						leaf.Rows = append(leaf.Rows, row)
+			mutateProfileIndex(t, f, 0, func(p *format.ProfileIndex) {
+				switch mode {
+				case "field-documents":
+					oldFC := len(p.Fields)
+					p.Fields = append(p.Fields, format.Field{Name: "meta:absent", Documents: 1})
+					newFW := make([]uint32, int(p.Documents)*(oldFC+1))
+					for i := 0; i < int(p.Documents); i++ {
+						copy(newFW[i*(oldFC+1):], p.FieldWords[i*oldFC:(i+1)*oldFC])
 					}
-					raw, d, e := format.Encode(leaf)
+					p.FieldWords = newFW
+				case "posting-id":
+					c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
+					rows := auditRows(t, f, c, p.Terms)
+					v := rows[0].(format.Term)
+					v.Body.Postings[0].DocDelta = 88
+					rows[0] = v
+					p.Terms = selectionTree(t, f, c, rows).Root
+				case "posting-position":
+					c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
+					rows := auditRows(t, f, c, p.Terms)
+					v := rows[0].(format.Term)
+					v.Body.Postings[0].Runs[0].Positions = []uint32{999}
+					rows[0] = v
+					p.Terms = selectionTree(t, f, c, rows).Root
+				case "filter-member":
+					p.Filters = selectionTree(t, f, tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}, []any{format.Membership{Field: "tag", Value: "forged", Count: 1, Body: format.MemberBody{Docs: []uint32{88}}}}).Root
+				case "sort-member":
+					root := &p.Sorts[0]
+					root.Root = selectionTree(t, f, tree.Collection{Role: format.RoleSorts, SortType: root.Type, Context: format.Context{Profile: "en", Field: root.Field}}, []any{format.SortRow{DocDelta: 88, Value: "forged"}}).Root
+				case "fragment-identity", "fragment-length":
+					pcol := tree.Collection{Role: format.RolePages, Context: format.Context{Profile: p.Name}}
+					prows := auditRows(t, f, pcol, p.Pages)
+					pr0 := prows[0].(format.PageRow)
+					fDesc := pr0.Fragment()
+					rec, e := format.DecodeRecord(f.f.files[fDesc.Path()], fDesc, format.Context{})
+					if e != nil {
+						t.Fatal(e)
+					}
+					frag := rec.(*format.Fragment)
+					if mode == "fragment-identity" {
+						frag.DocID = 888
+					} else {
+						frag.Spans = frag.Spans[:1]
+					}
+					raw, d, e := format.Encode(frag)
 					if e != nil {
 						t.Fatal(e)
 					}
 					f.f.files[d.Path()] = raw
-					entries = append(entries, format.Entry{Low: format.IDKey(part[0].(format.ValueRow).DocDelta), High: format.IDKey(part[len(part)-1].(format.ValueRow).DocDelta), Count: uint32(len(part)), Child: d})
+					pr0.Digest, pr0.StoredSize, pr0.DecodedSize = d.Digest, d.StoredSize, d.DecodedSize
+					prows[0] = pr0
+					p.Pages = selectionTree(t, f, pcol, prows).Root
+				case "url-rank":
+					p.URLRanks[0], p.URLRanks[1] = p.URLRanks[1], p.URLRanks[0]
+				case "missing-object":
+					delete(f.f.files, p.Terms.Entries[0].Child.Path())
 				}
-				p.Values = format.Root{Role: format.RoleValues, Level: 1, Entries: entries}
-			case "missing-object":
-				delete(f.f.files, p.Terms.Entries[0].Child.Path())
-			}
-			installAuditManifest(t, f, m)
+			})
 			paths, err := Verify(context.Background(), f.f)
 			if err == nil || len(paths) != 0 {
 				t.Fatalf("%s accepted paths%d err%v", mode, len(paths), err)

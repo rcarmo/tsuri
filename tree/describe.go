@@ -23,9 +23,6 @@ func Describe(ctx context.Context, fetch Fetch, c Collection, d format.Descripto
 			return format.Entry{}, 0, fail(format.CodeInvalid, "node role differs")
 		}
 		summary, err := nodeSummary(node.Entries, d)
-		if err == nil && c.Role == format.RoleStats && len(summary.Aggregate) != int(c.FieldCount)*2 {
-			return format.Entry{}, 0, fail(format.CodeInvalid, "statistics reference width differs")
-		}
 		return summary, node.Level, err
 	}
 	if d.Kind != c.Role.LeafKind() {

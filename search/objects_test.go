@@ -140,7 +140,7 @@ func TestObjectFailureAtomicity(t *testing.T) {
 				want = format.CodeDescriptor
 			case "context":
 				q.abort()
-				raw, d, e2 := format.Encode(format.StatsLeaf{Profile: "en", Rows: []format.StatRow{{DocDelta: 1, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}}}}})
+				raw, d, e2 := format.Encode(format.SortLeaf{Profile: "en", Field: "rank", Type: 0, Rows: []format.SortRow{{DocDelta: 1, Value: "1"}}})
 				if e2 != nil {
 					t.Fatal(e2)
 				}
@@ -248,7 +248,7 @@ func TestObjectRefreshIdentity(t *testing.T) {
 func TestObjectCacheContextAndLRU(t *testing.T) {
 	ctx := context.Background()
 	e, f, ds := objectFixture(t)
-	raw, d, err := format.Encode(format.StatsLeaf{Profile: "en", Rows: []format.StatRow{{DocDelta: 1, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}}}}})
+	raw, d, err := format.Encode(format.SortLeaf{Profile: "en", Field: "rank", Type: 0, Rows: []format.SortRow{{DocDelta: 1, Value: "1"}}})
 	if err != nil {
 		t.Fatal(err)
 	}

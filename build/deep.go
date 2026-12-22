@@ -86,19 +86,6 @@ func VerifyDeep(ctx context.Context, store *state.Store) error {
 			})
 		}
 
-		tr, err := tx.OpenTermsReader()
-		if err != nil {
-			return err
-		}
-		if tr == nil && len(activeProfiles) > 0 {
-			return &state.Error{Code: state.CodeCorruptState, Message: "missing private terms.bin"}
-		}
-		defer func() {
-			if tr != nil {
-				_ = tr.Close()
-			}
-		}()
-
 		sinkVerify := func(o tree.Object) error {
 			diskRaw, fe := store.FetchPublic(ctx, o.Descriptor)
 			if fe != nil {
@@ -110,35 +97,51 @@ func VerifyDeep(ctx context.Context, store *state.Store) error {
 			return nil
 		}
 
+		liveProfiles := map[string]format.ProfileIndex{}
+		for _, pref := range liveManifest.Profiles {
+			pRaw, pe := store.FetchPublic(ctx, pref.Index)
+			if pe != nil {
+				return pe
+			}
+			pRec, de := format.DecodeRecord(pRaw, pref.Index, format.Context{Profile: pref.Name})
+			if de != nil {
+				return de
+			}
+			liveProfiles[pref.Name] = *pRec.(*format.ProfileIndex)
+		}
+
+		// Rebuild every profile's Terms collection from scratch (no ReusePolicy) and verify canonical cuts & digests!
 		termRoots := map[string]format.Root{}
-		if tr != nil {
-			cur, have, re := tr.Next()
-			if re != nil {
-				return re
+		for _, prof := range activeProfiles {
+			lp, ok := liveProfiles[prof]
+			if !ok {
+				return &state.Error{Code: state.CodeCorruptState, Message: "missing live profile index for " + prof}
 			}
-			for _, prof := range activeProfiles {
-				col := index.TermsCollection(prof)
-				root, be := tree.BuildStream(ctx, col, func() (tree.Item, bool, error) {
-					if !have || cur.Profile != prof {
-						return tree.Item{}, false, nil
-					}
-					var term format.Term
-					if ue := format.UnmarshalValue(cur.RawCBOR, &term); ue != nil {
-						return tree.Item{}, false, ue
-					}
-					it, ie := col.TrustedItem(term)
-					if ie != nil {
-						return tree.Item{}, false, ie
-					}
-					var ne error
-					cur, have, ne = tr.Next()
-					return it, ne == nil, ne
-				}, sinkVerify)
-				if be != nil {
-					return be
+			col := index.TermsCollection(prof)
+			var terms []format.Term
+			if we := tree.Walk(ctx, store.FetchPublic, col, lp.Terms, nil, func(item tree.Item) (bool, error) {
+				v, ve := col.Value(item)
+				if ve != nil {
+					return false, ve
 				}
-				termRoots[prof] = root
+				terms = append(terms, v.(format.Term))
+				return true, nil
+			}); we != nil {
+				return we
 			}
+			at := 0
+			root, be := tree.BuildStream(ctx, col, func() (tree.Item, bool, error) {
+				if at >= len(terms) {
+					return tree.Item{}, false, nil
+				}
+				it, ie := col.TrustedItem(terms[at])
+				at++
+				return it, ie == nil, ie
+			}, sinkVerify)
+			if be != nil {
+				return be
+			}
+			termRoots[prof] = root
 		}
 
 		fieldNames, _, err := configuredFields(snap.Pointer.Config)
@@ -146,14 +149,13 @@ func VerifyDeep(ctx context.Context, store *state.Store) error {
 			return err
 		}
 		globalSortTypes := map[string]uint8{}
-		rebuiltProfiles := make([]format.Profile, 0, len(activeProfiles))
+		rebuiltProfiles := make([]format.ProfileRef, 0, len(activeProfiles))
 		for _, prof := range activeProfiles {
-			// Pass nil hasPublic so zero clean-leaf reuse occurs during deep verification!
-			mp, pe := buildProfileCollections(ctx, prof, fieldNames, byProfile[prof], termRoots[prof], format.Profile{}, nil, store.FetchPublic, nil, sinkVerify, globalSortTypes)
+			pref, pe := buildProfileCollections(ctx, prof, fieldNames, byProfile[prof], termRoots[prof], format.ProfileIndex{}, nil, store.FetchPublic, nil, sinkVerify, globalSortTypes)
 			if pe != nil {
 				return pe
 			}
-			rebuiltProfiles = append(rebuiltProfiles, mp)
+			rebuiltProfiles = append(rebuiltProfiles, pref)
 		}
 
 		rebuiltManifest := format.Manifest{

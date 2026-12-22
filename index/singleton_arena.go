@@ -5,13 +5,9 @@ import (
 	"gitea.local/rcarmo/tsuri/format"
 )
 
-// A streaming term owns singleton posting fields until that term is encoded.
-// Share allocations in small pages; reuse only the first page after encoding.
-// Additional pages remain owned by the active posting slices and then expire.
 type singletonFields struct {
-	surfaces  [1]string
 	positions [1]uint32
-	runs      [1]format.Run
+	runs      [1]format.DocRun
 }
 type singletonArena struct {
 	first, current []singletonFields
@@ -25,10 +21,10 @@ func (a *singletonArena) reset() {
 	a.current = a.first
 	a.at = 0
 }
-func (a *singletonArena) posting(id, words uint32, term analysis.Term) (format.Posting, error) {
+func (a *singletonArena) posting(id uint32, term analysis.Term) (format.DocPosting, error) {
 	flags, err := termFlags(term)
 	if err != nil {
-		return format.Posting{}, err
+		return format.DocPosting{}, err
 	}
 	if a.at == len(a.current) {
 		a.current = make([]singletonFields, singletonPage)
@@ -39,7 +35,7 @@ func (a *singletonArena) posting(id, words uint32, term analysis.Term) (format.P
 	}
 	slot := &a.current[a.at]
 	a.at++
-	slot.surfaces[0], slot.positions[0] = term.Surface, term.Position
-	slot.runs[0] = format.Run{Weight: term.Weight, Flags: flags, Positions: slot.positions[:]}
-	return format.Posting{DocDelta: id, WordCount: words, Surfaces: slot.surfaces[:], Runs: slot.runs[:]}, nil
+	slot.positions[0] = term.Position
+	slot.runs[0] = format.DocRun{Weight: term.Weight, Flags: flags, Surface: term.Surface, Positions: slot.positions[:1:1]}
+	return format.DocPosting{DocID: id, Runs: slot.runs[:1:1]}, nil
 }

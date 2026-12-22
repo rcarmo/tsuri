@@ -65,7 +65,8 @@ func TestQueryRankRejectsFullDF(t *testing.T) {
 		}
 		return []matchUnit{unitViews(raw)}
 	}
-	c := &QueryCursor{e: f.e, q: q, profile: f.generation.Manifest.Profiles[0], fields: []queryField{{field: f.generation.Manifest.Profiles[0].Fields[0], words: map[uint32]uint32{}}}, matches: []queryClause{{units(0, 7, 99, sparseID, 55)}, {units(100)}}}
+	pi := profileIndexOf(t, f, 0)
+	c := &QueryCursor{e: f.e, q: q, profile: pi, pages: pi.ExpandPages(), fields: []queryField{{index: 0, field: pi.Fields[0]}}, matches: []queryClause{{units(0, 7, 99, sparseID, 55)}, {units(100)}}}
 	_, err := c.matchingIDs(context.Background())
 	var typed *Error
 	if !errors.As(err, &typed) || typed.Code != CodeInconsistent {

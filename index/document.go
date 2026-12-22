@@ -11,6 +11,11 @@ import (
 	"gitea.local/rcarmo/tsuri/tree"
 )
 
+// FieldNames returns the ordered field table ("body", "title", then sorted "meta:<key>").
+func FieldNames(metadata []string) ([]string, error) {
+	return fieldNames(metadata)
+}
+
 func fieldNames(metadata []string) ([]string, error) {
 	if len(metadata) > 254 {
 		return nil, invalid(format.CodeOverflow, "metadata field indices exceed uint8")

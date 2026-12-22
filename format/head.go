@@ -21,11 +21,24 @@ type FileRef struct {
 	Digest Digest `json:"digest"`
 	Size   uint32 `json:"size"`
 }
+
+type HeadProfile struct {
+	Name   string `json:"name"`
+	Path   string `json:"path"`
+	Digest Digest `json:"digest"`
+	Size   uint32 `json:"size"`
+}
+
+func (p HeadProfile) FileRef() FileRef {
+	return FileRef{Path: p.Path, Digest: p.Digest, Size: p.Size}
+}
+
 type Head struct {
-	Schema      string   `json:"schema"`
-	FormatMajor uint32   `json:"format_major"`
-	Manifest    FileRef  `json:"manifest"`
-	Client      *FileRef `json:"client,omitempty"`
+	Schema      string        `json:"schema"`
+	FormatMajor uint32        `json:"format_major"`
+	Manifest    FileRef       `json:"manifest"`
+	Profiles    []HeadProfile `json:"profiles,omitempty"`
+	Client      *FileRef      `json:"client,omitempty"`
 }
 
 func (head Head) validate() error {
@@ -51,6 +64,22 @@ func (head Head) validate() error {
 	}
 	if head.Manifest.Path != "manifests/"+string(head.Manifest.Digest)+".cbor.gz" {
 		return fail(CodeInvalid, "invalid manifest path")
+	}
+	prevProf := ""
+	for i, p := range head.Profiles {
+		if err := order(prevProf, p.Name, i == 0); err != nil {
+			return err
+		}
+		prevProf = p.Name
+		if !p.Digest.Valid() {
+			return fail(CodeDescriptor, "invalid head profile digest")
+		}
+		if p.Size == 0 || p.Size > MaxManifestStoredSize {
+			return fail(CodeSize, "invalid head profile size")
+		}
+		if p.Path != "manifests/"+string(p.Digest)+".cbor.gz" {
+			return fail(CodeInvalid, "invalid head profile path")
+		}
 	}
 	if head.Client != nil {
 		build := strings.TrimSuffix(strings.TrimPrefix(head.Client.Path, "client/"), "/tsuri.js")
@@ -102,15 +131,13 @@ func RestoreHead(d Descriptor, assets []Asset, tag Digest) ([]byte, error) {
 	return nil, fail(CodeDigest, "stored head tag differs from manifest and declared entries")
 }
 
-// headObject admits only the named non-null properties. Parsing properties
-// before struct decoding prevents duplicate and case-folded field names.
-func headObject(raw []byte, required []string, optional string) (map[string]json.RawMessage, error) {
+func headObject(raw []byte, required []string, optional []string) (map[string]json.RawMessage, error) {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	token, err := decoder.Token()
 	if err != nil || token != json.Delim('{') {
 		return nil, fail(CodeMalformed, "expected a head JSON object")
 	}
-	fields := make(map[string]json.RawMessage, len(required)+1)
+	fields := make(map[string]json.RawMessage, len(required)+len(optional))
 	for decoder.More() {
 		token, err := decoder.Token()
 		if err != nil {
@@ -120,7 +147,10 @@ func headObject(raw []byte, required []string, optional string) (map[string]json
 		if !ok {
 			return nil, fail(CodeMalformed, "head JSON property is not a string")
 		}
-		allowed := optional != "" && key == optional
+		allowed := false
+		for _, opt := range optional {
+			allowed = allowed || key == opt
+		}
 		for _, name := range required {
 			allowed = allowed || key == name
 		}
@@ -155,13 +185,25 @@ func DecodeHead(data []byte) (*Head, error) {
 	if !utf8.Valid(data) {
 		return nil, fail(CodeMalformed, "head JSON is not UTF-8")
 	}
-	fields, err := headObject(data, []string{"schema", "format_major", "manifest"}, "client")
+	fields, err := headObject(data, []string{"schema", "format_major", "manifest"}, []string{"client", "profiles"})
 	if err != nil {
 		return nil, err
 	}
 	for _, name := range []string{"manifest", "client"} {
 		if raw, exists := fields[name]; exists {
-			if _, err := headObject(raw, []string{"path", "digest", "size"}, ""); err != nil {
+			if _, err := headObject(raw, []string{"path", "digest", "size"}, nil); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if rawProfiles, exists := fields["profiles"]; exists {
+		var items []json.RawMessage
+		dec := json.NewDecoder(bytes.NewReader(rawProfiles))
+		if err := dec.Decode(&items); err != nil {
+			return nil, fail(CodeMalformed, "head profiles array: %v", err)
+		}
+		for _, item := range items {
+			if _, err := headObject(item, []string{"name", "path", "digest", "size"}, nil); err != nil {
 				return nil, err
 			}
 		}

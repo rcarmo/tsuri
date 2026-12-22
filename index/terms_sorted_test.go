@@ -23,7 +23,7 @@ func TestSortedTermsCanonical(t *testing.T) {
 		docs[i].Analysis.Terms = append(docs[i].Analysis.Terms,
 			analysis.Term{Key: "w:rare", Surface: "café", Position: 1, Weight: 72, Origin: "heading", Kind: analysis.KindWord})
 	}
-	want, err := BuildTerms(context.Background(), "en", "body", docs)
+	want, err := BuildTerms(context.Background(), "en", 0, docs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +99,7 @@ func TestSortedTermsRemoveExhaustedFinalRuns(t *testing.T) {
 	batch := (len(rows) + 1) / 2
 	lastID := rows[len(rows)-1].ID
 	observedRuns := -1
-	ctx := ObservePostings(context.Background(), func(_ string, _ string, id uint32) {
+	ctx := ObservePostings(context.Background(), func(_ string, _ uint8, id uint32) {
 		if id != lastID || observedRuns >= 0 {
 			return
 		}
@@ -132,7 +132,7 @@ func TestSortedTermsRetirementFailure(t *testing.T) {
 	rows := occurrences(largeTerms(1000))
 	removed := false
 	var removeErr error
-	ctx := ObservePostings(context.Background(), func(_ string, _ string, id uint32) {
+	ctx := ObservePostings(context.Background(), func(_ string, _ uint8, id uint32) {
 		if id != rows[0].ID || removed {
 			return
 		}

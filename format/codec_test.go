@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 	"sync"
 	"testing"
 )
@@ -36,7 +35,7 @@ func goldens(t *testing.T) []golden {
 	if err = json.Unmarshal(b, &suite); err != nil {
 		t.Fatal(err)
 	}
-	if suite.Format != "tsuri-format-2" || len(suite.Cases) < 80 {
+	if suite.Format != "tsuri-format-3" || len(suite.Cases) < 80 {
 		t.Fatal("incomplete independent fixtures")
 	}
 	return suite.Cases
@@ -121,7 +120,7 @@ func TestSC025IndependentGoldens(t *testing.T) {
 			}
 		})
 	}
-	for _, k := range []Kind{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 64, 65, 66} {
+	for _, k := range []Kind{1, 2, 3, 4, 5, 6, 7, 8, 9, 10} {
 		if !kinds[k] {
 			t.Errorf("kind %d has no valid independent fixture", k)
 		}
@@ -137,7 +136,6 @@ func TestSC025EncodeRejectsInvalid(t *testing.T) {
 		{"UTF8", Fragment{URL: "/", Title: string([]byte{255})}, CodeMalformed},
 		{"URL", Fragment{URL: "//evil/"}, CodeInvalid},
 		{"empty leaf", TermLeaf{Analyser: Analyser, Profile: "en"}, CodeInvalid},
-		{"bad interval", IntervalLeaf{Rows: []IntervalRow{{Digest: Digest(strings.Repeat("a", 64)), Intervals: []Interval{{Added: 2, Released: 1}}}}}, CodeInvalid},
 	}
 	for _, tt := range cases {
 		t.Run(tt.name, func(t *testing.T) {

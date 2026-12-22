@@ -69,7 +69,7 @@ func TestObjectIndependentCodecGoldens(t *testing.T) {
 
 func TestObjectCancellationTokensAndCachedContext(t *testing.T) {
 	ctx := context.Background()
-	for _, stage := range []string{"before-need", "after-supply", "before-finish", "fetch-error", "exhausted-token", "cached-parent", "cached-descriptor", "private-context", "foreign-engine"} {
+	for _, stage := range []string{"before-need", "after-supply", "before-finish", "fetch-error", "exhausted-token", "cached-parent", "cached-descriptor", "foreign-engine"} {
 		t.Run(stage, func(t *testing.T) {
 			e, f, ds := objectFixture(t)
 			q := e.beginRequest()
@@ -135,9 +135,6 @@ func TestObjectCancellationTokensAndCachedContext(t *testing.T) {
 				if len(f.requests) != 0 {
 					t.Fatal("cached descriptor conflict fetched")
 				}
-			case "private-context":
-				_, err = q.recordCursor(ds[1], format.Context{Private: true}, nil).run(ctx)
-				want = format.CodeDescriptor
 			case "foreign-engine":
 				n := objectNeed(t, c)
 				other, _, otherds := objectFixture(t)
@@ -206,22 +203,19 @@ func TestObjectRecordByteAccounting(t *testing.T) {
 	if got := recordBytes(r); got != want {
 		t.Fatalf("fragment bytes=%d want=%d", got, want)
 	}
-	root := format.Root{Entries: []format.Entry{{Low: format.TextKey("a"), High: format.TextKey("z"), Child: format.Descriptor{Digest: "digest"}, Aggregate: make([]uint64, 1, 3)}}}
+	root := format.Root{Entries: []format.Entry{{Low: format.TextKey("a"), High: format.TextKey("z"), Child: format.Descriptor{Digest: "digest"}}}}
 	n := &format.Node{Entries: root.Entries}
-	want = int64(unsafe.Sizeof(*n)) + int64(unsafe.Sizeof(format.Entry{})) + 8 + 3*8
+	want = int64(unsafe.Sizeof(*n)) + int64(unsafe.Sizeof(format.Entry{})) + 8
 	if got := recordBytes(n); got != want {
 		t.Fatalf("node bytes=%d want=%d", got, want)
 	}
-	if recordBytes(&format.Manifest{}) != -1 || recordBytes(&format.DocLeaf{}) != -1 {
-		t.Fatal("metadata/private record admitted into object cache")
+	if recordBytes(&format.Manifest{}) != -1 {
+		t.Fatal("top-level manifest admitted into object cache")
 	}
 	if err := format.CheckContext((*format.Fragment)(nil), format.Context{}); format.CodeOf(err) != format.CodeInvalid {
 		t.Fatalf("nil cached record=%v", err)
 	}
-	if err := format.CheckContext(&format.DocLeaf{}, format.Context{}); format.CodeOf(err) != format.CodeDescriptor {
-		t.Fatalf("private cached record=%v", err)
-	}
-	if err := format.CheckContext(format.StatsLeaf{Profile: "en"}, format.Context{Profile: "pt"}); format.CodeOf(err) != format.CodeInvalid {
+	if err := format.CheckContext(format.SortLeaf{Profile: "en"}, format.Context{Profile: "pt"}); format.CodeOf(err) != format.CodeInvalid {
 		t.Fatalf("non-decoded record bypassed context checking: %v", err)
 	}
 }

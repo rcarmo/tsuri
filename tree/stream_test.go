@@ -23,9 +23,9 @@ func streamItems(items []Item) func() (Item, bool, error) {
 }
 
 func TestStreamAllRoles(t *testing.T) {
-	for _, role := range []format.Role{1, 2, 3, 4, 5, 6, 7, 64, 65, 66} {
+	for _, role := range []format.Role{1, 2, 3, 4, 5, 6} {
 		t.Run(fmt.Sprint(role), func(t *testing.T) {
-			c := Collection{Role: role, Context: format.Context{Private: role >= format.RoleDocs, Analyser: format.Analyser, Profile: "en", Field: "body", Key: "term", Value: "fish"}, FieldCount: 3, SortType: 1}
+			c := Collection{Role: role, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "0", Key: "term", Value: "fish"}, SortType: 1}
 			if role == format.RoleTerms {
 				c.Context.Field = ""
 			}

@@ -27,10 +27,15 @@ func copyDifferential[T any](t *testing.T, value T) T {
 func cloneDifferentialManifest(m *format.Manifest) *format.Manifest {
 	out := *m
 	out.Profiles = slices.Clone(m.Profiles)
-	for i := range out.Profiles {
-		out.Profiles[i].Fields = slices.Clone(m.Profiles[i].Fields)
-	}
 	return &out
+}
+func cloneDifferentialProfiles(in map[string]format.ProfileIndex) map[string]format.ProfileIndex {
+	out := make(map[string]format.ProfileIndex, len(in))
+	for k, v := range in {
+		v.Fields = slices.Clone(v.Fields)
+		out[k] = v
+	}
+	return out
 }
 
 func TestDifferentialReviewedMismatches(t *testing.T) {
@@ -87,8 +92,18 @@ func TestDifferentialReviewedMismatches(t *testing.T) {
 		{"non-finite score", "A-SC011-002", func(w *differentialWorld) { o := w.left[positive]; o.Rows[0].Score = math.NaN(); w.left[positive] = o }, (*differentialWorld).scoresAgree},
 		{"score tolerance", "A-SC011-002", func(w *differentialWorld) { o := w.left[positive]; o.Rows[0].Score *= 2; w.left[positive] = o }, (*differentialWorld).scoresAgree},
 		{"zero text score", "A-SC011-002", func(w *differentialWorld) { o := w.left[positive]; o.Rows[0].Score = 0; w.left[positive] = o }, (*differentialWorld).scoresAgree},
-		{"profile words", "A-SC011-003", func(w *differentialWorld) { w.incr.manifest.Profiles[0].Fields[0].TotalWords++ }, (*differentialWorld).statisticsLive},
-		{"field documents", "A-SC011-003", func(w *differentialWorld) { w.incr.manifest.Profiles[0].Fields[0].Documents++ }, (*differentialWorld).statisticsLive},
+		{"profile words", "A-SC011-003", func(w *differentialWorld) {
+			p := w.incr.profiles[w.incr.manifest.Profiles[0].Name]
+			p.Fields = slices.Clone(p.Fields)
+			p.Fields[0].TotalWords++
+			w.incr.profiles[p.Name] = p
+		}, (*differentialWorld).statisticsLive},
+		{"field documents", "A-SC011-003", func(w *differentialWorld) {
+			p := w.incr.profiles[w.incr.manifest.Profiles[0].Name]
+			p.Fields = slices.Clone(p.Fields)
+			p.Fields[0].Documents++
+			w.incr.profiles[p.Name] = p
+		}, (*differentialWorld).statisticsLive},
 		{"profile documents", "A-SC011-003", func(w *differentialWorld) { w.incr.manifest.Profiles[0].Documents++ }, (*differentialWorld).statisticsLive},
 		{"live key count", "A-SC011-003", func(w *differentialWorld) { delete(w.incr.ids, "p1") }, (*differentialWorld).statisticsLive},
 		{"same IDs", "A-SC011-004", func(w *differentialWorld) { w.incr.ids = w.full.ids }, (*differentialWorld).registriesDiffer},
@@ -103,6 +118,8 @@ func TestDifferentialReviewedMismatches(t *testing.T) {
 			w.left = copyDifferential(t, base.left)
 			w.right = copyDifferential(t, base.right)
 			incr.ids = copyDifferential(t, base.incr.ids)
+			incr.manifest = cloneDifferentialManifest(base.incr.manifest)
+			incr.profiles = cloneDifferentialProfiles(base.incr.profiles)
 			full.ids = copyDifferential(t, base.full.ids)
 			incr.registry = copyDifferential(t, base.incr.registry)
 			full.registry = copyDifferential(t, base.full.registry)

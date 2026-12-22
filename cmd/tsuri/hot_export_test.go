@@ -47,37 +47,16 @@ func TestHotFullExportClosure(t *testing.T) {
 			postings++
 		}
 	}
-	var statsPaths []string
-	leaves := 0
-	var walkStats func(format.Descriptor)
-	walkStats = func(descriptor format.Descriptor) {
-		statsPaths = append(statsPaths, descriptor.Path())
-		object, ok := objects[descriptor.Digest]
-		if !ok {
-			t.Fatal("missing statistics dependency")
-		}
-		record, err := format.DecodeRecord(object.Stored, descriptor, format.Context{})
-		if err != nil {
-			t.Fatal(err)
-		}
-		switch value := record.(type) {
-		case *format.Node:
-			for _, entry := range value.Entries {
-				walkStats(entry.Child)
-			}
-		case *format.StatsLeaf:
-			leaves++
-		default:
-			t.Fatalf("unexpected statistics record: %T", record)
+	var profilePaths []string
+	for _, pref := range generation.Manifest.Profiles {
+		profilePaths = append(profilePaths, pref.Index.Path())
+		pi := generation.ProfileIndexes[pref.Name]
+		for _, entry := range pi.Terms.Entries {
+			profilePaths = append(profilePaths, entry.Child.Path())
 		}
 	}
-	for _, profile := range generation.Manifest.Profiles {
-		for _, entry := range profile.Stats.Entries {
-			walkStats(entry.Child)
-		}
-	}
-	if leaves < 2 || postings < 2 {
-		t.Fatalf("fixture needs actual chunked routes: stats=%d postings=%d", leaves, postings)
+	if postings < 1 || len(profilePaths) < 2 {
+		t.Fatalf("fixture needs chunked postings and profile routes: routes=%d postings=%d", len(profilePaths), postings)
 	}
 	output, err := index.NewOutput(ctx, generation, nil, nil)
 	if err != nil {
@@ -98,7 +77,7 @@ func TestHotFullExportClosure(t *testing.T) {
 	if !slices.Equal(before, after) || len(after) != len(generation.Objects)+1 {
 		t.Fatalf("export closure source%d destination%d", len(before), len(after))
 	}
-	for _, path := range statsPaths {
+	for _, path := range profilePaths {
 		if !slices.Contains(after, path) {
 			t.Fatalf("export omitted statistics dependency: %s", path)
 		}

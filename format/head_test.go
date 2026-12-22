@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const headVector = `{"schema":"tsuri-head-v1","format_major":2,"manifest":{"path":"manifests/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.cbor.gz","digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","size":123},"client":{"path":"client/0123456789abcdef/tsuri.js","digest":"abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789","size":456}}`
+const headVector = `{"schema":"tsuri-head-v1","format_major":3,"manifest":{"path":"manifests/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.cbor.gz","digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","size":123},"client":{"path":"client/0123456789abcdef/tsuri.js","digest":"abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789","size":456}}`
 
 func headFixture() Head {
 	return Head{Schema: HeadSchema, FormatMajor: Major, Manifest: FileRef{Path: "manifests/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.cbor.gz", Digest: Digest("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"), Size: 123}, Client: &FileRef{Path: "client/0123456789abcdef/tsuri.js", Digest: Digest("abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789"), Size: 456}}
@@ -24,7 +24,7 @@ func TestHeadCanonicalVector(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(head, &want) {
 		t.Fatal("decoded head differs", head, err)
 	}
-	reordered := ` { "client": { "size":456, "digest":"abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", "path":"client/0123456789abcdef/tsuri.js" }, "manifest": {"size":123,"digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","path":"manifests/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.cbor.gz"}, "format_major":2, "schema":"tsuri-head-v1" } `
+	reordered := ` { "client": { "size":456, "digest":"abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789", "path":"client/0123456789abcdef/tsuri.js" }, "manifest": {"size":123,"digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","path":"manifests/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.cbor.gz"}, "format_major":3, "schema":"tsuri-head-v1" } `
 	head, err = DecodeHead([]byte(reordered))
 	if err != nil || !reflect.DeepEqual(head, &want) {
 		t.Fatal("property order changed head", err)
@@ -62,17 +62,17 @@ func TestHeadRejectsInvalid(t *testing.T) {
 		{"utf8", replace("tsuri-head-v1", string([]byte{255})), CodeMalformed},
 		{"empty", "", CodeMalformed}, {"null", "null", CodeMalformed}, {"array", "[]", CodeMalformed},
 		{"schema", replace("tsuri-head-v1", "other"), CodeUnsupportedSchema},
-		{"schema-first", strings.Replace(replace("tsuri-head-v1", "other"), `"format_major":2`, `"format_major":2,"x":0`, 1), CodeMalformed},
-		{"major", replace(`"format_major":2`, `"format_major":3`), CodeUnsupportedMajor},
-		{"schema-before-major", strings.Replace(replace("tsuri-head-v1", "other"), `"format_major":2`, `"format_major":3`, 1), CodeUnsupportedSchema},
-		{"major-before-reference", strings.Replace(replace(`"format_major":2`, `"format_major":3`), "manifests/", "objects/", 1), CodeUnsupportedMajor},
+		{"schema-first", strings.Replace(replace("tsuri-head-v1", "other"), `"format_major":3`, `"format_major":3,"x":0`, 1), CodeMalformed},
+		{"major", replace(`"format_major":3`, `"format_major":2`), CodeUnsupportedMajor},
+		{"schema-before-major", strings.Replace(replace("tsuri-head-v1", "other"), `"format_major":3`, `"format_major":2`, 1), CodeUnsupportedSchema},
+		{"major-before-reference", strings.Replace(replace(`"format_major":3`, `"format_major":2`), "manifests/", "objects/", 1), CodeUnsupportedMajor},
 		{"nested-shape-before-schema", strings.Replace(replace("tsuri-head-v1", "other"), `"size":123`, `"size":"123"`, 1), CodeMalformed},
-		{"negative-major", replace(`"format_major":2`, `"format_major":-1`), CodeMalformed},
-		{"fractional-major", replace(`"format_major":2`, `"format_major":2.0`), CodeMalformed},
-		{"overflow-major", replace(`"format_major":2`, `"format_major":4294967296`), CodeMalformed},
-		{"null-major", replace(`"format_major":2`, `"format_major":null`), CodeMalformed},
-		{"missing-major", replace(`"format_major":2,`, ``), CodeMalformed},
-		{"unknown", replace(`"format_major":2`, `"format_major":2,"x":1`), CodeMalformed},
+		{"negative-major", replace(`"format_major":3`, `"format_major":-1`), CodeMalformed},
+		{"fractional-major", replace(`"format_major":3`, `"format_major":3.0`), CodeMalformed},
+		{"overflow-major", replace(`"format_major":3`, `"format_major":4294967296`), CodeMalformed},
+		{"null-major", replace(`"format_major":3`, `"format_major":null`), CodeMalformed},
+		{"missing-major", replace(`"format_major":3,`, ``), CodeMalformed},
+		{"unknown", replace(`"format_major":3`, `"format_major":3,"x":1`), CodeMalformed},
 		{"duplicate", replace(`"schema":`, `"schema":"tsuri-head-v1","schema":`), CodeMalformed},
 		{"escaped-duplicate", replace(`"schema":`, `"\u0073chema":"tsuri-head-v1","schema":`), CodeMalformed},
 		{"duplicate-nested", replace(`"size":123`, `"size":123,"size":123`), CodeMalformed},
@@ -89,7 +89,7 @@ func TestHeadRejectsInvalid(t *testing.T) {
 		{"client-path", replace("client/0123456789abcdef/tsuri.js", "client/0123456789ABCDEF/tsuri.js"), CodeInvalid},
 		{"client-traversal", replace("client/0123456789abcdef/tsuri.js", "client/../tsuri.js"), CodeInvalid},
 		{"null-client", headVector[:strings.Index(headVector, `,"client":`)] + `,"client":null}`, CodeMalformed},
-		{"null-manifest", `{"schema":"tsuri-head-v1","format_major":2,"manifest":null}`, CodeMalformed},
+		{"null-manifest", `{"schema":"tsuri-head-v1","format_major":3,"manifest":null}`, CodeMalformed},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -100,7 +100,7 @@ func TestHeadRejectsInvalid(t *testing.T) {
 		})
 	}
 	for _, change := range []func(*Head){
-		func(h *Head) { h.Schema = "other" }, func(h *Head) { h.FormatMajor = 3 },
+		func(h *Head) { h.Schema = "other" }, func(h *Head) { h.FormatMajor = 2 },
 		func(h *Head) { h.Manifest.Size = 0 }, func(h *Head) { h.Manifest.Size = MaxManifestStoredSize + 1 },
 		func(h *Head) { h.Manifest.Digest = "bad" }, func(h *Head) { h.Manifest.Path = "objects/other" },
 		func(h *Head) { h.Client.Path = "https://foreign/tsuri.js" }, func(h *Head) { h.Client.Digest = "BAD" },

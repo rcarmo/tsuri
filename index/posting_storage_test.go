@@ -11,8 +11,6 @@ import (
 	"gitea.local/rcarmo/tsuri/format"
 )
 
-// postingAssemblyStorage uses the same canonical collector and row assembler as
-// BuildTerms. Tree construction and envelope compression are measured separately.
 func postingAssemblyStorage(ctx context.Context, docs []FieldDocument) ([]format.Term, error) {
 	groups, err := collectFieldTerms(ctx, "en", docs)
 	if err != nil {
@@ -20,7 +18,7 @@ func postingAssemblyStorage(ctx context.Context, docs []FieldDocument) ([]format
 	}
 	rows := make([]format.Term, 0, len(groups))
 	for _, key := range mapKeys(groups) {
-		row, objects, err := assembleTerm(ctx, "en", "body", key, groups[key])
+		row, objects, err := assembleTerm(ctx, "en", 0, key, groups[key])
 		if err != nil {
 			return nil, err
 		}
@@ -57,13 +55,16 @@ func TestPostingAssemblyStorage(t *testing.T) {
 		}
 	})
 	if len(rows) != 199 {
-		t.Fatalf("A-SC029-054 keys%d;want199", len(rows))
+		t.Fatalf("keys %d; want 199", len(rows))
 	}
 	occurrences := 0
 	for _, row := range rows {
 		var key int
 		if _, err := fmt.Sscanf(row.Key, "word%d", &key); err != nil || key < 0 || key >= 199 {
-			t.Fatalf("A-SC029-054 unexpected key%q", row.Key)
+			t.Fatalf("unexpected key %q", row.Key)
+		}
+		if len(row.Surfaces) != 0 {
+			t.Fatalf("expected empty surfaces when Surface == Key: %+v", row.Surfaces)
 		}
 		wantDF := 0
 		for id := 0; id < 100; id++ {
@@ -72,28 +73,28 @@ func TestPostingAssemblyStorage(t *testing.T) {
 			}
 		}
 		if row.DF != uint32(wantDF) || len(row.Body.Postings) != wantDF {
-			t.Fatalf("A-SC029-054 DF key%s got%d/%d want%d", row.Key, row.DF, len(row.Body.Postings), wantDF)
+			t.Fatalf("DF key %s got %d/%d want %d", row.Key, row.DF, len(row.Body.Postings), wantDF)
 		}
 		id := uint32(0)
 		for _, p := range row.Body.Postings {
 			id += p.DocDelta
 			pos := key - int(id)
-			if id >= 100 || pos < 0 || pos >= 100 || p.WordCount != 100 || !reflect.DeepEqual(p.Surfaces, []string{row.Key}) || len(p.Runs) != 1 {
-				t.Fatalf("A-SC029-054 lost posting key%s id%d: %+v", row.Key, id, p)
+			if id >= 100 || pos < 0 || pos >= 100 || len(p.Runs) != 1 {
+				t.Fatalf("lost posting key %s id %d: %+v", row.Key, id, p)
 			}
 			r := p.Runs[0]
 			if r.Weight != 24 || r.Flags != format.OriginBody|format.KindWord || r.Surface != 0 || !reflect.DeepEqual(r.Positions, []uint32{uint32(pos)}) {
-				t.Fatalf("A-SC029-054 changed occurrence%s/%d: %+v", row.Key, id, r)
+				t.Fatalf("changed occurrence %s/%d: %+v", row.Key, id, r)
 			}
 			occurrences++
 		}
 	}
 	if occurrences != 10000 || !reflect.DeepEqual(docs, before) {
-		t.Fatalf("A-SC029-054 occurrences%d or mutated input", occurrences)
+		t.Fatalf("occurrences %d or mutated input", occurrences)
 	}
 	t.Logf("canonical assembly %d bytes/op", measured.AllocedBytesPerOp())
 	if measured.AllocedBytesPerOp() > 4<<20 {
-		t.Fatalf("A-SC029-054 assembly allocated%d;want<=4MiB", measured.AllocedBytesPerOp())
+		t.Fatalf("assembly allocated %d; want <= 4 MiB", measured.AllocedBytesPerOp())
 	}
 }
 
@@ -110,18 +111,18 @@ func TestPostingDistinctDocumentStorage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 1 || rows[0].Key != "heron" || rows[0].DF != 3 || len(rows[0].Body.Postings) != 3 || cap(rows[0].Body.Postings) != 3 {
-		t.Fatalf("A-SC029-056 distinct posting capacity: %+v", rows)
+	if len(rows) != 1 || rows[0].Key != "heron" || len(rows[0].Surfaces) != 0 || rows[0].DF != 3 || len(rows[0].Body.Postings) != 3 || cap(rows[0].Body.Postings) != 3 {
+		t.Fatalf("distinct posting capacity: %+v", rows)
 	}
 	id := uint32(0)
 	for i, p := range rows[0].Body.Postings {
 		id += p.DocDelta
-		if id != []uint32{3, 9, 20}[i] || p.WordCount != 3 || !reflect.DeepEqual(p.Surfaces, []string{"heron"}) || len(p.Runs) != 1 {
-			t.Fatalf("A-SC029-056 row%d %+v", i, p)
+		if id != []uint32{3, 9, 20}[i] || len(p.Runs) != 1 {
+			t.Fatalf("row %d %+v", i, p)
 		}
 		r := p.Runs[0]
 		if r.Weight != 24 || r.Flags != format.OriginBody|format.KindWord || r.Surface != 0 || !reflect.DeepEqual(r.Positions, []uint32{0, 1, 1}) {
-			t.Fatalf("A-SC029-056 occurrences%+v", r)
+			t.Fatalf("occurrences %+v", r)
 		}
 	}
 }

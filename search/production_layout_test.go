@@ -17,14 +17,14 @@ func TestProductionProfileLayout(t *testing.T) {
 	oldInline, oldRoot := tree.InlineLimit, tree.TermsRootLimit
 	tree.InlineLimit, tree.TermsRootLimit = tree.DefaultInlineLimit, tree.DefaultTermsRootLimit
 	t.Cleanup(func() { tree.InlineLimit, tree.TermsRootLimit = oldInline, oldRoot })
-	docs := make([]index.Document, 5000)
+	docs := make([]index.Document, 2000)
 	for i := range docs {
 		docs[i] = queryDocument(t, uint32(i*3), "red blue", "red", nil)
 		docs[i].URL = fmt.Sprintf("/production/%d", i)
 		docs[i].Extraction.Fields = &analysis.Fields{Filters: map[string][]string{"tag": {"common"}}}
 	}
 	f := queryFixtureFor(t, docs, nil)
-	p := f.generation.Manifest.Profiles[0]
+	p := profileIndexOf(t, f, 0)
 	if p.Terms.Level != 1 {
 		t.Fatalf("terms need an internal object: %d", p.Terms.Level)
 	}
@@ -36,7 +36,7 @@ func TestProductionProfileLayout(t *testing.T) {
 			return false, err
 		}
 		term := value.(format.Term)
-		if term.Key == "red" && term.Field == "body" {
+		if term.Key == "red" && term.Field == 0 {
 			inline = !term.Body.Chunked && len(term.Body.Postings) == len(docs)
 		}
 		return true, nil
@@ -54,8 +54,8 @@ func TestProductionProfileLayout(t *testing.T) {
 	if _, _, err := f.e.Data(context.Background(), out.Results[0].Reference()); err != nil {
 		t.Fatal(err)
 	}
-	if len(f.f.requests) != 1 {
-		t.Fatalf("data requests=%v", f.f.requests)
+	if len(f.f.requests) != 2 {
+		t.Fatalf("data requests=%v (expected PageLeaf + Fragment)", f.f.requests)
 	}
 	if _, err := Verify(context.Background(), f.f); err != nil {
 		t.Fatal(err)

@@ -17,7 +17,7 @@ func occurrences(docs []FieldDocument) []TermOccurrence {
 	var rows []TermOccurrence
 	for _, d := range docs {
 		for _, term := range d.Analysis.Terms {
-			rows = append(rows, TermOccurrence{ID: d.ID, WordCount: d.Analysis.WordCount, Field: "body", Term: term})
+			rows = append(rows, TermOccurrence{ID: d.ID, WordCount: d.Analysis.WordCount, Field: 0, Term: term})
 		}
 	}
 	sort.SliceStable(rows, func(i, j int) bool {
@@ -52,7 +52,7 @@ func TestStreamTermsCanonical(t *testing.T) {
 					analysis.Term{Key: "w:common", Surface: "common", Position: 0, Weight: 24, Origin: "body", Kind: analysis.KindWord},
 					analysis.Term{Key: "w:common", Surface: "comum", Position: 2, Weight: 24, Origin: "attribute", Kind: analysis.KindCompound, Variant: true})
 			}
-			want, err := BuildTerms(context.Background(), "en", "body", docs)
+			want, err := BuildTerms(context.Background(), "en", 0, docs)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -81,15 +81,20 @@ func TestStreamTermsCanonical(t *testing.T) {
 }
 
 func TestStreamTermsInlineBoundary(t *testing.T) {
-	documents := largeTerms(215)
-	for i := range 7 {
-		documents[i].Analysis.WordCount = 24
+	saved := tree.InlineLimit
+	tree.InlineLimit = 4096
+	defer func() { tree.InlineLimit = saved }()
+
+	documents := largeTerms(409)
+	for i := range 2 {
+		documents[i].Analysis.WordCount = 25
 	}
+	documents[0].Analysis.Terms[0].Position = 24
 	for _, chunked := range []bool{false, true} {
 		if chunked {
-			documents[7].Analysis.WordCount = 24
+			documents[1].Analysis.Terms[0].Position = 24
 		}
-		want, err := BuildTerms(context.Background(), "en", "body", documents)
+		want, err := BuildTerms(context.Background(), "en", 0, documents)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -177,7 +182,7 @@ func TestStreamTermsFailures(t *testing.T) {
 	}{
 		{name: "profile", profile: "", source: occurrenceSource(rows), code: format.CodeInvalid},
 		{name: "order", profile: "en", source: occurrenceSource(bad(func(r []TermOccurrence) { r[1], r[2] = r[2], r[1] })), code: format.CodeOrder},
-		{name: "word count", profile: "en", source: occurrenceSource([]TermOccurrence{rows[0], {ID: rows[0].ID, WordCount: 3, Field: "body", Term: rows[0].Term}}), code: format.CodeInvalid},
+		{name: "word count", profile: "en", source: occurrenceSource([]TermOccurrence{rows[0], {ID: rows[0].ID, WordCount: 3, Field: 0, Term: rows[0].Term}}), code: format.CodeInvalid},
 		{name: "position", profile: "en", source: occurrenceSource(bad(func(r []TermOccurrence) { r[0].Term.Position = 2 })), code: format.CodeInvalidSpan},
 		{name: "flags", profile: "en", source: occurrenceSource(bad(func(r []TermOccurrence) { r[0].Term.Origin = "bad" })), code: format.CodeInvalid},
 		{name: "source", profile: "en", source: func() (TermOccurrence, bool, error) { return TermOccurrence{}, false, sentinel }, want: sentinel},

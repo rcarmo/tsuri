@@ -32,9 +32,9 @@ func mixedPostingFixture(t testing.TB) *queryFixture {
 	f := queryFixtureFor(t, docs, nil)
 	terms := map[string]bool{}
 	c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
-	for _, row := range auditRows(t, f, c, f.generation.Manifest.Profiles[0].Terms) {
+	for _, row := range auditRows(t, f, c, profileIndexOf(t, f, 0).Terms) {
 		term := row.(format.Term)
-		if term.Field != "body" {
+		if term.Field != 0 {
 			continue
 		}
 		terms[term.Key] = term.Body.Chunked
@@ -97,7 +97,7 @@ func TestMixedPostingQuery(t *testing.T) {
 					chunks := 0
 					for _, n := range f.f.requests {
 						switch kinds[n.Path] {
-						case format.KindNode, format.KindTermLeaf:
+						case format.KindProfileIndex, format.KindNode, format.KindTermLeaf:
 						case format.KindPostingChunk:
 							chunks++
 						default:
@@ -128,7 +128,7 @@ type postingRouteFixture struct {
 func canonicalPostingFixture(t *testing.T) *postingRouteFixture {
 	t.Helper()
 	e, f, _ := objectFixture(t)
-	c := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "body", Key: "common"}}
+	c := tree.Collection{Role: format.RolePostings, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "0", Key: "common"}}
 	var items []tree.Item
 	var rows []format.Posting
 	for i := range 4000 {
@@ -145,18 +145,16 @@ func canonicalPostingFixture(t *testing.T) *postingRouteFixture {
 				positions[p] = 1
 			}
 		}
-		row := format.Posting{DocDelta: id, WordCount: 64, Surfaces: []string{"common"}, Runs: []format.Run{{Weight: 24, Positions: positions}}}
-		item, err := c.Item(row)
+		dp := format.DocPosting{DocID: id, Runs: []format.DocRun{{Weight: 24, Surface: "common", Positions: positions}}}
+		item, err := c.Item(dp)
 		if err != nil {
 			t.Fatal(err)
 		}
-		absolute := row
-		absolute.Runs = append([]format.Run(nil), row.Runs...)
-		absolute.Runs[0].Positions = make([]uint32, 64)
-		for p := range absolute.Runs[0].Positions {
-			absolute.Runs[0].Positions[p] = uint32(p)
+		absPos := make([]uint32, 64)
+		for p := range absPos {
+			absPos[p] = uint32(p)
 		}
-		rows = append(rows, absolute)
+		rows = append(rows, format.Posting{DocDelta: id, Runs: []format.Run{{Weight: 24, Positions: absPos}}})
 		items = append(items, item)
 	}
 	built, err := tree.Build(context.Background(), c, items)
@@ -386,7 +384,19 @@ func TestPostingMatcherLateFailure(t *testing.T) {
 		paths := postingRouteOracle(f, 0, ^uint32(0))
 		last := paths[len(paths)-1]
 		collection := tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}
-		item, err := collection.Item(format.Term{Key: "common", Field: "body", DF: 4000, Body: format.PostingBody{Chunked: true, Root: f.root}})
+		sDocs := make([]uint32, 4000)
+		sPrim := make([]uint32, 4000)
+		var prevID uint32
+		for i, r := range f.rows {
+			d := r.DocDelta
+			if i > 0 {
+				d -= prevID
+			}
+			prevID = r.DocDelta
+			sDocs[i] = d
+			sPrim[i] = 24 * 64
+		}
+		item, err := collection.Item(format.Term{Key: "common", Field: 0, DF: 4000, Body: format.PostingBody{Chunked: true, Root: f.root, SummaryDocs: sDocs, SummaryPrimary: sPrim, SummaryVariant: make([]uint32, 4000)}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -402,15 +412,14 @@ func TestPostingMatcherLateFailure(t *testing.T) {
 		f.f.files[last] = raw
 		f.e.options.CacheBytes = -1
 		q := f.e.beginRequest()
-		words := map[uint32]uint32{}
-		c, err := matcherFor(context.Background(), q, "en", testField{Field: format.Field{Name: "body", Documents: 4000, TotalWords: 4000 * 64}, Terms: built.Root}, matchClause{words: []analysis.QueryWord{matchWord("common")}}, &words)
+		c, err := matcherFor(context.Background(), q, "en", testField{Field: format.Field{Name: "body", Documents: 4000, TotalWords: 4000 * 64}, Terms: built.Root}, matchClause{words: []analysis.QueryWord{matchWord("common")}}, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		units, err := driveField(t, c, staged)
 		var typed *Error
-		if !errors.As(err, &typed) || typed.Code != format.CodeDigest || typed.Path != last || units != nil || len(words) == 0 || len(words) >= 4000 || q.live || len(q.seen) != 0 {
-			t.Fatalf("A-SC026-020: late failure=%v consumed%d", err, len(words))
+		if !errors.As(err, &typed) || typed.Code != format.CodeDigest || typed.Path != last || units != nil || q.live || len(q.seen) != 0 {
+			t.Fatalf("A-SC026-020: late failure=%v", err)
 		}
 		var got []string
 		for _, n := range f.f.requests {

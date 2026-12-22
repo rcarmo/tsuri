@@ -12,42 +12,30 @@ import (
 )
 
 func TestVerifyCanonicalAllRoles(t *testing.T) {
-	for _, role := range []format.Role{1, 2, 3, 4, 5, 6, 7, 64, 65, 66} {
-		c := Collection{Role: role, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "title", Key: "key", Value: "value"}, FieldCount: 2}
+	for _, role := range []format.Role{format.RoleTerms, format.RolePostings, format.RoleFilters, format.RoleMembers, format.RoleSorts, format.RolePages} {
+		c := Collection{Role: role, Context: format.Context{Analyser: format.Analyser, Profile: "en", Field: "0", Key: "key", Value: "value"}}
 		if role == format.RoleTerms {
 			c.Context.Field = ""
-		}
-		if role >= 64 {
-			c.Context.Private = true
 		}
 		items := make([]Item, 750)
 		for i := range items {
 			id := uint32(i * 1000000)
 			key := fmt.Sprintf("k%06d", i)
 			var value any
-			posting := format.Posting{DocDelta: id, WordCount: 2, Surfaces: []string{"key"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}
+			posting := format.DocPosting{DocID: id, Runs: []format.DocRun{{Weight: 24, Surface: "key", Positions: []uint32{0}}}}
 			switch role {
 			case format.RoleTerms:
-				posting.DocDelta = 0
-				value = format.Term{Key: key, Field: "body", DF: 1, Body: format.PostingBody{Postings: []format.Posting{posting}}}
+				value = format.Term{Key: key, Field: 0, DF: 1, Body: format.PostingBody{Postings: []format.Posting{{DocDelta: 0, Runs: []format.Run{{Weight: 24, Positions: []uint32{0}}}}}}}
 			case format.RolePostings:
 				value = posting
 			case format.RoleFilters:
 				value = format.Membership{Field: "tag", Value: key, Count: 1, Body: format.MemberBody{Docs: []uint32{0}}}
 			case format.RoleMembers:
 				value = id
-			case format.RoleStats:
-				value = format.StatRow{DocDelta: id, Fields: []format.FieldWords{{Field: 0, Words: 2}, {Field: 1, Words: 1}}}
-			case format.RoleValues:
-				value = format.ValueRow{DocDelta: id, URL: "/" + key, Fragment: format.Descriptor{Kind: format.KindFragment, Digest: format.Digest(fmt.Sprintf("%064x", i+1)), StoredSize: 100, DecodedSize: 120}}
 			case format.RoleSorts:
 				value = format.SortRow{DocDelta: id, Value: fmt.Sprint(i)}
-			case format.RoleDocs:
-				value = format.DocRecord{DocID: id, SourceKey: key, URL: "/" + key, Profile: "en", FieldKeys: []format.FieldKeys{{Field: "body"}, {Field: "title"}}, Fingerprint: format.Digest(fmt.Sprintf("%064x", i+1)), Fragment: format.Descriptor{Kind: format.KindFragment, Digest: format.Digest(fmt.Sprintf("%064x", i+1)), StoredSize: 100, DecodedSize: 120}}
-			case format.RoleKeys:
-				value = format.KeyRow{SourceKey: key, DocID: id}
-			case format.RoleIntervals:
-				value = format.IntervalRow{Digest: format.Digest(fmt.Sprintf("%064x", i+1)), Intervals: []format.Interval{{Added: 1}}}
+			case format.RolePages:
+				value = format.PageRow{DocDelta: id, Digest: format.Digest(strings.Repeat("a", 64)), StoredSize: 100, DecodedSize: 200}
 			}
 			var err error
 			items[i], err = c.Item(value)
@@ -76,7 +64,12 @@ func TestVerifyCanonicalInternalCuts(t *testing.T) {
 	c := keyCollection()
 	items := make([]Item, 12000)
 	for i := range items {
-		item, e := c.Item(format.KeyRow{SourceKey: fmt.Sprintf("%06d-%s", i, strings.Repeat("x", 1200)), DocID: uint32(i)})
+		item, e := c.Item(format.Membership{
+			Field: "tag",
+			Value: fmt.Sprintf("%06d-%s", i, strings.Repeat("x", 1200)),
+			Count: 1,
+			Body:  format.MemberBody{Docs: []uint32{uint32(i)}},
+		})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -92,8 +85,6 @@ func TestVerifyCanonicalInternalCuts(t *testing.T) {
 	if err = VerifyCanonical(context.Background(), objectSource(built.Objects), c, built.Root, nil); err != nil {
 		t.Fatal("valid tall tree", err)
 	}
-	// Recut the first two level-one nodes at a different boundary. All parent
-	// metadata and leaf payloads stay valid; only canonical node cuts differ.
 	records := map[format.Digest]format.Record{}
 	b := builder{ctx: context.Background(), collection: c, objects: map[format.Digest]Object{}}
 	for _, o := range built.Objects {
@@ -188,7 +179,12 @@ func FuzzVerifyCanonical(f *testing.F) {
 			if len(raw) > 0 {
 				v = raw[i%len(raw)]
 			}
-			item, e := c.Item(format.KeyRow{SourceKey: fmt.Sprintf("%06d-%s", i, strings.Repeat("x", int(width)+int(v))), DocID: uint32(i)})
+			item, e := c.Item(format.Membership{
+				Field: "tag",
+				Value: fmt.Sprintf("%06d-%s", i, strings.Repeat("x", int(width)+int(v))),
+				Count: 1,
+				Body:  format.MemberBody{Docs: []uint32{uint32(i)}},
+			})
 			if e != nil {
 				t.Fatal(e)
 			}

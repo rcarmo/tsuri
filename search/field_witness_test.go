@@ -59,8 +59,8 @@ func TestFieldReferenceValidationAndRetry(t *testing.T) {
 			case "weights":
 				bad.Locations[0].Weights = nil
 			case "missing-fragment":
-				page, _ := f.e.manifest.Profiles[0].PageOf(ref.DocID)
-				missing = page
+				pg, _ := lookupPageRow(t, f, 0, ref.DocID)
+				missing = pg.Fragment()
 				delete(f.f.files, missing.Path())
 			}
 			r, fragment, err := f.e.Data(ctx, bad)
@@ -86,20 +86,15 @@ func TestVerifySparsePunctuationMetadata(t *testing.T) {
 	a := queryDocument(t, 0, "heron", "", map[string]string{"description": "!!!"})
 	b := queryDocument(t, 7, "marsh", "", nil)
 	f := queryFixtureFor(t, []index.Document{a, b}, []string{"description"})
-	profile := f.e.manifest.Profiles[0]
+	profile := profileIndexOf(t, f, 0)
 	field := profile.Fields[2]
 	if field.Name != "meta:description" || field.Documents != 1 || field.TotalWords != 0 {
 		t.Fatalf("A-SC029-033 punctuation-only field: %+v", field)
 	}
 	for _, row := range auditRows(t, f, tree.Collection{Role: format.RoleTerms, Context: format.Context{Analyser: format.Analyser, Profile: "en"}}, profile.Terms) {
-		if row.(format.Term).Field == field.Name {
+		if row.(format.Term).Field == 2 {
 			t.Fatalf("A-SC029-033 punctuation-only field has term %+v", row)
 		}
-	}
-	rows := auditRows(t, f, tree.Collection{Role: format.RoleStats, FieldCount: uint32(len(profile.Fields)), Context: format.Context{Profile: "en"}}, profile.Stats)
-	want := []any{format.StatRow{DocDelta: 0, Fields: []format.FieldWords{{Field: 0, Words: 1}, {Field: 1, Words: 0}, {Field: 2, Words: 0}}}, format.StatRow{DocDelta: 7, Fields: []format.FieldWords{{Field: 0, Words: 1}, {Field: 1, Words: 0}}}}
-	if !reflect.DeepEqual(rows, want) {
-		t.Fatalf("A-SC029-033 sparse zero-length membership: %+v", rows)
 	}
 	paths, err := Verify(context.Background(), f.f)
 	if err != nil || len(paths) != len(f.generation.Objects)+1 {

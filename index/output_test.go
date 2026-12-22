@@ -48,7 +48,7 @@ func fixtureOutput(t testing.TB, revision uint64) (*Output, map[string][]byte) {
 		t.Fatal(err)
 	}
 	descriptor := generation.ManifestObject.Descriptor
-	head, err := format.EncodeHead(format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: format.FileRef{Path: descriptor.Path(), Digest: descriptor.Digest, Size: descriptor.StoredSize}, Client: client})
+	head, err := format.EncodeHead(format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: format.FileRef{Path: descriptor.Path(), Digest: descriptor.Digest, Size: descriptor.StoredSize}, Profiles: HeadProfiles(generation.Manifest.Profiles), Client: client})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -257,7 +257,7 @@ func TestOutputRejectsCorruptAndUnsafeFiles(t *testing.T) {
 }
 
 func TestOutputConstructionAndOwnership(t *testing.T) {
-	for _, kind := range []string{"missing", "surplus", "private", "private-node", "corrupt", "duplicate", "manifest-bytes", "manifest-model", "asset-missing", "asset-extra", "asset-corrupt", "entry"} {
+	for _, kind := range []string{"missing", "surplus", "unknown-kind", "corrupt", "duplicate", "manifest-bytes", "manifest-model", "asset-missing", "asset-extra", "asset-corrupt", "entry"} {
 		t.Run(kind, func(t *testing.T) {
 			generation, client, assets := outputFixture(t, 1)
 			switch kind {
@@ -274,16 +274,8 @@ func TestOutputConstructionAndOwnership(t *testing.T) {
 					t.Fatal(err)
 				}
 				generation.Objects = append(generation.Objects, tree.Object{Descriptor: descriptor, Stored: stored})
-			case "private":
-				generation.Objects[0].Descriptor.Kind = format.KindDocLeaf
-			case "private-node":
-				d := generation.Objects[0].Descriptor
-				d.Kind = format.KindDocLeaf
-				stored, descriptor, err := format.Encode(format.Node{Role: format.RoleDocs, Level: 1, Entries: []format.Entry{{Low: format.IDKey(0), High: format.IDKey(0), Child: d, Count: 1}}})
-				if err != nil {
-					t.Fatal(err)
-				}
-				generation.Objects = append(generation.Objects, tree.Object{Descriptor: descriptor, Stored: stored})
+			case "unknown-kind":
+				generation.Objects[0].Descriptor.Kind = 99
 			case "corrupt":
 				generation.Objects[0].Stored = bytes.Clone(generation.Objects[0].Stored)
 				generation.Objects[0].Stored[0] ^= 1
@@ -306,7 +298,7 @@ func TestOutputConstructionAndOwnership(t *testing.T) {
 			if err == nil || output != nil {
 				t.Fatal("invalid construction returned output", err)
 			}
-			if (kind == "private" || kind == "private-node") && format.CodeOf(err) != format.CodeDescriptor {
+			if kind == "unknown-kind" && format.CodeOf(err) != format.CodeDescriptor {
 				t.Fatal("private object was not rejected as a descriptor error", err)
 			}
 		})

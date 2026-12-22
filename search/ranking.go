@@ -5,6 +5,8 @@ import (
 	"math"
 	"slices"
 	"strings"
+
+	"gitea.local/rcarmo/tsuri/format"
 )
 
 const K1, B, BodyWeight = 1.2, 0.75, 24.0
@@ -148,10 +150,11 @@ func (c *QueryCursor) score(ctx context.Context, id uint32) (float64, error) {
 				continue
 			}
 			state := c.fields[field]
-			words, ok := state.words[id]
-			if !ok || words == 0 {
+			page, ok := format.PageInExpanded(c.pages, id)
+			if !ok || int(state.index) >= len(page.Words) || page.Words[state.index] == 0 {
 				return 0, failure(q.e.head.Manifest.Path, CodeInconsistent, "matching document has no field length")
 			}
+			words := page.Words[state.index]
 			avg := float64(state.field.TotalWords) / float64(state.field.Documents)
 			for _, unit := range units {
 				if err := q.guard(ctx); err != nil {
@@ -212,7 +215,7 @@ func (c *QueryCursor) materialise(ctx context.Context, ids []uint32, selected []
 		if err := q.guard(ctx); err != nil {
 			return Response{}, err
 		}
-		result, positions, err := materialiseTextResult(ctx, q, c.profile.Name, c.fields, c.matches, order, doc, &storage)
+		result, positions, err := materialiseTextResult(ctx, q, c.profile.Name, c.fields, c.pages, c.matches, order, doc, &storage)
 		if err != nil {
 			return Response{}, err
 		}
@@ -245,7 +248,8 @@ func resultFieldSize(clauses []queryClause, field int, id uint32) int {
 	}
 	return count
 }
-func materialiseTextResult(ctx context.Context, q *objectRequest, profile string, fields []queryField, clauses []queryClause, order []int, doc rankedDocument, storage *textResultStorage) (Result, int, error) {
+func materialiseTextResult(ctx context.Context, q *objectRequest, profile string, fields []queryField, pages []format.Page, clauses []queryClause, order []int, doc rankedDocument, storage *textResultStorage) (Result, int, error) {
+	page, _ := format.PageInExpanded(pages, doc.id)
 	result := Result{DocID: doc.id, Score: doc.score, profile: profile, generation: q.generation}
 	if len(storage.locations) != 0 {
 		result.Locations = storage.locations[:0]
@@ -294,7 +298,11 @@ func materialiseTextResult(ctx context.Context, q *objectRequest, profile string
 			n++
 		}
 		p, w := storage.take(n)
-		location := FieldLocation{Field: fields[field].field.Name, WordCount: fields[field].words[doc.id], Positions: p, Weights: w}
+		var wordCount uint32
+		if int(fields[field].index) < len(page.Words) {
+			wordCount = page.Words[fields[field].index]
+		}
+		location := FieldLocation{Field: fields[field].field.Name, WordCount: wordCount, Positions: p, Weights: w}
 		for i, hit := range hits[:n] {
 			location.Positions[i] = hit.position
 			location.Weights[i] = hit.value

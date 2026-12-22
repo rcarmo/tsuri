@@ -77,11 +77,11 @@ func TestDataColdRoutes(t *testing.T) {
 	f.e.resetObjects()
 	f.e.options.CacheBytes = -1
 	f.f.requests = nil
-	page, ok := f.e.manifest.Profiles[0].PageOf(ref.DocID)
-	if !ok {
-		t.Fatal("missing page")
+	prow, pagePaths := lookupPageRow(t, f, 0, ref.DocID)
+	want := map[string]bool{f.e.manifest.Profiles[0].Index.Path(): true, prow.Fragment().Path(): true}
+	for _, p := range pagePaths {
+		want[p] = true
 	}
-	want := map[string]bool{page.Path(): true}
 	step, err := driveData(t, f.e.BeginData(ref))
 	if err != nil || step.Fragment == nil {
 		t.Fatal(err)

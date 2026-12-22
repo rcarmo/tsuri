@@ -334,13 +334,46 @@ func (k *Key) readCBOR(r *valueReader) {
 		r.err = fail(CodeMalformed, "invalid key type")
 	}
 }
+func appendU32Slice(w *valueWriter, s []uint32) {
+	w.array(len(s))
+	for _, v := range s {
+		w.uint(uint64(v))
+	}
+}
+func readU32Slice(r *valueReader) []uint32 {
+	n := r.array()
+	if r.err != nil {
+		return nil
+	}
+	if r.preflight {
+		for i := 0; i < n; i++ {
+			_ = r.uint(32)
+			if r.err != nil {
+				return nil
+			}
+		}
+		return nil
+	}
+	out := make([]uint32, n)
+	for i := range out {
+		out[i] = uint32(r.uint(32))
+		if r.err != nil {
+			return nil
+		}
+	}
+	return out
+}
 func (b PostingBody) appendCBOR(w *valueWriter) {
-	w.array(2)
 	if b.Chunked {
+		w.array(5)
 		w.uint(1)
 		b.Root.appendCBOR(w)
+		appendU32Slice(w, b.SummaryDocs)
+		appendU32Slice(w, b.SummaryPrimary)
+		appendU32Slice(w, b.SummaryVariant)
 		return
 	}
+	w.array(2)
 	w.uint(0)
 	w.array(len(b.Postings))
 	for _, row := range b.Postings {
@@ -360,13 +393,16 @@ func (b PostingBody) validStrings() bool {
 }
 func (b *PostingBody) readCBOR(r *valueReader) {
 	*b = PostingBody{}
-	r.fixedArray(2)
+	arity := r.array()
+	if r.err != nil {
+		return
+	}
 	tag := r.uint(8)
 	if r.err != nil {
 		return
 	}
-	switch tag {
-	case 0:
+	switch {
+	case tag == 0 && arity == 2:
 		n := r.array()
 		if r.err != nil {
 			return
@@ -388,11 +424,16 @@ func (b *PostingBody) readCBOR(r *valueReader) {
 				return
 			}
 		}
-	case 1:
+	case tag == 1 && arity == 5:
 		b.Chunked = true
 		b.Root.readCBOR(r)
-	default:
+		b.SummaryDocs = readU32Slice(r)
+		b.SummaryPrimary = readU32Slice(r)
+		b.SummaryVariant = readU32Slice(r)
+	case tag > 1:
 		r.err = fail(CodeInvalid, "unknown body tag")
+	default:
+		r.err = fail(CodeMalformed, "record array length")
 	}
 }
 func (b MemberBody) appendCBOR(w *valueWriter) {
@@ -467,4 +508,226 @@ func bodyParts(raw []byte) (uint8, []byte, error) {
 		return 0, nil, fail(CodeInvalid, "unknown body tag")
 	}
 	return uint8(tag), raw[start:r.at], nil
+}
+
+func (s SpanList) appendCBOR(w *valueWriter) {
+	w.array(2)
+	w.array(len(s))
+	var prevEnd uint32
+	for i, sp := range s {
+		if i > 0 && sp.Start < prevEnd {
+			w.err = fail(CodeInvalidSpan, "overlapping span")
+			return
+		}
+		w.uint(uint64(sp.Start - prevEnd))
+		prevEnd = sp.End
+	}
+	w.array(len(s))
+	for _, sp := range s {
+		if sp.End <= sp.Start {
+			w.err = fail(CodeInvalidSpan, "empty span")
+			return
+		}
+		w.uint(uint64(sp.End - sp.Start))
+	}
+}
+
+func (s SpanList) validStrings() bool { return true }
+
+func (s *SpanList) readCBOR(r *valueReader) {
+	*s = nil
+	r.fixedArray(2)
+	if r.err != nil {
+		return
+	}
+	nGaps := r.array()
+	if r.err != nil {
+		return
+	}
+	if r.preflight {
+		for range nGaps {
+			_ = r.uint(32)
+			if r.err != nil {
+				return
+			}
+		}
+		nLens := r.array()
+		if r.err != nil {
+			return
+		}
+		if nLens != nGaps {
+			r.err = fail(CodeInvalidSpan, "span gap/length count mismatch")
+			return
+		}
+		for range nLens {
+			ln := r.uint(32)
+			if r.err != nil {
+				return
+			}
+			if ln == 0 {
+				r.err = fail(CodeInvalidSpan, "zero-length span")
+				return
+			}
+		}
+		return
+	}
+	out := make([]Span, nGaps)
+	for i := range out {
+		out[i].Start = uint32(r.uint(32))
+		if r.err != nil {
+			return
+		}
+	}
+	nLens := r.array()
+	if r.err != nil {
+		return
+	}
+	if nLens != nGaps {
+		r.err = fail(CodeInvalidSpan, "span gap/length count mismatch")
+		return
+	}
+	var prevEnd uint64
+	for i := range out {
+		gap := uint64(out[i].Start)
+		ln := r.uint(32)
+		if r.err != nil {
+			return
+		}
+		if ln == 0 {
+			r.err = fail(CodeInvalidSpan, "zero-length span")
+			return
+		}
+		start := prevEnd + gap
+		end := start + ln
+		if end > math.MaxUint32 {
+			r.err = fail(CodeInvalidSpan, "span offset overflow")
+			return
+		}
+		out[i] = Span{Start: uint32(start), End: uint32(end)}
+		prevEnd = end
+	}
+	*s = SpanList(out)
+}
+
+func (tl TermList) appendCBOR(w *valueWriter) {
+	w.array(len(tl))
+	prevKey := ""
+	for _, t := range tl {
+		shared := 0
+		if len(prevKey) > 0 {
+			lim := min(len(prevKey), min(len(t.Key), 255))
+			for shared < lim && prevKey[shared] == t.Key[shared] {
+				shared++
+			}
+		}
+		w.array(6)
+		w.uint(uint64(shared))
+		w.text(t.Key[shared:])
+		w.uint(uint64(t.Field))
+		w.uint(uint64(t.DF))
+		w.array(len(t.Surfaces))
+		for _, surf := range t.Surfaces {
+			w.text(surf)
+		}
+		t.Body.appendCBOR(w)
+		prevKey = t.Key
+	}
+}
+
+func (tl TermList) validStrings() bool {
+	for _, t := range tl {
+		if !t.validStrings() {
+			return false
+		}
+	}
+	return true
+}
+
+func (tl *TermList) readCBOR(r *valueReader) {
+	*tl = nil
+	n := r.array()
+	if r.err != nil {
+		return
+	}
+	if r.preflight {
+		prevLen := 0
+		for range n {
+			r.fixedArray(6)
+			if r.err != nil {
+				return
+			}
+			shared := int(r.uint(8))
+			sufBytes := r.bytes(3)
+			if r.err != nil {
+				return
+			}
+			if shared > prevLen {
+				r.err = fail(CodeInvalid, "term prefix exceeds previous key")
+				return
+			}
+			prevLen = shared + len(sufBytes)
+			_ = r.uint(8)
+			_ = r.uint(32)
+			ns := r.array()
+			if r.err != nil {
+				return
+			}
+			for range ns {
+				_ = r.text()
+				if r.err != nil {
+					return
+				}
+			}
+			var body PostingBody
+			body.readCBOR(r)
+			if r.err != nil {
+				return
+			}
+		}
+		return
+	}
+	out := make([]Term, n)
+	prevKey := ""
+	for i := range out {
+		r.fixedArray(6)
+		if r.err != nil {
+			return
+		}
+		shared := int(r.uint(8))
+		suffix := r.text()
+		if r.err != nil {
+			return
+		}
+		if shared > len(prevKey) {
+			r.err = fail(CodeInvalid, "term prefix exceeds previous key")
+			return
+		}
+		var key string
+		if shared == 0 {
+			key = suffix
+		} else {
+			key = prevKey[:shared] + suffix
+		}
+		prevKey = key
+		field := uint8(r.uint(8))
+		df := uint32(r.uint(32))
+		ns := r.array()
+		if r.err != nil {
+			return
+		}
+		surfaces := make([]string, ns)
+		for j := range surfaces {
+			surfaces[j] = r.text()
+			if r.err != nil {
+				return
+			}
+		}
+		var body PostingBody
+		body.readCBOR(r)
+		if r.err != nil {
+			return
+		}
+		out[i] = Term{Key: key, Field: field, DF: df, Surfaces: surfaces, Body: body}
+	}
+	*tl = TermList(out)
 }

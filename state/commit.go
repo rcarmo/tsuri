@@ -57,7 +57,6 @@ func (tx *Locked) PromoteCandidate(j Journal) error {
 	for _, pair := range [][2]string{
 		{"candidate.ids.bin", "ids.bin"},
 		{"candidate.records.bin", "records.bin"},
-		{"candidate.terms.bin", "terms.bin"},
 	} {
 		if _, statErr := tx.root.Lstat(pair[0]); statErr == nil {
 			if e := tx.root.Rename(pair[0], pair[1]); e != nil {
@@ -92,7 +91,7 @@ func (tx *Locked) DiscardCandidate() error {
 	if j != nil && (j.Phase == PhaseHeadReplaced || tx.store.headTagOnDisk() == string(j.HeadTag)) {
 		return fail(CodeBlocked, "cannot discard a candidate whose head is already live")
 	}
-	for _, name := range []string{"journal.json", "candidate.json", "candidate.ids.bin", "candidate.records.bin", "candidate.terms.bin"} {
+	for _, name := range []string{"journal.json", "candidate.json", "candidate.ids.bin", "candidate.records.bin"} {
 		if e := tx.remove(name); e != nil {
 			return e
 		}

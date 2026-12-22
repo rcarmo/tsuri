@@ -43,12 +43,13 @@ func TestSelectionSortRoutes(t *testing.T) {
 		}
 		col := tree.Collection{Role: format.RoleSorts, SortType: 0, Context: format.Context{Profile: "en", Field: "number"}}
 		built := selectionTree(t, f, col, rows)
-		p := &f.e.manifest.Profiles[0]
-		for i := range p.Sorts {
-			if p.Sorts[i].Field == "number" {
-				p.Sorts[i].Root = built.Root
+		mutateProfileIndex(t, f, 0, func(pi *format.ProfileIndex) {
+			for i := range pi.Sorts {
+				if pi.Sorts[i].Field == "number" {
+					pi.Sorts[i].Root = built.Root
+				}
 			}
-		}
+		})
 		records := map[format.Digest]format.Record{}
 		for _, o := range built.Objects {
 			r, err := format.DecodeRecord(o.Stored, o.Descriptor, col.Context)
@@ -99,8 +100,45 @@ func chunkedSelection(t testing.TB) (*queryFixture, []format.Descriptor) {
 	}
 	members := selectionTree(t, f, tree.Collection{Role: format.RoleMembers, Context: format.Context{Profile: "en", Field: "tag", Value: "bulk"}}, rows)
 	filters := selectionTree(t, f, tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}, []any{format.Membership{Field: "tag", Value: "bulk", Count: 5000, Body: format.MemberBody{Chunked: true, Root: members.Root}}, format.Membership{Field: "tag", Value: "other", Count: 1, Body: format.MemberBody{Docs: []uint32{sparseID}}}})
-	f.e.manifest.Profiles[0].Documents = 5001
-	f.e.manifest.Profiles[0].Filters = filters.Root
+	fragStored, fragDesc, err := format.Encode(format.Fragment{DocID: 0, URL: "/0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.f.files[fragDesc.Path()] = fragStored
+	mutateProfileIndex(t, f, 0, func(pi *format.ProfileIndex) {
+		fc := len(pi.Fields)
+		deltas := make([]uint32, 5001)
+		ranks := make([]uint32, 5001)
+		fwords := make([]uint32, 5001*fc)
+		pageRows := make([]any, 5001)
+		for i := 0; i < 5000; i++ {
+			if i > 0 {
+				deltas[i] = 1
+			}
+			ranks[i] = uint32(i)
+			fwords[i*fc+0], fwords[i*fc+1] = 10, 10
+			pageRows[i] = format.PageRow{DocDelta: uint32(i), Digest: fragDesc.Digest, StoredSize: fragDesc.StoredSize, DecodedSize: fragDesc.DecodedSize}
+		}
+		deltas[5000] = sparseID - 4999
+		ranks[5000] = 5000
+		fwords[5000*fc+0], fwords[5000*fc+1] = 10, 10
+		pageRows[5000] = format.PageRow{DocDelta: sparseID, Digest: fragDesc.Digest, StoredSize: fragDesc.StoredSize, DecodedSize: fragDesc.DecodedSize}
+		pi.Documents = 5001
+		pi.DocDeltas = deltas
+		pi.URLRanks = ranks
+		pi.FieldWords = fwords
+		pi.Pages = selectionTree(t, f, tree.Collection{Role: format.RolePages, Context: format.Context{Profile: pi.Name}}, pageRows).Root
+		for fi := range pi.Fields {
+			if fi < 2 {
+				pi.Fields[fi].Documents = 5001
+				pi.Fields[fi].TotalWords = 50010
+			} else {
+				pi.Fields[fi].Documents = 0
+				pi.Fields[fi].TotalWords = 0
+			}
+		}
+		pi.Filters = filters.Root
+	})
 	desc := make([]format.Descriptor, len(members.Objects))
 	for i, o := range members.Objects {
 		desc[i] = o.Descriptor

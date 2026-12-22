@@ -8,9 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/tree"
-
 	"gitea.local/rcarmo/tsuri/format"
+	"gitea.local/rcarmo/tsuri/tree"
 )
 
 type AssetFile struct {
@@ -26,6 +25,18 @@ type outputFile struct {
 type Output struct {
 	head  []byte
 	files []outputFile
+}
+
+// HeadProfiles derives Head.Profiles from Manifest.Profiles.
+func HeadProfiles(profiles []format.ProfileRef) []format.HeadProfile {
+	if len(profiles) == 0 {
+		return nil
+	}
+	out := make([]format.HeadProfile, len(profiles))
+	for i, p := range profiles {
+		out[i] = format.HeadProfile{Name: p.Name, Path: p.Index.Path(), Digest: p.Index.Digest, Size: p.Index.StoredSize}
+	}
+	return out
 }
 
 // NewOutput snapshots a complete public generation and its declared asset files.
@@ -122,7 +133,13 @@ func NewOutput(ctx context.Context, generation GenerationResult, client *format.
 			return nil, invalid(format.CodeInvalid, "head entry differs from manifest assets")
 		}
 	}
-	head, err := format.EncodeHead(format.Head{Schema: format.HeadSchema, FormatMajor: format.Major, Manifest: format.FileRef{Path: descriptor.Path(), Digest: descriptor.Digest, Size: descriptor.StoredSize}, Client: client})
+	head, err := format.EncodeHead(format.Head{
+		Schema:      format.HeadSchema,
+		FormatMajor: format.Major,
+		Manifest:    format.FileRef{Path: descriptor.Path(), Digest: descriptor.Digest, Size: descriptor.StoredSize},
+		Profiles:    HeadProfiles(generation.Manifest.Profiles),
+		Client:      client,
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -150,8 +167,7 @@ func (output *Output) Write(ctx context.Context, destination string) error {
 	return output.write(ctx, destination, nil)
 }
 
-// PublicReferences collects immediate descriptors; it does not perform the
-// contextual cross-record checks owned by search.Verify.
+// PublicReferences collects immediate child descriptors of a decoded public record.
 func PublicReferences(record format.Record) ([]format.Descriptor, error) {
 	refs := []format.Descriptor{}
 	root := func(r format.Root) {
@@ -162,20 +178,22 @@ func PublicReferences(record format.Record) ([]format.Descriptor, error) {
 	switch value := record.(type) {
 	case *format.Manifest:
 		for _, profile := range value.Profiles {
-			root(profile.Stats)
-			root(profile.Values)
-			root(profile.Filters)
-			root(profile.Terms)
-			for _, page := range profile.Pages {
-				refs = append(refs, page.Fragment())
-			}
-			for _, sort := range profile.Sorts {
-				root(sort.Root)
-			}
+			refs = append(refs, profile.Index)
+		}
+	case *format.ProfileIndex:
+		root(value.Filters)
+		root(value.Terms)
+		root(value.Pages)
+		for _, s := range value.Sorts {
+			root(s.Root)
+		}
+	case *format.PageLeaf:
+		for _, page := range value.Pages {
+			refs = append(refs, page.Fragment())
 		}
 	case *format.Node:
-		if value.Role >= format.RoleDocs {
-			return nil, invalid(format.CodeDescriptor, "private tree node in public output")
+		if value.Role.LeafKind() == 0 {
+			return nil, invalid(format.CodeDescriptor, "unknown tree role in public output")
 		}
 		root(format.Root(*value))
 	case *format.TermLeaf:
@@ -189,10 +207,6 @@ func PublicReferences(record format.Record) ([]format.Descriptor, error) {
 			if membership.Body.Chunked {
 				root(membership.Body.Root)
 			}
-		}
-	case *format.ValuesLeaf:
-		for _, row := range value.Rows {
-			refs = append(refs, row.Fragment)
 		}
 	}
 	return refs, nil

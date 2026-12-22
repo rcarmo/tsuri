@@ -9,7 +9,7 @@ import (
 )
 
 func sizingRoot() format.Root {
-	return format.Root{Role: format.RoleTerms, Level: 1, Entries: []format.Entry{{Low: format.TextKey("alpha"), High: format.TextKey("omega"), Child: format.Descriptor{Kind: format.KindTermLeaf, Digest: format.Digest(strings.Repeat("a", 64)), StoredSize: 256, DecodedSize: 65536}, Count: 65536, Aggregate: []uint64{23, 24, 255, 256, 65535, 65536, 1 << 32, ^uint64(0)}}}}
+	return format.Root{Role: format.RoleTerms, Level: 1, Entries: []format.Entry{{Low: format.TextKey("alpha\x00\x00"), High: format.TextKey("omega\x00\x00"), Child: format.Descriptor{Kind: format.KindTermLeaf, Digest: format.Digest(strings.Repeat("a", 64)), StoredSize: 256, DecodedSize: 65536}, Count: 65536}}}
 }
 func compareRootSize(t testing.TB, root format.Root) {
 	t.Helper()
@@ -53,11 +53,6 @@ func TestRootSizeMatchesCanonical(t *testing.T) {
 	root.Role = 255
 	root.Level = 255
 	compareRootSize(t, root)
-	root.Entries[0].Aggregate = nil
-	compareRootSize(t, root)
-	root.Entries[0].Aggregate = []uint64{}
-	compareRootSize(t, root)
-	// Both sides of the routing budget retain the actual encoded byte count.
 	root = sizingRoot()
 	for len(root.Entries) < 32 {
 		root.Entries = append(root.Entries, root.Entries[0])
@@ -93,7 +88,6 @@ func FuzzRootSizeMatchesCanonical(f *testing.F) {
 			entry.Count = uint32(v)
 			entry.Child.StoredSize = uint32(v >> 16)
 			entry.Child.DecodedSize = uint32(v >> 32)
-			entry.Aggregate = []uint64{v}
 			switch raw[0] % 4 {
 			case 0:
 				entry.Low = format.IDKey(uint32(v))

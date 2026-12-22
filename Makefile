@@ -183,7 +183,7 @@ bench-browser:
 
 .PHONY: refcorpus-tools refcorpus-measure bench-build
 BENCH_PROFILE ?= r1k
-BENCH_CHUNK_KIB ?= 64
+BENCH_CHUNK_KIB ?= 20
 BENCH_OPS ?= noop:1,typo:1,insert3:1,add:1,remove:1,body:10
 BENCH_BUILD_REPORT ?= $(TSURI_TMP_ROOT)/runs/bench-$(BENCH_PROFILE)-$(BENCH_CHUNK_KIB)k.json
 BENCH_FLAGS ?=

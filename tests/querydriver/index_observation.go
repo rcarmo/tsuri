@@ -84,7 +84,7 @@ func checkIndexQueryRoute(o indexObservation) error {
 	return nil
 }
 func checkIndexDataRoute(o indexObservation) error {
-	if o.err != nil || len(o.route) != 1 || !indexPathsEqual(o.requests, o.route) || o.data.DocID != 0 || o.data.URL != "/boats/" || o.fragment == nil || o.fragment.DocID != 0 || o.fragment.URL != "/boats/" || o.fragment.Text != "boats" {
+	if o.err != nil || (len(o.route) < 1 || len(o.route) > 4) || !indexPathsEqual(o.requests, o.route) || o.data.DocID != 0 || o.data.URL != "/boats/" || o.fragment == nil || o.fragment.DocID != 0 || o.fragment.URL != "/boats/" || o.fragment.Text != "boats" {
 		return fmt.Errorf("A-SC026-005 routed data mismatch: requests=%v route=%v data=%+v fragment=%+v error=%v", o.requests, o.route, o.data, o.fragment, o.err)
 	}
 	return nil

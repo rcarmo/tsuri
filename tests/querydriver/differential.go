@@ -58,6 +58,7 @@ func (q differentialRequest) request() search.Request {
 
 type differentialSite struct {
 	manifest *format.Manifest
+	profiles map[string]format.ProfileIndex
 	store    *state.Store
 	engine   *search.Engine
 	root     *state.Snapshot
@@ -226,6 +227,14 @@ func (w *differentialWorld) apply(site *differentialSite, files, removals []stri
 		return err
 	}
 	site.manifest = manifestRecord.(*format.Manifest)
+	site.profiles = make(map[string]format.ProfileIndex, len(site.manifest.Profiles))
+	for _, pref := range site.manifest.Profiles {
+		piRec, pe := format.DecodeRecord(objects[pref.Index.Path()], pref.Index, format.Context{Profile: pref.Name})
+		if pe != nil {
+			return pe
+		}
+		site.profiles[pref.Name] = *piRec.(*format.ProfileIndex)
+	}
 	if site.engine.Generation() != site.root.Pointer.Manifest.Digest {
 		return fmt.Errorf("differential engine generation differs from committed root")
 	}
@@ -444,14 +453,15 @@ func (w *differentialWorld) statisticsLive() error {
 		gotDocs := map[string]uint32{}
 		gotWords := map[string]map[string]uint64{}
 		gotFieldDocs := map[string]map[string]uint32{}
-		for _, profile := range site.manifest.Profiles {
-			gotDocs[profile.Name] = profile.Documents
-			gotWords[profile.Name] = map[string]uint64{}
-			gotFieldDocs[profile.Name] = map[string]uint32{}
-			for _, field := range profile.Fields {
-				gotWords[profile.Name][field.Name] = field.TotalWords
+		for _, pref := range site.manifest.Profiles {
+			pi := site.profiles[pref.Name]
+			gotDocs[pref.Name] = pref.Documents
+			gotWords[pref.Name] = map[string]uint64{}
+			gotFieldDocs[pref.Name] = map[string]uint32{}
+			for _, field := range pi.Fields {
+				gotWords[pref.Name][field.Name] = field.TotalWords
 				if field.Documents > 0 {
-					gotFieldDocs[profile.Name][field.Name] = field.Documents
+					gotFieldDocs[pref.Name][field.Name] = field.Documents
 				}
 			}
 		}

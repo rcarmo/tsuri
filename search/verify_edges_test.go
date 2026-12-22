@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -20,8 +21,8 @@ func TestVerifyChunkedClosure(t *testing.T) {
 	docs := make([]index.Document, 4200)
 	for i := range docs {
 		docs[i] = queryDocument(t, uint32(i), "red red blue", "red", nil)
-		docs[i].URL += "/" + strings.Repeat("x", 2000)
-		docs[i].Extraction.Fields = &analysis.Fields{Filters: map[string][]string{"tag": {"common"}}, Sorts: map[string]analysis.SortValue{"number": {Type: "number", Value: fmt.Sprint(i)}}}
+		docs[i].Extraction.Fields = &analysis.Fields{Filters: map[string][]string{"tag": {"common"}}, Sorts: map[string]analysis.SortValue{"number": {Type: "number", Value: fmt.Sprint(i) + "-" + strings.Repeat("x", 1500)}}}
+		docs[i].Extraction.Fields.Sorts["number"] = analysis.SortValue{Type: "string", Value: fmt.Sprint(i) + "-" + strings.Repeat("x", 1500)}
 	}
 	f := queryFixtureFor(t, docs, nil)
 	want := []string{"head.json"}
@@ -38,7 +39,6 @@ func TestVerifyChunkedClosure(t *testing.T) {
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("chunked closure paths%d/%d %v", len(got), len(want), err)
 	}
-	// A previously successful audit cannot mask missing dependencies on retry.
 	for _, kind := range []format.Kind{format.KindPostingChunk, format.KindMemberChunk, format.KindNode} {
 		for _, o := range f.generation.Objects {
 			if o.Descriptor.Kind != kind {
@@ -104,28 +104,34 @@ func TestVerifyCancellationAndRetry(t *testing.T) {
 func TestVerifyInlineBoundaries(t *testing.T) {
 	for _, role := range []string{"postings", "members"} {
 		f := selectionFixture(t)
-		m := f.generation.Manifest
-		p := &m.Profiles[0]
-		if role == "members" {
-			root := selectionTree(t, f, tree.Collection{Role: format.RoleMembers, Context: format.Context{Profile: "en", Field: "tag", Value: "tiny"}}, []any{uint32(0)}).Root
-			p.Filters = selectionTree(t, f, tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}, []any{format.Membership{Field: "tag", Value: "tiny", Count: 1, Body: format.MemberBody{Chunked: true, Root: root}}}).Root
-		} else {
-			c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
-			rows := auditRows(t, f, c, p.Terms)
-			term := rows[0].(format.Term)
-			postings := make([]any, len(term.Body.Postings))
-			var id uint32
-			for i, row := range term.Body.Postings {
-				id += row.DocDelta
-				row.DocDelta = id
-				postings[i] = row
+		mutateProfileIndex(t, f, 0, func(p *format.ProfileIndex) {
+			if role == "members" {
+				root := selectionTree(t, f, tree.Collection{Role: format.RoleMembers, Context: format.Context{Profile: "en", Field: "tag", Value: "tiny"}}, []any{uint32(0)}).Root
+				p.Filters = selectionTree(t, f, tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: "en"}}, []any{format.Membership{Field: "tag", Value: "tiny", Count: 1, Body: format.MemberBody{Chunked: true, Root: root}}}).Root
+			} else {
+				c := tree.Collection{Role: format.RoleTerms, Context: format.Context{Profile: "en"}}
+				rows := auditRows(t, f, c, p.Terms)
+				term := rows[0].(format.Term)
+				unpacked, err := format.UnpackPostings(term.Key, term.Surfaces, term.Body.Postings)
+				if err != nil {
+					t.Fatal(err)
+				}
+				postings := make([]any, len(unpacked))
+				for i, row := range unpacked {
+					postings[i] = row
+				}
+				fieldStr := strconv.FormatUint(uint64(term.Field), 10)
+				root := selectionTree(t, f, tree.Collection{Role: format.RolePostings, Context: format.Context{Profile: "en", Field: fieldStr, Key: term.Key}}, postings).Root
+				sDocs, sPrim, sVar, err := format.ComputePostingSummary(unpacked)
+				if err != nil {
+					t.Fatal(err)
+				}
+				term.Surfaces = []string{}
+				term.Body = format.PostingBody{Chunked: true, Root: root, SummaryDocs: sDocs, SummaryPrimary: sPrim, SummaryVariant: sVar}
+				rows[0] = term
+				p.Terms = selectionTree(t, f, c, rows).Root
 			}
-			root := selectionTree(t, f, tree.Collection{Role: format.RolePostings, Context: format.Context{Profile: "en", Field: term.Field, Key: term.Key}}, postings).Root
-			term.Body = format.PostingBody{Chunked: true, Root: root}
-			rows[0] = term
-			p.Terms = selectionTree(t, f, c, rows).Root
-		}
-		installAuditManifest(t, f, m)
+		})
 		paths, err := Verify(context.Background(), f.f)
 		if err == nil || len(paths) != 0 {
 			t.Fatal("noncanonical inline choice accepted", role, err)
@@ -140,28 +146,43 @@ func TestVerifyProfileUniqueness(t *testing.T) {
 		a.Extraction.Fields = &analysis.Fields{Sorts: map[string]analysis.SortValue{"number": {Type: "number", Value: "1"}}}
 		b.Extraction.Fields = &analysis.Fields{Sorts: map[string]analysis.SortValue{"number": {Type: "number", Value: "2"}}}
 		f := queryFixtureFor(t, []index.Document{a, b}, nil)
-		m := f.generation.Manifest
-		p := &m.Profiles[1]
-		switch mode {
-		case "id": // Move a profile's valid statistic/value IDs into another profile.
-			c := tree.Collection{Role: format.RoleStats, FieldCount: 2, Context: format.Context{Profile: p.Name}}
-			rows := auditRows(t, f, c, p.Stats)
-			v := rows[0].(format.StatRow)
-			v.DocDelta = 0
-			rows[0] = v
-			p.Stats = selectionTree(t, f, c, rows).Root
-		case "url":
-			c := tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: p.Name}}
-			rows := auditRows(t, f, c, p.Values)
-			v := rows[0].(format.ValueRow)
-			v.URL = "/0"
-			rows[0] = v
-			p.Values = selectionTree(t, f, c, rows).Root
-		case "sort-type":
-			p.Sorts[0].Type = 1
-			p.Sorts[0].Root = selectionTree(t, f, tree.Collection{Role: format.RoleSorts, SortType: 1, Context: format.Context{Profile: p.Name, Field: "number"}}, []any{format.SortRow{DocDelta: 7, Value: "text"}}).Root
-		}
-		installAuditManifest(t, f, m)
+		mutateProfileIndex(t, f, 1, func(p *format.ProfileIndex) {
+			pcol := tree.Collection{Role: format.RolePages, Context: format.Context{Profile: p.Name}}
+			prows := auditRows(t, f, pcol, p.Pages)
+			pr0 := prows[0].(format.PageRow)
+			switch mode {
+			case "id":
+				fDesc := pr0.Fragment()
+				rec, _ := format.DecodeRecord(f.f.files[fDesc.Path()], fDesc, format.Context{})
+				frag := rec.(*format.Fragment)
+				frag.DocID = 0
+				raw, d, e := format.Encode(frag)
+				if e != nil {
+					t.Fatal(e)
+				}
+				f.f.files[d.Path()] = raw
+				p.DocDeltas[0] = 0
+				pr0 = format.PageRow{DocDelta: 0, Digest: d.Digest, StoredSize: d.StoredSize, DecodedSize: d.DecodedSize}
+				prows[0] = pr0
+				p.Pages = selectionTree(t, f, pcol, prows).Root
+			case "url":
+				fDesc := pr0.Fragment()
+				rec, _ := format.DecodeRecord(f.f.files[fDesc.Path()], fDesc, format.Context{})
+				frag := rec.(*format.Fragment)
+				frag.URL = "/0"
+				raw, d, e := format.Encode(frag)
+				if e != nil {
+					t.Fatal(e)
+				}
+				f.f.files[d.Path()] = raw
+				pr0.Digest, pr0.StoredSize, pr0.DecodedSize = d.Digest, d.StoredSize, d.DecodedSize
+				prows[0] = pr0
+				p.Pages = selectionTree(t, f, pcol, prows).Root
+			case "sort-type":
+				p.Sorts[0].Type = 1
+				p.Sorts[0].Root = selectionTree(t, f, tree.Collection{Role: format.RoleSorts, SortType: 1, Context: format.Context{Profile: p.Name, Field: "number"}}, []any{format.SortRow{DocDelta: 7, Value: "text"}}).Root
+			}
+		})
 		paths, err := Verify(context.Background(), f.f)
 		if err == nil || len(paths) != 0 {
 			t.Fatal("cross-profile conflict accepted", mode, err)

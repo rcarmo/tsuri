@@ -52,7 +52,7 @@ func TestDescribeReference(t *testing.T) {
 	if _, _, err = Describe(ctx, source, c, built.Objects[0].Descriptor); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
-	bad := Collection{Role: format.RoleDocs, Context: format.Context{Private: true}}
+	bad := Collection{Role: format.RoleMembers, Context: format.Context{Profile: "en"}}
 	if _, _, err = Describe(context.Background(), source, bad, built.Objects[0].Descriptor); err == nil {
 		t.Fatal("wrong role accepted")
 	}
@@ -71,21 +71,5 @@ func TestDescribeScenario(t *testing.T) {
 	}}
 	if suite.Run() != 0 {
 		t.Fatal("describe scenario failed")
-	}
-}
-
-func TestDescribeStatisticsWidth(t *testing.T) {
-	_, leaf, err := format.Encode(format.StatsLeaf{Profile: "en", Rows: []format.StatRow{{DocDelta: 0, Fields: []format.FieldWords{{Field: 0, Words: 1}, {Field: 1, Words: 1}}}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	raw, d, err := format.Encode(format.Node{Role: format.RoleStats, Level: 1, Entries: []format.Entry{{Low: format.IDKey(0), High: format.IDKey(0), Child: leaf, Count: 1, Aggregate: []uint64{1, 1, 1, 1}}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	fetch := func(context.Context, format.Descriptor) ([]byte, error) { return raw, nil }
-	c := Collection{Role: format.RoleStats, Context: format.Context{Profile: "en"}, FieldCount: 3}
-	if _, _, err = Describe(context.Background(), fetch, c, d); err == nil {
-		t.Fatal("statistics node with wrong field width accepted")
 	}
 }

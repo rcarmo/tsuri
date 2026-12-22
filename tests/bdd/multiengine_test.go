@@ -78,15 +78,16 @@ func multiEngineSearch(t *testing.T, fields bool) {
 	var fault string
 	// The six-document fixture has a leaf root. Fault the body term route;
 	// chunked posting closure has its own larger browser acceptance fixture.
-	for _, field := range generation.Manifest.Profiles[0].Fields {
+	pi := generation.ProfileIndexes["en"]
+	for _, field := range pi.Fields {
 		if field.Name != "body" {
 			continue
 		}
-		if generation.Manifest.Profiles[0].Terms.Level != 1 {
+		if pi.Terms.Level != 1 {
 			t.Fatal("multi-engine fixture requires a leaf term root")
 		}
-		for _, entry := range generation.Manifest.Profiles[0].Terms.Entries {
-			key := format.TermKey("heron", "body")
+		for _, entry := range pi.Terms.Entries {
+			key := format.TermKey("heron", 0)
 			if format.Compare(entry.Low, key) <= 0 && format.Compare(entry.High, key) >= 0 {
 				fault = entry.Child.Path()
 			}

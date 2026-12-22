@@ -22,7 +22,7 @@ func TestRouteInvalidPrefixesAndPrivateRoles(t *testing.T) {
 		{"nul", tree.Collection{Role: format.RoleTerms}, format.Root{Role: format.RoleTerms}, routeSpan{Prefix: "a\x00b"}, format.CodeInvalid},
 		{"prefix and bounds", tree.Collection{Role: format.RoleTerms}, format.Root{Role: format.RoleTerms}, routeSpan{Prefix: "word", Low: textKey("word")}, format.CodeInvalid},
 		{"filter prefix", tree.Collection{Role: format.RoleFilters}, format.Root{Role: format.RoleFilters}, routeSpan{Prefix: "tag"}, format.CodeInvalid},
-		{"private role", tree.Collection{Role: format.RoleKeys, Context: format.Context{Private: true}}, format.Root{Role: format.RoleKeys}, routeSpan{}, format.CodeDescriptor},
+		{"unknown role", tree.Collection{Role: 99}, format.Root{Role: 99}, routeSpan{}, format.CodeDescriptor},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f.requests = nil
@@ -35,11 +35,11 @@ func TestRouteInvalidPrefixesAndPrivateRoles(t *testing.T) {
 	}
 }
 
-func TestRouteCopiesAggregateMetadata(t *testing.T) {
+func TestRouteCopiesEntryMetadata(t *testing.T) {
 	ctx := context.Background()
 	e, f, _ := objectFixture(t)
-	c := tree.Collection{Role: format.RoleStats, Context: format.Context{Profile: "en"}, FieldCount: 2}
-	item, err := c.Item(format.StatRow{DocDelta: 7, Fields: []format.FieldWords{{Field: 0, Words: 3}, {Field: 1, Words: 2}}})
+	c := tree.Collection{Role: format.RoleSorts, Context: format.Context{Profile: "en", Field: "rank"}, SortType: 0}
+	item, err := c.Item(format.SortRow{DocDelta: 7, Value: "1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,10 +55,10 @@ func TestRouteCopiesAggregateMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b.Root.Entries[0].Aggregate[1]++
+	b.Root.Entries[0].Count++
 	step, err := r.runNext(ctx)
 	if err != nil || step.Leaf == nil {
-		t.Fatalf("caller aggregate mutation altered route: %v", err)
+		t.Fatalf("caller entry mutation altered route: %v", err)
 	}
 	step, err = r.runNext(ctx)
 	if err != nil || !step.Done {

@@ -13,8 +13,6 @@ import (
 	"gitea.local/rcarmo/tsuri/tree"
 )
 
-// The oracle assembles independent field/key groups before building the shared
-// tree. Production sorts references and emits each term through BuildTermsStream.
 func groupedTermsOracle(t *testing.T, fields []FieldDocuments) tree.Result {
 	t.Helper()
 	ctx := context.Background()
@@ -53,13 +51,13 @@ func TestCompactProfileTermsCanonical(t *testing.T) {
 	if unsafe.Sizeof(occurrenceRef{}) != 12 {
 		t.Fatal("occurrence scratch no longer 12 bytes")
 	}
-	for _, n := range []int{0, 3, 2000} {
+	for _, n := range []int{0, 3, 4000} {
 		docs := largeTerms(n)
 		for i := range docs {
 			docs[i].Analysis.WordCount = 3
 			docs[i].Analysis.Terms = append(docs[i].Analysis.Terms, analysis.Term{Key: "w:other", Surface: "other", Position: 2, Weight: 48, Origin: "heading", Kind: analysis.KindWord})
 		}
-		fields := []FieldDocuments{{Field: "title", Documents: docs}, {Field: "meta:description", Documents: termsFixture()}, {Field: "body", Documents: docs}}
+		fields := []FieldDocuments{{Field: 1, Documents: docs}, {Field: 2, Documents: termsFixture()}, {Field: 0, Documents: docs}}
 		before, err := json.Marshal(fields)
 		if err != nil {
 			t.Fatal(err)

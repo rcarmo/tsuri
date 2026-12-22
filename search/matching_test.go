@@ -24,12 +24,17 @@ type matchFixture struct {
 
 // testField pairs a field with the profile terms root that holds its rows.
 type testField struct {
+	Index uint8
 	format.Field
 	Terms format.Root
+	Pages []format.Page
 }
 
-func matcherFor(ctx context.Context, q *objectRequest, profile string, field testField, cl matchClause, words *map[uint32]uint32) (*fieldMatcher, error) {
-	return newFieldMatcher(ctx, q, profile, field.Terms, field.Field, cl, words)
+func matcherFor(ctx context.Context, q *objectRequest, profile string, field testField, cl matchClause, pages []format.Page) (*fieldMatcher, error) {
+	if pages == nil {
+		pages = field.Pages
+	}
+	return newFieldMatcher(ctx, q, profile, field.Terms, field.Index, field.Field, cl, pages)
 }
 
 func matchTerm(key, surface string, pos uint32, weight uint8, variant bool) analysis.Term {
@@ -38,9 +43,21 @@ func matchTerm(key, surface string, pos uint32, weight uint8, variant bool) anal
 func matchWord(key string) analysis.QueryWord {
 	return analysis.QueryWord{Text: key, Terms: []analysis.Term{{Key: key, Surface: key, Kind: analysis.KindWord}}}
 }
+func fieldIndexForName(field string) uint8 {
+	switch field {
+	case "body":
+		return 0
+	case "title":
+		return 1
+	default:
+		return 2
+	}
+}
+
 func matchFixtureFor(t testing.TB, profile, field string, docs []index.FieldDocument) *matchFixture {
 	t.Helper()
-	result, err := index.BuildTerms(context.Background(), profile, field, docs)
+	fidx := fieldIndexForName(field)
+	result, err := index.BuildTerms(context.Background(), profile, fidx, docs)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,11 +70,24 @@ func matchFixtureFor(t testing.TB, profile, field string, docs []index.FieldDocu
 		t.Fatal(err)
 	}
 	var total uint64
-	for _, d := range docs {
+	sortedDocs := append([]index.FieldDocument(nil), docs...)
+	// Sort by ID for expanded pages slice
+	for i := 0; i < len(sortedDocs); i++ {
+		for j := i + 1; j < len(sortedDocs); j++ {
+			if sortedDocs[j].ID < sortedDocs[i].ID {
+				sortedDocs[i], sortedDocs[j] = sortedDocs[j], sortedDocs[i]
+			}
+		}
+	}
+	pages := make([]format.Page, len(sortedDocs))
+	for i, d := range sortedDocs {
 		total += uint64(d.Analysis.WordCount)
+		words := make([]uint32, int(fidx)+1)
+		words[fidx] = d.Analysis.WordCount
+		pages[i] = format.Page{DocDelta: d.ID, Words: words}
 	}
 	f.requests = nil
-	return &matchFixture{e: e, f: f, profile: profile, field: testField{Field: format.Field{Name: field, Documents: uint32(len(docs)), TotalWords: total}, Terms: result.Root}}
+	return &matchFixture{e: e, f: f, profile: profile, field: testField{Index: fidx, Field: format.Field{Name: field, Documents: uint32(len(docs)), TotalWords: total}, Terms: result.Root, Pages: pages}}
 }
 func reviewedMatchFixture(t testing.TB) *matchFixture {
 	docs := []index.FieldDocument{
@@ -116,12 +146,11 @@ func driveField(t testing.TB, c *fieldMatcher, staged bool) ([]matchUnit, error)
 		}
 	}
 }
-func matching(t testing.TB, f *matchFixture, cl matchClause, staged bool) ([]matchUnit, map[uint32]uint32) {
+func matching(t testing.TB, f *matchFixture, cl matchClause, staged bool) ([]matchUnit, []format.Page) {
 	t.Helper()
 	f.f.requests = nil
 	q := f.e.beginRequest()
-	words := map[uint32]uint32{}
-	c, err := matcherFor(context.Background(), q, f.profile, f.field, cl, &words)
+	c, err := matcherFor(context.Background(), q, f.profile, f.field, cl, f.field.Pages)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +165,7 @@ func matching(t testing.TB, f *matchFixture, cl matchClause, staged bool) ([]mat
 		t.Fatal(err)
 	}
 	c.Close()
-	return out, words
+	return out, f.field.Pages
 }
 func wantOccurrences(t testing.TB, u matchUnit, want map[uint32][]occurrence) {
 	t.Helper()
@@ -276,7 +305,7 @@ func TestFieldMatchingOwnership(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			f := reviewedMatchFixture(t)
 			q := f.e.beginRequest()
-			c, err := matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
+			c, err := matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -314,7 +343,7 @@ func TestFieldMatchingOwnership(t *testing.T) {
 			case "foreign":
 				other := reviewedMatchFixture(t)
 				oq := other.e.beginRequest()
-				oc, e := matcherFor(ctx, oq, other.profile, other.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
+				oc, e := matcherFor(ctx, oq, other.profile, other.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, nil)
 				if e != nil {
 					t.Fatal(e)
 				}
@@ -356,8 +385,8 @@ func TestFieldMatchingLengths(t *testing.T) {
 	f := reviewedMatchFixture(t)
 	ctx := context.Background()
 	q := f.e.beginRequest()
-	words := map[uint32]uint32{0: 9}
-	c, err := matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &words)
+	// Doc 7 has run at pos 1 & 2, so Words[0] == 2 (< 3) rejects it!
+	c, err := matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, []format.Page{{DocDelta: 0, Words: []uint32{8}}, {DocDelta: 7, Words: []uint32{2}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -371,7 +400,7 @@ func TestFieldMatchingLengths(t *testing.T) {
 	matching(t, f, matchClause{words: []analysis.QueryWord{matchWord("run")}}, true)
 	f.field.Documents = 1
 	q = f.e.beginRequest()
-	c, err = matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, &map[uint32]uint32{})
+	c, err = matcherFor(ctx, q, f.profile, f.field, matchClause{words: []analysis.QueryWord{matchWord("run")}}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -49,8 +49,8 @@ func TestSC070StreamingWalk(t *testing.T) {
 	if e = Walk(testContext, source, c, built.Root, nil, func(Item) (bool, error) { return false, failVisit }); !errors.Is(e, failVisit) {
 		t.Fatal("visitor error lost", e)
 	}
-	count, aggregate, e := Totals(built.Root)
-	if e != nil || count != 5000 || len(aggregate) != 0 {
-		t.Fatal("root totals", count, aggregate, e)
+	count, e := Totals(built.Root)
+	if e != nil || count != 5000 {
+		t.Fatal("root totals", count, e)
 	}
 }

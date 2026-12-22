@@ -78,7 +78,7 @@ func Encode(r Record) ([]byte, Descriptor, error) {
 	case c = <-idleWriter:
 	default:
 		c = &compressor{}
-		c.writer, e = gzip.NewWriterLevel(&c.buffer, gzip.BestCompression)
+		c.writer, e = gzip.NewWriterLevel(&c.buffer, gzip.DefaultCompression)
 		if e != nil {
 			return nil, Descriptor{}, typedError(e)
 		}
@@ -242,6 +242,8 @@ func newRecord(k Kind) Record {
 	switch k {
 	case KindManifest:
 		return &Manifest{}
+	case KindProfileIndex:
+		return &ProfileIndex{}
 	case KindNode:
 		return &Node{}
 	case KindTermLeaf:
@@ -252,20 +254,12 @@ func newRecord(k Kind) Record {
 		return &FilterLeaf{}
 	case KindMemberChunk:
 		return &MemberChunk{}
-	case KindStatsLeaf:
-		return &StatsLeaf{}
-	case KindValuesLeaf:
-		return &ValuesLeaf{}
 	case KindSortLeaf:
 		return &SortLeaf{}
 	case KindFragment:
 		return &Fragment{}
-	case KindDocLeaf:
-		return &DocLeaf{}
-	case KindKeyLeaf:
-		return &KeyLeaf{}
-	case KindIntervalLeaf:
-		return &IntervalLeaf{}
+	case KindPageLeaf:
+		return &PageLeaf{}
 	}
 	return nil
 }

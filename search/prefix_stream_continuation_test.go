@@ -24,10 +24,10 @@ func streamPrefixFixture(t testing.TB) (*matchFixture, []string) {
 	for i := range prefixTerms {
 		key := fmt.Sprintf("prefix%03d", i) + strings.Repeat("x", 1500)
 		rows := []format.Posting{
-			{DocDelta: 7, WordCount: prefixTerms, Surfaces: []string{"prefix000"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}},
-			{DocDelta: ^uint32(0) - 7, WordCount: prefixTerms, Surfaces: []string{"prefix000"}, Runs: []format.Run{{Weight: 24, Positions: []uint32{uint32(i)}}}},
+			{DocDelta: 7, Runs: []format.Run{{Weight: 24, Surface: 1, Positions: []uint32{uint32(i)}}}},
+			{DocDelta: ^uint32(0) - 7, Runs: []format.Run{{Weight: 24, Surface: 1, Positions: []uint32{uint32(i)}}}},
 		}
-		item, err := collection.Item(format.Term{Key: key, Field: "body", DF: 2, Body: format.PostingBody{Postings: rows}})
+		item, err := collection.Item(format.Term{Key: key, Field: 0, DF: 2, Surfaces: []string{"prefix000"}, Body: format.PostingBody{Postings: rows}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -76,7 +76,7 @@ func streamPrefixFixture(t testing.TB) (*matchFixture, []string) {
 	}
 	e.options.CacheBytes = -1
 	f.requests = nil
-	return &matchFixture{e: e, f: f, profile: "en", field: testField{Field: format.Field{Name: "body", Documents: 2, TotalWords: 2 * prefixTerms}, Terms: built.Root}}, paths
+	return &matchFixture{e: e, f: f, profile: "en", field: testField{Field: format.Field{Name: "body", Documents: 2, TotalWords: 2 * prefixTerms}, Terms: built.Root, Pages: []format.Page{{DocDelta: 7, Words: []uint32{prefixTerms}}, {DocDelta: ^uint32(0), Words: []uint32{prefixTerms}}}}}, paths
 }
 
 func TestPrefixStreamConsumption(t *testing.T) {
@@ -94,8 +94,7 @@ func TestPrefixStreamConsumption(t *testing.T) {
 					f.f.files[last] = raw
 				}
 				q := f.e.beginRequest()
-				words := map[uint32]uint32{}
-				c, err := matcherFor(context.Background(), q, "en", f.field, matchClause{prefix: "prefix", words: []analysis.QueryWord{matchWord("prefix")}}, &words)
+				c, err := matcherFor(context.Background(), q, "en", f.field, matchClause{prefix: "prefix", words: []analysis.QueryWord{matchWord("prefix")}}, f.field.Pages)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -109,12 +108,12 @@ func TestPrefixStreamConsumption(t *testing.T) {
 				}
 				if corrupt {
 					var typed *Error
-					if !errors.As(err, &typed) || typed.Code != format.CodeDigest || typed.Path != last || units != nil || len(words) != 2 || len(q.seen) != 0 || q.live {
-						t.Fatalf("A-SC026-010: late failure=%v units=%v words=%v", err, units, words)
+					if !errors.As(err, &typed) || typed.Code != format.CodeDigest || typed.Path != last || units != nil || len(q.seen) != 0 || q.live {
+						t.Fatalf("A-SC026-010: late failure=%v units=%v ", err, units)
 					}
 				} else {
-					if err != nil || len(units) != 1 || !reflect.DeepEqual(words, map[uint32]uint32{7: prefixTerms, ^uint32(0): prefixTerms}) {
-						t.Fatalf("A-SC026-010: prefix=%v words=%v", err, words)
+					if err != nil || len(units) != 1 {
+						t.Fatalf("A-SC026-010: prefix=%v ", err)
 					}
 					want := map[uint32][]occurrence{}
 					for _, id := range []uint32{7, ^uint32(0)} {
@@ -127,7 +126,7 @@ func TestPrefixStreamConsumption(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				if c.terms != nil || c.postings != nil || c.leaf != nil || c.current != nil || c.words != nil || c.units != nil || c.jobs != nil || c.need != nil || len(q.routes) != 0 || len(q.matchers) != 0 || f.e.CacheStats().PendingObjects != 0 || f.e.CacheStats().ResidentObjects != 0 {
+				if c.terms != nil || c.postings != nil || c.leaf != nil || c.current != nil || c.pages != nil || c.units != nil || c.jobs != nil || c.need != nil || len(q.routes) != 0 || len(q.matchers) != 0 || f.e.CacheStats().PendingObjects != 0 || f.e.CacheStats().ResidentObjects != 0 {
 					t.Fatal("A-SC026-010: streamed prefix retained decoded or pending objects")
 				}
 			})

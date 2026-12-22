@@ -17,6 +17,7 @@ type CacheStats struct {
 type cached struct {
 	desc         format.Descriptor
 	record       format.Record
+	pages        []format.Page
 	bytes        int64
 	older, newer *cached
 	owner        *objectRequest
@@ -119,7 +120,11 @@ func (q *objectRequest) retain(d format.Descriptor, r format.Record) {
 	if e.cache == nil {
 		e.cache = map[format.Digest]*cached{}
 	}
-	v := &cached{desc: d, record: r, bytes: n, owner: q}
+	var pages []format.Page
+	if pi, ok := r.(*format.ProfileIndex); ok {
+		pages = pi.ExpandPages()
+	}
+	v := &cached{desc: d, record: r, pages: pages, bytes: n, owner: q}
 	e.cache[d.Digest] = v
 	e.appendCached(v)
 	e.cacheBytes += n
@@ -275,9 +280,6 @@ func (c *recordCursor) Next(ctx context.Context) (recordStep, error) {
 	if err := c.desc.Validate(false); err != nil {
 		return c.fail(wrap(c.desc.Path(), err))
 	}
-	if c.context.Private {
-		return c.fail(failure(c.desc.Path(), format.CodeDescriptor, "private context in public reader"))
-	}
 	c.q.seen[c.desc.Digest] = c.desc
 	if c.record == nil {
 		if v := c.q.e.cache[c.desc.Digest]; v != nil {
@@ -349,4 +351,11 @@ func (c *recordCursor) run(ctx context.Context) (format.Record, error) {
 			return nil, err
 		}
 	}
+}
+
+func (e *Engine) pagesFor(digest format.Digest, pi *format.ProfileIndex) []format.Page {
+	if v := e.cache[digest]; v != nil && v.pages != nil {
+		return v.pages
+	}
+	return pi.ExpandPages()
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -22,9 +23,16 @@ type occurrence struct {
 	value         float64
 	variant       bool
 }
+type summarySource struct {
+	profile    string
+	fieldIndex uint8
+	key        string
+	root       format.Root
+}
 type matchUnit struct {
 	occurrences []occurrence
 	docs        map[uint32][]occurrence
+	summary     *summarySource
 }
 type fieldMatchStep struct {
 	Need  *Need
@@ -32,18 +40,18 @@ type fieldMatchStep struct {
 	Units []matchUnit
 }
 
-// fieldMatcher borrows its outer request and at most one terms leaf and one
-// posting chunk. Only that outer request can admit the objects it has loaded.
 type fieldMatcher struct {
 	q               *objectRequest
 	profile         string
+	fieldIndex      uint8
 	field           format.Field
-	root            format.Root // the profile's shared terms tree
+	root            format.Root
 	clause          matchClause
-	words           *map[uint32]uint32
+	pages           []format.Page
+	allowSummary    bool
 	word, job, row  int
 	jobs            []routeSpan
-	exact           map[string]bool // key -> query variant; primary keys take precedence
+	exact           map[string]bool
 	terms, postings *routeCursor
 	leaf            *format.TermLeaf
 	current         *format.Term
@@ -54,7 +62,7 @@ type fieldMatcher struct {
 	path            string
 }
 
-func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, root format.Root, field format.Field, cl matchClause, words *map[uint32]uint32) (*fieldMatcher, error) {
+func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, root format.Root, fieldIndex uint8, field format.Field, cl matchClause, pages []format.Page) (*fieldMatcher, error) {
 	fail := func(err error) (*fieldMatcher, error) { q.abort(); return nil, wrap(q.e.head.Manifest.Path, err) }
 	if err := q.guard(ctx); err != nil {
 		return fail(err)
@@ -93,10 +101,7 @@ func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, root
 	for i, e := range root.Entries {
 		root.Entries[i] = cloneRouteEntry(e)
 	}
-	if words == nil {
-		words = new(map[uint32]uint32)
-	}
-	c := &fieldMatcher{q: q, profile: profile, field: field, root: root, clause: owned, words: words, units: make([]matchUnit, len(cl.words)), path: q.e.head.Manifest.Path}
+	c := &fieldMatcher{q: q, profile: profile, fieldIndex: fieldIndex, field: field, root: root, clause: owned, pages: pages, units: make([]matchUnit, len(cl.words)), path: q.e.head.Manifest.Path}
 	if q.matchers == nil {
 		q.matchers = map[*fieldMatcher]struct{}{}
 	}
@@ -105,7 +110,7 @@ func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, root
 }
 func (c *fieldMatcher) release() {
 	c.terms, c.postings, c.leaf, c.current = nil, nil, nil, nil
-	c.units, c.jobs, c.exact, c.words, c.need = nil, nil, nil, nil, nil
+	c.units, c.jobs, c.exact, c.pages, c.need = nil, nil, nil, nil, nil
 	c.field = format.Field{}
 	c.root = format.Root{}
 	c.clause = matchClause{}
@@ -138,7 +143,7 @@ func (c *fieldMatcher) prepareWord() {
 	}
 	sort.Strings(keys)
 	for _, key := range keys {
-		k := format.TermKey(key, c.field.Name)
+		k := format.TermKey(key, c.fieldIndex)
 		c.jobs = append(c.jobs, routeSpan{Low: &k, High: &k})
 	}
 	if p := c.clause.prefix; p != "" {
@@ -149,7 +154,7 @@ func (c *fieldMatcher) prepareWord() {
 			}
 			key := p[:offset]
 			if _, ok := c.exact[key]; !ok {
-				k := format.TermKey(key, c.field.Name)
+				k := format.TermKey(key, c.fieldIndex)
 				c.jobs = append(c.jobs, routeSpan{Low: &k, High: &k})
 			}
 		}
@@ -158,9 +163,9 @@ func (c *fieldMatcher) prepareWord() {
 	c.row = 0
 }
 func (c *fieldMatcher) context(key string) format.Context {
-	field := c.field.Name
+	field := strconv.FormatUint(uint64(c.fieldIndex), 10)
 	if key == "" {
-		field = "" // the terms tree spans every field
+		field = ""
 	}
 	return format.Context{Analyser: format.Analyser, Profile: c.profile, Field: field, Key: key}
 }
@@ -201,7 +206,8 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 				continue
 			}
 			c.path = s.Descriptor.Path()
-			if err = c.consume(ctx, c.current.Key, s.Leaf.(*format.PostingChunk).Postings); err != nil {
+			chunk := s.Leaf.(*format.PostingChunk)
+			if err = c.consume(ctx, c.current.Key, chunk.Surfaces, chunk.Postings); err != nil {
 				return c.fail(err)
 			}
 			continue
@@ -214,7 +220,7 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 			term := &c.leaf.Terms[c.row]
 			c.row++
 			span := c.jobs[c.job]
-			if term.Field != c.field.Name {
+			if term.Field != c.fieldIndex {
 				continue
 			}
 			if span.Prefix != "" {
@@ -223,7 +229,7 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 				}
 				if _, ok := c.exact[term.Key]; ok {
 					continue
-				} // exact route already counted it
+				}
 			} else if term.TreeKey().Text != span.Low.Text {
 				continue
 			}
@@ -231,6 +237,12 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 				return c.fail(failure(c.path, CodeInconsistent, "term DF exceeds field documents"))
 			}
 			if term.Body.Chunked {
+				if c.allowSummary && len(c.clause.words) == 1 && c.clause.prefix == "" && len(c.exact) == 1 && !c.exact[term.Key] {
+					if err := c.consumeSummary(ctx, term); err != nil {
+						return c.fail(err)
+					}
+					continue
+				}
 				route, err := newRoute(ctx, c.q, tree.Collection{Role: format.RolePostings, Context: c.context(term.Key)}, term.Body.Root, routeSpan{})
 				if err != nil {
 					return c.fail(err)
@@ -239,7 +251,7 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 				c.postings = route
 				continue
 			}
-			if err := c.consume(ctx, term.Key, term.Body.Postings); err != nil {
+			if err := c.consume(ctx, term.Key, term.Surfaces, term.Body.Postings); err != nil {
 				return c.fail(err)
 			}
 			continue
@@ -278,10 +290,12 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 			c.prepareWord()
 		}
 		if c.job == len(c.jobs) {
+			sumSrc := c.units[c.word].summary
 			unit, err := finishMatchUnit(ctx, c.q, c.units[c.word].occurrences)
 			if err != nil {
 				return c.fail(wrap(c.path, err))
 			}
+			unit.summary = sumSrc
 			c.units[c.word] = unit
 			c.word++
 			c.jobs = nil
@@ -295,7 +309,50 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 		c.terms = route
 	}
 }
-func (c *fieldMatcher) consume(ctx context.Context, key string, rows []format.Posting) error {
+
+func prefixSurfaceFactor(prefix, key, surface string) float64 {
+	folded := analysis.Fold(surface)
+	switch {
+	case strings.HasPrefix(folded, prefix):
+		return float64(utf8.RuneCountInString(prefix)) / float64(utf8.RuneCountInString(folded))
+	case strings.HasPrefix(key, prefix):
+		return float64(utf8.RuneCountInString(prefix)) / float64(utf8.RuneCountInString(key))
+	default:
+		return -1
+	}
+}
+
+func (c *fieldMatcher) consumeSummary(ctx context.Context, term *format.Term) error {
+	if err := tree.CheckRoot(tree.Collection{Role: format.RolePostings, Context: c.context(term.Key)}, term.Body.Root); err != nil {
+		return wrap(c.path, err)
+	}
+	n := len(term.Body.SummaryDocs)
+	c.units[c.word].occurrences = slices.Grow(c.units[c.word].occurrences, n)
+	var id uint32
+	for i, delta := range term.Body.SummaryDocs {
+		if err := c.q.guard(ctx); err != nil {
+			return wrap(c.path, err)
+		}
+		id += delta
+		if c.pages != nil {
+			page, ok := format.PageInExpanded(c.pages, id)
+			if !ok || int(c.fieldIndex) >= len(page.Words) || page.Words[c.fieldIndex] == 0 {
+				return failure(c.path, CodeInconsistent, "posting ID missing or empty in profile pages")
+			}
+		}
+		val := float64(term.Body.SummaryPrimary[i]) + 0.5*float64(term.Body.SummaryVariant[i])
+		c.units[c.word].occurrences = append(c.units[c.word].occurrences, occurrence{doc: id, position: 0, value: val})
+	}
+	c.units[c.word].summary = &summarySource{
+		profile:    c.profile,
+		fieldIndex: c.fieldIndex,
+		key:        term.Key,
+		root:       term.Body.Root,
+	}
+	return nil
+}
+
+func (c *fieldMatcher) consume(ctx context.Context, key string, surfaces []string, rows []format.Posting) error {
 	queryVariant, exact := c.exact[key]
 	count := 0
 	for _, row := range rows {
@@ -307,43 +364,42 @@ func (c *fieldMatcher) consume(ctx context.Context, key string, rows []format.Po
 		}
 	}
 	c.units[c.word].occurrences = slices.Grow(c.units[c.word].occurrences, count)
-	// Keep the first block's reservation in the shared field state so later
-	// matchers retain its lengths. Sparse IDs never determine capacity.
-	if len(*c.words) == 0 {
-		*c.words = make(map[uint32]uint32, len(rows))
+
+	var keyFactor float64
+	var surfFactors []float64
+	if !exact {
+		p := c.clause.prefix
+		keyFactor = prefixSurfaceFactor(p, key, key)
+		if len(surfaces) > 0 {
+			surfFactors = make([]float64, len(surfaces))
+			for i, surface := range surfaces {
+				surfFactors[i] = prefixSurfaceFactor(p, key, surface)
+			}
+		}
 	}
-	var previousSurfaces []string
-	var factors []float64
+
 	var id uint32
 	for _, row := range rows {
 		if err := c.q.guard(ctx); err != nil {
 			return wrap(c.path, err)
 		}
 		id += row.DocDelta
-		if n, ok := (*c.words)[id]; ok && n != row.WordCount {
-			return failure(c.path, CodeInconsistent, "posting word counts disagree within field")
-		}
-		(*c.words)[id] = row.WordCount
-		if !exact && (factors == nil || !slices.Equal(previousSurfaces, row.Surfaces)) {
-			factors = slices.Grow(factors[:0], len(row.Surfaces))[:len(row.Surfaces)]
-			previousSurfaces = row.Surfaces
-			p := c.clause.prefix
-			for i, surface := range row.Surfaces {
-				folded := analysis.Fold(surface)
-				switch {
-				case strings.HasPrefix(folded, p):
-					factors[i] = float64(utf8.RuneCountInString(p)) / float64(utf8.RuneCountInString(folded))
-				case strings.HasPrefix(key, p):
-					factors[i] = float64(utf8.RuneCountInString(p)) / float64(utf8.RuneCountInString(key))
-				default:
-					factors[i] = -1
-				}
+		var maxWords uint32
+		if c.pages != nil {
+			page, ok := format.PageInExpanded(c.pages, id)
+			if !ok || int(c.fieldIndex) >= len(page.Words) || page.Words[c.fieldIndex] == 0 {
+				return failure(c.path, CodeInconsistent, "posting ID missing or empty in profile pages")
 			}
+			maxWords = page.Words[c.fieldIndex]
 		}
 		for _, run := range row.Runs {
 			factor := 1.0
 			if !exact {
-				factor = factors[run.Surface]
+				if run.Surface == 0 {
+					factor = keyFactor
+				} else {
+					factor = surfFactors[run.Surface-1]
+				}
 				if factor < 0 {
 					continue
 				}
@@ -358,6 +414,9 @@ func (c *fieldMatcher) consume(ctx context.Context, key string, rows []format.Po
 					return wrap(c.path, err)
 				}
 				pos += delta
+				if c.pages != nil && pos >= maxWords {
+					return failure(c.path, CodeInconsistent, "posting position exceeds page field length")
+				}
 				c.units[c.word].occurrences = append(c.units[c.word].occurrences, occurrence{doc: id, position: pos, value: float64(run.Weight) * factor, variant: variant})
 			}
 		}

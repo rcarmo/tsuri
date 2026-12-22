@@ -1,68 +1,82 @@
 package build
 
 import (
-	"bytes"
+	"cmp"
 	"context"
+	"reflect"
 	"slices"
 	"sort"
-	"strings"
+	"strconv"
 
 	"gitea.local/rcarmo/tsuri/format"
 	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/state"
 	"gitea.local/rcarmo/tsuri/tree"
 )
 
 type dirtyTermUpdate struct {
-	key, field string
-	additions  map[uint32]format.Posting // docID -> new absolute-ID Posting
+	key       string
+	field     uint8
+	additions map[uint32]format.DocPosting // docID -> new absolute-ID DocPosting
 }
 
 func (u *dirtyTermUpdate) treeKey() format.Key {
 	return format.TermKey(u.key, u.field)
 }
 
-func compareProfileTerm(profA, keyA, fldA, profB, keyB, fldB string) int {
-	if c := strings.Compare(profA, profB); c != 0 {
-		return c
+func postingCollection(profile string, field uint8, key string) tree.Collection {
+	return tree.Collection{
+		Role:    format.RolePostings,
+		Context: format.Context{Analyser: format.Analyser, Profile: profile, Field: strconv.FormatUint(uint64(field), 10), Key: key},
 	}
-	if c := strings.Compare(keyA, keyB); c != 0 {
-		return c
-	}
-	return strings.Compare(fldA, fldB)
 }
 
-func extractAbsolutePostings(ctx context.Context, fetch tree.Fetch, profile string, old format.Term) ([]format.Posting, error) {
-	if !old.Body.Chunked {
-		out := make([]format.Posting, len(old.Body.Postings))
-		var abs uint32
-		for i, p := range old.Body.Postings {
-			abs += p.DocDelta
-			p.DocDelta = abs
-			out[i] = p
+func chunkedTermUnchanged(ctx context.Context, fetch tree.Fetch, profile string, old format.Term, touchedIDs map[uint32]bool, additions map[uint32]format.DocPosting) bool {
+	if !old.Body.Chunked || len(touchedIDs) > 4 {
+		return false
+	}
+	pc := postingCollection(profile, old.Field, old.Key)
+	for id := range touchedIDs {
+		newPost, hasNew := additions[id]
+		item, hasOld, err := tree.Lookup(ctx, fetch, pc, old.Body.Root, format.IDKey(id))
+		if err != nil || hasOld != hasNew {
+			return false
 		}
-		return out, nil
+		if hasOld {
+			val, err := pc.Value(item)
+			if err != nil || !reflect.DeepEqual(val.(format.DocPosting), newPost) {
+				return false
+			}
+		}
 	}
-	pc := tree.Collection{
-		Role:    format.RolePostings,
-		Context: format.Context{Analyser: format.Analyser, Profile: profile, Field: old.Field, Key: old.Key},
+	for id := range additions {
+		if !touchedIDs[id] {
+			return false
+		}
 	}
-	var out []format.Posting
+	return true
+}
+
+func extractDocPostings(ctx context.Context, fetch tree.Fetch, profile string, old format.Term) ([]format.DocPosting, error) {
+	if !old.Body.Chunked {
+		return format.UnpackPostings(old.Key, old.Surfaces, old.Body.Postings)
+	}
+	pc := postingCollection(profile, old.Field, old.Key)
+	var out []format.DocPosting
 	err := tree.Walk(ctx, fetch, pc, old.Body.Root, nil, func(item tree.Item) (bool, error) {
 		val, e := pc.Value(item)
 		if e != nil {
 			return false, e
 		}
-		out = append(out, val.(format.Posting))
+		out = append(out, val.(format.DocPosting))
 		return true, nil
 	})
 	return out, err
 }
 
-func applyDirtyPostings(ctx context.Context, profile, field, key string, existing []format.Posting, touchedIDs map[uint32]bool, additions map[uint32]format.Posting, sink func(tree.Object) error) (*format.Term, []byte, error) {
-	merged := make([]format.Posting, 0, len(existing)+len(additions))
+func applyDirtyPostings(ctx context.Context, profile string, field uint8, key string, existing []format.DocPosting, touchedIDs map[uint32]bool, additions map[uint32]format.DocPosting, sink func(tree.Object) error) (*format.Term, uint32, error) {
+	merged := make([]format.DocPosting, 0, len(existing)+len(additions))
 	for _, p := range existing {
-		if !touchedIDs[p.DocDelta] {
+		if !touchedIDs[p.DocID] {
 			merged = append(merged, p)
 		}
 	}
@@ -70,41 +84,35 @@ func applyDirtyPostings(ctx context.Context, profile, field, key string, existin
 		merged = append(merged, p)
 	}
 	if len(merged) == 0 {
-		return nil, nil, nil
+		return nil, 0, nil
 	}
-	slices.SortFunc(merged, func(a, b format.Posting) int {
-		if a.DocDelta < b.DocDelta {
-			return -1
-		}
-		if a.DocDelta > b.DocDelta {
-			return 1
-		}
-		return 0
+	slices.SortFunc(merged, func(a, b format.DocPosting) int {
+		return cmp.Compare(a.DocID, b.DocID)
 	})
 	term, objs, err := index.AssembleTermFromPostings(ctx, profile, field, key, merged)
 	if err != nil {
-		return nil, nil, err
+		return nil, 0, err
 	}
 	for _, o := range objs {
 		if err := sink(o); err != nil {
-			return nil, nil, err
+			return nil, 0, err
 		}
 	}
-	raw, err := format.MarshalValue(term)
+	sz, err := format.CBORSize(term)
 	if err != nil {
-		return nil, nil, err
+		return nil, 0, err
 	}
-	return &term, raw, nil
+	return &term, uint32(sz), nil
 }
 
-// mergeCachedProfileTerms streams terms.bin merged with dirtyUpdates, writing candidate.terms.bin
-// and building each profile's Terms root with clean-leaf reuse.
-func mergeCachedProfileTerms(
+// mergeParentProfileTerms builds each active profile's Terms tree directly from
+// parent ProfileIndex.Terms in --index-dir merged with dirtyByProfile, skipping
+// clean leaves in O(1) without reading them from disk and storing zero private
+// duplicate term CBOR!
+func mergeParentProfileTerms(
 	ctx context.Context,
-	reader *state.TermStreamReader,
-	writer *state.TermStreamWriter,
 	profiles []string,
-	parentProfiles map[string]format.Profile,
+	parentProfiles map[string]format.ProfileIndex,
 	touchedByProfile map[string]map[uint32]bool,
 	dirtyByProfile map[string][]*dirtyTermUpdate,
 	fetchPublic tree.Fetch,
@@ -112,131 +120,197 @@ func mergeCachedProfileTerms(
 	sink func(tree.Object) error,
 ) (map[string]format.Root, error) {
 	roots := make(map[string]format.Root, len(profiles))
-	var curRow state.CachedTermRow
-	var haveRow bool
-	advanceReader := func() error {
-		r, ok, err := reader.Next()
-		if err != nil {
-			return err
-		}
-		curRow, haveRow = r, ok
-		return nil
-	}
-	if err := advanceReader(); err != nil {
-		return nil, err
-	}
-
 	for _, prof := range profiles {
-		// Drain any reader rows belonging to profiles earlier in sort order that became empty.
-		for haveRow && curRow.Profile < prof {
-			// Every document in that profile was removed; omit its rows.
-			if err := advanceReader(); err != nil {
-				return nil, err
-			}
-		}
-
 		updates := dirtyByProfile[prof]
 		slices.SortFunc(updates, func(a, b *dirtyTermUpdate) int {
 			return format.Compare(a.treeKey(), b.treeKey())
 		})
-		var deletedKeys []format.Key
 		touched := touchedByProfile[prof]
-
 		collection := index.TermsCollection(prof)
-		var reuse *tree.ReusePolicy
-		if parent, ok := parentProfiles[prof]; ok && hasPublic != nil {
-			if entries, e := tree.LevelOneEntries(ctx, fetchPublic, collection, parent.Terms); e == nil && len(entries) > 0 {
-				reuse = &tree.ReusePolicy{
-					ParentEntries: entries,
-					DirtyRange: func(low, high format.Key) bool {
-						idx := sort.Search(len(deletedKeys), func(i int) bool {
-							return format.Compare(deletedKeys[i], low) >= 0
-						})
-						return idx < len(deletedKeys) && format.Compare(deletedKeys[idx], high) <= 0
-					},
-					ObjectExists: hasPublic,
-				}
+
+		var parentEntries []format.Entry
+		if parent, ok := parentProfiles[prof]; ok && len(parent.Terms.Entries) > 0 {
+			var err error
+			parentEntries, err = tree.LevelOneEntries(ctx, fetchPublic, collection, parent.Terms)
+			if err != nil {
+				return nil, err
 			}
 		}
 
+		// Fast binary-search helper: are there any updates in (afterExcl, upToIncl]?
+		// If afterExcl is nil, checks (-inf, upToIncl]; if upToIncl is nil, checks (afterExcl, +inf).
+		hasUpdatesBetween := func(afterExcl, upToIncl *format.Key) bool {
+			if len(updates) == 0 {
+				return false
+			}
+			start := 0
+			if afterExcl != nil {
+				start = sort.Search(len(updates), func(i int) bool {
+					return format.Compare(updates[i].treeKey(), *afterExcl) > 0
+				})
+			}
+			if start >= len(updates) {
+				return false
+			}
+			if upToIncl == nil {
+				return true
+			}
+			return format.Compare(updates[start].treeKey(), *upToIncl) <= 0
+		}
+
+		var deletedKeys []format.Key
+		var reuse *tree.ReusePolicy
+		if len(parentEntries) > 0 && hasPublic != nil {
+			reuse = &tree.ReusePolicy{
+				ParentEntries: parentEntries,
+				DirtyRange: func(low, high format.Key) bool {
+					idx := sort.Search(len(deletedKeys), func(i int) bool {
+						return format.Compare(deletedKeys[i], low) >= 0
+					})
+					return idx < len(deletedKeys) && format.Compare(deletedKeys[idx], high) <= 0
+				},
+				ObjectExists: hasPublic,
+			}
+		}
+
+		pIdx := 0
+		var leafTerms []format.Term
+		tIdx := 0
 		uIdx := 0
-		root, err := tree.BuildLazyStream(ctx, collection, reuse, func() (tree.LazyItem, bool, error) {
+
+		loadNextParentLeaf := func() error {
+			entry := parentEntries[pIdx]
+			pIdx++
+			raw, err := fetchPublic(ctx, entry.Child)
+			if err != nil {
+				return err
+			}
+			rec, err := format.DecodeRecord(raw, entry.Child, format.Context{Analyser: format.Analyser, Profile: prof})
+			if err != nil {
+				return err
+			}
+			leafTerms = rec.(*format.TermLeaf).Terms
+			tIdx = 0
+			return nil
+		}
+
+		root, err := tree.BuildSplicedStream(ctx, collection, reuse, func(atBoundary bool) (tree.LazyItem, bool, error) {
 			for {
-				inStream := haveRow && curRow.Profile == prof
-				inUpdates := uIdx < len(updates)
-				if !inStream && !inUpdates {
-					return tree.LazyItem{}, false, nil
-				}
-				cmp := 1
-				if inStream && inUpdates {
-					cmp = compareProfileTerm(prof, curRow.Key, curRow.Field, prof, updates[uIdx].key, updates[uIdx].field)
-				} else if inStream {
-					cmp = -1
+				// Can we O(1)-skip parentEntries[pIdx] without reading it from disk?
+				if atBoundary && tIdx >= len(leafTerms) && pIdx < len(parentEntries) && hasPublic != nil {
+					// First ensure no pending update precedes parentEntries[pIdx].Low!
+					if uIdx >= len(updates) || format.Compare(updates[uIdx].treeKey(), parentEntries[pIdx].Low) > 0 {
+						var prevHigh *format.Key
+						if pIdx > 0 {
+							k := parentEntries[pIdx-1].High
+							prevHigh = &k
+						}
+						var upperCheck *format.Key
+						if pIdx+1 < len(parentEntries) {
+							k := parentEntries[pIdx+1].High
+							upperCheck = &k
+						}
+						if !hasUpdatesBetween(prevHigh, upperCheck) && hasPublic(parentEntries[pIdx].Child) {
+							eCopy := parentEntries[pIdx]
+							pIdx++
+							return tree.LazyItem{SkipEntry: &eCopy}, true, nil
+						}
+					}
 				}
 
-				if cmp < 0 {
-					// Unchanged term from terms.bin!
-					row := curRow
-					if err := advanceReader(); err != nil {
+				if tIdx >= len(leafTerms) && pIdx < len(parentEntries) {
+					// Only decode parentEntries[pIdx] if we don't have an earlier update waiting,
+					// OR even if we do, decoding one boundary leaf (~6 KiB) gives us the merge cursor!
+					if uIdx >= len(updates) || format.Compare(updates[uIdx].treeKey(), parentEntries[pIdx].Low) >= 0 {
+						if err := loadNextParentLeaf(); err != nil {
+							return tree.LazyItem{}, false, err
+						}
+					}
+				}
+
+				inParent := tIdx < len(leafTerms)
+				inUpdates := uIdx < len(updates)
+				if !inParent && !inUpdates {
+					if pIdx < len(parentEntries) {
+						if err := loadNextParentLeaf(); err != nil {
+							return tree.LazyItem{}, false, err
+						}
+						continue
+					}
+					return tree.LazyItem{}, false, nil
+				}
+
+				cmpVal := 1
+				if inParent && inUpdates {
+					cmpVal = format.Compare(leafTerms[tIdx].TreeKey(), updates[uIdx].treeKey())
+				} else if inParent {
+					cmpVal = -1
+				}
+
+				if cmpVal < 0 {
+					oldTerm := leafTerms[tIdx]
+					tIdx++
+					tk := oldTerm.TreeKey()
+					sz, err := format.CBORSize(oldTerm)
+					if err != nil {
 						return tree.LazyItem{}, false, err
 					}
-					if err := writer.WriteRow(row); err != nil {
-						return tree.LazyItem{}, false, err
-					}
-					tk := format.TermKey(row.Key, row.Field)
-					rawCopy := row.RawCBOR
 					return tree.LazyItem{
 						Key:  tk,
-						Size: uint32(len(rawCopy)),
+						Size: uint32(sz),
 						Materialise: func() (tree.Item, error) {
-							return collection.RawItem(tk, rawCopy, nil)
+							return collection.TrustedItem(oldTerm)
 						},
 					}, true, nil
 				}
 
-				// Dirty term (either modifying an existing term or inserting a new one).
 				u := updates[uIdx]
 				uIdx++
-				var existing []format.Posting
-				var oldRaw []byte
-				if cmp == 0 {
-					oldRaw = curRow.RawCBOR
-					var oldTerm format.Term
-					if err := format.UnmarshalValue(oldRaw, &oldTerm); err != nil {
-						return tree.LazyItem{}, false, err
+				var existing []format.DocPosting
+				if cmpVal == 0 {
+					oldTerm := leafTerms[tIdx]
+					tIdx++
+					if chunkedTermUnchanged(ctx, fetchPublic, prof, oldTerm, touched, u.additions) {
+						tk := oldTerm.TreeKey()
+						sz, err := format.CBORSize(oldTerm)
+						if err != nil {
+							return tree.LazyItem{}, false, err
+						}
+						return tree.LazyItem{
+							Key:  tk,
+							Size: uint32(sz),
+							Materialise: func() (tree.Item, error) {
+								return collection.TrustedItem(oldTerm)
+							},
+						}, true, nil
 					}
 					var err error
-					existing, err = extractAbsolutePostings(ctx, fetchPublic, prof, oldTerm)
+					existing, err = extractDocPostings(ctx, fetchPublic, prof, oldTerm)
 					if err != nil {
 						return tree.LazyItem{}, false, err
 					}
-					if err := advanceReader(); err != nil {
-						return tree.LazyItem{}, false, err
-					}
 				}
-				newTerm, newRaw, err := applyDirtyPostings(ctx, prof, u.field, u.key, existing, touched, u.additions, sink)
+
+				newTerm, newSize, err := applyDirtyPostings(ctx, prof, u.field, u.key, existing, touched, u.additions, sink)
 				if err != nil {
 					return tree.LazyItem{}, false, err
 				}
-				tk := format.TermKey(u.key, u.field)
+				tk := u.treeKey()
 				if newTerm == nil {
 					deletedKeys = append(deletedKeys, tk)
 					continue
 				}
-				if err := writer.WriteRow(state.CachedTermRow{
-					Profile: prof,
-					Key:     u.key,
-					Field:   u.field,
-					RawCBOR: newRaw,
-				}); err != nil {
-					return tree.LazyItem{}, false, err
-				}
-				changed := cmp != 0 || !bytes.Equal(newRaw, oldRaw)
+				changed := cmpVal != 0 || !reflect.DeepEqual(*newTerm, func() format.Term {
+					if cmpVal == 0 {
+						return leafTerms[tIdx-1]
+					}
+					return format.Term{}
+				}())
 				termVal := *newTerm
 				return tree.LazyItem{
 					Key:   tk,
 					Dirty: changed,
-					Size:  uint32(len(newRaw)),
+					Size:  newSize,
 					Materialise: func() (tree.Item, error) {
 						return collection.TrustedItem(termVal)
 					},

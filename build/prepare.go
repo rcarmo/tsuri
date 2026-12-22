@@ -10,12 +10,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -112,11 +110,12 @@ func configuredFields(cfg state.Config) ([]string, map[string]uint8, error) {
 	return names, idx, nil
 }
 
-func headBytes(manifest format.Descriptor, clientRef *format.FileRef) ([]byte, error) {
+func headBytes(manifest format.Descriptor, profiles []format.ProfileRef, clientRef *format.FileRef) ([]byte, error) {
 	h := format.Head{
 		Schema:      format.HeadSchema,
 		FormatMajor: format.Major,
 		Manifest:    format.FileRef{Path: manifest.Path(), Digest: manifest.Digest, Size: manifest.StoredSize},
+		Profiles:    index.HeadProfiles(profiles),
 		Client:      clientRef,
 	}
 	return format.EncodeHead(h)
@@ -438,7 +437,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 
 	metadataChanged := false
 	if oldManifest != nil {
-		candHead, e := headBytes(parent.Pointer.Manifest, clientRef)
+		candHead, e := headBytes(parent.Pointer.Manifest, oldManifest.Profiles, clientRef)
 		if e != nil {
 			return nil, e
 		}
@@ -464,7 +463,13 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 	}
 
 	if len(oldRecords) > 0 {
-		fullOld, fe := tx.ReadRecords()
+		fullOld, fe := tx.ReadRecordsSelective(func(k string) bool {
+			if _, rm := removedIDs[k]; rm {
+				return true
+			}
+			_, ch := changedKeys[k]
+			return ch
+		})
 		if fe != nil {
 			return nil, fe
 		}
@@ -555,21 +560,26 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		return e == nil && st.Mode().IsRegular() && st.Size() == int64(d.StoredSize)
 	}
 
+	var sinkMu sync.Mutex
 	stagedSeen := map[format.Digest]bool{}
 	sink := func(o tree.Object) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		role := roleLabel(o.Descriptor.Kind)
-		if o.Descriptor.Kind != format.KindFragment && o.Descriptor.Kind != format.KindManifest {
+		hasPub := hasPublic(o.Descriptor)
+		sinkMu.Lock()
+		if o.Descriptor.Kind != format.KindFragment && o.Descriptor.Kind != format.KindManifest && o.Descriptor.Kind != format.KindProfileIndex {
 			counters.ChunksRecut++
 		}
-		if hasPublic(o.Descriptor) || stagedSeen[o.Descriptor.Digest] {
+		if hasPub || stagedSeen[o.Descriptor.Digest] {
+			sinkMu.Unlock()
 			return nil
 		}
 		stagedSeen[o.Descriptor.Digest] = true
 		counters.ObjectsWritten[role]++
 		counters.BytesWritten += uint64(len(o.Stored))
+		sinkMu.Unlock()
 		if options.DryRun {
 			return nil
 		}
@@ -585,20 +595,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		return nil, err
 	}
 
-	// Decide whether to use fast incremental terms.bin merge or full binary-run sort!
-	var termsReader *state.TermStreamReader
-	if parent != nil && !configChanged {
-		termsReader, err = tx.OpenTermsReader()
-		if err != nil {
-			return nil, err
-		}
-	}
-	useIncrementalMerge := termsReader != nil
-	defer func() {
-		if termsReader != nil {
-			_ = termsReader.Close()
-		}
-	}()
+	useIncrementalMerge := parent != nil && !configChanged
 
 	// Touched IDs and dirty term updates for incremental merge
 	touchedByProfile := map[string]map[uint32]bool{}
@@ -609,14 +606,14 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		}
 		touchedByProfile[prof][id] = true
 	}
-	getDirtyTerm := func(prof, key, fld string) *dirtyTermUpdate {
+	getDirtyTerm := func(prof, key string, fld uint8) *dirtyTermUpdate {
 		if dirtyMap[prof] == nil {
 			dirtyMap[prof] = map[string]*dirtyTermUpdate{}
 		}
-		tk := key + "\x00" + fld
+		tk := format.TermKey(key, fld).Text
 		u := dirtyMap[prof][tk]
 		if u == nil {
-			u = &dirtyTermUpdate{key: key, field: fld, additions: map[uint32]format.Posting{}}
+			u = &dirtyTermUpdate{key: key, field: fld, additions: map[uint32]format.DocPosting{}}
 			dirtyMap[prof][tk] = u
 		}
 		return u
@@ -628,8 +625,10 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 			old := oldByKey[key]
 			touchDoc(old.Profile, old.DocID)
 			for _, fk := range old.FieldKeys {
-				for _, termKey := range fk.Keys {
-					_ = getDirtyTerm(old.Profile, termKey, fk.Field)
+				if fi, ok := fieldIdx[fk.Field]; ok {
+					for _, termKey := range fk.Keys {
+						_ = getDirtyTerm(old.Profile, termKey, fi)
+					}
 				}
 			}
 		}
@@ -658,8 +657,8 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		doc Document
 	}
 	type fieldPostings struct {
-		name     string
-		postings map[string]format.Posting
+		index    uint8
+		postings map[string]format.DocPosting
 		keys     []string
 	}
 	type docAnalysed struct {
@@ -720,7 +719,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 					}
 					fks = append(fks, format.FieldKeys{Field: f.Name, Keys: keys})
 					if useIncrementalMerge {
-						fps = append(fps, fieldPostings{name: f.Name, postings: postingsByKey, keys: keys})
+						fps = append(fps, fieldPostings{index: fi, postings: postingsByKey, keys: keys})
 						f.Analysis.Terms = nil
 					}
 				}
@@ -773,14 +772,16 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 					if old := oldByKey[cur.key]; old != nil {
 						touchDoc(old.Profile, old.DocID)
 						for _, fk := range old.FieldKeys {
-							for _, tk := range fk.Keys {
-								_ = getDirtyTerm(old.Profile, tk, fk.Field)
+							if fi, ok := fieldIdx[fk.Field]; ok {
+								for _, tk := range fk.Keys {
+									_ = getDirtyTerm(old.Profile, tk, fi)
+								}
 							}
 						}
 					}
 					for _, fp := range cur.fps {
 						for _, k := range fp.keys {
-							u := getDirtyTerm(cur.profName, k, fp.name)
+							u := getDirtyTerm(cur.profName, k, fp.index)
 							u.additions[cur.docID] = fp.postings[k]
 						}
 					}
@@ -799,7 +800,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 					}
 					for i := range cur.da.Fields {
 						f := &cur.da.Fields[i]
-						if we := writeFieldOccurrencesBinary(bw, cur.docID, f.Name, f.Analysis); we != nil {
+						if we := writeFieldOccurrencesBinary(bw, cur.docID, fieldIdx[f.Name], f.Analysis); we != nil {
 							consumeErr = we
 							cancelWorkers()
 							break
@@ -883,36 +884,14 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		})
 	}
 
-	parentProfiles := map[string]format.Profile{}
+	parentProfiles := map[string]format.ProfileIndex{}
 	if oldManifest != nil {
-		for _, p := range oldManifest.Profiles {
-			parentProfiles[p.Name] = p
-		}
-	}
-
-	// Build Terms across active profiles and write candidate.terms.bin!
-	var termsWriter *state.TermStreamWriter
-	var termsTemp string
-	if !options.DryRun {
-		termsWriter, termsTemp, err = tx.CreateCandidateTerms()
-		if err != nil {
-			return nil, err
-		}
-		defer func() {
-			if termsTemp != "" {
-				_ = termsWriter.Abort()
-				_ = os.Remove(filepath.Join(store.Dir(), termsTemp))
+		for _, pref := range oldManifest.Profiles {
+			if pRaw, pe := store.FetchPublic(ctx, pref.Index); pe == nil {
+				if pRec, de := format.DecodeRecord(pRaw, pref.Index, format.Context{Profile: pref.Name}); de == nil {
+					parentProfiles[pref.Name] = *pRec.(*format.ProfileIndex)
+				}
 			}
-		}()
-	} else {
-		devNull, e := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
-		if e != nil {
-			return nil, e
-		}
-		defer devNull.Close()
-		termsWriter, err = state.NewTermStreamWriter(devNull)
-		if err != nil {
-			return nil, err
 		}
 	}
 
@@ -926,10 +905,8 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 			}
 			dirtyLists[prof] = list
 		}
-		termRoots, err = mergeCachedProfileTerms(
+		termRoots, err = mergeParentProfileTerms(
 			ctx,
-			termsReader,
-			termsWriter,
 			activeProfiles,
 			parentProfiles,
 			touchedByProfile,
@@ -953,18 +930,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 				return nil, e
 			}
 			dec := newFieldOccurrencesReader(bufio.NewReaderSize(f, 256<<10))
-			root, e := index.BuildTermsSortedObserved(ctx, prof, scratchDir, 262144, dec.next, sink, func(term format.Term) error {
-				raw, me := format.MarshalValue(term)
-				if me != nil {
-					return me
-				}
-				return termsWriter.WriteRow(state.CachedTermRow{
-					Profile: prof,
-					Key:     term.Key,
-					Field:   term.Field,
-					RawCBOR: raw,
-				})
-			})
+			root, e := index.BuildTermsSorted(ctx, prof, scratchDir, 262144, dec.next, sink)
 			if e != nil {
 				return nil, e
 			}
@@ -972,26 +938,16 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		}
 	}
 
-	if !options.DryRun {
-		if err := termsWriter.Finish(); err != nil {
-			return nil, err
-		}
-		if err := tx.InstallCandidateTerms(termsTemp); err != nil {
-			return nil, err
-		}
-		termsTemp = ""
-	}
-
-	// Build Stats, Values, Pages, Filters and Sorts for each active profile, checking cross-profile sort types.
+	// Build ProfileIndex (Pages, Fields, Filters, Sorts, Terms) for each active profile.
 	globalSortTypes := map[string]uint8{}
-	manifestProfiles := make([]format.Profile, 0, len(activeProfiles))
+	manifestProfiles := make([]format.ProfileRef, 0, len(activeProfiles))
 	for _, profName := range activeProfiles {
 		docs := byProfile[profName]
-		mp, e := buildProfileCollections(ctx, profName, fieldNames, docs, termRoots[profName], parentProfiles[profName], touchedByProfile[profName], store.FetchPublic, hasPublic, sink, globalSortTypes)
+		pref, e := buildProfileCollections(ctx, profName, fieldNames, docs, termRoots[profName], parentProfiles[profName], touchedByProfile[profName], store.FetchPublic, hasPublic, sink, globalSortTypes)
 		if e != nil {
 			return nil, e
 		}
-		manifestProfiles = append(manifestProfiles, mp)
+		manifestProfiles = append(manifestProfiles, pref)
 	}
 
 	manifest := format.Manifest{
@@ -1013,7 +969,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 	counters.ObjectsWritten["manifest"]++
 	counters.BytesWritten += uint64(len(manifestStored))
 
-	headRaw, err := headBytes(manifestDesc, clientRef)
+	headRaw, err := headBytes(manifestDesc, manifestProfiles, clientRef)
 	if err != nil {
 		return nil, err
 	}
@@ -1159,89 +1115,31 @@ func buildProfileCollections(
 	fieldNames []string,
 	docs []state.CachedDoc,
 	termsRoot format.Root,
-	parent format.Profile,
+	parent format.ProfileIndex,
 	touchedIDs map[uint32]bool,
 	fetchPublic tree.Fetch,
 	hasPublic func(format.Descriptor) bool,
 	sink func(tree.Object) error,
 	globalSortTypes map[string]uint8,
-) (format.Profile, error) {
-	statCol := tree.Collection{Role: format.RoleStats, Context: format.Context{Profile: profName}, FieldCount: uint32(len(fieldNames))}
-	valCol := tree.Collection{Role: format.RoleValues, Context: format.Context{Profile: profName}}
-
-	var statReuse, valReuse *tree.ReusePolicy
-	if parent.Name == profName && hasPublic != nil && len(touchedIDs) > 0 {
-		dirtyIDs := make([]uint32, 0, len(touchedIDs))
-		for id := range touchedIDs {
-			dirtyIDs = append(dirtyIDs, id)
-		}
-		slices.Sort(dirtyIDs)
-		dirtyIDRange := func(low, high format.Key) bool {
-			idx := sort.Search(len(dirtyIDs), func(i int) bool { return dirtyIDs[i] >= low.ID })
-			return idx < len(dirtyIDs) && dirtyIDs[idx] <= high.ID
-		}
-		if entries, e := tree.LevelOneEntries(ctx, fetchPublic, statCol, parent.Stats); e == nil && len(entries) > 0 {
-			statReuse = &tree.ReusePolicy{ParentEntries: entries, DirtyRange: dirtyIDRange, ObjectExists: hasPublic}
-		}
-		if entries, e := tree.LevelOneEntries(ctx, fetchPublic, valCol, parent.Values); e == nil && len(entries) > 0 {
-			valReuse = &tree.ReusePolicy{ParentEntries: entries, DirtyRange: dirtyIDRange, ObjectExists: hasPublic}
-		}
-	}
-
-	sIdx := 0
-	statsRoot, err := tree.BuildLazyStream(ctx, statCol, statReuse, func() (tree.LazyItem, bool, error) {
-		if sIdx >= len(docs) {
-			return tree.LazyItem{}, false, nil
-		}
-		d := docs[sIdx]
-		sIdx++
-		row := format.StatRow{DocDelta: d.DocID, Fields: d.FieldWords}
-		it, e := statCol.TrustedItem(row)
-		if e != nil {
-			return tree.LazyItem{}, false, e
-		}
-		return tree.LazyItem{
-			Key:         it.Key(),
-			Size:        it.EncodedSize(),
-			Aggregate:   it.Aggregate(),
-			Materialise: func() (tree.Item, error) { return it, nil },
-		}, true, nil
-	}, sink)
-	if err != nil {
-		return format.Profile{}, err
-	}
-
-	vIdx := 0
-	valsRoot, err := tree.BuildLazyStream(ctx, valCol, valReuse, func() (tree.LazyItem, bool, error) {
-		if vIdx >= len(docs) {
-			return tree.LazyItem{}, false, nil
-		}
-		d := docs[vIdx]
-		vIdx++
-		row := format.ValueRow{DocDelta: d.DocID, URL: d.URL, Fragment: d.Fragment}
-		it, e := valCol.TrustedItem(row)
-		if e != nil {
-			return tree.LazyItem{}, false, e
-		}
-		return tree.LazyItem{
-			Key:         it.Key(),
-			Size:        it.EncodedSize(),
-			Materialise: func() (tree.Item, error) { return it, nil },
-		}, true, nil
-	}, sink)
-	if err != nil {
-		return format.Profile{}, err
-	}
-
-	pages := make([]format.Page, len(docs))
+) (format.ProfileRef, error) {
+	pageInputs := make([]index.PageInput, len(docs))
 	filterDocs := make([]index.FilterDocument, 0, len(docs))
 	sortRows := map[string][]format.SortRow{}
 	for i, d := range docs {
-		pages[i] = format.Page{
-			ID:          d.DocID,
-			Digest:      d.Fragment.Digest,
-			StoredSize:  d.Fragment.StoredSize,
-			DecodedSize: d.Fragment.DecodedSize,
+		words := make([]uint32, len(fieldNames))
+		present := make([]bool, len(fieldNames))
+		for _, fw := range d.FieldWords {
+			if int(fw.Field) < len(words) {
+				words[fw.Field] = fw.Words
+				present[fw.Field] = true
+			}
+		}
+		pageInputs[i] = index.PageInput{
+			ID:       d.DocID,
+			URL:      d.URL,
+			Fragment: d.Fragment,
+			Words:    words,
+			Present:  present,
 		}
 		if len(d.Filters) > 0 {
 			fm := make(map[string][]string, len(d.Filters))
@@ -1252,20 +1150,43 @@ func buildProfileCollections(
 		}
 		for _, sr := range d.Sorts {
 			if prevType, exists := globalSortTypes[sr.Field]; exists && prevType != sr.Type {
-				return format.Profile{}, index.ErrSortTypeConflict
+				return format.ProfileRef{}, index.ErrSortTypeConflict
 			}
 			globalSortTypes[sr.Field] = sr.Type
 			sortRows[sr.Field] = append(sortRows[sr.Field], format.SortRow{DocDelta: d.DocID, Value: sr.Value})
 		}
 	}
 
+	var pagesReuse *tree.ReusePolicy
+	if parent.Name == profName && hasPublic != nil && len(parent.Pages.Entries) > 0 {
+		var dirtyIDs []uint32
+		for id := range touchedIDs {
+			dirtyIDs = append(dirtyIDs, id)
+		}
+		slices.Sort(dirtyIDs)
+		if entries, e := tree.LevelOneEntries(ctx, fetchPublic, index.PagesCollection(profName), parent.Pages); e == nil && len(entries) > 0 {
+			pagesReuse = &tree.ReusePolicy{
+				ParentEntries: entries,
+				DirtyRange: func(low, high format.Key) bool {
+					i, _ := slices.BinarySearch(dirtyIDs, low.ID)
+					return i < len(dirtyIDs) && dirtyIDs[i] <= high.ID
+				},
+				ObjectExists: hasPublic,
+			}
+		}
+	}
+	pagesLayout, err := index.BuildPagesLayout(ctx, profName, fieldNames, pageInputs, pagesReuse, sink)
+	if err != nil {
+		return format.ProfileRef{}, err
+	}
+
 	fltRes, err := index.BuildFilters(ctx, profName, filterDocs)
 	if err != nil {
-		return format.Profile{}, err
+		return format.ProfileRef{}, err
 	}
 	for _, o := range fltRes.Objects {
 		if err := sink(o); err != nil {
-			return format.Profile{}, err
+			return format.ProfileRef{}, err
 		}
 	}
 
@@ -1284,7 +1205,7 @@ func buildProfileCollections(
 			return it, ie == nil, ie
 		}, sink)
 		if e != nil {
-			return format.Profile{}, e
+			return format.ProfileRef{}, e
 		}
 		sortRoots = append(sortRoots, format.SortRoot{Field: field, Type: kind, Root: srRoot})
 	}
@@ -1292,39 +1213,36 @@ func buildProfileCollections(
 		sortRoots = []format.SortRoot{}
 	}
 
-	count, agg, err := tree.Totals(statsRoot)
+	pi := format.ProfileIndex{
+		Analyser:   format.Analyser,
+		Ranking:    format.Ranking,
+		Name:       profName,
+		Documents:  uint32(len(docs)),
+		Fields:     pagesLayout.Fields,
+		Terms:      termsRoot,
+		Filters:    fltRes.Root,
+		Pages:      pagesLayout.Root,
+		Sorts:      sortRoots,
+		DocDeltas:  pagesLayout.DocDeltas,
+		URLRanks:   pagesLayout.URLRanks,
+		FieldWords: pagesLayout.FieldWords,
+	}
+	piStored, piDesc, err := format.Encode(pi)
 	if err != nil {
-		return format.Profile{}, err
+		return format.ProfileRef{}, err
 	}
-	fields := make([]format.Field, len(fieldNames))
-	for i, name := range fieldNames {
-		if count > 0 {
-			if agg[2*i] > math.MaxUint32 {
-				return format.Profile{}, invalid("field document count overflow")
-			}
-			fields[i] = format.Field{Name: name, Documents: uint32(agg[2*i]), TotalWords: agg[2*i+1]}
-		} else {
-			fields[i] = format.Field{Name: name}
-		}
+	if err := sink(tree.Object{Descriptor: piDesc, Stored: piStored}); err != nil {
+		return format.ProfileRef{}, err
 	}
-
-	return format.Profile{
-		Name:      profName,
-		Documents: count,
-		Fields:    fields,
-		Terms:     termsRoot,
-		Stats:     statsRoot,
-		Values:    valsRoot,
-		Filters:   fltRes.Root,
-		Sorts:     sortRoots,
-		Pages:     pages,
-	}, nil
+	return format.ProfileRef{Name: profName, Documents: pi.Documents, Index: piDesc}, nil
 }
 
 func roleLabel(k format.Kind) string {
 	switch k {
 	case format.KindManifest:
 		return "manifest"
+	case format.KindProfileIndex:
+		return "profile_index"
 	case format.KindNode:
 		return "node"
 	case format.KindTermLeaf:
@@ -1335,14 +1253,12 @@ func roleLabel(k format.Kind) string {
 		return "filters"
 	case format.KindMemberChunk:
 		return "members"
-	case format.KindStatsLeaf:
-		return "stats"
-	case format.KindValuesLeaf:
-		return "values"
 	case format.KindSortLeaf:
 		return "sorts"
 	case format.KindFragment:
 		return "fragments"
+	case format.KindPageLeaf:
+		return "pages"
 	default:
 		return fmt.Sprintf("kind_%d", k)
 	}

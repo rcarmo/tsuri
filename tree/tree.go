@@ -50,33 +50,6 @@ func (b *builder) emit(record format.Record) (format.Descriptor, error) {
 	}
 	return d, nil
 }
-func sumAggregates(values [][]uint64) ([]uint64, error) {
-	if len(values) == 0 {
-		return nil, nil
-	}
-	width := len(values[0])
-	if width == 0 {
-		for _, v := range values {
-			if len(v) != 0 {
-				return nil, fail(format.CodeInvalid, "aggregate widths")
-			}
-		}
-		return nil, nil
-	}
-	result := make([]uint64, width)
-	for _, v := range values {
-		if len(v) != width {
-			return nil, fail(format.CodeInvalid, "aggregate widths")
-		}
-		for i, n := range v {
-			if n > math.MaxUint64-result[i] {
-				return nil, fail(format.CodeOverflow, "aggregate sum")
-			}
-			result[i] += n
-		}
-	}
-	return result, nil
-}
 func rowSummary(items []Item, d format.Descriptor) (format.Entry, error) {
 	if len(items) == 0 {
 		return format.Entry{}, fail(format.CodeInvalid, "empty leaf")
@@ -84,35 +57,23 @@ func rowSummary(items []Item, d format.Descriptor) (format.Entry, error) {
 	if uint64(len(items)) > math.MaxUint32 {
 		return format.Entry{}, fail(format.CodeOverflow, "leaf count")
 	}
-	values := make([][]uint64, len(items))
-	for i, item := range items {
-		values[i] = item.aggregate
-	}
-	agg, e := sumAggregates(values)
-	if e != nil {
-		return format.Entry{}, e
-	}
-	return format.Entry{Low: items[0].key, High: items[len(items)-1].key, Child: d, Count: uint32(len(items)), Aggregate: agg}, nil
+	return format.Entry{Low: items[0].key, High: items[len(items)-1].key, Child: d, Count: uint32(len(items))}, nil
 }
+
 func nodeSummary(entries []format.Entry, d format.Descriptor) (format.Entry, error) {
 	if len(entries) == 0 {
 		return format.Entry{}, fail(format.CodeInvalid, "empty node")
 	}
 	var count uint64
-	values := make([][]uint64, len(entries))
-	for i, entry := range entries {
+	for _, entry := range entries {
 		count += uint64(entry.Count)
-		values[i] = entry.Aggregate
 	}
 	if count > math.MaxUint32 {
 		return format.Entry{}, fail(format.CodeOverflow, "subtree count")
 	}
-	agg, e := sumAggregates(values)
-	if e != nil {
-		return format.Entry{}, e
-	}
-	return format.Entry{Low: entries[0].Low, High: entries[len(entries)-1].High, Child: d, Count: uint32(count), Aggregate: agg}, nil
+	return format.Entry{Low: entries[0].Low, High: entries[len(entries)-1].High, Child: d, Count: uint32(count)}, nil
 }
+
 func serialisableKey(k format.Key) bool {
 	switch k.Type {
 	case format.TextKeyType, format.IDKeyType:
@@ -122,8 +83,9 @@ func serialisableKey(k format.Key) bool {
 	}
 	return false
 }
+
 func sameEntry(a, b format.Entry) bool {
-	return a.Child.Digest.Valid() && b.Child.Digest.Valid() && serialisableKey(a.Low) && serialisableKey(a.High) && serialisableKey(b.Low) && serialisableKey(b.High) && format.Compare(a.Low, b.Low) == 0 && format.Compare(a.High, b.High) == 0 && a.Child == b.Child && a.Count == b.Count && slices.Equal(a.Aggregate, b.Aggregate)
+	return a.Child.Digest.Valid() && b.Child.Digest.Valid() && serialisableKey(a.Low) && serialisableKey(a.High) && serialisableKey(b.Low) && serialisableKey(b.High) && format.Compare(a.Low, b.Low) == 0 && format.Compare(a.High, b.High) == 0 && a.Child == b.Child && a.Count == b.Count
 }
 func sameRoot(a, b format.Root) bool {
 	if a.Role != b.Role || a.Level != b.Level || len(a.Entries) != len(b.Entries) {
@@ -153,11 +115,8 @@ func rootSize(root format.Root) (int, error) {
 		if !e.Child.Digest.Valid() {
 			return 0, fail(format.CodeDescriptor, "invalid digest")
 		}
-		// Entry has five fields; its descriptor has four and a 32-byte digest.
-		n += 1 + low + high + 1 + cborHeadSize(uint64(e.Child.Kind)) + 34 + cborHeadSize(uint64(e.Child.StoredSize)) + cborHeadSize(uint64(e.Child.DecodedSize)) + cborHeadSize(uint64(e.Count)) + cborHeadSize(uint64(len(e.Aggregate)))
-		for _, value := range e.Aggregate {
-			n += cborHeadSize(value)
-		}
+		// Entry has four fields [Low, High, Child, Count]; its descriptor has four and a 32-byte digest.
+		n += 1 + low + high + 1 + cborHeadSize(uint64(e.Child.Kind)) + 34 + cborHeadSize(uint64(e.Child.StoredSize)) + cborHeadSize(uint64(e.Child.DecodedSize)) + cborHeadSize(uint64(e.Count))
 	}
 	if n > uint64(^uint(0)>>1) {
 		return 0, fail(format.CodeSize, "root encoding exceeds int")
@@ -408,13 +367,7 @@ func checkRoot(c Collection, root format.Root) error {
 	if e := root.Validate(); e != nil {
 		return e
 	}
-	if c.Role == format.RoleStats {
-		for _, entry := range root.Entries {
-			if len(entry.Aggregate) != int(c.FieldCount)*2 {
-				return fail(format.CodeInvalid, "root statistics width differs")
-			}
-		}
-	}
+
 	size, e := rootSize(root)
 	if e != nil {
 		return e

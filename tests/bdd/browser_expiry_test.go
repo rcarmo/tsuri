@@ -152,8 +152,8 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 		t.Fatalf("expiry did not refresh first: %v", requests)
 	}
 	for _, request := range requests {
-		for _, page := range first.Manifest.Profiles[0].Pages {
-			if request == "GET /"+page.Fragment().Path() {
+		for _, obj := range first.Generation.Objects {
+			if obj.Descriptor.Kind == format.KindFragment && request == "GET /"+obj.Descriptor.Path() {
 				t.Fatalf("stale result fetched a fragment: %v", requests)
 			}
 		}

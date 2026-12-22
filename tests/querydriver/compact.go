@@ -36,6 +36,7 @@ type compactWorld struct {
 	f         *fixtureFetcher
 	e         *search.Engine
 	manifest  format.Manifest
+	profile   format.ProfileIndex
 	results   []search.Result
 	r         *search.Result
 	pagePaths map[string]bool
@@ -70,23 +71,23 @@ func (w *compactWorld) numericLeaf(root format.Root, id uint32) ([]string, forma
 	}
 }
 
-func (w *compactWorld) valuesRoute(id uint32) ([]string, format.ValueRow, error) {
-	paths, record, err := w.numericLeaf(w.manifest.Profiles[0].Values, id)
+func (w *compactWorld) pageRoute(id uint32) ([]string, format.Descriptor, error) {
+	paths, record, err := w.numericLeaf(w.profile.Pages, id)
 	if err != nil {
-		return nil, format.ValueRow{}, err
+		return nil, format.Descriptor{}, err
 	}
-	leaf, ok := record.(*format.ValuesLeaf)
+	leaf, ok := record.(*format.PageLeaf)
 	if !ok {
-		return nil, format.ValueRow{}, fmt.Errorf("unexpected values record %T", record)
+		return nil, format.Descriptor{}, fmt.Errorf("unexpected pages record %T", record)
 	}
 	var current uint32
-	for _, row := range leaf.Rows {
+	for _, row := range leaf.Pages {
 		current += row.DocDelta
 		if current == id {
-			return paths, row, nil
+			return paths, row.Fragment(), nil
 		}
 	}
-	return nil, format.ValueRow{}, fmt.Errorf("values leaf lacks %d", id)
+	return nil, format.Descriptor{}, fmt.Errorf("page leaf lacks %d", id)
 }
 
 func (w *compactWorld) build() error {
@@ -104,6 +105,7 @@ func (w *compactWorld) build() error {
 		return err
 	}
 	w.manifest = g.Manifest
+	w.profile = g.ProfileIndexes["en"]
 	if len(w.manifest.Profiles) != 1 {
 		return fmt.Errorf("compact fixture has %d profiles", len(w.manifest.Profiles))
 	}
@@ -118,17 +120,14 @@ func (w *compactWorld) build() error {
 	w.files["head.json"] = head
 	w.pagePaths = map[string]bool{}
 	for _, doc := range docs {
-		paths, row, err := w.valuesRoute(doc.ID)
+		paths, fdesc, err := w.pageRoute(doc.ID)
 		if err != nil {
 			return err
 		}
-		if row.URL != doc.URL {
-			return fmt.Errorf("wrong reviewed URL for %d: %s", doc.ID, row.URL)
+		for _, p := range paths {
+			w.pagePaths[p] = true
 		}
-		for _, path := range paths {
-			w.pagePaths[path] = true
-		}
-		w.pagePaths[row.Fragment.Path()] = true
+		w.pagePaths[fdesc.Path()] = true
 	}
 	w.f = &fixtureFetcher{files: w.files}
 	w.e, err = search.OpenWith(context.Background(), w.f, search.Options{CacheBytes: -1})
@@ -211,12 +210,13 @@ func (w *compactWorld) membershipOnly() error {
 	if len(page.Results) != 1 || page.Total != 3 || page.Results[0].DocID != 0 || page.Results[0].URL != "" || len(page.Results[0].Locations) != 0 || len(page.Results[0].Positions) != 0 || len(page.Results[0].Weights) != 0 {
 		return fmt.Errorf("A-SC030-005 wrong filtered page: %+v", page)
 	}
-	root := w.manifest.Profiles[0].Filters
+	root := w.profile.Filters
 	if root.Level != 1 || len(root.Entries) != 1 {
 		return errors.New("A-SC030-005 reviewed membership fixture is not a single leaf")
 	}
-	if !reflect.DeepEqual(w.f.calls, []string{root.Entries[0].Child.Path()}) {
-		return fmt.Errorf("A-SC030-005 expected only membership reads, got %v", w.f.calls)
+	wantCalls := []string{w.manifest.Profiles[0].Index.Path(), root.Entries[0].Child.Path()}
+	if !reflect.DeepEqual(w.f.calls, wantCalls) {
+		return fmt.Errorf("A-SC030-005 expected only profile+membership reads %v, got %v", wantCalls, w.f.calls)
 	}
 	return nil
 }
@@ -231,11 +231,11 @@ func (w *compactWorld) dataOwnedByRequester() error {
 	if result.URL != "/alpha.html" || result.Reference().WordCount != 3 || w.r.URL != "" || fragment == nil || fragment.Text != "heron bird heron" || len(fragment.Spans) != 3 {
 		return fmt.Errorf("A-SC030-003 requested page data: %+v, fragment %+v", result, fragment)
 	}
-	descriptor, ok := w.manifest.Profiles[0].PageOf(w.r.DocID)
-	if !ok {
-		return errors.New("A-SC030-003 missing page")
+	pagePaths, fdesc, err := w.pageRoute(w.r.DocID)
+	if err != nil {
+		return err
 	}
-	paths := []string{descriptor.Path()}
+	paths := append([]string{w.manifest.Profiles[0].Index.Path(), fdesc.Path()}, pagePaths...)
 	got := append([]string(nil), w.f.calls...)
 	sort.Strings(paths)
 	sort.Strings(got)

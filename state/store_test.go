@@ -68,7 +68,7 @@ func TestRecordAndTermStreamCacheRoundTrip(t *testing.T) {
 			FieldWords:  []format.FieldWords{{Field: 0, Words: 420}, {Field: 1, Words: 4}},
 			Filters:     []format.Filter{{Field: "tag", Values: []string{"go", "search"}}},
 			Sorts:       []format.DocSort{{Field: "date", Type: 0, Value: "20261105"}},
-			FieldKeys:   []format.FieldKeys{{Field: "body", Keys: []string{"busc", "indice", "indicar"}}},
+			FieldKeys:   []format.FieldKeys{{Field: "body", Keys: []string{"busc", "indicar", "indice"}}},
 		},
 		{
 			SourceKey:   "p/0001.html",
@@ -92,54 +92,25 @@ func TestRecordAndTermStreamCacheRoundTrip(t *testing.T) {
 		t.Fatalf("CachedDoc mismatch: got %+v, want %+v", got[1], docs[0])
 	}
 
-	dir := t.TempDir()
-	tf, err := os.Create(filepath.Join(dir, "terms.bin"))
+	// Selective decode: expand p/0001.html, keep p/0002.html lazy-packed!
+	partial, err := DecodeRecordsSelective(raw, func(k string) bool { return k == "p/0001.html" })
 	if err != nil {
 		t.Fatal(err)
 	}
-	tw, err := NewTermStreamWriter(tf)
+	if partial[1].FieldKeys != nil {
+		t.Fatalf("expected p/0002.html FieldKeys to stay lazy-packed: %+v", partial[1])
+	}
+	partial[0].FieldKeys = []format.FieldKeys{{Field: "body", Keys: []string{"alpha", "zeta"}}}
+	raw2, err := EncodeRecords(partial)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rows := []CachedTermRow{
-		{Profile: "en", Key: "apple", Field: "body", RawCBOR: []byte{1, 2, 3}},
-		{Profile: "en", Key: "applet", Field: "body", RawCBOR: []byte{4, 5}},
-		{Profile: "en", Key: "applet", Field: "title", RawCBOR: []byte{6}},
-		{Profile: "pt", Key: "agua", Field: "body", RawCBOR: []byte{7, 8, 9}},
-	}
-	for _, row := range rows {
-		if err := tw.WriteRow(row); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := tw.Finish(); err != nil {
-		t.Fatal(err)
-	}
-
-	rf, err := os.Open(filepath.Join(dir, "terms.bin"))
+	full, err := DecodeRecords(raw2)
 	if err != nil {
 		t.Fatal(err)
 	}
-	tr, err := NewTermStreamReader(rf)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var readBack []CachedTermRow
-	for {
-		row, ok, err := tr.Next()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !ok {
-			break
-		}
-		readBack = append(readBack, row)
-	}
-	if err := tr.Close(); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(readBack, rows) {
-		t.Fatalf("TermStreamReader = %+v, want %+v", readBack, rows)
+	if !reflect.DeepEqual(full[0].FieldKeys[0].Keys, []string{"alpha", "zeta"}) || !reflect.DeepEqual(full[1].FieldKeys, got[1].FieldKeys) {
+		t.Fatalf("lazy transcode lost keys: %+v", full)
 	}
 }
 
