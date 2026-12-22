@@ -1,17 +1,21 @@
 # Decisions
 
-Files here record choices that need the maintainer's agreement. A file with `"status": "proposed"` is not agreed; the scenarios that depend on it fail until it is.
-
 | File | Decision | Status |
 |---|---|---|
-| `index-layout.md` | One public layout of content-defined chunked trees; one private store; one update pipeline | proposed; representative R10k parameters pending |
-| `searchable-fields.md` | Field identity, selection, title resolution, analysis and per-field ranking | agreed; boosts pending ranking vectors |
+| `index-layout.md` | Single-writer CDC trees, per-profile `ProfileIndex`, role-tuned chunks and Major 3 compact postings/spans | agreed architecture; Major 3 ratified in P4 |
+| `resource-budgets.md` | `R5k` intermediate and `R10k` production build, update, storage, request, transfer-byte, RTT and browser budgets | agreed |
+| `trust-boundary.md` | Full validation on public/external reads; single-encode trust and clean-leaf reuse inside the local writer | agreed |
+| `browser-runtime.md` | Synchronous TinyGo WASI worker without JSPI and parallel staged HTTP fetches across Chromium, Firefox and WebKit | agreed |
+| `r10k-baseline-measurements.md` | Staged 2,000-word `R1k`/`R5k`/`R10k` baseline under a 1 GiB child cgroup | measured at `7bc4164` |
+| `searchable-fields.md` | Field identity, selection, title resolution, analysis and per-field ranking | agreed |
 | `compact-query-results.md` | Compact results, lazy `data()`, tie order and paging | agreed |
-| `browser-runtime.md` | TinyGo WASI/JSPI worker core and browser budgets | runtime agreed; budgets provisional |
-| `browser-benchmark.json` | Corpus, query suite, browser and network profile for SC-016 (TSURI-012.12). Query `w:N` is the vocabulary word of rank N; `p:N:K` is the first K runes of word N followed by `*`. | proposed |
-| `browser-budgets.json` | Browser budgets and reviewed exceptions (TSURI-012.13). An exception names the budget, the reason, the reviewer and the date. | proposed |
-| `inherited-regression-evidence.md` | Evidence exception used by the current test harness | removed with the harness in phase M9 |
-| `footprint-reduction.md` | Compact in-memory assembly, lower-memory runtime settings and size-oriented WASM build | measured on the controlled 2,500-page corpus; representative R10k pending |
-| `typed-record-codec.md` | Allocation-free schema preflight, typed shared codec and direct reader metadata checks | measured against 6aaddfb; representative R10k pending |
-| `word-analysis-allocations.md` | Fixed-size document-local word reuse and plain-ASCII identity paths | measured against f1732c5; no GC tuning or format change |
-| `r10k-baseline-measurements.md` | Staged 2,000-word `R1k`/`R5k`/`R10k` baseline under a 1 GiB child cgroup | measured at `7bc4164`; legacy writer hits 1 GiB cap on `R10k` and times out on incremental edits |
+| `pagefind-application.md` | Unified profile terms and fragment-only `data()` comparative study on 2,500 pages | historical comparative evidence |
+| `chunks-64k-measurements.md` | 16 KiB vs 64 KiB chunk target study on 2,500 pages | historical comparative evidence |
+| `chunk-size-measurements.md` | Eight-configuration chunk/delta study on 1,000/2,500 pages | historical comparative evidence |
+| `query-fetch-measurements.md` | Complete-query traces on earlier 8/16/16 KiB layout | historical comparative evidence |
+| `footprint-reduction.md` | Compact internal occurrences, streamed terms and WASM compiler flags | measured on 2,500-page comparative fixture |
+| `typed-record-codec.md` | Generated typed CBOR codec and allocation-free schema preflight | measured on 2,500-page comparative fixture |
+| `word-analysis-allocations.md` | 64-slot document-local word-analysis reuse and plain-ASCII fast paths | measured on 2,500-page comparative fixture |
+| `browser-benchmark.json` | Query and profile definitions for browser benchmarking | active |
+| `browser-budgets.json` | Machine-readable browser budget thresholds | active |
+| `inherited-regression-evidence.md` | Legacy regression-replay note | historical |

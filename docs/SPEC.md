@@ -1,339 +1,188 @@
 # Tsuri specification
 
-Tsuri (釣り, “fishing”) is a Go static-site search library and CLI. It generates content-addressed indexes for a browser client served from static or blob hosting. Sashimi, an internal project powering taoofmac.com, is an intended consumer. Tsuri builds, tests and releases independently.
+Tsuri (釣り, “fishing”) is a Go static-site search library, CLI and Web Worker client. It generates content-addressed search indexes served as immutable static files. Sashimi, powering taoofmac.com, vendors Tsuri.
 
-**Status:** specification for a complete rewrite to the [index layout](decisions/index-layout.md). The phased plan is in [IMPLEMENTATION.md](IMPLEMENTATION.md).
-
-Detailed requirements, profiles and wire-format contracts belong in [docs/spec/](spec/) and remain traceable to this specification.
+**Status:** specification for the single-writer local layout ([index layout](decisions/index-layout.md)) and phased execution plan ([IMPLEMENTATION.md](IMPLEMENTATION.md)). Detailed contracts live in [docs/spec/](spec/) and [docs/decisions/](decisions/).
 
 ## 1. Decisions and requirements
 
 | Area | Decision |
 |---|---|
-| Repository | Separate, publicly publishable `tsuri` repository on Gitea and independently versioned Go module. The module path is `gitea.local/rcarmo/tsuri`. Repository content and CI must remain forge-neutral even when hosted and run on Gitea. |
-| Workflow | Spec → Gherkin → executable tests → recorded evidence. No completed requirement without traceable, passing tests. |
-| Integration | Public Go library, supported standalone CLI and documented JS client. External consumers use tagged releases through their own adapters. |
-| Index generation | `CGO_ENABLED=0`; no Rust library, Pagefind executable, Node process or native FFI during ordinary indexing. |
-| Input | Generic structured records, HTML and explicit upserts/removals. Standalone site-directory ingestion is supported; consumers may pass records directly without a temporary-site crawl. |
-| Browser | A small JavaScript/TypeScript loader and UI adapter, with a Go query core compiled to browser WASM as the preferred implementation. Benchmark before committing to that runtime for release. |
-| Hosting | Static files only. No search API, server-side query service, bucket listing or build credentials in the browser. |
-| Routed loading | Load the manifest, then only the tree nodes, leaves and chunks on a query's routes, the sort or values rows it needs, and requested result fragments. |
-| Incremental updates | Reanalyse changed documents and rewrite only the changed tree paths; reuse the remaining immutable objects. |
-| Deletion | **Deleted or empty data is not published. No public tombstones or deletion deltas.** The new manifest references only the current live index. |
-| Publication | Produce a provider-neutral upload plan and complete static output; a hosting adapter maps it to its publisher. Upload dependencies first and switch the search head last. |
-| Reference | Pagefind v1.5.2 source informs algorithms. Tsuri owns its index format and browser client; documented improvements are allowed, and feature loss requires explicit review. Pagefind interoperability and reference builds are out of scope. |
+| Module and distribution | Module path `gitea.local/rcarmo/tsuri`, vendored by Sashimi at identifiable tagged revisions. Repository scripts and CI stay forge-neutral. |
+| Workflow | Spec → Gherkin → failing test → implementation → verification, using the lightweight `tsuri-release-report-v2` contract ([TSURI-014](spec/TSURI-014-release-evidence.md)). |
+| Integration | Public Go library (`analysis`, `format`, `index`, `build`, `publish`, `search`), standalone CLI (`cmd/tsuri`) and Web Worker JS/WASM client (`client/`). |
+| Index generation | `CGO_ENABLED=0`; no Rust library, Pagefind binary, Node runtime or native FFI during indexing. |
+| Input | Streaming site-directory scans and explicit JSONL/Go record upserts and removals. |
+| Browser runtime | TinyGo WASI Preview 1 query core (`-scheduler=none`) invoked synchronously inside a Web Worker without JSPI or cross-origin isolation, paired with a small JS bootstrap and parallel Worker fetch driver ([browser runtime](decisions/browser-runtime.md)). |
+| Hosting and sync | Local parameterised output (`--index-dir` / `Options.IndexDir`, no built-in default), copied to static hosting by an external two-pass sync (`objects/` and `manifests/` before `head.json`; deletes after `head.json` is live). |
+| Routed loading | Load `head.json` and the active language's `ProfileIndex`, fetch matching leaves and any overflow chunks in parallel batches, and fetch requested result fragments concurrently. |
+| Updates | One deterministic writer (`tree.Build` over a private record cache) reusing unchanged analyses and clean leaf descriptors, writing only missing digests to `--index-dir`. |
+| Deletion | Live data only: no tombstones, overlays or public removal logs. |
+| Reference | Pagefind v1.5.2 (`bf17396721be637cc67c8ed7ead1dc7b8ac43d96`) informs algorithms; Tsuri owns its format and client. |
 
-Deliver Tsuri independently first, including linguistic processing, browser search and repeatable incremental builds; validate the external profile separately. Maintain one Tsuri format and client. A fresh checkout must pass its core tests and run its example site without external applications, production credentials or private content.
-
-The required features are search ranking, prefixes, quoted phrases, metadata/title matches, filters, sorts, lazy excerpts and anchors. Exact spelling and case/diacritic behaviour must be specified by fixtures. Typo-tolerant fuzzy search, embeddings and semantic search are outside this port.
+Required query capabilities are BM25F-style ranking, prefixes, quoted phrases, title and metadata field matching, filters, negation, facets, typed sorts, weighted excerpts, UTF-16 highlight ranges and heading anchors. Fuzzy typo-tolerance, embeddings and vector search are out of scope.
 
 ## 2. Source-informed design
 
-Tsuri uses stable document identities, content-defined partitions and a complete live manifest. Pagefind v1.5.2 source informs algorithm design. Compare independently reviewed fixtures for extraction, analysis and search behaviour; deliberate differences are specified in Tsuri's own profiles.
+Tsuri combines stable document IDs, content-defined chunking and live-only per-profile directories.
 
 ### Architectural boundary
 
 ```text
 Standalone HTML / JSONL       External consumer records
               └──────────────┬───────────────┘
-                 explicit upserts/removals
+                 streaming upserts / removals
                             ↓
-                  Tsuri Go indexing library
-       extract → analyse → reconcile → edit changed tree paths
+        Tsuri Go builder + private record cache (.tsuri)
+   fingerprint → extract/analyse changed → tree.Build (clean-leaf reuse)
                             ↓
-             staged assets + complete live manifest
+      local --index-dir: batch-sync objects/manifests → atomic head.json
                             ↓
-         hosting adapter: verify dependencies → switch head
+         external two-pass sync (objects first, head.json, deletes last)
                             ↓
                      static hosting / CDN
                             ↓
-           TS loader + worker ↔ query core → UI
+      JS bootstrap + Web Worker (parallel fetch batches ↔ sync WASM core)
 ```
 
-Share the analyser, codec model, query expansion and ranking code between native Go and Go/WASM. Browser fetching, worker management and DOM rendering remain JavaScript responsibilities. The private build-state store and HTML parser stay out of the browser build.
+Native Go (`search.Run`) and the browser worker run the same Go query, ranking and excerpt code. The private store and HTML parser stay out of the browser build.
 
 ## 3. Consumer and private state contracts
 
 ### Generic consumer contract
 
-An external consumer integrates through a public tagged release. Its adapter supplies caller-owned stable source keys, canonical published URLs, effective language, published body/title, searchable metadata, typed filters/sorts and anchors. It explicitly submits upserts and removals; Tsuri does not derive identity, URL or publication eligibility from a filesystem path. The adapter defines and tests eligibility (including excluded, draft, empty and no-index records) and extraction policy, and maps each eligible record to searchable content, not site chrome or diagnostics. It translates provider-neutral staged descriptors without exposing private source material. Public fixtures test this contract; the external integration profile is `TSURI-011` (§9).
+Consumers supply stable source keys, canonical published URLs, effective language, body/title content, searchable metadata, typed filters/sorts and anchors. Sparse record batches apply explicit upserts and removals without inferring deletion of omitted keys; complete directory scans infer deletion only after a full error-free walk.
 
-A search fingerprint covers transformed searchable body, title, URL, effective language, metadata, filters, sorts, anchors and the analysis/schema version. Affected records with identical fingerprints produce no search delta. Changes to dependencies, extraction, eligibility, title or anchor generation invalidate affected records even when the source file did not change; presentation-only changes need not. Resolve the union of before/after affected source keys and explicit removals against the candidate snapshot: becoming ineligible removes a record; becoming eligible inserts one. Sparse input, partial checkout or failed enumeration never implies deletion. Directory reconciliation may infer removal only from a declared complete, successfully enumerated snapshot.
-
-The adapter submits changes relative to the last **successfully published** revision, not merely the latest source diff, and shares publication receipts with Tsuri. After a failed publication, include previously uncommitted edits in the next candidate. The hosting adapter verifies dependencies, conditionally switches the head last and promotes the matching private candidate only after verification (§8). A separate external profile tests these obligations without making a private application a release dependency.
+A canonical search fingerprint covers transformed searchable body, title, URL, effective language, configured metadata, filters, sorts, anchors and the analyser/schema version. Unchanged fingerprints skip extraction, word analysis and fragment encoding. No-op inputs write zero objects and leave `head.json` and `root.json` untouched.
 
 ### Private state
 
-Tsuri owns its versioned state schema. The local store is a directory of content-addressed objects plus an atomically replaced state pointer (TSURI-007); private document records, the key registry and object intervals are CDC trees in the same codec as public objects ([index layout](decisions/index-layout.md)). SQLite is not used. Isolate the store from the analyser/query/WASM packages behind a narrow transactional interface. External consumers stage Tsuri's consistent candidate pointer alongside their own transaction state and promote only under a verified receipt. The file store owns Tsuri's private schema; callers do not duplicate it or implement alternative stores.
+Tsuri owns its private `.tsuri` directory under `internal/dirlock` and `os.Root` containment ([trust boundary](decisions/trust-boundary.md)):
 
-Update a candidate snapshot; preserve published state until promotion. Record generation relationships across state and receipt. Keep private files separate from public output. Persist document IDs, source keys, search fingerprints, each live document's contributed keys, filters and sorts (enough to remove it), the configuration, object membership intervals, format/analyser versions and the retained generations. Full analyses and extraction text are not persisted; the public chunks are the postings. Staged object bytes may be stored separately as reproducible artefacts, not authored content.
+- a compact **record cache** mapping `sourceKey` to `docID`, canonical URL, profile, search fingerprint, fragment descriptor and pre-sorted compact per-field term, filter and sort contributions;
+- a compact binary **ID registry** outside `root.json` holding `nextID` and quarantined `(docID, releasedRevision)` pairs until no retained generation references them;
+- `root.json` naming lineage, revision, configuration, manifest descriptor and retained generations;
+- a 3-state publication **journal** (`prepared → objects-written → head-replaced`).
 
-Build the public corpus from complete retained live state plus explicit changes, never from a partial input tree. Missing/corrupt private state requires a verified snapshot restore or explicit full rebuild into a new index lineage; never fabricate a partial index from the available delta.
+Public `.cbor.gz` objects are stored once in `--index-dir`, never duplicated inside `.tsuri/objects`. Missing or corrupt private state fails closed and requires restoring a backup or rebuilding into a fresh lineage.
 
-## 4. Incremental generation without published deletions
+## 4. Single-writer generation without published deletions
 
-Use **immutable copy-on-write trees**. Every collection is a content-defined chunked tree whose shape depends only on live content, so an incremental update equals a full rebuild byte for byte ([index layout](decisions/index-layout.md), TSURI-006/007). Each manifest describes a complete live snapshot and directly references exactly one root for each collection. There is no query-time base/delta overlay and no public removal log.
+Every generation is built deterministically by `tree.Build` over the live entries of the record cache. Because content-defined chunk cuts depend only on live sorted keys and canonical item sizes, a build that reuses clean parent leaf descriptors equals an uncached full rebuild byte for byte.
 
 ### Stable identities and partitioning
 
-- Assign persistent `uint32` document IDs from a registry keyed by index namespace and caller-supplied stable source key. External consumers supply stable keys; the standalone HTML adapter uses documented root-relative identities, and JSONL callers supply keys. Allocate new IDs deterministically within each batch, densely from the lowest free ID. An ID may pass to a different page only after quarantine: no retained generation may still contain its previous holder (TSURI-007.5). Fail before overflow. URL changes do not silently change source identity; a source-key rename is remove/add unless explicitly mapped.
-- Cut every collection by content-defined chunking on the key, so boundaries are stable under ordinary edits and depend only on live content.
-- Re-chunk only the edited window and publish its replacement branch. Empty chunks are omitted; routing must support gaps. There is no separate rebalance or compaction operation: the chunking rule keeps chunk sizes bounded.
-- A frequent term's postings can exceed the leaf size. Store them as a document-keyed CDC tree of posting chunks; exact counts and ranking may require loading every chunk of that term.
-- Key document records by document ID, and filter memberships by profile and `field U+0000 value`, with large member sets chunked by document ID. Use sparse sorted ID sets, not arrays allocated to the maximum possible ID.
-- Address fields by name. Adding a field must not renumber existing postings. Keep language assignment explicit; never reassign unknown-language pages when the corpus-majority language changes.
-
-Sizing target: 10,000 pages averaging about 2,000 source words (R10k), with staged R1k/R5k checkpoints. Chunk parameters are in TSURI-006.4: 64 KiB targets, terms roots 128 KiB, other roots 4 KiB, inline postings 4 MiB and members 4 KiB. The manifest embeds a profile-wide terms root and page table; `data()` fetches only the fragment. Representative R10k validation remains pending; the 2,500-page comparison does not establish a production budget.
+- Persistent `uint32` document IDs are allocated deterministically from the lowest eligible ID not held by a live document or quarantined by a retained generation.
+- Every tree collection cuts chunks by content-defined hashing on the item key (`tsuri-cdc`).
+- Production sizing targets `R10k` (10,000 pages averaging ~2,000 source words, ~20 million source words), with `R1k` and `R5k` checkpoints ([resource budgets](decisions/resource-budgets.md)).
+- Format Major 3 separates role targets to balance cold HTTP request counts against transferred bytes: `TermLeaf` targets 16–24 KiB decoded with a bounded `InlineLimit` (16–32 KiB decoded) so rare and medium terms resolve in one compact leaf while Zipfian stopwords spill into 64 KiB `PostingChunk`s.
 
 ### Update algorithm
 
-1. Load the old analysed record for each changed/deleted source key. Resolve the final state once if the batch mentions a key several times.
-2. Analyse new eligible records; skip search-fingerprint matches. For deletions, retain old memberships long enough to identify every affected tree key.
-3. Dirty the union of old and new term, metadata, filter, document-value and fragment references. Update per-language live counts and total body lengths by subtracting old contributions and adding new ones.
-4. Rewrite each dirty chunk from its current rows minus old contributions plus new ones, re-cutting until boundaries resynchronise. Unchanged documents are not parsed again; their postings in a dirty chunk are read and re-encoded.
-5. Emit a replacement object only if its bytes changed. Omit empty or deleted leaves and chunks. Reuse all unaffected objects by hash; do not stage them for upload again.
-6. Copy-on-write changed tree nodes up to each root, then emit a complete immutable manifest and candidate head. The manifest must contain no dangling references to removed segments or fragments.
-7. Record obsolete object keys in the **private** publication/GC plan. Publish no tombstone files, empty deletion objects or removal lists for clients to replay.
+1. Stream input files or records one document at a time, computing fingerprints and discarding unchanged inputs without retaining their HTML or `Extraction`.
+2. Release removed source keys into the ID quarantine for the new revision and allocate IDs for new keys.
+3. Extract, analyse, encode missing fragments and persist pre-sorted compact contributions in the record cache only for added or changed documents, recording the union of old and new affected keys as `dirtyKeys`.
+4. Stream all live cached contributions through binary k-way merge into `tree.Build`. When `tree.Cuts` closes a leaf `[Low..High, Count]` that overlaps zero `dirtyKeys` and matches a parent `Entry` present in `--index-dir`, reuse that `Entry` without CBOR assembly or gzip compression.
+5. Emit each active language's `ProfileIndex`, the top-level manifest and `head.json`. `tsuri check --deep` rebuilds from the record cache without clean-leaf reuse and verifies identical digests.
 
-For a document that loses term A and gains B, rebuild both affected postings leaves even though only B appears in the new document. Metadata/filter-only changes must remove old memberships too. Document-length changes dirty all that document's term records when lengths are stored alongside postings.
+### Deletes and retention
 
-A small edit can touch many term leaves, particularly for a long document. The guarantee is reuse outside the affected dependency set, not an arbitrary constant number of writes. Distinguish `documents analysed`, `records read`, `objects re-encoded` and `bytes staged/uploaded` in reports.
-
-### Deletes and old readers
-
-A new snapshot contains only live document postings, filter memberships, values and fragments. A fully removed key range has no entry and no new object. Browser caches are addressed through the pinned manifest, so cached obsolete objects cannot re-enter the new snapshot.
-
-Previously published objects may remain temporarily for tabs using an older immutable manifest; they are not republished or referenced by the new one. Garbage-collect only objects unreachable from all retained/rollback manifests after a configured retention window longer than the supported client snapshot lifetime and cache grace. Long-lived clients must refresh on expiry before a lazy fetch. Immediate privacy erasure is a separate operation: purge historical blobs/manifests and relevant caches, accepting that already downloaded browser data cannot be recalled.
+Removed documents disappear from `ProfileIndex`, term leaves, filter leaves and sort leaves; no tombstones or empty leaves are emitted. Garbage collection walks the last $N$ retained manifests (default 2) and deletes unreferenced objects, manifests and expired quarantine/cache entries.
 
 ## 5. Text analysis
 
-Publish a versioned analysis contract shared by index and query paths. Persist its fingerprint with the index and reject incompatible clients. A new algorithm, Unicode table, stemmer, dictionary, inclusion policy or position model triggers the affected-language rebuild; changing analysis midway through a manifest is invalid.
+Publish a versioned analysis contract (`tsuri-analysis-v1`) shared by indexing and querying.
 
 ### Extraction
 
-Use `golang.org/x/net/html` and established selector parsing if CSS selectors are required. Represent extraction as structured text/weight/anchor events; avoid inserting private sentinel strings into user text. Test HTML entities, malformed nesting, adjacent inline elements, image alt text, headings, ignored subtrees and script/style exclusion.
+Use `golang.org/x/net/html` to emit structured text, weight and anchor spans while excluding `<script>`, `<style>`, `<nav>`, `<footer>` and ignored subtrees. Support `data-tsuri-*` and `data-pagefind-*` body, ignore, meta, filter, sort and weight attributes.
 
-External consumers can feed body HTML in memory plus explicit metadata. Support the relevant `data-pagefind-body`, ignore, metadata/filter/sort, weight and anchor inputs in the standalone HTML adapter, with documented Tsuri semantics and fixtures; do not silently drop them. For corpus-wide custom-body policy, use full classification or an explicit fixed consumer policy, not inference from whichever pages happen to change.
+### Tokenisation, stemming and positions
 
-Define title extraction and boost once in the Tsuri profile; fixtures must catch accidental double counting.
-
-### Tokenisation and normalisation
-
-A document analyser returns display text, display-token spans, indexed term occurrences, metadata occurrences, weights, anchors, word count and language. Display tokens and searchable terms are different: one visible token may generate several terms at the same position.
-
-Use the pinned source to inform and fixture-test a specified Tsuri sequence: coarse segmentation; allowed characters; case handling; NFD diacritic folding; language stemming; compound/camel-case expansion; emoji/grapheme handling; original diacritic variants. Preserve the original display text and variant spelling separately from the folded retrieval key. Pagefind retains Unicode connector characters such as underscore by default and can include configured punctuation.
-
-Test the specified semantics before choosing tokenisation primitives. Rust whitespace, Go Unicode tables, JS regular expressions and locale-sensitive casing differ. Pin whitespace and Unicode rules; cover FEFF, NBSP, zero-width spaces, combining marks, Turkish dotted/dotless I, Greek case and multi-codepoint lowercasing. Do not introduce stopword removal without an explicit profile decision and expected fixtures: it changes positions, phrases and recall.
-
-Implement separate `AnalyseDocument` and `AnalyseQuery` entry points using shared primitives, and test both against independently reviewed expected outcomes. In Tsuri mode the Go/WASM core performs query normalisation; do not let browser `Intl.Segmenter` versions silently define index compatibility.
-
-### Stemming and segmentation
-
-Pagefind's checked-in English stemmer identifies Snowball 3.0.0 as its generator. Snowball supports Go code generation. Prefer generated pure-Go stemmers from the same proven algorithm sources over a generic Porter implementation with similar naming. Pin `.sbl` inputs, compiler/runtime versions and licences; test expected stem outputs for each supported language using independently reviewed fixtures. Label source-derived examples as such. Generator version alone does not identify the exact algorithm revision.
-
-Commit generated Go source and its provenance. Ordinary indexing builds require only Go; regenerating Snowball code may use its C-based generator in a separate maintainer workflow. Run the same stemmers in native Go and the browser core. The `unknown` profile explicitly disables stemming; it is a test/fallback profile, not full language parity.
-
-Chinese, Japanese and Thai need a dedicated work item. Pagefind's extended indexer uses Charabia while its browser uses `Intl.Segmenter`; basic Unicode boundary splitting is not equivalent to dictionary segmentation. Select or implement a pure-Go segmenter, pin dictionaries, validate vocabulary fixtures, and load only the required browser language assets. English and Portuguese are required first acceptance profiles: specify each profile explicitly, including Unicode/whitespace boundaries, case/diacritic folding, stemming inputs and outputs, compound handling, position/phrase rules and query normalisation, with independently reviewed expected fixtures for both native and browser runs. The final language matrix must identify supported, unsupported and deliberately different languages. Do not silently claim broader multilingual coverage.
-
-### Positions and weights
-
-- Body positions count display-token slots. Compound parts, a folded term and its variants may share a slot; they must not create extra visible words. Repeated words retain separate occurrences.
-- Metadata has separate positions for each field. Phrases may not cross metadata fields. Define whether a body phrase can cross element/section boundaries; document and fixture the chosen Tsuri semantics, including deliberate improvements over the source design.
-- Store display spans as UTF-8 byte boundaries in canonical unescaped text. JavaScript string offsets are UTF-16: convert explicitly or return token strings/ranges from WASM. Never slice a JS string with Go byte offsets.
-- Anchors refer to the same positional system, with stable IDs and section bounds. A title/anchor-only edit updates its fragment and relevant metadata postings without shifting unrelated documents.
-- Use source-derived body weight 24 as an initial normal-text proposal. Specify heading/custom and split-compound weights, bounds and ranking impact in the Tsuri profile; test explicit weight runs and occurrence origins against independently reviewed expected outcomes. Do not inherit implicit decoder marker state.
-- Define integer widths, bounds, rounding/clamping, duplicate-occurrence handling and empty-document behaviour. Corpus lengths used for ranking must match the chosen display-token count.
-
-### Excerpts and sub-results
-
-Store escaped-at-render-time display text and a token/span table with each result fragment. Explicit spans eliminate dependence on a second browser tokenisation pass and distinguish literal zero-width characters from segmentation markers. Specify and fixture Tsuri fragment boundaries and intentional differences from source-derived examples.
-
-Specify and implement weighted-window excerpt selection, edge clipping, ellipses, repeated-hit handling and heading/anchor-bounded sub-results, using pinned source as an algorithm reference. Return plain excerpts plus structured highlight ranges; the JS adapter may supply escaped `<mark>` HTML for existing UI consumers. All content and metadata is untrusted: use text nodes or escaping, validate link schemes, and never concatenate raw source HTML into highlights.
-
-Fetch fragments only for results whose `data()` is requested. Retain original URLs, anchor IDs, titles and optional descriptions. Excerpts must agree with matching positions even for emoji, decomposed accents, compounds and non-space-delimited languages.
+- Normalise text with coarse whitespace/punctuation splitting, case folding, NFD diacritic folding, compound/camel-case splitting, emoji/grapheme handling, original diacritic variants and Snowball 3.0.0 pure-Go stemmers for English (`en`) and Portuguese (`pt`), plus unstemmed `unknown`.
+- Reuse repeated raw-word analyses within each document through bounded stack-local scratch without global mutable state.
+- Body positions count display-token slots; compound parts and variants share a slot. Display spans record UTF-8 byte offsets during analysis and delta-encode `(gapDelta, tokenLength)` varints in fragments; highlights convert explicitly to UTF-16 code-unit ranges for JavaScript.
 
 ## 6. Format design and decoder contract
 
-[TSURI-005](spec/TSURI-005-format.md) and [TSURI-006](spec/TSURI-006-index.md) define the format; where this section and those documents differ, they govern. The public schema, analyser and ranking policy are versioned separately from the application release. Unsupported major versions fail before partial decoding. Golden encoded and decoded fixtures are kept in the repository.
-
-Public layout:
+Public layout inside `--index-dir` (for example `public/_tsuri/`):
 
 ```text
-static/tsuri/head.json                        mutable pointer, published last
-static/tsuri/manifests/<sha256>.cbor.gz        complete immutable generation
-static/tsuri/objects/<sha256>.cbor.gz          tree nodes, leaves, chunks and fragments
-static/tsuri/client/<build-id>/tsuri.js        entry module
-static/tsuri/client/<build-id>/worker.js
-static/tsuri/client/<build-id>/core.wasm
-static/tsuri/client/<build-id>/wasm_exec.js
+<index-dir>/head.json                        mutable pointer, renamed atomically last
+<index-dir>/manifests/<sha256>.cbor.gz       top-level manifest and per-language ProfileIndex
+<index-dir>/objects/<sha256>.cbor.gz         tree nodes, leaves, chunks and fragments
+<index-dir>/client/<build-id>/tsuri.js       verified entry module
+<index-dir>/client/<build-id>/worker.js
+<index-dir>/client/<build-id>/core.wasm
+<index-dir>/client/<build-id>/wasm_exec.js
 ```
 
-The head (`tsuri-head-v1`) names the manifest path and digest, the format major and a trusted client entry with its digest. A page's bootstrap understands only this bounded schema and loads the client before that client decodes the manifest. Unsupported head schemas fail clearly; the bootstrap never imports a URL outside the configured trusted origin and prefix.
+All paths inside `head.json` and manifests are relative to `--index-dir`. Objects use deterministic CBOR inside `[magic, major, minor, kind, payload]` compressed as single-member gzip (`OS = 255`) and named by stored-byte SHA-256.
 
-The manifest holds lineage, a search-content revision, format, analyser and ranking versions, per-profile statistics, the client reference and the root descriptor of every collection. Git or build revisions belong in the private receipt, so they never cause a head rewrite when searchable content is unchanged. Each descriptor records kind, digest, stored and decoded sizes and, where relevant, key range and aggregates.
+Format Major 3 packs public records for minimal cold transfer:
 
-Object keys are the full SHA-256 of the exact stored bytes. Gzip settings are fixed (no timestamp, no name, fixed level) and the codec is pinned; no local path, wall-clock time or map order enters an object. The envelope `[magic, format_major, format_minor, kind, payload]` separates object domains. Manifests contain no self-referential digest. No-op builds keep the same generation and head.
+- `ProfileIndex` holds one language profile's field totals, single-boundary-key level-1 `Terms` directory, filter/sort roots, sorted `docID`s, fragment digests/sizes, dense field word-count columns and canonical-URL tie-break ranks (`RoleStats` and `RoleValues` trees are retired).
+- `TermLeaf` hoists `Analyser` and `Profile`, encodes `Field` as `uint8`, front-codes sorted `Term.Key`s, stores per-term `Surfaces` (`0` = `Term.Key`) and omits `Posting.WordCount`.
+- `Fragment.Spans` delta-encodes `(gapDelta, tokenLength)` varints.
+- Public readers enforce every framing, digest, size and schema check before materialising slices ([trust boundary](decisions/trust-boundary.md)).
 
-Encoding is deterministic CBOR: definite lengths, shortest integers, canonical ordering of maps and sets, and explicit absent-versus-empty rules. IDs and positions are `uint32`; weights are bounded; Go's `int` width never defines the wire schema. Decoders reject overflow, invalid UTF-8 or spans, duplicate IDs or keys, overlapping ranges, excessive nesting, trailing bytes and decompression bombs, and limit both declared and actual decoded size.
+## 7. Query execution and Web Worker client
 
-Raw query candidates, folded surfaces and stemmed retrieval keys stay distinct. A literal word and a different word's identical stem share a retrieval key without losing their surfaces or occurrence origins (whole token, compound component, emoji). Phrase and exact eligibility is defined by the ranking profile and fixtures, not inferred from the encoded key. Weight runs (`weight`, first position, deltas), per-field position lists and occurrence origins are explicit.
+`search` exposes both batched non-blocking cursors (for the browser Worker) and synchronous `search.Run(ctx, fetch, request)` (for Go callers and `cmd/tsuri search`):
 
-Sort types are declared per field (number or UTF-8 string), with missing values last and document ID as the tie key; equal scores also tie by document ID. An update that gives a live sort field a second type fails (`sort_type_conflict`).
+1. Validate `head.json` and load the requested `ProfileIndex` objects (`Request.Profile` or `Request.Profiles`, prefetched in parallel with `core.wasm` during browser startup).
+2. Emit deduplicated `Needs []Need` batches so all clause/field `TermLeaf`, `FilterLeaf` and `SortLeaf` reads run concurrently in 1 HTTP batch, followed by at most 1 concurrent batch for overflow `PostingChunk` or `MemberChunk` objects.
+3. Score matches by `docID`-ordered k-way merge using `ProfileIndex` dense field word counts, one reused per-document scratch slice for same-slot deduplication and phrase adjacency, and a bounded top-$K$ min-heap (`keepCandidate`). Break equal scores and equal sort values by canonical URL (via `ProfileIndex` tie rank, zero extra fetches), then `docID`. Multi-profile requests rank within each profile and merge by normalised score.
+4. Fetch `result.data()` fragments concurrently across the Worker boundary and compute weighted excerpts and UTF-16 highlight ranges lazily for displayed hits.
 
-## 7. Browser client and routed requests
+The TinyGo WASI reactor runs synchronously inside the Web Worker without `poll_oneoff` or JSPI, supporting Chromium, Firefox and WebKit without cross-origin isolation.
 
-Preferred design: adapt MIT-licensed TypeScript orchestration and UI conventions, implement Tsuri format/routing, and run shared Go analysis/query code in a worker. Specify `init`, `search`, `preload`, `filters`, `destroy`, cancellation/debouncing and lazy result `data()` behaviour in the adapter contract.
+## 8. Local publication and external sync contract
 
-The native and WASM query core must be independent of DOM, filesystem and network operations. A query plan identifies missing object descriptors; the host fetches and supplies verified bytes, then the core resumes. Batch requests/results over the worker boundary. Avoid a syscall/js call per token or posting and transfer buffers where ownership allows.
+Tsuri writes directly to local `--index-dir` (`Options.IndexDir`, required, no default) and has no remote upload adapter:
 
-A query proceeds as follows:
+1. Acquire private `.tsuri` lock and `--index-dir` lock (`internal/dirlock`).
+2. Record `prepared` in `journal.json`.
+3. Materialise missing `objects/`, `client/` and `manifests/` files in a destination-local staging directory (materialising the full closure when `--index-dir` is empty), `fsync` written files, link into place and `fsync` each target directory once per batch; record `objects-written`.
+4. Atomically rename temporary `head.json` over `<index-dir>/head.json` and `fsync` `<index-dir>`; record `head-replaced`, promote `root.json` and clear the journal.
 
-1. Fetch/revalidate the head and pin one immutable manifest for the query/session. Resolve only the selected language and required client/language assets.
-2. Analyse the query using the manifest's profile. Traverse cached directory nodes for raw/stemmed terms and all relevant prefix ranges; fetch matching postings blocks and requested filter leaves in parallel under a concurrency limit.
-3. Decode and combine complete current posting lists. Apply exact/phrase/diacritic rules and filters; obtain document values needed for sorting or filter-only searches. No historic generations participate.
-4. Rank using current live corpus statistics and exact distinct document frequencies from the resolved posting sets. Retrieve visible result fragments only on demand.
-5. Cache immutable objects by digest and decoded data by manifest/profile. Deduplicate concurrent fetches, bound decoded memory, evict failed promises, support cancellation and reject stale worker responses by query ID.
+External static-host deployment must obey three rules:
 
-Ordinary queries must not download every document, fragment or postings leaf. A broad prefix, common term, exact global facets, or filter-only all-documents query can legitimately touch many leaves; report that cost and provide explicit limits/pagination. Never silently truncate while presenting results/counts as complete. HTTP byte-range support must not be required.
+1. Copy new `objects/`, `manifests/` and `client/` files before `head.json`.
+2. Delete unreferenced files only after the new `head.json` is live (`rsync` two-pass recipe with `--exclude=/head.json` first, then `head.json` + `--delete-after`).
+3. Serve hashed objects/manifests/client files with `Cache-Control: public, max-age=31536000, immutable` and `head.json` with `Cache-Control: no-cache, must-revalidate`.
 
-Prefix routing must find all matching lexical ranges, including boundary-crossing prefixes and oversized exact-term blocks. Specify raw/stemmed lookup and any inverse-prefix fallback in Tsuri fixtures; source-inspired behaviour may be improved, but supported prefixes must not silently disappear. Fetching the correct leaf for an exact word is insufficient evidence that prefix search works.
+GC retains the last $N$ generations (default 2) so tabs holding the previous generation continue resolving lazy fetches across a deployment.
 
-Specify BM25-like weighting, term-length similarity, diacritic preference, title/metadata boost and phrase semantics in a versioned Tsuri ranking profile, informed by pinned source but free to improve on it. Reject silent loss of declared features. Native Go and the selected browser implementation must agree on expected results, scores (within stated numeric tolerance), excerpts and ordering from independently reviewed fixtures. Define float precision/rounding and tie order. Derive global live `N` and average length from the incrementally maintained totals at publication, and derive query DF from the union of live document IDs, not by adding variant or chunk counts. Filters, negation, facet totals and filters-only queries use the current live universe.
+## 9. Library and CLI contract
 
-### WASM runtime
+Package responsibilities:
 
-Build the shared query core with TinyGo for WASI Preview 1, with scheduling disabled, and optimise it with Binaryen. A Web Worker drives the synchronous reactor through the source-controlled `wasm_exec.js` adapter and JSPI. The worker owns browser I/O; the UI uses JavaScript/DOM. Teardown and cancellation are explicit. Native Go and browser WASM use the same query implementation.
-
-Measure compressed JS+WASM+language assets, cold compile/start time, JS/WASM transfer costs, query latency and peak memory. The pinned toolchain and measurement ceilings are in the [browser runtime decision](decisions/browser-runtime.md).
-
-English/Portuguese first, additional language packs lazy-loaded. A missing required analyser asset fails explicitly; no silent switch to the browser's locale-dependent analyser. Accessibility, keyboard navigation, safe highlights and mobile responsiveness remain UI acceptance requirements.
-
-## 8. Preparing and publishing blobs
-
-`Prepare` performs no remote I/O. It writes staged objects and returns descriptors plus a private plan containing parent/candidate manifests, upload entries, candidate private state, obsolete keys and work counters. A hosting adapter maps these descriptors to provider file operations, preserving path, source, size, SHA-256, content type and cache policy. It validates stored bytes, streams/retries uploads as needed, verifies dependencies at the origin and records reports and receipts. It must implement conditional head-last publication and recovery, not rely on queue ordering.
-
-Ratify encoding, compression and hosting together. If precompressed objects are selected, serve them as `application/octet-stream` without HTTP `Content-Encoding` and decompress exactly once in the client; if transparent HTTP compression is selected, define digests over stored bytes and prevent double decompression. Use long-lived immutable cache headers for hashed objects/client assets and `Cache-Control: no-cache, must-revalidate` for the mutable head; test that CDN rules preserve head revalidation. Use JSON for manifests/head, `application/wasm` for WASM and normal JavaScript MIME types. Test stored-byte digest and decompression behaviour for the selected hosting mode. Cross-origin blob hosting requires CORS and worker/CSP configuration; same-origin is the default.
-
-Publication has explicit dependency phases. When site pages and search are coordinated, the hosting adapter determines the safe order of page changes/removals under its validated policy; the search head remains last among search dependencies.
-
-1. Stage and validate the site/page and search plans. Reject file/delete overlaps and paths outside the intended output prefix. Dry-run reports every phase without promotion.
-2. Upload required page changes and new immutable search objects/client assets. Reuse verified unchanged references. Verify dependencies at the direct origin before announcing the snapshot.
-3. Upload and verify the immutable manifest and every new object; the plan's delta verification proves that each reference is either new or carried unchanged from the verified parent generation (TSURI-007.9).
-4. Switch `head.json` last, conditional on the expected parent ETag/generation. On an uncertain response, read back the head: candidate means reconcile success, parent means retry, any other generation means stop/rebase.
-5. Verify coordinated page changes/removals and run origin/edge search smoke. Promote the matching consumer and Tsuri private states only after verification; retain a receipt for verification-only recovery. Acknowledge short page/search skew: a search-head switch is atomic for search, not a multi-object transaction for site pages.
-6. Schedule obsolete search-object cleanup separately after retention/reachability checks, never as immediate public deletion entries in the same run.
-
-Persist a private publication journal before remote mutation: `prepared → objects-verified → head-swap-pending → head-visible-unverified → verified`. After a head switch followed by smoke/deletion failure, record the candidate's actual remote visibility and **block subsequent publication**. Preserve its staged state and receipts durably, outside public blobs and independently of an ephemeral runner. Verification-only recovery must either finish checks and promote that candidate, or conditionally restore the retained parent head if still safe; a search-head rollback does not restore changed site pages. Never resume building from the old published checkpoint while treating a visible candidate as absent. If candidate state is lost, reconcile remote head/receipt and explicitly recover/rebuild before accepting another update. A failed rollback or newer writer keeps the workflow blocked for reconciliation.
-
-Hosting adapters must preserve dependency barriers, validation, aggregate reporting, conditional mutation and receipt semantics across site and search plans. Static-only deployments must not overwrite the active search head or deploy an incompatible client independently of its manifest. Cache/purge correctness must not depend on purging immutable objects or a large full-zone purge caused by hashed uploads. Ordinary search deletion is visible on head refresh; sensitive removal follows the erasure procedure in §4.
-
-Only browser-facing search assets are public. Do not upload the private state database, source paths, private fingerprints, upload plans, receipts or GC worklists. Hashes detect corruption but are not authenticity guarantees if the head/origin is compromised; use HTTPS and the configured trusted base URL.
-
-## 9. Library contract and layout
-
-API responsibilities (concrete signatures belong to their package documentation):
-
-- `AnalyseDocument` / `AnalyseQuery`: versioned linguistic contract and token/position data.
-- `Prepare(ctx, state, changeSet, objectSink)`: apply explicit upserts/removals to a candidate snapshot and produce changed files plus a publication plan; no remote I/O or published-state promotion.
-- `CheckPlan`: validate schema, object hashes, complete live references, parent identity and path/deletion safety.
-- `CommitPublished(receipt)`: advance the private published checkpoint only for the generation verified by the hosting publisher (including external consumers); validate parent/candidate identity and evidence requirements, and reject dry-run receipts.
-- `PlanGC(store, GCOptions{Now, Retention, SnapshotLifetime, CacheGrace, Retain})`: private reachability plan; the hosting publisher owns execution and authorisation.
-
-Keep source adapters, text analysis, postings/ranking, typed codecs, incremental state, output planning and the JS host separate. Package areas are `analysis`, `format`, `tree`, `index`, `state`, `build`, `publish`, `search`, `client` and `web` ([implementation plan](IMPLEMENTATION.md)); the query dependency graph excludes filesystem, network and consumer-specific code. The module path is `gitea.local/rcarmo/tsuri`. Consumer adapters own their configuration, URL rules and deployment commands, and import a pinned tagged Tsuri version without non-portable `replace` directives.
-
-### Standalone repository and user contract
-
-Layout:
-
-```text
-tsuri/
-  go.mod, go.sum, Makefile, README.md, LICENSE, NOTICE, CONTRIBUTING.md
-  docs/SPEC.md              requirements entry point (this document)
-  docs/spec/               numbered requirements, profiles and format contract
-  docs/decisions/          decision records with evidence
-  specs/features/         standalone Gherkin seeds; bind during implementation
-  specs/external/         external profile scenarios, excluded from standalone gates
-  specs/tsuri-traceability-seed.json  requirement → scenario mappings
-  schemas/                ratified manifest, plan and format definitions/golden vectors
-  cmd/tsuri/              supported CLI
-  analysis/, format/, tree/, index/, state/, build/, publish/, search/
-  client/                 browser client sources, core and built assets
-  web/                    static file handler and HTTP fetcher
-  testdata/               small licensed/synthetic corpora and independently reviewed expected outputs
-  tests/                  Go BDD, browser, cross-runtime and fault-injection harnesses
-  examples/               static HTML site and Go embedding example
-  .gitea/workflows/        forge integration; portable checks run through Make
-```
-
-The supported CLI must build a complete site-directory or JSONL index, apply explicit record upserts/removals, inspect/check plans and objects, preview with an ordinary local HTTP server, explain queries and plan GC. Freeze actual commands/flags in the CLI spec before implementation; require strict flag validation, machine-readable errors and dry-run planning. Provide a local-filesystem publisher/example plus provider-neutral upload instructions with the same head-last barriers and receipt contract; no provider account is required for standalone use.
-
-Incremental record input uses explicit removals. Directory reconciliation may infer deletions only in a caller-declared **complete snapshot** of the configured root. An incomplete scan, permission error or partial checkout fails safely; it cannot silently delete absent pages. Output/source/state overlap and unsafe traversal/symlinks must be rejected. A full export must materialise and verify the entire live object closure, including the compatible client, and work when copied to a fresh empty destination with no parent objects. An incremental upload bundle contains only new objects plus a plan with explicit verified-parent prerequisites; it is not a standalone full export.
-
-Documentation must let a new user install a tagged CLI or `go install` the module, index the example site, serve it with no application backend, search in the browser, change/delete a page, verify the new snapshot and upload with their own hosting tool. Ship release JS/WASM assets with provenance/checksums so normal CLI use and `go install` do not run Node/Rust. Separate maintainers' frontend/code-generation toolchains from users' Go-only build path.
-
-Use semantic releases with a separate format-compatibility matrix, cross-platform CLI archives, checksums, dependency/licence inventory and documented rollback; unsupported state and format majors are rejected, never migrated. A public release includes all non-private fixtures and working test commands; no workspace paths, internal hosts, credentials, symlinked private packages or private consumer content required. Use the repository-wide MIT licence specified in §13 while retaining all required notices for adapted MIT/BSD code.
-
-### Spec → Gherkin → verifiable tests
-
-Implement vertical slices in this order:
-
-1. Write the normative spec with `TSURI-*` requirement IDs, invariants, failure behaviour, wire/API examples and measurable acceptance criteria. Resolve contradictory requirements before coding.
-2. Write tagged Gherkin scenarios from those requirements, including failure cases and concrete fixtures. Review observable outcomes, not merely proposed implementation calls.
-3. Connect the scenarios to real executable drivers (Go CLI/library and browser HTTP/WASM). Run them red before implementation; record why they fail. Undefined, pending and skipped steps cannot satisfy an acceptance gate.
-4. Implement the slice, supported by unit/property/fuzz tests. Re-run the same scenarios against native Go and the selected browser runtime where the contract is shared.
-5. Record green evidence for the exact source revision and update traceability. Scenario prose, step registration and successful compilation are not passing behaviour tests.
-
-Use a Go Gherkin runner such as Godog, with browser steps driving a real browser test harness; tool selection must preserve one scenario ID across reports rather than duplicating independent prose. Pin independently reviewed expected fixtures; label examples transcribed from pinned source as source-derived. Cross-runtime agreement alone is insufficient: require concrete expected outcomes or independently reviewed golden outputs so two implementations cannot legitimise the same bug.
-
-Traceability records requirement ID, spec section, feature/scenario ID, fixture digest, test/driver, runtime, assertion IDs and status. CI evidence records commit, command, OS/architecture, Go/browser/client versions, input hashes, pass/fail/skip counts and relevant decoded results/request traces. Golden outputs are never regenerated automatically to make a failing test pass. Separate platform execution coverage from cross-compilation coverage.
-
-Requirement groups: `TSURI-001` standalone/pure-Go; `002` extraction/eligibility; `003` tokenisation/stemming; `004` positions/excerpts; `005` codec/versioning; `006` index layout and routed loading; `007` incremental updates; `008` live-only deletion; `009` ranking/filters/sorts; `010` publication/recovery; `011` external consumer integration; `012` runtime/budget choice; `013` safety/privacy; `014` traceability/releases. Expand each group into independently testable requirements before implementation. Scenarios in `specs/features/` are rewritten from these requirements in phase M9; new scenario IDs start at SC-070. `TSURI-011` is a separate external consumer profile: its scenarios live under `specs/external/`, and executable adapter evidence belongs in the consumer's repository and report, not Tsuri's standalone release gate. Tsuri tests the generic consumer contract with public fixtures.
-
-Required Make targets should expose spec/traceability lint, unit tests, BDD scenarios, native/browser parity tests, codec fuzz smoke, cross-build checks, reproducible assets and release validation. All Tsuri release-required suites run in its own CI without private consumers or services; CI commands and evidence formats remain forge-neutral, and browser suites install pinned tooling independently. Each external consumer maintains adapter scenarios against tagged releases in its own CI, linking evidence rather than blocking Tsuri's independent release. `make verify` aggregates the release-required gates and fails on undefined steps, unexpected skips, unlinked requirements or missing runtime evidence. Longer fuzz/performance jobs may run separately but must report their revision and be required for the release profile that claims them.
-
-Definition of done for a feature: approved spec → reviewed Gherkin → failing executable case → passing implementation → traceable evidence, plus relevant negative/property tests and documented compatibility limits. The traceability seed at `specs/tsuri-traceability-seed.json` does not count as passing evidence.
+- `analysis`: HTML extraction, Unicode/Snowball document and query analysis.
+- `format`: deterministic CBOR/gzip codec, `head.json`, `Manifest`, `ProfileIndex` and typed records.
+- `tree`: content-defined chunker, builder (with clean-leaf reuse) and validated readers.
+- `index`: streaming term/filter/sort/fragment assembly.
+- `state`: private record cache, binary ID registry, `root.json` and 3-state journal.
+- `build` / `publish`: single-writer preparation, `--index-dir` batch staging, atomic head swap and $N$-generation manifest GC.
+- `search`: batched cursors, zero-map streaming scorer and synchronous `search.Run`.
+- `client` / `web`: verified JS bootstrap, synchronous WASM worker and local static preview handler.
 
 ## 10. Delivery plan
 
-The delivery plan is the phased rewrite in [IMPLEMENTATION.md](IMPLEMENTATION.md): reference corpus and metrics, codec, chunked trees, private store, builder, publication, native engine, browser client, CLI, scenarios, and R65k measurement with acceptance. Each phase works spec → Gherkin → failing tests → implementation. Staging shadow deployment precedes cutover.
+Execution follows P0 through P7 in [IMPLEMENTATION.md](IMPLEMENTATION.md).
 
-## 11. Acceptance tests and budgets
+## 11. Acceptance gates and budgets
 
-| Test family | Required evidence |
-|---|---|
-| Standalone/pure Go | Public fresh checkout runs CLI/library/example without private dependencies. Build with `CGO_ENABLED=0` for Linux/macOS/Windows amd64/arm64; verify no external executable/native library used. Test the browser target separately. |
-| Analysis | Native Go and the selected browser implementation agree on tokens, stems, variants, positions and spans; require native/WASM parity when a WASM runtime is selected. Independently reviewed expected outcomes for HTML, diacritics, Unicode case/whitespace, emoji, compounds, weights, anchors and every declared language; source-derived cases are labelled as such. |
-| Codec | Independent golden vectors, round trips for the ratified single Tsuri schema, fuzzed invalid/truncated/oversized encoded and compressed inputs as applicable, integer boundaries and deterministic encoding/compression. |
-| Ranking/excerpts | Exact/prefix/phrase, title-only matches, repeated terms, long/short pages, tie order, filters/negation, typed sorts, safe HTML and anchor sub-results. Independently reviewed expected outcomes; documented intentional improvements are allowed, but no silent feature loss. |
-| Incremental correctness | Add/edit/delete/rename/language change/eligibility change, lost and gained terms, new fields, sort-only edits and filter removal. Compare results, counts, scores and excerpts with a clean full logical rebuild. |
-| Incremental work | One-page change analyses only changed search records; unchanged tree nodes keep their keys and are absent from uploads. Report every rewritten path. Fully removed key ranges produce no staged files or public deletion records. |
-| Determinism | Randomise input and worker order using the same initial registry; identical semantic input yields identical objects/manifests. An incremental lineage equals a full build of its live set with the same ID assignment byte for byte. A fresh independent registry must be logically equivalent, not necessarily byte-identical. |
-| Routed loads | Record cold/warm HTTP requests on remote-like hosting; exact/prefix boundary queries fetch only relevant leaves and requested fragments. Handle broad queries explicitly; no hidden complete-index download. |
-| Publication | Fault injection before/after every barrier, failed upload, stale parent, concurrent writer, uncertain head response, head success followed by smoke failure, retry and state-loss recovery. Never announce missing objects or promote a dry run. |
-| Deletion/cache | Old/new tabs, stale CDN head, snapshot expiry, rollback and delayed GC. New manifests cannot return deleted documents via any query/filter/sort or fetch old fragments. Prior-snapshot retention is explicit. |
-| External profile (TSURI-011) | Sparse input is not deletion; dependency changes invalidate search; presentation-only renders do not. Failed previous edits are retried from last publication; no debug/private artefact reaches the upload plan. |
-| Spec/workflow | Every release-required requirement maps to reviewed scenarios and passing assertions/evidence at the release commit; undefined/pending/skipped steps and missing runtime coverage fail the relevant gate. |
+Production and intermediate budgets for build wall time, update latency, peak RSS, index/state ratios, cold request counts, cold transfer bytes, dependent RTT stages and browser execution are defined in [resource-budgets.md](decisions/resource-budgets.md).
 
-Performance targets, ratified in phase M10 on the 65,536-page reference corpus (R65k) and an agreed query, device and network set: release ceilings and architecture goals for client transfer, latency and memory are in the [browser runtime decision](decisions/browser-runtime.md); first-query total transfer within an independent Tsuri byte budget to be ratified from measured routing, client and language-asset costs; warm query p95 ≤100 ms and cold first result p95 ≤1 second. Record JS/WASM startup, transferred/decoded bytes and worker memory independently.
-
-Report update amplification (bytes regenerated/uploaded versus changed searchable content), tree fan-out and depth, private-state size and full/incremental build time. Do not claim O(changes) when reading whole collections or rebuilding routing metadata. Large chunked terms, filter-only searches and broad prefixes receive separate worst-case tests. No-op builds must produce zero new search blobs and no head write.
+- `make check`: formatting, `go vet`, `spec-check`, harness checks and `-short` unit tests (`< 3 min` on 2 cores).
+- `make test-full`: full unit, property, crash/fault-injection, two-pass sync and corpus suites with per-package timeouts.
+- `make check-browser`: Chromium, Firefox and WebKit search, field, highlight and HTTP fault-recovery suites without JSPI.
+- `make verify`: `check`, `test-full`, standalone `bdd`, `differential-native`, `fuzz`, `cross-build`, `assets` and `release-check`.
 
 ## 12. Source references
 
-Reference source is Pagefind v1.5.2, commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`. Source-derived fixtures use that pinned version.
-
-- [Pagefind extraction and tokenisation](https://github.com/Pagefind/pagefind/tree/bf17396721be637cc67c8ed7ead1dc7b8ac43d96/pagefind/src/fossick)
-- [Index generator and CBOR schemas](https://github.com/Pagefind/pagefind/tree/bf17396721be637cc67c8ed7ead1dc7b8ac43d96/pagefind/src/index)
-- [Output and embedded browser assets](https://github.com/Pagefind/pagefind/blob/bf17396721be637cc67c8ed7ead1dc7b8ac43d96/pagefind/src/output/mod.rs)
-- [Search, decoding and filtering](https://github.com/Pagefind/pagefind/tree/bf17396721be637cc67c8ed7ead1dc7b8ac43d96/pagefind_web/src)
-- [JS query preparation and remote loading](https://github.com/Pagefind/pagefind/blob/bf17396721be637cc67c8ed7ead1dc7b8ac43d96/pagefind_web_js/lib/coupled_search.ts)
-- [Excerpt algorithm](https://github.com/Pagefind/pagefind/blob/bf17396721be637cc67c8ed7ead1dc7b8ac43d96/pagefind_web_js/lib/excerpt.ts) and [anchor sub-results](https://github.com/Pagefind/pagefind/blob/bf17396721be637cc67c8ed7ead1dc7b8ac43d96/pagefind_web_js/lib/sub_results.ts)
-- [Snowball 3.0.0, including Go generation](https://github.com/snowballstem/snowball/tree/v3.0.0). Pin the actual stemmer inputs and generator provenance separately.
-- [Go browser WebAssembly](https://go.dev/wiki/WebAssembly), [Go CBOR library](https://github.com/fxamacker/cbor)
-
-See the [scenarios](../specs/features/), the [external profile](../specs/external/consumer-integration.feature) and the [requirement mappings](../specs/tsuri-traceability-seed.json). Mappings are not executable evidence.
-
-Retain applicable Pagefind and Snowball notices when adapting source. Record licence and dictionary provenance for every analyser and client dependency.
+Reference source is Pagefind v1.5.2, commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`, and Snowball v3.0.0 (`internal/stem/README.md`). Retain all MIT and BSD 3-clause notices in [NOTICE](../NOTICE).
 
 ## 13. Licence and authorship
 

@@ -59,7 +59,8 @@
       "scenarios": [
         "SC-005",
         "SC-022",
-        "SC-025"
+        "SC-025",
+        "SC-081"
       ],
       "profile": "tsuri-standalone"
     },
@@ -71,10 +72,10 @@
         "SC-006",
         "SC-026",
         "SC-028",
-        "SC-070",
-        "SC-071",
         "SC-072",
-        "SC-073"
+        "SC-080",
+        "SC-081",
+        "SC-082"
       ],
       "profile": "tsuri-standalone"
     },
@@ -87,12 +88,11 @@
         "SC-008",
         "SC-011",
         "SC-020",
-        "SC-027",
         "SC-026",
-        "SC-070",
-        "SC-073",
+        "SC-027",
         "SC-074",
-        "SC-075"
+        "SC-075",
+        "SC-080"
       ],
       "profile": "tsuri-standalone"
     },
@@ -118,7 +118,8 @@
         "SC-021",
         "SC-026",
         "SC-027",
-        "SC-030"
+        "SC-030",
+        "SC-083"
       ],
       "profile": "tsuri-standalone"
     },
@@ -129,11 +130,10 @@
       "scenarios": [
         "SC-010",
         "SC-012",
-        "SC-013",
-        "SC-018",
         "SC-019",
         "SC-020",
-        "SC-022"
+        "SC-022",
+        "SC-074"
       ],
       "profile": "tsuri-standalone"
     },
@@ -153,7 +153,8 @@
       "scenarios": [
         "SC-016",
         "SC-028",
-        "SC-030"
+        "SC-030",
+        "SC-082"
       ],
       "profile": "tsuri-standalone"
     },
@@ -329,18 +330,6 @@
       "evidence": null
     },
     {
-      "id": "SC-013",
-      "title": "An uncertain head write is reconciled without overwriting a newer publisher",
-      "requirements": [
-        "TSURI-010"
-      ],
-      "feature": "specs/features/tsuri-acceptance.feature",
-      "profile": "tsuri-standalone",
-      "status": "specified-not-implemented",
-      "executable_test": null,
-      "evidence": null
-    },
-    {
       "id": "SC-014",
       "title": "An incomplete directory scan does not delete unseen documents",
       "requirements": [
@@ -371,18 +360,6 @@
       "title": "Release verification rejects unimplemented acceptance claims",
       "requirements": [
         "TSURI-014"
-      ],
-      "feature": "specs/features/tsuri-acceptance.feature",
-      "profile": "tsuri-standalone",
-      "status": "specified-not-implemented",
-      "executable_test": null,
-      "evidence": null
-    },
-    {
-      "id": "SC-018",
-      "title": "A visible but unverified candidate blocks subsequent publication",
-      "requirements": [
-        "TSURI-010"
       ],
       "feature": "specs/features/tsuri-acceptance.feature",
       "profile": "tsuri-standalone",
@@ -561,48 +538,10 @@
       "evidence": null
     },
     {
-      "id": "SC-070",
-      "title": "Incremental generations equal a full rebuild of the same live set",
-      "requirements": [
-        "TSURI-006",
-        "TSURI-007"
-      ],
-      "feature": "specs/features/index-layout.feature",
-      "profile": "tsuri-standalone",
-      "status": "specified-not-implemented",
-      "executable_test": null,
-      "evidence": null
-    },
-    {
-      "id": "SC-071",
-      "title": "Content-defined edits preserve canonical shape and bounded windows",
-      "requirements": [
-        "TSURI-006"
-      ],
-      "feature": "specs/features/index-layout.feature",
-      "profile": "tsuri-standalone",
-      "status": "specified-not-implemented",
-      "executable_test": null,
-      "evidence": null
-    },
-    {
       "id": "SC-072",
-      "title": "The full reference corpus meets ratified layout budgets",
+      "title": "Representative R10k corpus meets ratified build, storage and cold-query budgets",
       "requirements": [
         "TSURI-006"
-      ],
-      "feature": "specs/features/index-layout.feature",
-      "profile": "tsuri-standalone",
-      "status": "specified-not-implemented",
-      "executable_test": null,
-      "evidence": null
-    },
-    {
-      "id": "SC-073",
-      "title": "Sparse preparation and delta verification avoid unchanged payloads",
-      "requirements": [
-        "TSURI-006",
-        "TSURI-007"
       ],
       "feature": "specs/features/index-layout.feature",
       "profile": "tsuri-standalone",
@@ -612,7 +551,21 @@
     },
     {
       "id": "SC-074",
-      "title": "Durable operation failures resolve without mixed generations",
+      "title": "Local 3-state journal recovery and two-pass sync prevent broken heads",
+      "requirements": [
+        "TSURI-007",
+        "TSURI-008",
+        "TSURI-010"
+      ],
+      "feature": "specs/features/index-layout.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-075",
+      "title": "Binary ID registry quarantines released IDs across retained generations",
       "requirements": [
         "TSURI-007",
         "TSURI-008"
@@ -624,11 +577,49 @@
       "evidence": null
     },
     {
-      "id": "SC-075",
-      "title": "Retention quarantines IDs and preserves returning holders",
+      "id": "SC-080",
+      "title": "Single-writer record cache and clean-leaf reuse equal an uncached full rebuild",
       "requirements": [
-        "TSURI-007",
-        "TSURI-008"
+        "TSURI-006",
+        "TSURI-007"
+      ],
+      "feature": "specs/features/index-layout.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-081",
+      "title": "Format Major 3 ProfileIndex packs postings and spans without StatsLeaf or ValuesLeaf reads",
+      "requirements": [
+        "TSURI-005",
+        "TSURI-006"
+      ],
+      "feature": "specs/features/index-layout.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-082",
+      "title": "Synchronous non-JSPI worker executes parallel fetch stages across browsers",
+      "requirements": [
+        "TSURI-006",
+        "TSURI-012"
+      ],
+      "feature": "specs/features/index-layout.feature",
+      "profile": "tsuri-standalone",
+      "status": "specified-not-implemented",
+      "executable_test": null,
+      "evidence": null
+    },
+    {
+      "id": "SC-083",
+      "title": "Synchronous search.Run breaks ties by canonical URL and merges multi-profile queries",
+      "requirements": [
+        "TSURI-009"
       ],
       "feature": "specs/features/index-layout.feature",
       "profile": "tsuri-standalone",

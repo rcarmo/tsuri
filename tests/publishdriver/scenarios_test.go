@@ -14,12 +14,12 @@ func TestProtocolScenarios(t *testing.T) {
 	suite := godog.TestSuite{Name: "canonical-publication-protocol", ScenarioInitializer: func(ctx *godog.ScenarioContext) {
 		InitialiseProtocol(ctx, filepath.Join("..", ".."))
 		ctx.Before(func(c context.Context, _ *godog.Scenario) (context.Context, error) { selected++; return c, nil })
-	}, Options: &godog.Options{Format: "pretty", Strict: true, TestingT: t, Tags: "@SC-012,@SC-013,@SC-018", Paths: []string{filepath.Join("..", "..", "specs/features/tsuri-acceptance.feature")}}}
+	}, Options: &godog.Options{Format: "pretty", Strict: true, TestingT: t, Tags: "@SC-012", Paths: []string{filepath.Join("..", "..", "specs/features/tsuri-acceptance.feature")}}}
 	if suite.Run() != 0 {
 		t.Fatal("publication protocol scenarios failed")
 	}
-	if selected != 3 {
-		t.Fatalf("selected %d scenarios, want three", selected)
+	if selected != 1 {
+		t.Fatalf("selected %d scenarios, want one", selected)
 	}
 }
 

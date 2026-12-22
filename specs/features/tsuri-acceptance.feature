@@ -128,7 +128,7 @@ Feature: Tsuri generates and serves a live content-addressed static search index
     And a new tab never selects that object through the new manifest
     When the old snapshot expires
     Then the client refreshes its manifest before further lazy requests
-    And interval GC matches independent public and private closures, preserves retained snapshots and permits a completed retry
+    And manifest-walk GC keeps the configured last N generations and deletes only unreferenced objects
 
   @TSURI-007 @TSURI-009 @SC-011 @differential
   Scenario: Incremental output agrees with a full logical rebuild
@@ -151,15 +151,6 @@ Feature: Tsuri generates and serves a live content-addressed static search index
     Then dependencies are verified before the manifest is published
     And the head is conditionally switched only after manifest verification
     And the retried publication promotes private state only after separate commit
-
-  @TSURI-010 @SC-013 @publication
-  Scenario: An uncertain head write is reconciled without overwriting a newer publisher
-    Given a verified candidate whose conditional head write returned an uncertain network result
-    When publication reconciles the uncertain result by reading back the current head
-    Then an exact candidate match permits verification to continue
-    And an unchanged parent permits the guarded write to be retried
-    And any other generation stops publication without unconditional overwrite
-    And a dry-run or unverified receipt cannot promote private state
 
   @TSURI-001 @TSURI-002 @TSURI-013 @SC-014 @standalone
   Scenario: An incomplete directory scan does not delete unseen documents
@@ -185,17 +176,6 @@ Feature: Tsuri generates and serves a live content-addressed static search index
     Then release verification fails
     And no requirement is marked verified solely because its Gherkin or test function exists
     And successful evidence identifies the exact source revision, command, toolchain, result counts and scenario IDs
-
-  @TSURI-010 @SC-018 @publication @recovery
-  Scenario: A visible but unverified candidate blocks subsequent publication
-    Given immutable candidate objects and a manifest were verified and the head was switched
-    When a subsequent smoke test fails
-    Then a durable private journal records the visible candidate and retained parent
-    And subsequent publication is blocked rather than built from an assumed parent head
-    And the candidate's private state and receipts remain recoverable outside the public output
-    When verification-only recovery succeeds for the same visible candidate after reopening the store
-    Then its private checkpoint can be promoted
-    And a conditional rollback alternative must reconcile site state separately
 
   @TSURI-001 @TSURI-010 @SC-019 @standalone @export
   Scenario: A complete export works on an empty static host
