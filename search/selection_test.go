@@ -45,7 +45,7 @@ func TestSelectionPredicates(t *testing.T) {
 			{[]Filter{{Field: "tag", All: []string{"red", "blue", "red"}}}, []uint32{0}},
 			{[]Filter{{Field: "tag", Any: []string{"red", "blue"}, None: []string{"blue"}}}, []uint32{7}},
 			{[]Filter{{Field: "tag", All: []string{"missing"}}}, nil},
-			{[]Filter{{Field: "absent", None: []string{"red"}}}, []uint32{0, 7, 99, sparseID}},
+			{[]Filter{{Field: "absent", None: []string{"red"}}}, []uint32{0, sparseID, 7, 99}},
 			{[]Filter{{Field: "tag", Any: []string{"red"}}, {Field: "group", All: []string{"1"}}}, []uint32{7}},
 		}
 		for _, tt := range tests {
@@ -85,7 +85,7 @@ func TestSelectionSorts(t *testing.T) {
 	}{
 		{"number", false, []uint32{7, 99, 0, sparseID}}, {"number", true, []uint32{0, 7, 99, sparseID}},
 		{"name", false, []uint32{99, 0, 7, sparseID}}, {"name", true, []uint32{7, 0, 99, sparseID}},
-		{"absent", true, []uint32{0, 7, 99, sparseID}},
+		{"absent", true, []uint32{0, sparseID, 7, 99}},
 	}
 	for _, tt := range tests {
 		for _, cache := range []int64{-1, 1, 0} {
@@ -158,7 +158,7 @@ func TestSelectionScenarios(t *testing.T) {
 		sc.Step(`^positive filter-only queries have zero scores while negation alone selects nothing$`, func() { TestSelectionPredicates(t) })
 		sc.Step(`^surviving candidates with numeric, string and missing sort values$`, func() {})
 		sc.Step(`^ascending and descending queries select result pages$`, func() {})
-		sc.Step(`^missing values follow present values and ties use ascending IDs$`, func() { TestSelectionSorts(t) })
+		sc.Step(`^missing values follow present values and ties use canonical URLs$`, func() { TestSelectionSorts(t) })
 		sc.Step(`^sort routing reads only intervals containing surviving IDs$`, func() { TestSelectionSortRoutes(t) })
 		sc.Step(`^a filtered page requests facets and the profile lists filter values$`, func() {})
 		sc.Step(`^facets include zero counts and count all filtered matches before the page$`, func() { TestSelectionFacets(t) })

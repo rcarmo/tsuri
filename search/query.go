@@ -26,6 +26,7 @@ type Sort struct {
 
 type Request struct {
 	Text, Profile string
+	Profiles      []string
 	Filters       []Filter
 	Sort          *Sort
 	Facets        bool
@@ -77,6 +78,7 @@ type batchFollower struct {
 
 type QueryCursor struct {
 	e                                     *Engine
+	parent                                *QueryCursor
 	q                                     *objectRequest
 	request                               Request
 	refresh                               *SnapshotCursor
@@ -95,6 +97,8 @@ type QueryCursor struct {
 	selection                             *selectionCursor
 	posJobs                               []pendingPosJob
 	posReady                              bool
+	multi                                 *multiProfileState
+	multiMode                             bool
 	valuesOnly                            bool
 	batchNeeds                            []Need
 	batchWaiters                          map[uint64]*batchWaiter
@@ -106,6 +110,14 @@ type QueryCursor struct {
 func validateQuery(r Request) error {
 	if !utf8.ValidString(r.Text) || !utf8.ValidString(r.Profile) {
 		return failure("head.json", format.CodeInvalid, "query text and profile require UTF-8")
+	}
+	for _, p := range r.Profiles {
+		if p == "" || !utf8.ValidString(p) || strings.ContainsRune(p, 0) {
+			return failure("head.json", format.CodeInvalid, "invalid profile in Profiles")
+		}
+	}
+	if _, _, err := effectiveProfiles(r); err != nil {
+		return err
 	}
 	if r.Page != nil && (r.Page.Offset < 0 || r.Page.Limit < 0 || r.Page.Limit > 1000) {
 		return failure("head.json", format.CodeInvalid, "invalid result page")
@@ -151,7 +163,12 @@ func (e *Engine) BeginQuery(r Request) *QueryCursor {
 	if e.request != nil {
 		e.request.abort()
 	}
-	c.request = Request{Text: strings.Clone(r.Text), Profile: strings.Clone(r.Profile), Facets: r.Facets}
+	effProfs, isMulti, _ := effectiveProfiles(r)
+	c.multiMode = isMulti
+	c.request = Request{Text: strings.Clone(r.Text), Profile: strings.Clone(effProfs[0]), Facets: r.Facets}
+	if isMulti {
+		c.request.Profiles = effProfs
+	}
 	for _, f := range r.Filters {
 		copyValues := func(v []string) []string {
 			out := make([]string, len(v))
@@ -195,6 +212,7 @@ func (c *QueryCursor) release() {
 	c.clauses = nil
 	c.matches = nil
 	c.selection = nil
+	c.multi = nil
 	c.profile = format.ProfileIndex{}
 	c.profileRef = format.ProfileRef{}
 	c.request = Request{}
@@ -217,7 +235,11 @@ func (c *QueryCursor) Close() {
 	}
 }
 func (c *QueryCursor) guard(ctx context.Context) error {
-	valid := func() bool { return !c.done && c.e.query == c }
+	owner := c
+	if owner.parent != nil {
+		owner = owner.parent
+	}
+	valid := func() bool { return !owner.done && owner.e.query == owner }
 	if !valid() {
 		return failure("head.json", CodeInconsistent, "query replaced or closed")
 	}
@@ -477,7 +499,14 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 			return c.enqueueSingleNeed(*step.Need, c.refresh.Supply), nil
 		}
 		c.refresh = nil
-		c.startProfileLoad()
+		if c.multiMode {
+			c.initMultiProfile()
+		} else {
+			c.startProfileLoad()
+		}
+	}
+	if c.multiMode {
+		return c.stepMultiProfile(ctx)
 	}
 	if !c.profileReady {
 		step, err := c.profileLoad.Next(ctx)

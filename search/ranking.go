@@ -12,15 +12,30 @@ import (
 const K1, B, BodyWeight = 1.2, 0.75, 24.0
 
 type rankedDocument struct {
-	id      uint32
-	score   float64
-	present bool
-	text    string
-	number  float64
+	id           uint32
+	urlRank      uint32
+	profileOrder int
+	score        float64
+	present      bool
+	text         string
+	number       float64
+}
+
+func betterTieBreak(a, b rankedDocument) bool {
+	if a.profileOrder != b.profileOrder {
+		return a.profileOrder < b.profileOrder
+	}
+	if a.urlRank != b.urlRank {
+		return a.urlRank < b.urlRank
+	}
+	return a.id < b.id
 }
 
 func betterDocument(a, b rankedDocument) bool {
-	return a.score > b.score || a.score == b.score && a.id < b.id
+	if a.score != b.score {
+		return a.score > b.score
+	}
+	return betterTieBreak(a, b)
 }
 
 func keepCandidate(h []rankedDocument, d rankedDocument, limit int) []rankedDocument {

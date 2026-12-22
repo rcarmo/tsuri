@@ -107,7 +107,7 @@ func (w *defectWorld) generation(cases map[string]defectCase, defect *defectCase
 	for _, id := range ids {
 		body, title, url := "Gone fishing 🐟 today", "Fish 🐟", "/fish/"
 		if id == 3 {
-			url = "/other/"
+			url = "/a-control/"
 		} else if id != 7 {
 			body = "Padding"
 			title = "Padding"
@@ -152,7 +152,7 @@ func (w *defectWorld) generation(cases map[string]defectCase, defect *defectCase
 		}
 		frag3 := *rec.(*format.Fragment)
 		frag3.DocID = 3
-		frag3.URL = "/other/"
+		frag3.URL = "/a-control/"
 		d3, e := encode(frag3)
 		if e != nil {
 			return nil, e

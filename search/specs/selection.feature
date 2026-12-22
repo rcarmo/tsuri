@@ -11,7 +11,7 @@ Feature: Sparse filtered queries, typed order and facet counts
   Scenario: A-SC029-100 Typed ordering before page materialisation
     Given surviving candidates with numeric, string and missing sort values
     When ascending and descending queries select result pages
-    Then missing values follow present values and ties use ascending IDs
+    Then missing values follow present values and ties use canonical URLs
     And sort routing reads only intervals containing surviving IDs
 
   Scenario: A-SC030-100 Counts over all filtered matches

@@ -11,7 +11,7 @@ Feature: Staged text queries and field ranking
   Scenario: Full field DF determines reviewed scores
     Given hand-counted field lengths and independent ranking vectors
     When native and staged queries rank conjunctions and phrases
-    Then scores match the vectors before intersection and ties use document IDs
+    Then scores match the vectors before intersection and ties use canonical URLs
     And fields keep local lengths, positions and maximum effective weights
 
   Scenario: Pages materialise only selected locations

@@ -340,12 +340,20 @@ func TestQueryRankingOracle(t *testing.T) {
 			}
 		}
 	}
-	// Ties are ID ordered, not insertion ordered or URL ordered.
-	f := queryFixtureFor(t, []index.Document{queryDocument(t, sparseID, "red", "", nil), queryDocument(t, 99, "red", "", nil), queryDocument(t, 7, "red", "", nil)}, nil)
+	// Equal scores break by canonical URL (via ProfileIndex.URLRanks, zero extra fetches), then DocID!
+	dA := queryDocument(t, 99, "red", "", nil)
+	dA.URL = "/a-first"
+	dB := queryDocument(t, sparseID, "red", "", nil)
+	dB.URL = "/b-middle"
+	dC := queryDocument(t, 7, "red", "", nil)
+	dC.URL = "/c-last"
+	f := queryFixtureFor(t, []index.Document{dC, dA, dB}, nil)
+	f.f.requests = nil
 	r, err := f.e.Query(context.Background(), Request{Text: "red", Profile: "en"})
-	if err != nil || !reflect.DeepEqual(queryIDs(r), []uint32{7, 99, sparseID}) {
-		t.Fatalf("ties=%v %v", queryIDs(r), err)
+	if err != nil || !reflect.DeepEqual(queryIDs(r), []uint32{99, sparseID, 7}) {
+		t.Fatalf("URL tie-break order=%v %v", queryIDs(r), err)
 	}
+	assertCompactQueryReads(t, f)
 }
 func TestQueryLocations(t *testing.T) {
 	f := reviewedQueryFixture(t)
@@ -485,7 +493,7 @@ func TestQueryScenarios(t *testing.T) {
 		s.Step(`^compact responses fetch no statistics, values or fragments$`, func() error { TestQueryEligibility(t); return nil })
 		s.Step(`^hand-counted field lengths and independent ranking vectors$`, func() error { return nil })
 		s.Step(`^native and staged queries rank conjunctions and phrases$`, func() error { return nil })
-		s.Step(`^scores match the vectors before intersection and ties use document IDs$`, func() error { TestQueryRankingOracle(t); return nil })
+		s.Step(`^scores match the vectors before intersection and ties use canonical URLs$`, func() error { TestQueryRankingOracle(t); return nil })
 		s.Step(`^fields keep local lengths, positions and maximum effective weights$`, func() error { TestQueryLocations(t); return nil })
 		s.Step(`^a sparse-ID corpus with matching documents outside a page$`, func() error { return nil })
 		s.Step(`^relevance pages select their exact totals and bounds$`, func() error { TestQueryPages(t); return nil })

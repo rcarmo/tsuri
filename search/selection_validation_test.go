@@ -122,7 +122,7 @@ func TestSelectionInvalidPreservesWork(t *testing.T) {
 		}
 	}
 	out, err := driveQuery(t, c)
-	if err != nil || !reflect.DeepEqual(queryIDs(out), []uint32{0, 7, 99, sparseID}) {
+	if err != nil || !reflect.DeepEqual(queryIDs(out), []uint32{0, sparseID, 7, 99}) {
 		t.Fatal("invalid query replaced work", err)
 	}
 }

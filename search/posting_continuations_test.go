@@ -80,7 +80,7 @@ func TestMixedPostingQuery(t *testing.T) {
 					} else {
 						out, err = f.e.Query(context.Background(), req)
 					}
-					if err != nil || out.Total != 2 || !reflect.DeepEqual(queryIDs(out), []uint32{7, ^uint32(0)}) {
+					if err != nil || out.Total != 2 || !reflect.DeepEqual(queryIDs(out), []uint32{^uint32(0), 7}) {
 						t.Fatalf("A-SC026-015: query=%+v err=%v", out, err)
 					}
 					// Independent complete-unit DF and input-derived average, before conjunction.

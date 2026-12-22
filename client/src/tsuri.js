@@ -252,7 +252,9 @@ async function startClient({ headURL, head, headText, assetBase, profile }) {
     analyseQuery: (text, profile) => call('analyseQuery', String(text), String(profile)).then(JSON.parse),
     async search(text, options) {
       const o = options || {};
-      const opts = { profile: o.profile || (profiles.length === 1 ? profiles[0] : '') };
+      const opts = {};
+      if (Array.isArray(o.profiles) && o.profiles.length > 0) opts.profiles = o.profiles;
+      else opts.profile = o.profile || (profiles.length === 1 ? profiles[0] : '');
       if (o.filters) opts.filters = o.filters;
       if (o.sort) opts.sort = o.sort;
       if (o.facets) opts.facets = true;

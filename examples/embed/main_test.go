@@ -114,6 +114,10 @@ func TestPublicEmbeddingIncremental(t *testing.T) {
 	if _, err := native.Verify(context.Background(), fetcher); err != nil {
 		t.Fatal(err)
 	}
+	runResp, err := native.Run(context.Background(), fetcher, native.Request{Text: "green", Profile: "en"})
+	if err != nil || runResp.Total != 1 || len(runResp.Results) != 1 {
+		t.Fatalf("search.Run: %+v %v", runResp, err)
+	}
 	engine, err := native.Open(context.Background(), fetcher)
 	if err != nil {
 		t.Fatal(err)

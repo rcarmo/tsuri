@@ -33,6 +33,7 @@ type selectionCursor struct {
 	sortLeaf      *format.SortLeaf
 	sortRow       int
 	sortID        uint32
+	maxScore      float64
 	candidate     int
 	limit         int
 }
@@ -280,14 +281,21 @@ func (s *selectionCursor) better(a, b rankedDocument) bool {
 			return cmp < 0
 		}
 	}
-	return a.id < b.id
+	return betterTieBreak(a, b)
 }
 func (s *selectionCursor) keep(ctx context.Context, id uint32, value string, present bool) error {
 	score, err := s.c.score(ctx, id)
 	if err != nil {
 		return err
 	}
-	d := rankedDocument{id: id, score: score, present: present}
+	if score > s.maxScore {
+		s.maxScore = score
+	}
+	var urlRank uint32
+	if page, ok := s.c.lookupPageMonotonic(id); ok {
+		urlRank = page.URLRank
+	}
+	d := rankedDocument{id: id, urlRank: urlRank, score: score, present: present}
 	if present {
 		if s.sortRoot.Type == 0 {
 			d.number, err = strconv.ParseFloat(value, 64)
