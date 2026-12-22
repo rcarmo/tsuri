@@ -169,11 +169,11 @@ func matching(t testing.TB, f *matchFixture, cl matchClause, staged bool) ([]mat
 }
 func wantOccurrences(t testing.TB, u matchUnit, want map[uint32][]occurrence) {
 	t.Helper()
-	if len(u.docs) != len(want) {
-		t.Fatalf("documents=%v want=%v", u.docs, want)
+	if u.docCount() != len(want) {
+		t.Fatalf("documents=%d want=%v", u.docCount(), want)
 	}
 	for id, expected := range want {
-		got := u.docs[id]
+		got := u.docHits(id)
 		if len(got) != len(expected) {
 			t.Fatalf("document %d occurrences=%v want=%v", id, got, expected)
 		}
@@ -251,15 +251,15 @@ func TestFieldMatchingPhrases(t *testing.T) {
 			wantOccurrences(t, repeated[i], map[uint32][]occurrence{100: {expected(uint32(i), 24, false), expected(uint32(i+1), 24, false)}})
 		}
 		// Every document view is capped, and separate words own separate output.
-		out[0].docs[0][0].value = 999
-		if out[0].docs[sparseID][0].value != 24 {
+		out[0].docHits(0)[0].value = 999
+		if out[0].docHits(sparseID)[0].value != 24 {
 			t.Fatal("document views alias")
 		}
-		if out[1].docs[0][0].value != 24 {
+		if out[1].docHits(0)[0].value != 24 {
 			t.Fatal("phrase units alias")
 		}
 		got, _ := matching(t, f, matchClause{words: []analysis.QueryWord{matchWord("red"), matchWord("blue")}}, false)
-		if got[0].docs[0][0].value != 24 {
+		if got[0].docHits(0)[0].value != 24 {
 			t.Fatal("mutation reached cached postings")
 		}
 	}
@@ -273,7 +273,7 @@ func TestFieldMatchingChunked(t *testing.T) {
 	f.e.options.CacheBytes = -1
 	cl := matchClause{words: []analysis.QueryWord{matchWord("red"), matchWord("blue")}}
 	out, words := matching(t, f, cl, true)
-	if len(out) != 2 || len(out[0].docs) != 1200 || len(words) != 1200 {
+	if len(out) != 2 || out[0].docCount() != 1200 || len(words) != 1200 {
 		t.Fatal("lost chunked phrase", len(out), len(words))
 	}
 	chunks := 0
@@ -292,7 +292,8 @@ func TestFieldMatchingChunked(t *testing.T) {
 		t.Fatal("fixture did not load posting chunks")
 	}
 	for _, u := range out {
-		for _, view := range u.docs {
+		for k := 0; k < u.docCount(); k++ {
+			view := u.docHits(u.docAt(k))
 			if len(view) != 1 || cap(view) != 1 {
 				t.Fatal("incorrect owned views")
 			}
@@ -412,7 +413,7 @@ func TestFieldMatchingLengths(t *testing.T) {
 func TestFieldMatchingEmpty(t *testing.T) {
 	f := matchFixtureFor(t, "en", "meta:description", nil)
 	out, _ := matching(t, f, matchClause{words: []analysis.QueryWord{matchWord("missing")}}, true)
-	if len(out) != 1 || len(out[0].docs) != 0 || len(f.f.requests) != 0 {
+	if len(out) != 1 || out[0].docCount() != 0 || len(f.f.requests) != 0 {
 		t.Fatalf("empty field loaded objects: %+v", f.f.requests)
 	}
 }

@@ -617,7 +617,9 @@ func (w *loadingWorld) threeResults() error {
 		return fmt.Errorf("native prefix found %d results, want 3", len(results))
 	}
 	for _, p := range rec.take() {
-		w.required = append(w.required, "GET /"+p)
+		if strings.HasPrefix(p, "objects/") {
+			w.required = append(w.required, "GET /"+p)
+		}
 	}
 	sort.Strings(w.required)
 	if _, _, err := e.Data(context.Background(), results[0].Reference()); err != nil {

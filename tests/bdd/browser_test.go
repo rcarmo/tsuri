@@ -41,8 +41,9 @@ func findChrome() (string, error) {
 	if h, err := os.UserHomeDir(); err == nil {
 		roots = append(roots, filepath.Join(h, ".cache", "ms-playwright"))
 	}
+	roots = append(roots, "/ms-playwright")
 	for _, r := range roots {
-		for _, pattern := range []string{"chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell", "chromium-*/chrome-linux64/chrome"} {
+		for _, pattern := range []string{"chromium_headless_shell-*/chrome-headless-shell-linux*/chrome-headless-shell", "chromium-*/chrome-linux*/chrome"} {
 			found, _ := filepath.Glob(filepath.Join(r, pattern))
 			sort.Sort(sort.Reverse(sort.StringSlice(found)))
 			if len(found) > 0 {

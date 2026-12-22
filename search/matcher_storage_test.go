@@ -74,11 +74,11 @@ func prefixStorageRun(prefix, key string, surfaces []string, rows []format.Posti
 }
 
 func checkPrefixStorage(u matchUnit, positions []uint32, weights []float64, variants []bool) bool {
-	if len(u.docs) != 10000 || len(u.occurrences) != 10000*len(positions) {
+	if u.docCount() != 10000 || len(u.occurrences) != 10000*len(positions) {
 		return false
 	}
 	for i := 1; i <= 10000; i++ {
-		hits := u.docs[uint32(i*3)]
+		hits := u.docHits(uint32(i * 3))
 		if len(hits) != len(positions) || cap(hits) != len(positions) {
 			return false
 		}
@@ -112,12 +112,13 @@ func TestForwardPrefixPackedStorage(t *testing.T) {
 		t.Fatalf("A-SC029-070 prefix allocations%g;want<=11000", allocs)
 	}
 	inverse, err := prefixStorageRun("heronry", "heron", surfaces, rows)
-	if err != nil || len(inverse.docs) != 0 {
+	if err != nil || inverse.docCount() != 0 {
 		t.Fatal("A-SC029-070 inverse invented matches", err)
 	}
-	out.docs[3][0].value = 99
-	out.docs[3] = append(out.docs[3], occurrence{doc: 3, value: 1})
-	if math.Abs(out.docs[6][0].value-14.4) > 1e-12 {
+	h3 := out.docHits(3)
+	h3[0].value = 99
+	_ = append(h3, occurrence{doc: 3, value: 1})
+	if math.Abs(out.docHits(6)[0].value-14.4) > 1e-12 {
 		t.Fatal("A-SC029-070 document views alias")
 	}
 }
@@ -217,17 +218,17 @@ func TestPhrasePackedOutputStorage(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	if len(out) != 2 || len(out[0].docs) != 10000 || len(out[1].docs) != 10000 {
+	if len(out) != 2 || out[0].docCount() != 10000 || out[1].docCount() != 10000 {
 		t.Fatal("A-SC029-072 phrase membership")
 	}
 	for id := uint32(0); id < 10000; id++ {
 		for unit := range out {
-			hits := out[unit].docs[id]
+			hits := out[unit].docHits(id)
 			if len(hits) != 2 || cap(hits) != 2 {
 				t.Fatal("A-SC029-072 phrase view capacity")
 			}
 			for i, h := range hits {
-				want := all[unit].docs[id][i]
+				want := all[unit].docHits(id)[i]
 				if h != want {
 					t.Fatal("A-SC029-072 overlap vector")
 				}
@@ -238,9 +239,10 @@ func TestPhrasePackedOutputStorage(t *testing.T) {
 	if allocs > 500 {
 		t.Fatalf("A-SC029-072 phrase allocations%g;want<=500", allocs)
 	}
-	out[0].docs[0][0].value = 1
-	out[0].docs[0] = append(out[0].docs[0], occurrence{value: 9})
-	if all[0].docs[0][0].value != 24 || out[0].docs[1][0].value != 24 || out[1].docs[0][0].value != 48 {
+	h0 := out[0].docHits(0)
+	h0[0].value = 1
+	_ = append(h0, occurrence{value: 9})
+	if all[0].docHits(0)[0].value != 24 || out[0].docHits(1)[0].value != 24 || out[1].docHits(0)[0].value != 48 {
 		t.Fatal("A-SC029-072 phrase storage aliases")
 	}
 	missing, err := phraseMatches(context.Background(), q, []matchUnit{all[0], unitViews(nil)})
@@ -248,7 +250,7 @@ func TestPhrasePackedOutputStorage(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, u := range missing {
-		if len(u.docs) != 0 {
+		if u.docCount() != 0 {
 			t.Fatal("A-SC029-072 missing unit accepted")
 		}
 	}
@@ -266,7 +268,7 @@ func TestPhrasePositionOverflow(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, u := range out {
-		if len(u.docs) != 0 {
+		if u.docCount() != 0 {
 			t.Fatal("A-SC029-072 wrapped phrase")
 		}
 	}
@@ -276,7 +278,7 @@ func TestPhrasePositionOverflow(t *testing.T) {
 	all[0] = unitViews([]occurrence{{doc: 0, position: ^uint32(0) - 1, value: 24}})
 	all[1] = unitViews([]occurrence{{doc: 0, position: ^uint32(0), value: 24}})
 	out, err = phraseMatches(context.Background(), q, all)
-	if err != nil || len(out[0].docs) != 1 {
+	if err != nil || out[0].docCount() != 1 {
 		t.Fatal("A-SC029-072 valid boundary phrase lost", err)
 	}
 }

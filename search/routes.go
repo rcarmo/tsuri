@@ -26,6 +26,7 @@ type routeCursor struct {
 	span          routeSpan
 	stack         []routeFrame
 	loading       *recordCursor
+	prefetched    map[format.Digest]format.Record
 	path          string
 	terminal      error
 	yielded, done bool
@@ -144,6 +145,7 @@ func (c *routeCursor) release() {
 		c.loading = nil
 	}
 	c.stack = nil
+	c.prefetched = nil
 	c.yielded = false
 	c.done = true
 	delete(c.q.routes, c)
@@ -193,7 +195,15 @@ func (c *routeCursor) Next(ctx context.Context) (routeStep, error) {
 			frame.entries[frame.index] = format.Entry{}
 			frame.index++
 			c.path = entry.Child.Path()
-			c.loading = c.q.recordCursor(entry.Child, c.collection.Context, func(record format.Record) error { return tree.CheckChild(c.collection, entry, level, record) })
+			if len(c.q.routes) > 1 {
+				c.loading = c.q.parallelRecordCursor(entry.Child, c.collection.Context, func(record format.Record) error { return tree.CheckChild(c.collection, entry, level, record) })
+			} else {
+				c.loading = c.q.recordCursor(entry.Child, c.collection.Context, func(record format.Record) error { return tree.CheckChild(c.collection, entry, level, record) })
+			}
+			if rec := c.prefetched[entry.Child.Digest]; rec != nil {
+				delete(c.prefetched, entry.Child.Digest)
+				c.loading.record = rec
+			}
 		}
 		step, err := c.loading.Next(ctx)
 		if err != nil {
@@ -244,4 +254,57 @@ func (c *routeCursor) runNext(ctx context.Context) (routeStep, error) {
 			return routeStep{}, err
 		}
 	}
+}
+
+func (c *routeCursor) prefetchSiblingLeaves(ctx context.Context, maxExtra int, add func(Need, batchSupplyFunc)) error {
+	if c.done || len(c.stack) == 0 {
+		return nil
+	}
+	frame := &c.stack[len(c.stack)-1]
+	if frame.level != 0 || frame.index >= len(frame.entries) {
+		return nil
+	}
+	added := 0
+	for idx := frame.index; idx < len(frame.entries) && added < maxExtra; idx++ {
+		entry := frame.entries[idx]
+		if c.prefetched != nil && c.prefetched[entry.Child.Digest] != nil {
+			continue
+		}
+		eCopy := entry
+		rc := c.q.parallelRecordCursor(eCopy.Child, c.collection.Context, func(record format.Record) error {
+			return tree.CheckChild(c.collection, eCopy, 0, record)
+		})
+		step, err := rc.Next(ctx)
+		if err != nil {
+			_, out := c.fail(err)
+			return out
+		}
+		if step.Done {
+			if c.prefetched == nil {
+				c.prefetched = map[format.Digest]format.Record{}
+			}
+			c.prefetched[eCopy.Child.Digest] = step.Record
+			rc.close()
+			continue
+		}
+		if step.Need != nil {
+			added++
+			add(*step.Need, func(sctx context.Context, n Need, raw []byte, fetchErr error) error {
+				if err := rc.Supply(sctx, n, raw, fetchErr); err != nil {
+					return err
+				}
+				doneStep, err := rc.Next(sctx)
+				if err != nil {
+					return err
+				}
+				if c.prefetched == nil {
+					c.prefetched = map[format.Digest]format.Record{}
+				}
+				c.prefetched[eCopy.Child.Digest] = doneStep.Record
+				rc.close()
+				return nil
+			})
+		}
+	}
+	return nil
 }

@@ -38,6 +38,7 @@ type Response struct {
 }
 type QueryStep struct {
 	Need     *Need
+	Needs    []Need
 	Done     bool
 	Response Response
 }
@@ -49,8 +50,29 @@ type queryField struct {
 type queryClause [][]matchUnit
 
 type pendingPosJob struct {
-	unit *matchUnit
-	ids  []uint32
+	unit  *matchUnit
+	ids   []uint32
+	route *routeCursor
+	seen  map[uint32]bool
+	done  bool
+}
+
+type activeMatcher struct {
+	clause, field int
+	matcher       *fieldMatcher
+}
+
+type batchSupplyFunc func(context.Context, Need, []byte, error) error
+
+type batchWaiter struct {
+	need      Need
+	supply    batchSupplyFunc
+	followers []batchFollower
+}
+
+type batchFollower struct {
+	need   Need
+	supply batchSupplyFunc
 }
 
 type QueryCursor struct {
@@ -61,20 +83,21 @@ type QueryCursor struct {
 	profileRef                            format.ProfileRef
 	profileLoad                           *recordCursor
 	profileReady                          bool
-	matcher                               *fieldMatcher
+	activeMatchers                        []activeMatcher
+	matchersStarted                       bool
 	profile                               format.ProfileIndex
 	pages                                 []format.Page
+	pageCursor                            int
+	scoreCursors                          []int
 	fields                                []queryField
 	clauses                               []matchClause
 	matches                               []queryClause
 	selection                             *selectionCursor
 	posJobs                               []pendingPosJob
-	posJobIdx                             int
-	posRoute                              *routeCursor
 	posReady                              bool
 	valuesOnly                            bool
-	clause, field                         int
-	need                                  *Need
+	batchNeeds                            []Need
+	batchWaiters                          map[uint64]*batchWaiter
 	done                                  bool
 	terminal                              error
 	peakCandidates, materialisedPositions int
@@ -112,6 +135,9 @@ func (e *Engine) BeginQuery(r Request) *QueryCursor {
 		c.terminal = err
 		c.done = true
 		return c
+	}
+	if e.dataBatch != nil {
+		e.dataBatch.Close()
 	}
 	if e.data != nil {
 		e.data.Close()
@@ -159,10 +185,11 @@ func (c *QueryCursor) release() {
 	c.q = nil
 	c.refresh = nil
 	c.profileLoad = nil
-	c.matcher = nil
-	c.posRoute = nil
+	c.activeMatchers = nil
 	c.posJobs = nil
-	c.need = nil
+	c.batchNeeds = nil
+	c.batchWaiters = nil
+	c.scoreCursors = nil
 	c.fields = nil
 	c.pages = nil
 	c.clauses = nil
@@ -206,12 +233,33 @@ func (c *QueryCursor) guard(ctx context.Context) error {
 	}
 	return nil
 }
-func (c *QueryCursor) waiting(n *Need) QueryStep {
-	value := *n
-	c.need = &value
-	out := value
-	return QueryStep{Need: &out}
+
+func (c *QueryCursor) enqueueSingleNeed(n Need, supply batchSupplyFunc) QueryStep {
+	c.batchNeeds = []Need{n}
+	c.batchWaiters = map[uint64]*batchWaiter{n.Token: {need: n, supply: supply}}
+	return c.pendingStep()
 }
+
+func (c *QueryCursor) pendingStep() QueryStep {
+	needs := slices.Clone(c.batchNeeds)
+	first := needs[0]
+	return QueryStep{Need: &first, Needs: needs}
+}
+
+func (c *QueryCursor) addDeduplicatedNeed(byPath map[string]*batchWaiter, n Need, supply batchSupplyFunc) {
+	if existing, ok := byPath[n.Path]; ok {
+		existing.followers = append(existing.followers, batchFollower{need: n, supply: supply})
+		return
+	}
+	if c.batchWaiters == nil {
+		c.batchWaiters = map[uint64]*batchWaiter{}
+	}
+	w := &batchWaiter{need: n, supply: supply}
+	c.batchWaiters[n.Token] = w
+	c.batchNeeds = append(c.batchNeeds, n)
+	byPath[n.Path] = w
+}
+
 func (c *QueryCursor) startProfileLoad() {
 	c.q = c.e.startRequest()
 	for _, pref := range c.e.manifest.Profiles {
@@ -236,6 +284,7 @@ func (c *QueryCursor) startProfileLoad() {
 		return nil
 	})
 }
+
 func (c *QueryCursor) beginMatching() {
 	c.clauses = parseQuery(c.request.Text, c.request.Profile)
 	c.fields = make([]queryField, len(c.profile.Fields))
@@ -248,14 +297,36 @@ func (c *QueryCursor) beginMatching() {
 	}
 }
 
-func (c *QueryCursor) preparePositionJobs() {
+func (c *QueryCursor) startAllMatchers(ctx context.Context) error {
+	c.matchersStarted = true
+	if len(c.clauses) == 0 || len(c.fields) == 0 {
+		return nil
+	}
+	for ci := range c.clauses {
+		for fi := range c.fields {
+			if c.fields[fi].field.TotalWords == 0 {
+				continue
+			}
+			state := &c.fields[fi]
+			m, err := newFieldMatcher(ctx, c.q, c.profile.Name, c.profile.Terms, state.index, state.field, c.clauses[ci], c.pages)
+			if err != nil {
+				return err
+			}
+			m.allowSummary = true
+			c.activeMatchers = append(c.activeMatchers, activeMatcher{clause: ci, field: fi, matcher: m})
+		}
+	}
+	return nil
+}
+
+func (c *QueryCursor) preparePositionJobs(ctx context.Context) error {
 	selected := c.selection.selected
 	if page := c.request.Page; page != nil {
 		selected = selected[min(len(selected), page.Offset):]
 	}
 	if len(selected) == 0 {
 		c.posReady = true
-		return
+		return nil
 	}
 	targetIDs := make([]uint32, len(selected))
 	for i, d := range selected {
@@ -268,7 +339,7 @@ func (c *QueryCursor) preparePositionJobs() {
 		for fi := range c.matches[ci] {
 			units := c.matches[ci][fi]
 			for ui := range units {
-				if units[ui].summary == nil {
+				if units[ui].sum == nil {
 					continue
 				}
 				var needed []uint32
@@ -277,19 +348,40 @@ func (c *QueryCursor) preparePositionJobs() {
 						needed = append(needed, id)
 					}
 				}
-				if len(needed) > 0 {
-					c.posJobs = append(c.posJobs, pendingPosJob{unit: &c.matches[ci][fi][ui], ids: needed})
+				if len(needed) == 0 {
+					continue
 				}
+				unitPtr := &c.matches[ci][fi][ui]
+				if unitPtr.resolved == nil {
+					unitPtr.resolved = make(map[uint32][]occurrence, len(needed))
+				}
+				src := unitPtr.sum.source
+				col := tree.Collection{
+					Role:    format.RolePostings,
+					Context: format.Context{Analyser: format.Analyser, Profile: src.profile, Field: strconv.FormatUint(uint64(src.fieldIndex), 10), Key: src.key},
+				}
+				r, err := newRoute(ctx, c.q, col, src.root, routeSpan{IDs: needed})
+				if err != nil {
+					return err
+				}
+				c.posJobs = append(c.posJobs, pendingPosJob{
+					unit:  unitPtr,
+					ids:   needed,
+					route: r,
+					seen:  make(map[uint32]bool, len(needed)),
+				})
 			}
 		}
 	}
 	if len(c.posJobs) == 0 {
 		c.posReady = true
 	}
+	return nil
 }
 
-func (c *QueryCursor) consumePositionChunk(ctx context.Context, job pendingPosJob, chunkPath string, chunk *format.PostingChunk) error {
-	src := job.unit.summary
+func (c *QueryCursor) consumePositionChunk(ctx context.Context, job *pendingPosJob, chunkPath string, chunk *format.PostingChunk) error {
+	sumData := job.unit.sum
+	src := sumData.source
 	var id uint32
 	for _, row := range chunk.Postings {
 		if err := c.guard(ctx); err != nil {
@@ -346,11 +438,16 @@ func (c *QueryCursor) consumePositionChunk(ctx context.Context, job pendingPosJo
 			n++
 		}
 		hits = hits[:n:n]
-		old := job.unit.docs[id]
-		if len(old) != 1 || math.Abs(sumVal-old[0].value) > 1e-9 {
+		sumIdx, ok := slices.BinarySearch(sumData.ids, id)
+		if !ok {
+			return failure(chunkPath, CodeInconsistent, "posting chunk ID missing from term summary")
+		}
+		wantVal := float64(sumData.primary[sumIdx]) + 0.5*float64(sumData.variant[sumIdx])
+		if math.Abs(sumVal-wantVal) > 1e-9 {
 			return failure(chunkPath, CodeInconsistent, "posting chunk weights disagree with term summary")
 		}
-		job.unit.docs[id] = hits
+		job.unit.resolved[id] = hits
+		job.seen[id] = true
 	}
 	return nil
 }
@@ -365,8 +462,8 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 	if err := c.guard(ctx); err != nil {
 		return c.fail(err)
 	}
-	if c.need != nil {
-		return c.waiting(c.need), nil
+	if len(c.batchNeeds) > 0 {
+		return c.pendingStep(), nil
 	}
 	if c.refresh != nil {
 		step, err := c.refresh.Next(ctx)
@@ -377,7 +474,7 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 			return c.fail(err)
 		}
 		if step.Need != nil {
-			return c.waiting(step.Need), nil
+			return c.enqueueSingleNeed(*step.Need, c.refresh.Supply), nil
 		}
 		c.refresh = nil
 		c.startProfileLoad()
@@ -391,7 +488,7 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 			return c.fail(err)
 		}
 		if step.Need != nil {
-			return c.waiting(step.Need), nil
+			return c.enqueueSingleNeed(*step.Need, c.profileLoad.Supply), nil
 		}
 		pi := step.Record.(*format.ProfileIndex)
 		c.profile = *pi
@@ -400,42 +497,54 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 		c.profileReady = true
 		c.beginMatching()
 	}
-	for c.clause < len(c.clauses) && len(c.fields) > 0 {
-		if err := c.guard(ctx); err != nil {
+	if !c.matchersStarted {
+		if err := c.startAllMatchers(ctx); err != nil {
 			return c.fail(err)
 		}
-		if c.field == len(c.fields) {
-			c.field = 0
-			c.clause++
-			continue
-		}
-		if c.fields[c.field].field.TotalWords == 0 {
-			c.field++
-			continue
-		}
-		if c.matcher == nil {
-			state := &c.fields[c.field]
-			matcher, err := newFieldMatcher(ctx, c.q, c.profile.Name, c.profile.Terms, state.index, state.field, c.clauses[c.clause], c.pages)
+	}
+	for len(c.activeMatchers) > 0 {
+		byPath := map[string]*batchWaiter{}
+		kept := c.activeMatchers[:0]
+		for _, am := range c.activeMatchers {
+			if err := c.guard(ctx); err != nil {
+				return c.fail(err)
+			}
+			step, err := am.matcher.Next(ctx)
 			if err != nil {
 				return c.fail(err)
 			}
-			matcher.allowSummary = true
-			c.matcher = matcher
+			if err = c.guard(ctx); err != nil {
+				return c.fail(err)
+			}
+			if step.Need != nil {
+				m := am.matcher
+				c.addDeduplicatedNeed(byPath, *step.Need, m.Supply)
+				if c.e.cacheLimit() > 0 {
+					var activeRt *routeCursor
+					if m.postings != nil {
+						activeRt = m.postings
+					} else if m.terms != nil {
+						activeRt = m.terms
+					}
+					if activeRt != nil {
+						if err := activeRt.prefetchSiblingLeaves(ctx, 7, func(pn Need, ps batchSupplyFunc) {
+							c.addDeduplicatedNeed(byPath, pn, ps)
+						}); err != nil {
+							return c.fail(err)
+						}
+					}
+				}
+				kept = append(kept, am)
+				continue
+			}
+			c.matches[am.clause][am.field] = step.Units
 		}
-		step, err := c.matcher.Next(ctx)
-		if err != nil {
-			return c.fail(err)
+		c.activeMatchers = kept
+		if len(c.batchNeeds) > 0 {
+			return c.pendingStep(), nil
 		}
-		if err = c.guard(ctx); err != nil {
-			return c.fail(err)
-		}
-		if step.Need != nil {
-			return c.waiting(step.Need), nil
-		}
-		c.matches[c.clause][c.field] = step.Units
-		c.matcher = nil
-		c.field++
 	}
+
 	if c.selection == nil {
 		ids, err := c.matchingIDs(ctx)
 		if err != nil {
@@ -448,52 +557,66 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 		return c.fail(err)
 	}
 	if step.Need != nil {
-		return c.waiting(step.Need), nil
+		return c.enqueueSingleNeed(*step.Need, c.selection.Supply), nil
 	}
+
 	if !c.posReady && len(c.posJobs) == 0 {
-		c.preparePositionJobs()
+		if err := c.preparePositionJobs(ctx); err != nil {
+			return c.fail(err)
+		}
 	}
 	for !c.posReady {
-		job := c.posJobs[c.posJobIdx]
-		if c.posRoute == nil {
-			src := job.unit.summary
-			col := tree.Collection{
-				Role:    format.RolePostings,
-				Context: format.Context{Analyser: format.Analyser, Profile: src.profile, Field: strconv.FormatUint(uint64(src.fieldIndex), 10), Key: src.key},
+		byPath := map[string]*batchWaiter{}
+		allDone := true
+		for i := range c.posJobs {
+			job := &c.posJobs[i]
+			if job.done {
+				continue
 			}
-			r, rErr := newRoute(ctx, c.q, col, src.root, routeSpan{IDs: job.ids})
-			if rErr != nil {
-				return c.fail(rErr)
-			}
-			c.posRoute = r
-		}
-		rStep, rErr := c.posRoute.Next(ctx)
-		if rErr != nil {
-			return c.fail(rErr)
-		}
-		if err = c.guard(ctx); err != nil {
-			return c.fail(err)
-		}
-		if rStep.Need != nil {
-			return c.waiting(rStep.Need), nil
-		}
-		if rStep.Done {
-			// Verify every requested ID in job.ids had its occurrences resolved!
-			for _, id := range job.ids {
-				hits := job.unit.docs[id]
-				if len(hits) == 0 {
-					return c.fail(failure(c.profileRef.Index.Path(), CodeInconsistent, "missing posting for summary document"))
+			for {
+				if err := c.guard(ctx); err != nil {
+					return c.fail(err)
+				}
+				rStep, rErr := job.route.Next(ctx)
+				if rErr != nil {
+					return c.fail(rErr)
+				}
+				if err := c.guard(ctx); err != nil {
+					return c.fail(err)
+				}
+				if rStep.Need != nil {
+					allDone = false
+					rt := job.route
+					c.addDeduplicatedNeed(byPath, *rStep.Need, rt.Supply)
+					if c.e.cacheLimit() > 0 {
+						if err := rt.prefetchSiblingLeaves(ctx, 7, func(pn Need, ps batchSupplyFunc) {
+							c.addDeduplicatedNeed(byPath, pn, ps)
+						}); err != nil {
+							return c.fail(err)
+						}
+					}
+					break
+				}
+				if rStep.Done {
+					for _, id := range job.ids {
+						if !job.seen[id] {
+							return c.fail(failure(c.profileRef.Index.Path(), CodeInconsistent, "missing posting for summary document"))
+						}
+					}
+					job.route = nil
+					job.done = true
+					break
+				}
+				if err := c.consumePositionChunk(ctx, job, rStep.Descriptor.Path(), rStep.Leaf.(*format.PostingChunk)); err != nil {
+					return c.fail(err)
 				}
 			}
-			c.posRoute = nil
-			c.posJobIdx++
-			if c.posJobIdx == len(c.posJobs) {
-				c.posReady = true
-			}
-			continue
 		}
-		if err = c.consumePositionChunk(ctx, job, rStep.Descriptor.Path(), rStep.Leaf.(*format.PostingChunk)); err != nil {
-			return c.fail(err)
+		if len(c.batchNeeds) > 0 {
+			return c.pendingStep(), nil
+		}
+		if allDone {
+			c.posReady = true
 		}
 	}
 
@@ -510,6 +633,7 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 	c.release()
 	return QueryStep{Done: true, Response: response}, nil
 }
+
 func (c *QueryCursor) Supply(ctx context.Context, n Need, raw []byte, fetchErr error) error {
 	fail := func(err error) error { _, out := c.fail(err); return out }
 	if c.terminal != nil {
@@ -518,32 +642,34 @@ func (c *QueryCursor) Supply(ctx context.Context, n Need, raw []byte, fetchErr e
 	if err := c.guard(ctx); err != nil {
 		return fail(err)
 	}
-	if c.need == nil || *c.need != n {
+	w := c.batchWaiters[n.Token]
+	if w == nil || w.need != n {
 		return fail(failure(n.Path, CodeInconsistent, "unexpected query supply"))
 	}
-	var err error
-	if c.refresh != nil {
-		err = c.refresh.Supply(ctx, n, raw, fetchErr)
-	} else if c.profileLoad != nil {
-		err = c.profileLoad.Supply(ctx, n, raw, fetchErr)
-	} else if c.matcher != nil {
-		err = c.matcher.Supply(ctx, n, raw, fetchErr)
-	} else if c.posRoute != nil {
-		err = c.posRoute.Supply(ctx, n, raw, fetchErr)
-	} else if c.selection != nil {
-		err = c.selection.Supply(ctx, n, raw, fetchErr)
-	} else {
-		return fail(failure(n.Path, CodeInconsistent, "query has no outstanding dependency"))
+	delete(c.batchWaiters, n.Token)
+	for i, pending := range c.batchNeeds {
+		if pending.Token == n.Token {
+			c.batchNeeds = slices.Delete(c.batchNeeds, i, i+1)
+			break
+		}
 	}
-	c.need = nil
-	if err != nil {
+	if err := w.supply(ctx, n, raw, fetchErr); err != nil {
 		return fail(err)
 	}
-	if err = c.guard(ctx); err != nil {
+	if err := c.guard(ctx); err != nil {
 		return fail(err)
+	}
+	for _, fol := range w.followers {
+		if err := fol.supply(ctx, fol.need, nil, nil); err != nil {
+			return fail(err)
+		}
+		if err := c.guard(ctx); err != nil {
+			return fail(err)
+		}
 	}
 	return nil
 }
+
 func (c *QueryCursor) run(ctx context.Context) (Response, error) {
 	defer c.Close()
 	for {
@@ -554,10 +680,11 @@ func (c *QueryCursor) run(ctx context.Context) (Response, error) {
 		if step.Done {
 			return step.Response, nil
 		}
-		n := *step.Need
-		raw, fetchErr := c.e.fetcher.Fetch(ctx, n.Path, n.Limit)
-		if err = c.Supply(ctx, n, raw, fetchErr); err != nil {
-			return Response{}, err
+		for _, n := range step.Needs {
+			raw, fetchErr := c.e.fetcher.Fetch(ctx, n.Path, n.Limit)
+			if err = c.Supply(ctx, n, raw, fetchErr); err != nil {
+				return Response{}, err
+			}
 		}
 	}
 }

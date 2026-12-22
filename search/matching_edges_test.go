@@ -25,7 +25,7 @@ func TestFieldMatchingRoutedReads(t *testing.T) {
 		mf.e.resetObjects()
 		mf.e.options.CacheBytes = -1
 		out, _ := matching(t, mf, matchClause{words: []analysis.QueryWord{matchWord(prefix)}, prefix: prefix}, true)
-		if len(out) != 1 || len(out[0].docs) != 100 {
+		if len(out) != 1 || out[0].docCount() != 100 {
 			t.Fatalf("prefix %q matches=%v", prefix, out)
 		}
 		// Independent route oracle uses byte intervals, not matcher job selection.
@@ -72,7 +72,7 @@ func TestFieldMatchingAnalysedLanguages(t *testing.T) {
 		f := matchFixtureFor(t, profile, "meta:description", []index.FieldDocument{{ID: sparseID, Analysis: doc}})
 		for _, query := range queries {
 			out, _ := matching(t, f, matchClause{words: analysis.AnalyseQuery(query, profile)}, true)
-			if len(out) != 1 || len(out[0].docs) != 1 {
+			if len(out) != 1 || out[0].docCount() != 1 {
 				t.Fatalf("%s %s has no match", profile, query)
 			}
 			value := 24.0
@@ -127,7 +127,7 @@ func TestFieldMatchingInputsAndLifecycle(t *testing.T) {
 	cl.words[0].Terms[0].Key = "blue"
 	field.Terms.Entries[0].Child.StoredSize++
 	out, err := driveField(t, c, true)
-	if err != nil || len(out) != 1 || len(out[0].docs) != 2 {
+	if err != nil || len(out) != 1 || out[0].docCount() != 2 {
 		t.Fatalf("caller mutated matching context: %v %+v", err, out)
 	}
 	if err = q.finish(ctx); err != nil {
@@ -307,7 +307,7 @@ func TestFieldMatchingIsolatedFields(t *testing.T) {
 			t.Fatal(err)
 		}
 		units, err := driveField(t, c, true)
-		if err != nil || len(units) != 2 || len(units[0].docs) != 0 || len(units[1].docs) != 0 {
+		if err != nil || len(units) != 2 || units[0].docCount() != 0 || units[1].docCount() != 0 {
 			t.Fatalf("cross-field phrase: %v %+v", err, units)
 		}
 	}

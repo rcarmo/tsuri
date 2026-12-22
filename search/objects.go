@@ -26,7 +26,9 @@ type objectRequest struct {
 	e          *Engine
 	generation format.Digest
 	seen       map[format.Digest]format.Descriptor
+	decoded    map[format.Digest]format.Record
 	cursor     *recordCursor
+	cursors    map[*recordCursor]struct{}
 	routes     map[*routeCursor]struct{}
 	matchers   map[*fieldMatcher]struct{}
 	live       bool
@@ -39,6 +41,7 @@ type recordCursor struct {
 	record        format.Record
 	need          Need
 	waiting, done bool
+	parallel      bool
 	terminal      error
 }
 type recordStep struct {
@@ -138,6 +141,9 @@ func (e *Engine) resetObjects() {
 	e.cacheBytes = 0
 }
 func (e *Engine) beginRequest() *objectRequest {
+	if e.dataBatch != nil {
+		e.dataBatch.Close()
+	}
 	if e.data != nil {
 		e.data.Close()
 	}
@@ -153,13 +159,15 @@ func (e *Engine) startRequest() *objectRequest {
 	if e.request != nil {
 		e.request.abort()
 	}
-	q := &objectRequest{e: e, generation: e.Generation(), seen: map[format.Digest]format.Descriptor{}, live: true}
+	q := &objectRequest{e: e, generation: e.Generation(), seen: map[format.Digest]format.Descriptor{}, decoded: map[format.Digest]format.Record{}, live: true}
 	e.request = q
 	return q
 }
 func (q *objectRequest) abort() {
 	q.live = false
 	q.seen = nil
+	q.decoded = nil
+	q.cursors = nil
 	for route := range q.routes {
 		route.release()
 	}
@@ -168,6 +176,11 @@ func (q *objectRequest) abort() {
 		matcher.release()
 	}
 	q.matchers = nil
+	q.decoded = nil
+	for cur := range q.cursors {
+		cur.close()
+	}
+	q.cursors = nil
 	if q.cursor != nil {
 		q.cursor.close()
 		q.cursor = nil
@@ -205,6 +218,12 @@ func (q *objectRequest) finish(ctx context.Context) error {
 		q.abort()
 		return wrap(path, err)
 	}
+	for cur := range q.cursors {
+		if !cur.done {
+			q.abort()
+			return failure("head.json", CodeInconsistent, "object request has unfinished work")
+		}
+	}
 	if len(q.routes) != 0 || len(q.matchers) != 0 || q.cursor != nil && !q.cursor.done {
 		q.abort()
 		return failure("head.json", CodeInconsistent, "object request has unfinished work")
@@ -234,10 +253,21 @@ func (q *objectRequest) recordCursor(d format.Descriptor, ctx format.Context, ch
 	q.cursor = c
 	return c
 }
+func (q *objectRequest) parallelRecordCursor(d format.Descriptor, ctx format.Context, check func(format.Record) error) *recordCursor {
+	c := &recordCursor{q: q, desc: d, context: ctx, check: check, parallel: true}
+	if q.cursors == nil {
+		q.cursors = map[*recordCursor]struct{}{}
+	}
+	q.cursors[c] = struct{}{}
+	return c
+}
 func (c *recordCursor) close() {
 	c.check = nil
 	c.record = nil
 	c.waiting = false
+	if c.parallel && c.q != nil {
+		delete(c.q.cursors, c)
+	}
 	if c.terminal == nil {
 		c.terminal = failure(c.desc.Path(), CodeInconsistent, "object cursor closed or replaced")
 	}
@@ -250,6 +280,12 @@ func (c *recordCursor) fail(err error) (recordStep, error) {
 func (c *recordCursor) guard(ctx context.Context) error {
 	if err := c.q.guard(ctx); err != nil {
 		return wrap(c.desc.Path(), err)
+	}
+	if c.parallel {
+		if _, ok := c.q.cursors[c]; !ok {
+			return failure(c.desc.Path(), CodeInconsistent, "object cursor replaced")
+		}
+		return nil
 	}
 	if c.q.cursor != c {
 		return failure(c.desc.Path(), CodeInconsistent, "object cursor replaced")
@@ -282,7 +318,9 @@ func (c *recordCursor) Next(ctx context.Context) (recordStep, error) {
 	}
 	c.q.seen[c.desc.Digest] = c.desc
 	if c.record == nil {
-		if v := c.q.e.cache[c.desc.Digest]; v != nil {
+		if c.parallel && c.q.decoded[c.desc.Digest] != nil {
+			c.record = c.q.decoded[c.desc.Digest]
+		} else if v := c.q.e.cache[c.desc.Digest]; v != nil {
 			c.record = v.record
 		} else {
 			if c.q.e.nextToken == ^uint64(0) {
@@ -328,9 +366,20 @@ func (c *recordCursor) Supply(ctx context.Context, n Need, raw []byte, fetchErr 
 	if fetchErr != nil {
 		return fail(wrap(c.desc.Path(), fetchErr))
 	}
+	if rec := c.q.decoded[c.desc.Digest]; rec != nil && raw == nil {
+		if err := format.CheckContext(rec, c.context); err != nil {
+			return fail(wrap(c.desc.Path(), err))
+		}
+		c.record = rec
+		c.waiting = false
+		return nil
+	}
 	record, err := format.DecodeRecord(raw, c.desc, c.context)
 	if err != nil {
 		return fail(wrap(c.desc.Path(), err))
+	}
+	if c.q.decoded != nil {
+		c.q.decoded[c.desc.Digest] = record
 	}
 	c.record = record
 	c.waiting = false

@@ -1,7 +1,7 @@
 //go:build wasip1 && wasm
 
 // Command core exposes the synchronous browser reactor. JavaScript fetches
-// dependencies between calls; no Go operation waits for a host Promise.
+// dependencies between calls; no Go operation blocks on host I/O.
 package main
 
 import (
@@ -13,8 +13,6 @@ import (
 
 var reactor = browsercore.NewReactor(browsercore.BrowserOptions())
 
-// Bound automatic GC's pacing in the wasm32 worker. This is a soft runtime
-// target, not a hard linear-memory limit; live data may require more.
 func init() {
 	debug.SetMemoryLimit(64 << 20)
 	debug.SetGCPercent(50)
@@ -25,6 +23,10 @@ func pointer(b []byte) uint32 {
 		return 0
 	}
 	return uint32(uintptr(unsafe.Pointer(&b[0])))
+}
+
+func span(b []byte) uint64 {
+	return uint64(pointer(b)) | (uint64(uint32(len(b))) << 32)
 }
 
 //go:wasmexport reactor_version
@@ -39,6 +41,9 @@ func inputPtr(h uint32) uint32 { return pointer(reactor.Input(h)) }
 //go:wasmexport input_len
 func inputLen(h uint32) uint32 { return uint32(len(reactor.Input(h))) }
 
+//go:wasmexport input_span
+func inputSpan(h uint32) uint64 { return span(reactor.Input(h)) }
+
 //go:wasmexport input_release
 func inputRelease(h uint32) { reactor.InputRelease(h) }
 
@@ -50,6 +55,9 @@ func operationHandle() uint32 { return reactor.Handle() }
 
 //go:wasmexport next
 func next(op uint32) uint32 { return reactor.Next(op) }
+
+//go:wasmexport next_batch
+func nextBatch(op uint32) uint32 { return reactor.NextBatch(op) }
 
 //go:wasmexport supply
 func supply(op, kind, low, high, input, mode uint32) uint32 {
@@ -64,6 +72,9 @@ func outputPtr(h uint32) uint32 { return pointer(reactor.Output(h)) }
 
 //go:wasmexport output_len
 func outputLen(h uint32) uint32 { return uint32(len(reactor.Output(h))) }
+
+//go:wasmexport output_span
+func outputSpan(h uint32) uint64 { return span(reactor.Output(h)) }
 
 //go:wasmexport output_release
 func outputRelease(h uint32) { reactor.OutputRelease(h) }

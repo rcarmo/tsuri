@@ -103,7 +103,7 @@ func TestBuildTinyGoPipeline(t *testing.T) {
 	if err := json.Unmarshal(raw, &p); err != nil {
 		t.Fatal(err)
 	}
-	for key, want := range map[string]string{"schema": "tsuri-client-provenance-v3", "runtime": "tinygo-wasip1-jspi", "tinygo": "0.44.0", "go": "go1.27.1", "llvm": "22.1.4", "binaryen": "wasm-opt version 131 (version_131)", "go_experiment": "nojsonv2"} {
+	for key, want := range map[string]string{"schema": "tsuri-client-provenance-v3", "runtime": "tinygo-wasip1", "tinygo": "0.44.0", "go": "go1.27.1", "llvm": "22.1.4", "binaryen": "wasm-opt version 131 (version_131)", "go_experiment": "nojsonv2"} {
 		if p[key] != want {
 			t.Fatalf("%s: got %v want %s", key, p[key], want)
 		}

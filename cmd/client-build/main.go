@@ -98,7 +98,7 @@ func build(root, compiler string, diagnostic bool) error {
 	if err != nil {
 		return err
 	}
-	p := client.Provenance{Schema: client.ProvenanceSchema, Runtime: "tinygo-wasip1-jspi", Go: parts[7], GoExperiment: "nojsonv2", TinyGo: parts[2], LLVM: "22.1.4", Binaryen: binaryen,
+	p := client.Provenance{Schema: client.ProvenanceSchema, Runtime: "tinygo-wasip1", Go: parts[7], GoExperiment: "nojsonv2", TinyGo: parts[2], LLVM: "22.1.4", Binaryen: binaryen,
 		Command: append([]string{"tinygo"}, args...), OptimiseCommand: append([]string{"wasm-opt"}, optimiseArgs...), Sources: sources, Assets: map[string]client.Asset{}}
 	// Scratch paths do not identify reproducible build inputs.
 	for _, command := range [][]string{p.Command, p.OptimiseCommand} {

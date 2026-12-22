@@ -20,7 +20,7 @@ export TMP := $(TMPDIR)
 export TEMP := $(TMPDIR)
 export BUN_INSTALL_CACHE_DIR := $(TSURI_TMP_ROOT)/cache/bun
 export TSURI_BUILD_DIR := $(TSURI_TMP_ROOT)/build
-PLAYWRIGHT_BROWSERS_PATH ?= $(if $(wildcard /workspace/bin/pw-browsers),/workspace/bin/pw-browsers,$(TSURI_TMP_ROOT)/cache/playwright)
+PLAYWRIGHT_BROWSERS_PATH ?= $(if $(wildcard /workspace/bin/pw-browsers),/workspace/bin/pw-browsers,$(if $(wildcard /ms-playwright/chromium*),/ms-playwright,$(TSURI_TMP_ROOT)/cache/playwright))
 export PLAYWRIGHT_BROWSERS_PATH
 
 .PHONY: temp-dirs cache-policy cache-policy-test harness-cleanup-test gate-execution-test
@@ -42,7 +42,7 @@ cache-policy: | temp-dirs
 	@printf '%s\n' "TMPDIR=$$TMPDIR" "XDG_CACHE_HOME=$$XDG_CACHE_HOME" "TINYGOCACHE=$$TINYGOCACHE" "BUN_INSTALL_CACHE_DIR=$$BUN_INSTALL_CACHE_DIR" "TSURI_BUILD_DIR=$$TSURI_BUILD_DIR" "PLAYWRIGHT_BROWSERS_PATH=$$PLAYWRIGHT_BROWSERS_PATH"
 	@$(GO) env GOCACHE GOMODCACHE GOTMPDIR
 
-install lint spec-check test test-short test-full test-focused profile-frequent profile-reactor worker-test bdd verify client browser check-browser jspi-lifecycle jspi-parity bench-browser: | temp-dirs
+install lint spec-check test test-short test-full test-focused profile-frequent profile-reactor worker-test bdd verify client browser check-browser bench-browser: | temp-dirs
 
 BDD_TAGS ?= ~@consumer-external && ~@browser && ~@benchmark && ~@bench
 
@@ -158,14 +158,6 @@ client-browser-check: | temp-dirs
 
 check-browser: client-browser-check differential-browser
 
-.PHONY: jspi-lifecycle jspi-parity
-jspi-lifecycle:
-	@test -n "$(TSURI_TEST_WORKER_PATH)" || { echo 'Set TSURI_TEST_WORKER_PATH to the absolute candidate worker'; exit 1; }
-	TSURI_TEST_WORKER_PATH='$(TSURI_TEST_WORKER_PATH)' $(HARNESS) bdd tests $(GO) test -tags 'bdd jspi' -count=1 -v ./tests/bdd -run '^TestSuspendableWorker$$'
-
-jspi-parity:
-	@test -n "$(TSURI_TEST_CLIENT_DIR)" || { echo 'Set TSURI_TEST_CLIENT_DIR to the absolute diagnostic asset directory'; exit 1; }
-	TSURI_TEST_CLIENT_DIR='$(TSURI_TEST_CLIENT_DIR)' TSURI_BDD_TAGS='$(BROWSER_TAGS)' $(HARNESS) bdd tests $(GO) test -tags 'bdd jspi' -count=1 -v ./tests/bdd -run '^TestFeatures$$'
 
 stemmers:
 	@test -n "$(SNOWBALL_SRC)" || { echo 'Set SNOWBALL_SRC to an unpacked, built Snowball v3.0.0 tree' >&2; exit 1; }

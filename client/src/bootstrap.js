@@ -16,9 +16,7 @@
     return s ? Array.from(new Uint8Array(await s.digest('SHA-256', b)), x => x.toString(16).padStart(2, '0')).join('') : sha256js(b);
   };
 
-  // get fetches url and returns at most limit bytes of its body, failing
-  // with code without reading further when there are more.
-  async function get(url, opts, limit, code, what) {
+    async function get(url, opts, limit, code, what) {
     let r;
     try {
       r = await fetch(url, Object.assign({ credentials: 'same-origin', redirect: 'error' }, opts));
@@ -50,8 +48,8 @@
     if (typeof prefix !== 'string' || !/^\/([\w.~-]+\/)*$/.test(prefix) || /\/\.\.?\//.test(prefix)) {
       throw fail('untrusted_client', 'bad trustedPrefix');
     }
-    const headURL = new URL(o.head || 'head.json', location.href);
-    const headText = new TextDecoder('utf-8', { fatal: true }).decode(await get(headURL, { cache: 'no-cache' }, 4096, 'size_limit', 'head'));
+    const hu = new URL(o.head || 'head.json', location.href);
+    const headText = new TextDecoder('utf-8', { fatal: true }).decode(await get(hu, { cache: 'no-cache' }, 4096, 'size_limit', 'head'));
     let head;
     try {
       head = JSON.parse(headText);
@@ -64,11 +62,11 @@
       throw fail('upgrade_bootstrap', 'head schema ' + JSON.stringify(head && head.schema) + ' needs a bootstrap newer than ' + V);
     }
     const m = /^client\/([0-9a-f]{16})\/tsuri\.js$/.exec(c.path);
-    const entryURL = new URL(c.path, headURL);
-    if (!m || entryURL.origin !== origin || entryURL.pathname !== prefix + m[1] + '/tsuri.js') {
+    const eu = new URL(c.path, hu);
+    if (!m || eu.origin !== origin || eu.pathname !== prefix + m[1] + '/tsuri.js') {
       throw fail('untrusted_client', 'untrusted client ' + c.path);
     }
-    const bytes = await get(entryURL, {}, c.size, 'client_digest', 'client');
+    const bytes = await get(eu, {}, c.size, 'client_digest', 'client');
     if (bytes.length !== c.size || await sha256(bytes) !== c.digest) {
       throw fail('client_digest', 'client digest mismatch');
     }
@@ -80,7 +78,7 @@
       URL.revokeObjectURL(url);
     }
     if (!mod || typeof mod.start !== 'function') throw fail('invalid_client', 'client has no start()');
-    return mod.start({ headURL: headURL.href, head, headText, assetBase: new URL('./', entryURL).href });
+    return mod.start({ headURL: hu.href, head, headText, assetBase: new URL('./', eu).href, profile: o.profile });
   }
 
   globalThis.TsuriBootstrap = Object.freeze({ version: V, load });

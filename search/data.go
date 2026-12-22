@@ -84,6 +84,9 @@ func (e *Engine) BeginData(ref ResultReference) *DataCursor {
 		c.done = true
 		return c
 	}
+	if e.dataBatch != nil {
+		e.dataBatch.Close()
+	}
 	if e.data != nil {
 		e.data.Close()
 	}

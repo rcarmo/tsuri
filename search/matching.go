@@ -23,17 +23,132 @@ type occurrence struct {
 	value         float64
 	variant       bool
 }
+type docSpan struct {
+	doc        uint32
+	start, end uint32
+}
 type summarySource struct {
 	profile    string
 	fieldIndex uint8
 	key        string
 	root       format.Root
 }
+type summaryData struct {
+	source  summarySource
+	ids     []uint32 // strictly ascending absolute docIDs
+	primary []uint32 // borrowed from TermLeaf
+	variant []uint32 // borrowed from TermLeaf
+}
+
+// matchUnit stores occurrences contiguously with pointer-free sorted docSpans
+// (or zero-occurrence summary arrays for chunked terms), avoiding map[uint32][]occurrence.
 type matchUnit struct {
 	occurrences []occurrence
-	docs        map[uint32][]occurrence
-	summary     *summarySource
+	spans       []docSpan
+	sum         *summaryData
+	resolved    map[uint32][]occurrence
 }
+
+func (u *matchUnit) docCount() int {
+	if u.sum != nil {
+		return len(u.sum.ids)
+	}
+	return len(u.spans)
+}
+
+func (u *matchUnit) docAt(idx int) uint32 {
+	if u.sum != nil {
+		return u.sum.ids[idx]
+	}
+	return u.spans[idx].doc
+}
+
+func (u *matchUnit) hasDoc(id uint32) bool {
+	if u.sum != nil {
+		_, ok := slices.BinarySearch(u.sum.ids, id)
+		return ok
+	}
+	_, ok := slices.BinarySearchFunc(u.spans, id, func(s docSpan, target uint32) int {
+		return cmp.Compare(s.doc, target)
+	})
+	return ok
+}
+
+func (u *matchUnit) docHits(id uint32) []occurrence {
+	if u.sum != nil {
+		return u.resolved[id]
+	}
+	i, ok := slices.BinarySearchFunc(u.spans, id, func(s docSpan, target uint32) int {
+		return cmp.Compare(s.doc, target)
+	})
+	if !ok {
+		return nil
+	}
+	sp := u.spans[i]
+	return u.occurrences[sp.start:sp.end:sp.end]
+}
+
+// weightSumAt advances *cursor monotonically to id in O(1) amortised time.
+func (u *matchUnit) weightSumAt(id uint32, cursor *int) (float64, bool) {
+	if u.sum != nil {
+		ids := u.sum.ids
+		c := *cursor
+		if c >= len(ids) || ids[c] > id {
+			c = 0
+		}
+		if len(ids)-c > 16 && ids[min(c+8, len(ids)-1)] < id {
+			pos, ok := slices.BinarySearch(ids[c:], id)
+			*cursor = c + pos
+			if !ok {
+				return 0, false
+			}
+			idx := c + pos
+			return float64(u.sum.primary[idx]) + 0.5*float64(u.sum.variant[idx]), true
+		}
+		for c < len(ids) && ids[c] < id {
+			c++
+		}
+		*cursor = c
+		if c < len(ids) && ids[c] == id {
+			return float64(u.sum.primary[c]) + 0.5*float64(u.sum.variant[c]), true
+		}
+		return 0, false
+	}
+	spans := u.spans
+	c := *cursor
+	if c >= len(spans) || spans[c].doc > id {
+		c = 0
+	}
+	if len(spans)-c > 16 && spans[min(c+8, len(spans)-1)].doc < id {
+		pos, ok := slices.BinarySearchFunc(spans[c:], id, func(s docSpan, target uint32) int {
+			return cmp.Compare(s.doc, target)
+		})
+		*cursor = c + pos
+		if !ok {
+			return 0, false
+		}
+		sp := spans[c+pos]
+		var sum float64
+		for _, h := range u.occurrences[sp.start:sp.end] {
+			sum += h.value
+		}
+		return sum, true
+	}
+	for c < len(spans) && spans[c].doc < id {
+		c++
+	}
+	*cursor = c
+	if c < len(spans) && spans[c].doc == id {
+		sp := spans[c]
+		var sum float64
+		for _, h := range u.occurrences[sp.start:sp.end] {
+			sum += h.value
+		}
+		return sum, true
+	}
+	return 0, false
+}
+
 type fieldMatchStep struct {
 	Need  *Need
 	Done  bool
@@ -49,6 +164,7 @@ type fieldMatcher struct {
 	clause          matchClause
 	pages           []format.Page
 	allowSummary    bool
+	phraseFilterIDs []uint32
 	word, job, row  int
 	jobs            []routeSpan
 	exact           map[string]bool
@@ -243,7 +359,11 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 					}
 					continue
 				}
-				route, err := newRoute(ctx, c.q, tree.Collection{Role: format.RolePostings, Context: c.context(term.Key)}, term.Body.Root, routeSpan{})
+				pspan := routeSpan{}
+				if len(c.phraseFilterIDs) > 0 {
+					pspan.IDs = c.phraseFilterIDs
+				}
+				route, err := newRoute(ctx, c.q, tree.Collection{Role: format.RolePostings, Context: c.context(term.Key)}, term.Body.Root, pspan)
 				if err != nil {
 					return c.fail(err)
 				}
@@ -287,16 +407,31 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 			return fieldMatchStep{Done: true, Units: out}, nil
 		}
 		if c.exact == nil {
+			if c.word > 0 {
+				prevCount := c.units[c.word-1].docCount()
+				if prevCount == 0 {
+					// Earlier phrase word matched 0 documents: short-circuit remaining words!
+					out := make([]matchUnit, len(c.units))
+					c.release()
+					return fieldMatchStep{Done: true, Units: out}, nil
+				}
+				c.phraseFilterIDs = make([]uint32, prevCount)
+				for k := 0; k < prevCount; k++ {
+					c.phraseFilterIDs[k] = c.units[c.word-1].docAt(k)
+				}
+			} else {
+				c.phraseFilterIDs = nil
+			}
 			c.prepareWord()
 		}
 		if c.job == len(c.jobs) {
-			sumSrc := c.units[c.word].summary
-			unit, err := finishMatchUnit(ctx, c.q, c.units[c.word].occurrences)
-			if err != nil {
-				return c.fail(wrap(c.path, err))
+			if c.units[c.word].sum == nil {
+				unit, err := finishMatchUnit(ctx, c.q, c.units[c.word].occurrences)
+				if err != nil {
+					return c.fail(wrap(c.path, err))
+				}
+				c.units[c.word] = unit
 			}
-			unit.summary = sumSrc
-			c.units[c.word] = unit
 			c.word++
 			c.jobs = nil
 			c.exact = nil
@@ -327,27 +462,36 @@ func (c *fieldMatcher) consumeSummary(ctx context.Context, term *format.Term) er
 		return wrap(c.path, err)
 	}
 	n := len(term.Body.SummaryDocs)
-	c.units[c.word].occurrences = slices.Grow(c.units[c.word].occurrences, n)
+	ids := make([]uint32, n)
 	var id uint32
+	pageCursor := 0
 	for i, delta := range term.Body.SummaryDocs {
 		if err := c.q.guard(ctx); err != nil {
 			return wrap(c.path, err)
 		}
 		id += delta
+		ids[i] = id
 		if c.pages != nil {
-			page, ok := format.PageInExpanded(c.pages, id)
-			if !ok || int(c.fieldIndex) >= len(page.Words) || page.Words[c.fieldIndex] == 0 {
+			for pageCursor < len(c.pages) && c.pages[pageCursor].DocDelta < id {
+				pageCursor++
+			}
+			if pageCursor >= len(c.pages) || c.pages[pageCursor].DocDelta != id || int(c.fieldIndex) >= len(c.pages[pageCursor].Words) || c.pages[pageCursor].Words[c.fieldIndex] == 0 {
 				return failure(c.path, CodeInconsistent, "posting ID missing or empty in profile pages")
 			}
 		}
-		val := float64(term.Body.SummaryPrimary[i]) + 0.5*float64(term.Body.SummaryVariant[i])
-		c.units[c.word].occurrences = append(c.units[c.word].occurrences, occurrence{doc: id, position: 0, value: val})
 	}
-	c.units[c.word].summary = &summarySource{
-		profile:    c.profile,
-		fieldIndex: c.fieldIndex,
-		key:        term.Key,
-		root:       term.Body.Root,
+	c.units[c.word] = matchUnit{
+		sum: &summaryData{
+			source: summarySource{
+				profile:    c.profile,
+				fieldIndex: c.fieldIndex,
+				key:        term.Key,
+				root:       term.Body.Root,
+			},
+			ids:     ids,
+			primary: term.Body.SummaryPrimary,
+			variant: term.Body.SummaryVariant,
+		},
 	}
 	return nil
 }
@@ -379,6 +523,8 @@ func (c *fieldMatcher) consume(ctx context.Context, key string, surfaces []strin
 	}
 
 	var id uint32
+	pageCursor := 0
+	filterCursor := 0
 	for _, row := range rows {
 		if err := c.q.guard(ctx); err != nil {
 			return wrap(c.path, err)
@@ -386,11 +532,13 @@ func (c *fieldMatcher) consume(ctx context.Context, key string, surfaces []strin
 		id += row.DocDelta
 		var maxWords uint32
 		if c.pages != nil {
-			page, ok := format.PageInExpanded(c.pages, id)
-			if !ok || int(c.fieldIndex) >= len(page.Words) || page.Words[c.fieldIndex] == 0 {
+			for pageCursor < len(c.pages) && c.pages[pageCursor].DocDelta < id {
+				pageCursor++
+			}
+			if pageCursor >= len(c.pages) || c.pages[pageCursor].DocDelta != id || int(c.fieldIndex) >= len(c.pages[pageCursor].Words) || c.pages[pageCursor].Words[c.fieldIndex] == 0 {
 				return failure(c.path, CodeInconsistent, "posting ID missing or empty in profile pages")
 			}
-			maxWords = page.Words[c.fieldIndex]
+			maxWords = c.pages[pageCursor].Words[c.fieldIndex]
 		}
 		for _, run := range row.Runs {
 			factor := 1.0
@@ -416,6 +564,14 @@ func (c *fieldMatcher) consume(ctx context.Context, key string, surfaces []strin
 				pos += delta
 				if c.pages != nil && pos >= maxWords {
 					return failure(c.path, CodeInconsistent, "posting position exceeds page field length")
+				}
+				if len(c.phraseFilterIDs) > 0 {
+					for filterCursor < len(c.phraseFilterIDs) && c.phraseFilterIDs[filterCursor] < id {
+						filterCursor++
+					}
+					if filterCursor >= len(c.phraseFilterIDs) || c.phraseFilterIDs[filterCursor] != id {
+						continue
+					}
 				}
 				c.units[c.word].occurrences = append(c.units[c.word].occurrences, occurrence{doc: id, position: pos, value: float64(run.Weight) * factor, variant: variant})
 			}
@@ -472,16 +628,19 @@ func unitViews(raw []occurrence) matchUnit {
 			count++
 		}
 	}
-	u := matchUnit{occurrences: raw, docs: make(map[uint32][]occurrence, count)}
+	if count == 0 {
+		return matchUnit{occurrences: raw}
+	}
+	spans := make([]docSpan, 0, count)
 	for start := 0; start < len(raw); {
 		end := start + 1
 		for end < len(raw) && raw[end].doc == raw[start].doc {
 			end++
 		}
-		u.docs[raw[start].doc] = raw[start:end:end]
+		spans = append(spans, docSpan{doc: raw[start].doc, start: uint32(start), end: uint32(end)})
 		start = end
 	}
-	return u
+	return matchUnit{occurrences: raw, spans: spans}
 }
 func finishMatchUnit(ctx context.Context, q *objectRequest, raw []occurrence) (matchUnit, error) {
 	slices.SortFunc(raw, func(a, b occurrence) int {
@@ -519,13 +678,27 @@ func lookupOccurrence(raw []occurrence, pos uint32) (occurrence, bool) {
 	}
 	return occurrence{}, false
 }
+func docSliceMonotonic(u *matchUnit, doc uint32, cursor *int) []occurrence {
+	spans := u.spans
+	c := *cursor
+	for c < len(spans) && spans[c].doc < doc {
+		c++
+	}
+	*cursor = c
+	if c < len(spans) && spans[c].doc == doc {
+		sp := spans[c]
+		return u.occurrences[sp.start:sp.end]
+	}
+	return nil
+}
 func phraseMatches(ctx context.Context, q *objectRequest, all []matchUnit) ([]matchUnit, error) {
+	cursors := make([]int, len(all))
 	complete := func(first occurrence) bool {
 		if uint64(first.position)+uint64(len(all)-1) > uint64(^uint32(0)) {
 			return false
 		}
 		for i := 1; i < len(all); i++ {
-			if _, ok := lookupOccurrence(all[i].docs[first.doc], first.position+uint32(i)); !ok {
+			if _, ok := lookupOccurrence(docSliceMonotonic(&all[i], first.doc, &cursors[i]), first.position+uint32(i)); !ok {
 				return false
 			}
 		}
@@ -540,6 +713,7 @@ func phraseMatches(ctx context.Context, q *objectRequest, all []matchUnit) ([]ma
 			total++
 		}
 	}
+	clear(cursors)
 	out := make([]matchUnit, len(all))
 	for i := range out {
 		out[i].occurrences = make([]occurrence, 0, total)
@@ -552,7 +726,7 @@ func phraseMatches(ctx context.Context, q *objectRequest, all []matchUnit) ([]ma
 			continue
 		}
 		for i := range out {
-			value, _ := lookupOccurrence(all[i].docs[h.doc], h.position+uint32(i))
+			value, _ := lookupOccurrence(docSliceMonotonic(&all[i], h.doc, &cursors[i]), h.position+uint32(i))
 			out[i].occurrences = append(out[i].occurrences, value)
 		}
 	}

@@ -243,7 +243,7 @@ globalThis.Worker = class {
   }
 };
 const {start} = await guard(import('/entry.js'), 'entry import');
-const load = () => start({headURL: location.origin + '/head.json', head: {format_major: 2},
+const load = () => start({headURL: location.origin + '/head.json', head: {format_major: 3},
   headText: '{}', assetBase: location.origin + '/'});
 const ready = async () => {
   const before = compileCalls, count = workers.length;
@@ -434,7 +434,7 @@ try {
     terminate() { this.terminations++; super.terminate(); }
   };
   const {start} = await checked(import('/entry.js'),'pair import');
-  client = await checked(start({headURL:location.origin+'/head.json',head:{format_major:2},headText:'{}',assetBase:location.origin+'/'}),'pair init');
+  client = await checked(start({headURL:location.origin+'/head.json',head:{format_major:3},headText:'{}',assetBase:location.origin+'/'}),'pair init');
   assert(JSON.stringify(await client.profiles()) === '["en"]','normal init return');
   assert(workers.length === 1 && urls.size === 1 && [...urls.values()][0] === 1,'pair Blob cleanup');
   const w = workers[0];

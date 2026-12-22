@@ -27,7 +27,7 @@ func TestFilesMatchProvenance(t *testing.T) {
 			t.Fatalf("asset %d differs from its provenance", i)
 		}
 	}
-	if p.Runtime != "tinygo-wasip1-jspi" || p.Go != "go1.27.1" || p.GoExperiment != "nojsonv2" || p.TinyGo != "0.44.0" || p.LLVM != "22.1.4" || p.Binaryen != "wasm-opt version 131 (version_131)" || len(p.Command) == 0 || len(p.OptimiseCommand) == 0 {
+	if p.Runtime != "tinygo-wasip1" || p.Go != "go1.27.1" || p.GoExperiment != "nojsonv2" || p.TinyGo != "0.44.0" || p.LLVM != "22.1.4" || p.Binaryen != "wasm-opt version 131 (version_131)" || len(p.Command) == 0 || len(p.OptimiseCommand) == 0 {
 		t.Fatalf("provenance lacks the toolchain: %+v", p)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"gitea.local/rcarmo/tsuri/analysis"
@@ -29,11 +30,11 @@ const (
 	AnalyseQueryKind
 	Profiles
 	FilterValues
+	DataBatchKind
 )
 
 // Reactor owns a single operation and independent input and output slots.
 // Calls are synchronous; callers must release borrowed slots explicitly.
-// The handle sequence is shared by all three identities and never resets.
 type Reactor struct {
 	opt          search.Options
 	engine       *search.Engine
@@ -48,23 +49,22 @@ type Reactor struct {
 	snapshot     *search.SnapshotCursor
 	query        *search.QueryCursor
 	data         *search.DataCursor
+	dataBatch    *search.DataBatchCursor
 	opening      *search.Engine
 	valuesOnly   bool
-	need         *reactorCursorNeed
+	needs        []reactorCursorNeed
 	args         []string
 	terminal     error
 	done         bool
 	busy         bool
 }
 
-// BrowserOptions returns the snapshot policy shared by browser entry points.
 func BrowserOptions() search.Options {
 	return search.Options{SnapshotLifetime: format.ClientSnapshotLifetime}
 }
 
 func NewReactor(opt search.Options) *Reactor { return &Reactor{opt: opt} }
 
-// reserve checks the whole reservation before changing the sequence.
 func (r *Reactor) reserve(n uint32) uint32 {
 	if uint64(r.sequence)+uint64(n) > uint64(^uint32(0)) {
 		return 0
@@ -74,7 +74,6 @@ func (r *Reactor) reserve(n uint32) uint32 {
 	return first
 }
 
-// wasmLength also bounds native allocations to the wasm32 signed-int ABI.
 func wasmLength(n uint64) bool { return n <= uint64(1<<31-1) }
 
 func (r *Reactor) InputAlloc(length uint32) uint32 {
@@ -154,12 +153,16 @@ func (r *Reactor) clearChild() {
 	if r.data != nil {
 		r.data.Close()
 	}
-	r.snapshot, r.query, r.data, r.opening = nil, nil, nil, nil
-	r.need, r.args, r.valuesOnly = nil, nil, false
+	if r.dataBatch != nil {
+		r.dataBatch.Close()
+	}
+	r.snapshot, r.query, r.data, r.dataBatch, r.opening = nil, nil, nil, nil, nil
+	r.needs, r.args, r.valuesOnly = nil, nil, false
 }
-func (r *Reactor) hasCursor() bool { return r.snapshot != nil || r.query != nil || r.data != nil }
+func (r *Reactor) hasCursor() bool {
+	return r.snapshot != nil || r.query != nil || r.data != nil || r.dataBatch != nil
+}
 
-// Cursor I/O is supplied by the worker, never by synchronous Go fetches.
 type reactorFetcher struct{}
 
 func (reactorFetcher) Fetch(context.Context, string, int64) ([]byte, error) {
@@ -171,7 +174,6 @@ func (r *Reactor) fail(h uint32, err error) uint32 {
 	}
 	r.clearChild()
 	r.done = true
-	// Strings are always JSON encodable. Allocation failures are fatal traps.
 	b, _ := json.Marshal(reactorFailure{ErrorCode(r.terminal), r.terminal.Error()})
 	if !wasmLength(uint64(len(b))) {
 		r.terminal = &format.Error{Code: format.CodeSize, Message: "reactor error output exceeds wasm32 signed int"}
@@ -192,13 +194,10 @@ func (r *Reactor) publish(h, status uint32, value any) uint32 {
 	return status
 }
 
-// Begin borrows a JSON string array. Even a domain failure owns an operation
-// until Close; successful immediate operations produce their result in Next.
 func (r *Reactor) Begin(kind, input uint32) uint32 {
-	if r.busy || r.op != 0 || r.outputHandle != 0 || input == 0 || input != r.inputHandle || kind < Open || kind > FilterValues {
+	if r.busy || r.op != 0 || r.outputHandle != 0 || input == 0 || input != r.inputHandle || kind < Open || kind > DataBatchKind {
 		return Misuse
 	}
-	// Reserve both operation identity and a possible error output atomically.
 	h := r.reserve(2)
 	if h == 0 {
 		return Misuse
@@ -207,23 +206,27 @@ func (r *Reactor) Begin(kind, input uint32) uint32 {
 	defer func() { r.busy = false }()
 	r.op, r.kind, r.done, r.terminal = h, kind, false, nil
 	out := h + 1
-	// Keep unopened search/data precedence ahead of argument parsing.
-	if (kind == QueryKind || kind == DataKind || kind == FilterValues) && r.engine == nil {
+	if (kind == QueryKind || kind == DataKind || kind == FilterValues || kind == DataBatchKind) && r.engine == nil {
 		return r.fail(out, errors.New("the core is not open"))
 	}
 	var args []string
 	if err := json.Unmarshal(r.input, &args); err != nil {
 		return r.fail(out, invalidReactor("reactor arguments: "+err.Error()))
 	}
-	count := 0
-	switch kind {
-	case QueryKind, AnalyseQueryKind:
-		count = 2
-	case DataKind, AnalyseDocumentKind, FilterValues:
-		count = 1
+	if args == nil {
+		return r.fail(out, invalidReactor("reactor arguments: null"))
 	}
-	if args == nil || len(args) != count {
-		return r.fail(out, invalidReactor(fmt.Sprintf("reactor arguments: expected %d strings", count)))
+	if kind != DataBatchKind {
+		count := 0
+		switch kind {
+		case QueryKind, AnalyseQueryKind:
+			count = 2
+		case DataKind, AnalyseDocumentKind, FilterValues:
+			count = 1
+		}
+		if len(args) != count {
+			return r.fail(out, invalidReactor(fmt.Sprintf("reactor arguments: expected %d strings", count)))
+		}
 	}
 	switch kind {
 	case Open:
@@ -244,6 +247,16 @@ func (r *Reactor) Begin(kind, input uint32) uint32 {
 			return r.fail(out, err)
 		}
 		r.data = r.engine.BeginData(ref)
+	case DataBatchKind:
+		refs := make([]search.ResultReference, len(args))
+		for i, a := range args {
+			ref, err := ParseReference(a)
+			if err != nil {
+				return r.fail(out, err)
+			}
+			refs[i] = ref
+		}
+		r.dataBatch = r.engine.BeginDataBatch(refs)
 	case FilterValues:
 		r.valuesOnly = true
 		r.query = r.engine.BeginFilterValues(args[0])
@@ -262,7 +275,25 @@ func (r *Reactor) profiles() []string {
 	}
 	return out
 }
+
+func needKindOf(path string) uint32 {
+	if path == "head.json" || strings.HasPrefix(path, "manifests/") {
+		return 1
+	}
+	return 2
+}
+
+// Next returns a single reactorNeed (preserving singular-need callers).
 func (r *Reactor) Next(op uint32) uint32 {
+	return r.stepNext(op, false)
+}
+
+// NextBatch returns []reactorNeed so the worker can fetch an entire wave in parallel.
+func (r *Reactor) NextBatch(op uint32) uint32 {
+	return r.stepNext(op, true)
+}
+
+func (r *Reactor) stepNext(op uint32, batch bool) uint32 {
 	if r.busy && op != 0 && op == r.op {
 		r.interrupt(false)
 		return Misuse
@@ -273,7 +304,6 @@ func (r *Reactor) Next(op uint32) uint32 {
 	if r.done && r.terminal == nil {
 		return Done
 	}
-	// No child advancement may transfer output without a reserved identity.
 	h := r.reserve(1)
 	if h == 0 {
 		return Misuse
@@ -283,8 +313,8 @@ func (r *Reactor) Next(op uint32) uint32 {
 	if r.terminal != nil {
 		return r.fail(h, r.terminal)
 	}
-	if r.need != nil {
-		return r.publishNeed(h)
+	if len(r.needs) > 0 {
+		return r.publishNeeds(h, batch)
 	}
 	if !r.hasCursor() {
 		var value any
@@ -307,7 +337,7 @@ func (r *Reactor) Next(op uint32) uint32 {
 		return r.publish(h, Result, value)
 	}
 	ctx := context.Background()
-	var need *search.Need
+	var stepNeeds []search.Need
 	var done bool
 	var value any
 	var err error
@@ -315,7 +345,10 @@ func (r *Reactor) Next(op uint32) uint32 {
 	case r.snapshot != nil:
 		var step search.SnapshotStep
 		step, err = r.snapshot.Next(ctx)
-		need, done = step.Need, step.Done
+		if step.Need != nil {
+			stepNeeds = []search.Need{*step.Need}
+		}
+		done = step.Done
 		if done && err == nil {
 			r.engine = r.opening
 			value = r.profiles()
@@ -323,7 +356,10 @@ func (r *Reactor) Next(op uint32) uint32 {
 	case r.query != nil:
 		var step search.QueryStep
 		step, err = r.query.Next(ctx)
-		need, done = step.Need, step.Done
+		stepNeeds, done = step.Needs, step.Done
+		if len(stepNeeds) == 0 && step.Need != nil {
+			stepNeeds = []search.Need{*step.Need}
+		}
 		if done && err == nil {
 			if r.valuesOnly {
 				step.Response.Results = nil
@@ -334,13 +370,37 @@ func (r *Reactor) Next(op uint32) uint32 {
 	case r.data != nil:
 		var step search.DataStep
 		step, err = r.data.Next(ctx)
-		need, done = step.Need, step.Done
+		if step.Need != nil {
+			stepNeeds = []search.Need{*step.Need}
+		}
+		done = step.Done
 		if done && err == nil {
 			if step.Fragment == nil {
 				err = errors.New("reactor data returned no fragment")
 			} else {
 				value, err = Data(step.Result, step.Fragment)
 			}
+		}
+	case r.dataBatch != nil:
+		var step search.DataBatchStep
+		step, err = r.dataBatch.Next(ctx)
+		stepNeeds, done = step.Needs, step.Done
+		if len(stepNeeds) == 0 && step.Need != nil {
+			stepNeeds = []search.Need{*step.Need}
+		}
+		if done && err == nil {
+			out := make([]ResultData, len(step.Items))
+			for i, item := range step.Items {
+				if item.Fragment == nil {
+					err = errors.New("reactor data batch returned no fragment")
+					break
+				}
+				out[i], err = Data(item.Result, item.Fragment)
+				if err != nil {
+					break
+				}
+			}
+			value = out
 		}
 	}
 	if err != nil {
@@ -349,13 +409,12 @@ func (r *Reactor) Next(op uint32) uint32 {
 	if r.terminal != nil {
 		return r.fail(h, r.terminal)
 	}
-	if need != nil {
-		kind := uint32(2)
-		if need.Path == "head.json" || strings.HasPrefix(need.Path, "manifests/") {
-			kind = 1
+	if len(stepNeeds) > 0 {
+		r.needs = make([]reactorCursorNeed, len(stepNeeds))
+		for i, n := range stepNeeds {
+			r.needs[i] = reactorCursorNeed{kind: needKindOf(n.Path), need: n}
 		}
-		r.need = &reactorCursorNeed{kind: kind, need: *need}
-		return r.publishNeed(h)
+		return r.publishNeeds(h, batch)
 	}
 	if !done {
 		return r.fail(h, errors.New("reactor cursor returned no step"))
@@ -364,25 +423,38 @@ func (r *Reactor) Next(op uint32) uint32 {
 	r.done = true
 	return r.publish(h, Result, value)
 }
-func (r *Reactor) publishNeed(h uint32) uint32 {
-	n := r.need
-	return r.publish(h, Need, reactorNeed{n.kind, n.need.Path, n.need.Limit, uint32(n.need.Token), uint32(n.need.Token >> 32)})
+
+func (r *Reactor) publishNeeds(h uint32, batch bool) uint32 {
+	if !batch {
+		n := r.needs[0]
+		return r.publish(h, Need, reactorNeed{n.kind, n.need.Path, n.need.Limit, uint32(n.need.Token), uint32(n.need.Token >> 32)})
+	}
+	out := make([]reactorNeed, len(r.needs))
+	for i, n := range r.needs {
+		out[i] = reactorNeed{n.kind, n.need.Path, n.need.Limit, uint32(n.need.Token), uint32(n.need.Token >> 32)}
+	}
+	return r.publish(h, Need, out)
 }
 
-// Supply validates transport identity before handing the exact retained Need
-// to search. Input bytes remain caller-owned and are borrowed synchronously.
 func (r *Reactor) Supply(op, kind, low, high, input, mode uint32) uint32 {
 	if r.busy && op != 0 && op == r.op {
 		r.interrupt(false)
 		return Misuse
 	}
-	if op == 0 || op != r.op || r.outputHandle != 0 || r.done || r.need == nil || !r.hasCursor() || input == 0 || input != r.inputHandle || mode > 1 {
+	if op == 0 || op != r.op || r.outputHandle != 0 || r.done || len(r.needs) == 0 || !r.hasCursor() || input == 0 || input != r.inputHandle || mode > 1 {
 		return Misuse
 	}
-	n := *r.need
-	if kind != n.kind || low != uint32(n.need.Token) || high != uint32(n.need.Token>>32) {
+	matchIdx := -1
+	for i, cand := range r.needs {
+		if kind == cand.kind && low == uint32(cand.need.Token) && high == uint32(cand.need.Token>>32) {
+			matchIdx = i
+			break
+		}
+	}
+	if matchIdx < 0 {
 		return Misuse
 	}
+	n := r.needs[matchIdx]
 	h := r.reserve(1)
 	if h == 0 {
 		return Misuse
@@ -407,6 +479,8 @@ func (r *Reactor) Supply(op, kind, low, high, input, mode uint32) uint32 {
 		err = r.query.Supply(context.Background(), n.need, b, fetchErr)
 	case r.data != nil:
 		err = r.data.Supply(context.Background(), n.need, b, fetchErr)
+	case r.dataBatch != nil:
+		err = r.dataBatch.Supply(context.Background(), n.need, b, fetchErr)
 	}
 	if err != nil {
 		return r.fail(h, err)
@@ -414,12 +488,10 @@ func (r *Reactor) Supply(op, kind, low, high, input, mode uint32) uint32 {
 	if r.terminal != nil {
 		return r.fail(h, r.terminal)
 	}
-	r.need = nil
+	r.needs = slices.Delete(r.needs, matchIdx, matchIdx+1)
 	return OK
 }
 
-// interrupt invalidates the child immediately during a callback. Pointer/slot
-// cleanup waits until the outer call returns; fail preserves the first cause.
 func (r *Reactor) interrupt(cancel bool) {
 	if r.terminal == nil {
 		if cancel {

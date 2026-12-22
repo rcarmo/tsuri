@@ -23,8 +23,6 @@ func betterDocument(a, b rankedDocument) bool {
 	return a.score > b.score || a.score == b.score && a.id < b.id
 }
 
-// keepCandidate keeps the worst selected document at the root without boxing
-// each candidate through heap.Interface.
 func keepCandidate(h []rankedDocument, d rankedDocument, limit int) []rankedDocument {
 	return keepCandidateBy(h, d, limit, betterDocument)
 }
@@ -61,17 +59,19 @@ func keepCandidateBy(h []rankedDocument, d rankedDocument, limit int, betterDocu
 	}
 	return h
 }
+
 func completeField(units []matchUnit, id uint32) bool {
 	if len(units) == 0 {
 		return false
 	}
-	for _, unit := range units {
-		if len(unit.docs[id]) == 0 {
+	for i := range units {
+		if !units[i].hasDoc(id) {
 			return false
 		}
 	}
 	return true
 }
+
 func (c *QueryCursor) matchingIDs(ctx context.Context) ([]uint32, error) {
 	q := c.q
 	fail := func(message string) ([]uint32, error) {
@@ -80,31 +80,74 @@ func (c *QueryCursor) matchingIDs(ctx context.Context) ([]uint32, error) {
 	if len(c.matches) == 0 || len(c.fields) == 0 {
 		return nil, nil
 	}
-	// Full field/unit DF is checked before the conjunctive intersection.
+	totalUnits := 0
 	for _, clause := range c.matches {
 		for field, units := range clause {
-			for _, unit := range units {
+			for i := range units {
+				totalUnits++
 				if err := q.guard(ctx); err != nil {
 					return nil, err
 				}
 				state := c.fields[field]
-				if len(unit.docs) > 0 && (uint64(len(unit.docs)) > uint64(state.field.Documents) || state.field.TotalWords == 0) {
+				dc := units[i].docCount()
+				if dc > 0 && (uint64(dc) > uint64(state.field.Documents) || state.field.TotalWords == 0) {
 					return fail("matched unit exceeds field statistics")
 				}
 			}
 		}
 	}
-	var ids []uint32
-	for _, units := range c.matches[0] {
-		if len(units) > 0 {
-			for id := range units[0].docs {
-				if completeField(units, id) {
-					ids = append(ids, id)
+	c.scoreCursors = make([]int, totalUnits)
+	c.pageCursor = 0
+
+	// Pick the clause whose cross-field union upper bound is smallest to seed k-way intersection!
+	seedClause := 0
+	bestBound := int(^uint(0) >> 1)
+	for ci, clause := range c.matches {
+		bound := 0
+		for _, units := range clause {
+			if len(units) > 0 {
+				bound += units[0].docCount()
+			}
+		}
+		if bound < bestBound {
+			bestBound = bound
+			seedClause = ci
+		}
+	}
+	if bestBound == 0 {
+		return nil, nil
+	}
+
+	ids := make([]uint32, 0, bestBound)
+	for _, units := range c.matches[seedClause] {
+		if len(units) == 0 {
+			continue
+		}
+		n0 := units[0].docCount()
+		if len(units) == 1 {
+			for k := 0; k < n0; k++ {
+				ids = append(ids, units[0].docAt(k))
+			}
+			continue
+		}
+		subCursors := make([]int, len(units))
+		for k := 0; k < n0; k++ {
+			id := units[0].docAt(k)
+			ok := true
+			for u := 1; u < len(units); u++ {
+				if _, found := units[u].weightSumAt(id, &subCursors[u]); !found {
+					ok = false
+					break
 				}
+			}
+			if ok {
+				ids = append(ids, id)
 			}
 		}
 	}
-	slices.Sort(ids)
+	if len(c.matches[seedClause]) > 1 {
+		slices.Sort(ids)
+	}
 	n := 0
 	for _, id := range ids {
 		if err := q.guard(ctx); err != nil {
@@ -114,7 +157,10 @@ func (c *QueryCursor) matchingIDs(ctx context.Context) ([]uint32, error) {
 			continue
 		}
 		complete := true
-		for _, clause := range c.matches {
+		for ci, clause := range c.matches {
+			if ci == seedClause {
+				continue
+			}
 			found := false
 			for _, units := range clause {
 				if completeField(units, id) {
@@ -138,35 +184,91 @@ func (c *QueryCursor) matchingIDs(ctx context.Context) ([]uint32, error) {
 	}
 	return ids, nil
 }
+
+func (c *QueryCursor) lookupPageMonotonic(id uint32) (format.Page, bool) {
+	pages := c.pages
+	p := c.pageCursor
+	if p >= len(pages) || pages[p].DocDelta > id {
+		return format.PageInExpanded(pages, id)
+	}
+	if len(pages)-p > 16 && pages[min(p+8, len(pages)-1)].DocDelta < id {
+		idx, ok := slices.BinarySearchFunc(pages[p:], id, func(row format.Page, target uint32) int {
+			if row.DocDelta < target {
+				return -1
+			}
+			if row.DocDelta > target {
+				return 1
+			}
+			return 0
+		})
+		c.pageCursor = p + idx
+		if !ok {
+			return format.Page{}, false
+		}
+		return pages[p+idx], true
+	}
+	for p < len(pages) && pages[p].DocDelta < id {
+		p++
+	}
+	c.pageCursor = p
+	if p < len(pages) && pages[p].DocDelta == id {
+		return pages[p], true
+	}
+	return format.Page{}, false
+}
+
 func (c *QueryCursor) score(ctx context.Context, id uint32) (float64, error) {
 	q := c.q
 	if err := q.guard(ctx); err != nil {
 		return 0, err
 	}
+	page, havePage := c.lookupPageMonotonic(id)
 	score := 0.0
+	cursorBase := 0
 	for _, clause := range c.matches {
 		for field, units := range clause {
-			if !completeField(units, id) {
+			if len(units) == 0 {
+				continue
+			}
+			unitCount := len(units)
+			if len(c.scoreCursors) < cursorBase+unitCount {
+				c.scoreCursors = make([]int, cursorBase+unitCount)
+			}
+			// Check all units of this field using monotonic cursors!
+			matched := true
+			var unitSums [4]float64
+			var heapSums []float64
+			sums := unitSums[:0]
+			if unitCount > len(unitSums) {
+				heapSums = make([]float64, 0, unitCount)
+				sums = heapSums
+			}
+			for u := 0; u < unitCount; u++ {
+				wsum, ok := units[u].weightSumAt(id, &c.scoreCursors[cursorBase+u])
+				if !ok {
+					matched = false
+					break
+				}
+				sums = append(sums, wsum)
+			}
+			cursorBase += unitCount
+			if !matched {
 				continue
 			}
 			state := c.fields[field]
-			page, ok := format.PageInExpanded(c.pages, id)
-			if !ok || int(state.index) >= len(page.Words) || page.Words[state.index] == 0 {
+			if !havePage || int(state.index) >= len(page.Words) || page.Words[state.index] == 0 {
 				return 0, failure(q.e.head.Manifest.Path, CodeInconsistent, "matching document has no field length")
 			}
 			words := page.Words[state.index]
 			avg := float64(state.field.TotalWords) / float64(state.field.Documents)
-			for _, unit := range units {
+			normaliser := K1 * (1 - B + B*float64(words)/avg)
+			for u := 0; u < unitCount; u++ {
 				if err := q.guard(ctx); err != nil {
 					return 0, err
 				}
-				tf := 0.0
-				for _, hit := range unit.docs[id] {
-					tf += hit.value / BodyWeight
-				}
-				df := float64(len(unit.docs))
+				tf := sums[u] / BodyWeight
+				df := float64(units[u].docCount())
 				idf := math.Log1p((float64(state.field.Documents) - df + 0.5) / (df + 0.5))
-				normaliser := K1 * (1 - B + B*float64(words)/avg)
 				score += idf * tf * (K1 + 1) / (tf + normaliser)
 			}
 		}
@@ -176,6 +278,7 @@ func (c *QueryCursor) score(ctx context.Context, id uint32) (float64, error) {
 	}
 	return score, nil
 }
+
 func (c *QueryCursor) materialise(ctx context.Context, ids []uint32, selected []rankedDocument, facets map[string]map[string]int) (Response, error) {
 	q := c.q
 	response := Response{Total: len(ids), Facets: facets}
@@ -191,7 +294,6 @@ func (c *QueryCursor) materialise(ctx context.Context, ids []uint32, selected []
 	if len(selected) > 0 {
 		response.Results = make([]Result, len(selected))
 	}
-	// Allocate disjoint public segments once, only for the selected page.
 	var locations, positions, scratch int
 	for _, doc := range selected {
 		if err := q.guard(ctx); err != nil {
@@ -241,8 +343,8 @@ func resultFieldSize(clauses []queryClause, field int, id uint32) int {
 	count := 0
 	for _, clause := range clauses {
 		if completeField(clause[field], id) {
-			for _, unit := range clause[field] {
-				count += len(unit.docs[id])
+			for i := range clause[field] {
+				count += len(clause[field][i].docHits(id))
 			}
 		}
 	}
@@ -266,8 +368,8 @@ func materialiseTextResult(ctx context.Context, q *objectRequest, profile string
 		hits := storage.hits[:0]
 		for _, clause := range clauses {
 			if completeField(clause[field], doc.id) {
-				for _, unit := range clause[field] {
-					hits = append(hits, unit.docs[doc.id]...)
+				for i := range clause[field] {
+					hits = append(hits, clause[field][i].docHits(doc.id)...)
 				}
 			}
 		}
@@ -307,15 +409,16 @@ func materialiseTextResult(ctx context.Context, q *objectRequest, profile string
 			location.Positions[i] = hit.position
 			location.Weights[i] = hit.value
 		}
-		total += n
-		result.Locations = append(result.Locations, location)
+		storage.locations[0] = location
+		storage.locations = storage.locations[1:]
+		result.Locations = result.Locations[:len(result.Locations)+1]
 		if location.Field == "body" {
 			result.Positions, result.Weights = storage.take(n)
 			copy(result.Positions, location.Positions)
 			copy(result.Weights, location.Weights)
 		}
+		total += n
 	}
-	storage.locations = storage.locations[len(result.Locations):]
 	result.Locations = result.Locations[:len(result.Locations):len(result.Locations)]
 	return result, total, nil
 }

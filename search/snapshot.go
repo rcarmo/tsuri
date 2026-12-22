@@ -62,6 +62,7 @@ type Engine struct {
 	request        *objectRequest
 	query          *QueryCursor
 	data           *DataCursor
+	dataBatch      *DataBatchCursor
 	cache          map[format.Digest]*cached
 	cacheBytes     int64
 	oldest, newest *cached
@@ -109,6 +110,9 @@ func (e *Engine) start(refresh bool) *SnapshotCursor {
 	return c
 }
 func (e *Engine) BeginRefresh() *SnapshotCursor {
+	if e.dataBatch != nil {
+		e.dataBatch.Close()
+	}
 	if e.data != nil {
 		e.data.Close()
 	}

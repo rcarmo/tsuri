@@ -53,13 +53,16 @@ try {
       let duplicate = false;
       try { await go.run(inst); } catch (_) { duplicate = true; }
       check(duplicate, 'duplicate initialise accepted');
-      const saved = WebAssembly.Suspending;
+      const savedSusp = (WebAssembly as any).Suspending, savedProm = (WebAssembly as any).promising;
       try {
        (WebAssembly as any).Suspending = undefined;
-       let missing = false;
-       try { new (globalThis as any).Go(); } catch (_) { missing = true; }
-       check(missing, 'missing JSPI accepted');
-      } finally { WebAssembly.Suspending = saved; }
+       (WebAssembly as any).promising = undefined;
+       const g2 = new (globalThis as any).Go();
+       check(typeof g2.run === 'function', 'Go requires JSPI');
+      } finally {
+       (WebAssembly as any).Suspending = savedSusp;
+       (WebAssembly as any).promising = savedProm;
+      }
       postMessage({ok:true, userAgent:navigator.userAgent, isolated:self.crossOriginIsolated, operations:100, wasmBytes:e.memory.buffer.byteLength, analysis:JSON.parse(baseline[0])});
      } catch (err) { postMessage({ok:false, message:String(err)}); }
     }) + ')(' + JSON.stringify(url) + ');';

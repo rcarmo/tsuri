@@ -233,7 +233,7 @@ func TestCandidateStorageReviewedMismatches(t *testing.T) {
 				case "ids":
 					selection.ids[0]++
 				case "field-hit":
-					delete(c.matches[0][0][0].docs, 0)
+					c.matches[0][0][0].spans = c.matches[0][0][0].spans[1:]
 				}
 				if checkCandidateStorage(mode, selection) == nil {
 					t.Fatalf("accepted%s/%s", mode, fault)

@@ -451,7 +451,7 @@ func TestReactorLengthAndSequenceBounds(t *testing.T) {
 	}
 	h = reactorInput(t, r, []byte(`{}`))
 	r.sequence = ^uint32(0)
-	if r.Supply(op, uint32(need.Kind), need.TokenLow, need.TokenHigh, h, 0) != Misuse || r.need == nil || r.done {
+	if r.Supply(op, uint32(need.Kind), need.TokenLow, need.TokenHigh, h, 0) != Misuse || len(r.needs) == 0 || r.done {
 		t.Fatal("supply advanced at exhaustion")
 	}
 	r.InputRelease(h)

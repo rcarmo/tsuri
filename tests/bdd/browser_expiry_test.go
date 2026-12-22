@@ -69,6 +69,10 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 		t.Fatal(err)
 	}
 	commit(first, time.Now())
+	firstRecs, err := store.ReadRecords(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
 	site := &clientSite{out: store.OutputDir()}
 	handler := web.Handler(site.out)
 	site.srv = httptest.NewServer(site.log.wrap(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -152,8 +156,8 @@ func TestBrowserSnapshotExpiryAfterCollection(t *testing.T) {
 		t.Fatalf("expiry did not refresh first: %v", requests)
 	}
 	for _, request := range requests {
-		for _, obj := range first.Generation.Objects {
-			if obj.Descriptor.Kind == format.KindFragment && request == "GET /"+obj.Descriptor.Path() {
+		for _, rec := range firstRecs {
+			if request == "GET /"+rec.Fragment.Path() {
 				t.Fatalf("stale result fetched a fragment: %v", requests)
 			}
 		}
