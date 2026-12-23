@@ -54,4 +54,10 @@ func TestR10kWorldRequiresValidatedEvidence(t *testing.T) {
 	if err := validateR10kReport(badPrivate); err == nil {
 		t.Fatal("accepted private cache > 25% of public")
 	}
+	badRSS := good
+	badRSS.Steps = append([]refcorpus.StepResult(nil), good.Steps...)
+	badRSS.Steps[0].PeakRSSBytes = 300 << 20
+	if err := validateR10kReport(badRSS); err == nil {
+		t.Fatal("accepted initial build peak RSS > 256 MiB")
+	}
 }

@@ -370,22 +370,30 @@ func (tx *Locked) WriteRecords(docs []CachedDoc) error {
 	if e := tx.check(); e != nil {
 		return e
 	}
-	raw, e := EncodeRecords(docs)
-	if e != nil {
-		return e
-	}
-	return tx.replace("records.bin", raw)
+	return tx.replaceStream("records.bin", func(w io.Writer) error {
+		return EncodeRecordsTo(w, docs)
+	})
 }
 
 func (tx *Locked) WriteCandidateRecords(docs []CachedDoc) error {
 	if e := tx.check(); e != nil {
 		return e
 	}
-	raw, e := EncodeRecords(docs)
-	if e != nil {
+	return tx.replaceStream("candidate.records.bin", func(w io.Writer) error {
+		return EncodeRecordsTo(w, docs)
+	})
+}
+
+func (tx *Locked) WriteCandidateRecordsFrom(r io.Reader) error {
+	if e := tx.check(); e != nil {
 		return e
 	}
-	return tx.replace("candidate.records.bin", raw)
+	return tx.replaceStream("candidate.records.bin", func(w io.Writer) error {
+		if _, err := io.Copy(w, r); err != nil {
+			return corrupt(err)
+		}
+		return nil
+	})
 }
 
 func (tx *Locked) ReadRecordsSelective(wantKeys func(string) bool) ([]CachedDoc, error) {

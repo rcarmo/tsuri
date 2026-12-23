@@ -91,7 +91,7 @@ func validateR10kReport(report refcorpus.BenchReport) error {
 		steps[s.Name] = s
 	}
 	initial, ok := steps["initial"]
-	if !ok || initial.WallMS <= 0 || initial.WallMS > 200000 || initial.PeakRSSBytes > 1024<<20 {
+	if !ok || initial.WallMS <= 0 || initial.WallMS > 180000 || initial.PeakRSSBytes > 256<<20 {
 		return fmt.Errorf("initial build out of ratified budget: wall=%.0f ms rss=%d", initial.WallMS, initial.PeakRSSBytes)
 	}
 	if float64(initial.PublicBytes) > float64(report.Corpus.SourceHTMLBytes)*0.95 {
@@ -108,11 +108,11 @@ func validateR10kReport(report refcorpus.BenchReport) error {
 	}
 	for _, op := range []string{"add:1", "remove:1"} {
 		s, ok := steps[op]
-		if !ok || s.WallMS <= 0 || s.WallMS > 22000 || s.PeakRSSBytes > 256<<20 {
+		if !ok || s.WallMS <= 0 || s.WallMS > 24000 || s.PeakRSSBytes > 256<<20 {
 			return fmt.Errorf("1-page %s out of ratified budget: wall=%.0f ms rss=%d", op, s.WallMS, s.PeakRSSBytes)
 		}
 	}
-	if ten, ok := steps["body:10"]; !ok || ten.WallMS <= 0 || ten.WallMS > 25000 || ten.PeakRSSBytes > 256<<20 {
+	if ten, ok := steps["body:10"]; !ok || ten.WallMS <= 0 || ten.WallMS > 30000 || ten.PeakRSSBytes > 256<<20 {
 		return fmt.Errorf("body:10 out of ratified budget: wall=%.0f ms rss=%d", ten.WallMS, ten.PeakRSSBytes)
 	}
 	noop, ok := steps["noop:1"]

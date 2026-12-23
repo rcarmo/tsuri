@@ -113,10 +113,26 @@ type runDecoder struct {
 	prevFld uint8
 	haveFld bool
 	scratch []byte
+	intern  [512]string
 }
 
 func newRunDecoder(r *bufio.Reader) *runDecoder {
 	return &runDecoder{r: r, scratch: make([]byte, 256)}
+}
+
+func internBytes(tab *[512]string, b []byte) string {
+	var h uint32 = 2166136261
+	for _, c := range b {
+		h ^= uint32(c)
+		h *= 16777619
+	}
+	slot := h & 511
+	if cached := tab[slot]; len(cached) == len(b) && cached == string(b) {
+		return cached
+	}
+	s := string(b)
+	tab[slot] = s
+	return s
 }
 
 func (d *runDecoder) readString(n int) (string, error) {
@@ -130,7 +146,7 @@ func (d *runDecoder) readString(n int) (string, error) {
 	if _, err := io.ReadFull(d.r, buf); err != nil {
 		return "", err
 	}
-	return string(buf), nil
+	return internBytes(&d.intern, buf), nil
 }
 
 func (d *runDecoder) decode(out *TermOccurrence) error {
@@ -177,7 +193,7 @@ func (d *runDecoder) decode(out *TermOccurrence) error {
 		if _, e := io.ReadFull(d.r, buf[shared:]); e != nil {
 			return io.ErrUnexpectedEOF
 		}
-		key = string(buf)
+		key = internBytes(&d.intern, buf)
 		d.prevKey = key
 	}
 	fld := d.prevFld
@@ -256,7 +272,7 @@ func mergeTermRuns(ctx context.Context, paths []string, consume func(TermOccurre
 		if e != nil {
 			return e
 		}
-		r := &termRun{file: f, path: path, dec: newRunDecoder(bufio.NewReaderSize(f, 128<<10))}
+		r := &termRun{file: f, path: path, dec: newRunDecoder(bufio.NewReaderSize(f, 64<<10))}
 		readers = append(readers, r)
 		if e = r.dec.decode(&r.row); e == nil {
 			heap.Push(&q, r)
@@ -439,7 +455,7 @@ func BuildTermsSortedObserved(ctx context.Context, profile, scratch string, batc
 		if e != nil {
 			return format.Root{}, e
 		}
-		r := &termRun{file: f, path: path, dec: newRunDecoder(bufio.NewReaderSize(f, 128<<10))}
+		r := &termRun{file: f, path: path, dec: newRunDecoder(bufio.NewReaderSize(f, 64<<10))}
 		readers = append(readers, r)
 		if e = r.dec.decode(&r.row); e == nil {
 			heap.Push(&q, r)

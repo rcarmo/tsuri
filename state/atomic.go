@@ -54,6 +54,19 @@ func (tx *Locked) newTempFile(dir string) (*os.File, string, error) {
 }
 
 func (tx *Locked) temporary(name string, data []byte) (result string, err error) {
+	return tx.temporaryStream(name, func(w io.Writer) error {
+		n, e := w.Write(data)
+		if e == nil && n != len(data) {
+			e = io.ErrShortWrite
+		}
+		if e != nil {
+			return corrupt(e)
+		}
+		return nil
+	})
+}
+
+func (tx *Locked) temporaryStream(name string, writeTo func(io.Writer) error) (result string, err error) {
 	f, temp, e := tx.newTempFile(filepath.Dir(name))
 	if e != nil {
 		return "", e
@@ -65,12 +78,8 @@ func (tx *Locked) temporary(name string, data []byte) (result string, err error)
 			err = errors.Join(err, tx.cleanup(temp))
 		}
 	}()
-	n, e := f.Write(data)
-	if e == nil && n != len(data) {
-		e = io.ErrShortWrite
-	}
-	if e != nil {
-		return "", corrupt(e)
+	if e := writeTo(f); e != nil {
+		return "", e
 	}
 	if e = tx.store.event("written", name); e != nil {
 		return "", e
@@ -89,10 +98,23 @@ func (tx *Locked) temporary(name string, data []byte) (result string, err error)
 }
 
 func (tx *Locked) replace(name string, data []byte) (err error) {
+	return tx.replaceStream(name, func(w io.Writer) error {
+		n, e := w.Write(data)
+		if e == nil && n != len(data) {
+			e = io.ErrShortWrite
+		}
+		if e != nil {
+			return corrupt(e)
+		}
+		return nil
+	})
+}
+
+func (tx *Locked) replaceStream(name string, writeTo func(io.Writer) error) (err error) {
 	if e := tx.check(); e != nil {
 		return e
 	}
-	temp, e := tx.temporary(name, data)
+	temp, e := tx.temporaryStream(name, writeTo)
 	if e != nil {
 		return e
 	}

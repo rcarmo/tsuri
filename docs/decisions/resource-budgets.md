@@ -8,13 +8,13 @@ Requirements: TSURI-006, TSURI-007, TSURI-009, TSURI-012.
 
 Measured sequentially on 2 CPU cores (`CGO_ENABLED=0`, `GOMAXPROCS=2`, `GOFLAGS=-p=1`, `GOGC=100`, `GOMEMLIMIT=800MiB`) inside a 1 GiB child cgroup (`memory.oom.group=0`, swap disabled) on `R5k` (`5,000` pages, `9.91M` words, `86.2 MB` HTML) and `R10k` (`10,000` pages, `19.88M` words, `173.0 MB` HTML):
 
-| Operation | `R5k` ceiling (P4 measured) | `R10k` production ceiling (P4 measured) |
+| Operation | `R5k` ceiling (measured) | `R10k` production ceiling (measured) |
 |---|---:|---:|
-| Full build + local `--index-dir` publish | ≤ 100 s, ≤ 1,024 MiB (`91.5 s`, `0` OOM) | ≤ 200 s, ≤ 1,024 MiB (`190.4 s`, `0` OOM) |
-| One-page edit (`typo:1` / `insert3:1`) + publish | ≤ 8 s, ≤ 256 MiB (`5.3 s`, `75.1 MiB`) | ≤ 10 s, ≤ 256 MiB (`5.1–6.7 s`, `108–127 MiB`) |
-| One-page `add:1` / `remove:1` + publish | ≤ 12 s, ≤ 256 MiB (`9.5 s`, `95 MiB`) | ≤ 22 s, ≤ 256 MiB (`16.1–18.9 s`, `170–202 MiB`) |
-| Ten-page update (`body:10`) + publish | ≤ 15 s, ≤ 256 MiB (`12.1 s`, `98 MiB`) | ≤ 25 s, ≤ 256 MiB (`23.1 s`, `169.8 MiB`) |
-| No-op update (`noop:1`) | ≤ 1 s, 0 objects (`0.66 s`, `24 MiB`) | ≤ 1 s, 0 objects (`0.81 s`, `43.1 MiB`) |
+| Full build + local `--index-dir` publish | ≤ 90 s, **≤ 192 MiB RSS** (`73.5 s`, `79.4 MiB RSS`, `379.8 MiB cgroup`) | ≤ 180 s, **≤ 256 MiB RSS** (`155.2 s`, `109.0 MiB RSS`, `529.4 MiB cgroup`) |
+| One-page edit (`typo:1` / `insert3:1`) + publish | ≤ 8 s, ≤ 192 MiB RSS (`5.3 s`, `75.1 MiB`) | ≤ 10 s, ≤ 256 MiB RSS (`5.9–7.5 s`, `95.6–100.0 MiB RSS`) |
+| One-page `add:1` / `remove:1` + publish | ≤ 12 s, ≤ 192 MiB RSS (`9.5 s`, `95 MiB`) | ≤ 24 s, ≤ 256 MiB RSS (`16.7–20.4 s`, `89.5–102.6 MiB RSS`) |
+| Ten-page update (`body:10`) + publish | ≤ 15 s, ≤ 192 MiB RSS (`12.1 s`, `98 MiB`) | ≤ 30 s, ≤ 256 MiB RSS (`25.8 s`, `95.8 MiB RSS`) |
+| No-op update (`noop:1`) | ≤ 1 s, 0 objects (`0.67 s`, `34.2 MiB RSS`) | ≤ 1 s, 0 objects (`0.82 s`, `44.7 MiB RSS`) |
 
 No-op updates leave `head.json` and `root.json` untouched. `R20k` (~20,000 pages, ~40M words) is a stress run that must complete or fail cleanly within the 1 GiB cgroup without corrupting state.
 

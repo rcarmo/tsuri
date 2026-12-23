@@ -3,6 +3,7 @@ package build
 import (
 	"bufio"
 	"bytes"
+	"compress/flate"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -318,12 +319,17 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 	}
 
 	// Stream inputs: apply last-wins and immediately drop unchanged fingerprints!
+	type docSortType struct {
+		field string
+		kind  uint8
+	}
 	type keyDisposition struct {
 		removed   bool
 		unchanged bool
 		spoolIdx  int
 		url       string
 		fp        format.Digest
+		sorts     []docSortType
 	}
 	dispositions := make(map[string]keyDisposition)
 	docSpool := newPendingDocSpool(scratchDir)
@@ -365,11 +371,28 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		if err != nil {
 			return nil, err
 		}
+		var docSorts []docSortType
+		if ownedDoc.Extraction.Fields != nil && len(ownedDoc.Extraction.Fields.Sorts) > 0 {
+			docSorts = make([]docSortType, 0, len(ownedDoc.Extraction.Fields.Sorts))
+			for _, fld := range ordered(ownedDoc.Extraction.Fields.Sorts) {
+				sv := ownedDoc.Extraction.Fields.Sorts[fld]
+				var kind uint8
+				switch sv.Type {
+				case analysis.SortNumber:
+					kind = 0
+				case analysis.SortString:
+					kind = 1
+				default:
+					return nil, invalid("unknown sort type")
+				}
+				docSorts = append(docSorts, docSortType{field: fld, kind: kind})
+			}
+		}
 		idx, err := docSpool.add(scratchDir, ownedDoc)
 		if err != nil {
 			return nil, err
 		}
-		dispositions[key] = keyDisposition{spoolIdx: idx, url: ownedDoc.URL, fp: fp}
+		dispositions[key] = keyDisposition{spoolIdx: idx, url: ownedDoc.URL, fp: fp, sorts: docSorts}
 	}
 	if err := docSpool.seal(); err != nil {
 		return nil, err
@@ -518,33 +541,13 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 			earlySortTypes[sr.Field] = sr.Type
 		}
 	}
-	spoolIdxCheck := make(map[int]string, len(changedKeys))
-	for key, disp := range changedKeys {
-		spoolIdxCheck[disp.spoolIdx] = key
-	}
-	if sortErr := docSpool.iter(func(idx int, doc Document) error {
-		if _, ok := spoolIdxCheck[idx]; !ok || doc.Extraction.Fields == nil {
-			return nil
-		}
-		for _, fld := range ordered(doc.Extraction.Fields.Sorts) {
-			sv := doc.Extraction.Fields.Sorts[fld]
-			var kind uint8
-			switch sv.Type {
-			case analysis.SortNumber:
-				kind = 0
-			case analysis.SortString:
-				kind = 1
-			default:
-				return invalid("unknown sort type")
+	for _, key := range ordered(changedKeys) {
+		for _, st := range changedKeys[key].sorts {
+			if prev, ok := earlySortTypes[st.field]; ok && prev != st.kind {
+				return nil, index.ErrSortTypeConflict
 			}
-			if prev, ok := earlySortTypes[fld]; ok && prev != kind {
-				return index.ErrSortTypeConflict
-			}
-			earlySortTypes[fld] = kind
+			earlySortTypes[st.field] = st.kind
 		}
-		return nil
-	}); sortErr != nil {
-		return nil, sortErr
 	}
 
 	var stageDir string
@@ -637,14 +640,17 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 	}
 
 	profOccFiles := map[string]*os.File{}
+	profOccZlib := map[string]*flate.Writer{}
 	profOccWriters := map[string]*bufio.Writer{}
 	defer func() {
-		for _, f := range profOccFiles {
+		for prof, f := range profOccFiles {
 			_ = f.Close()
 			_ = os.Remove(f.Name())
+			delete(profOccFiles, prof)
 		}
 	}()
 
+	fkPacker := state.NewFieldKeyPacker()
 	changedRecords := make([]state.CachedDoc, 0, len(changedKeys))
 	spoolIdxWanted := make(map[int]string, len(changedKeys))
 	for key, disp := range changedKeys {
@@ -670,6 +676,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		fws      []format.FieldWords
 		fps      []fieldPostings
 		fks      []format.FieldKeys
+		occBytes []byte
 		err      error
 	}
 
@@ -683,6 +690,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		wwg.Add(1)
 		go func() {
 			defer wwg.Done()
+			var keysScratch []string
 			for task := range tasks {
 				if e := subCtx.Err(); e != nil {
 					doneCh <- docAnalysed{seq: task.seq, err: e}
@@ -701,8 +709,15 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 					continue
 				}
 				fws := make([]format.FieldWords, 0, len(da.Fields))
-				fps := make([]fieldPostings, 0, len(da.Fields))
+				var fps []fieldPostings
+				if useIncrementalMerge {
+					fps = make([]fieldPostings, 0, len(da.Fields))
+				}
 				fks := make([]format.FieldKeys, 0, len(da.Fields))
+				var occBytes []byte
+				if !useIncrementalMerge && len(task.doc.Extraction.Tokens) > 0 {
+					occBytes = make([]byte, 0, len(task.doc.Extraction.Tokens)*16)
+				}
 				var fieldErr error
 				for i := range da.Fields {
 					f := &da.Fields[i]
@@ -712,17 +727,27 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 						break
 					}
 					fws = append(fws, format.FieldWords{Field: fi, Words: f.Analysis.WordCount})
-					postingsByKey, keys, pe := index.AssembleDocumentPostings(docID, f.Analysis)
-					if pe != nil {
-						fieldErr = pe
-						break
-					}
-					fks = append(fks, format.FieldKeys{Field: f.Name, Keys: keys})
 					if useIncrementalMerge {
+						postingsByKey, keys, pe := index.AssembleDocumentPostings(docID, f.Analysis)
+						if pe != nil {
+							fieldErr = pe
+							break
+						}
+						fks = append(fks, format.FieldKeys{Field: f.Name, Keys: keys})
 						fps = append(fps, fieldPostings{index: fi, postings: postingsByKey, keys: keys})
-						f.Analysis.Terms = nil
+					} else {
+						keysScratch = keysScratch[:0]
+						for _, term := range f.Analysis.Terms {
+							keysScratch = append(keysScratch, term.Key)
+						}
+						slices.Sort(keysScratch)
+						keysScratch = slices.Compact(keysScratch)
+						fks = append(fks, format.FieldKeys{Field: f.Name, Keys: slices.Clone(keysScratch)})
+						occBytes = appendFieldOccurrencesBinary(occBytes, docID, fi, f.Analysis)
 					}
+					f.Analysis.Terms = nil
 				}
+				da.Fields = nil
 				doneCh <- docAnalysed{
 					seq:      task.seq,
 					key:      task.key,
@@ -732,6 +757,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 					fws:      fws,
 					fps:      fps,
 					fks:      fks,
+					occBytes: occBytes,
 					err:      fieldErr,
 				}
 			}
@@ -785,7 +811,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 							u.additions[cur.docID] = fp.postings[k]
 						}
 					}
-				} else {
+				} else if len(cur.occBytes) > 0 {
 					bw := profOccWriters[cur.profName]
 					if bw == nil {
 						tf, te := os.CreateTemp(scratchDir, "prof-occ-"+cur.profName+"-*")
@@ -794,33 +820,43 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 							cancelWorkers()
 							break
 						}
-						profOccFiles[cur.profName] = tf
-						bw = bufio.NewWriterSize(tf, 256<<10)
-						profOccWriters[cur.profName] = bw
-					}
-					for i := range cur.da.Fields {
-						f := &cur.da.Fields[i]
-						if we := writeFieldOccurrencesBinary(bw, cur.docID, fieldIdx[f.Name], f.Analysis); we != nil {
-							consumeErr = we
+						zw, ze := flate.NewWriter(tf, flate.BestSpeed)
+						if ze != nil {
+							_ = tf.Close()
+							_ = os.Remove(tf.Name())
+							consumeErr = ze
 							cancelWorkers()
 							break
 						}
+						profOccFiles[cur.profName] = tf
+						profOccZlib[cur.profName] = zw
+						bw = bufio.NewWriterSize(zw, 256<<10)
+						profOccWriters[cur.profName] = bw
+					}
+					if _, we := bw.Write(cur.occBytes); we != nil {
+						consumeErr = we
+						cancelWorkers()
+						break
 					}
 				}
 				disp := changedKeys[cur.key]
-				changedRecords = append(changedRecords, state.CachedDoc{
+				rec := state.CachedDoc{
 					SourceKey:   cur.key,
 					DocID:       cur.docID,
-					URL:         cur.da.Contribution.Fragment.Path(), // replaced below
+					URL:         disp.url,
 					Profile:     cur.profName,
 					Fingerprint: disp.fp,
 					Fragment:    cur.da.Contribution.Fragment,
 					FieldWords:  cur.fws,
 					Filters:     cur.da.Contribution.Filters,
 					Sorts:       cur.da.Contribution.Sorts,
-					FieldKeys:   cur.fks,
-				})
-				changedRecords[len(changedRecords)-1].URL = disp.url
+				}
+				if pe := fkPacker.Pack(&rec, cur.fks); pe != nil {
+					consumeErr = pe
+					cancelWorkers()
+					break
+				}
+				changedRecords = append(changedRecords, rec)
 			}
 		}
 	}()
@@ -847,6 +883,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 	wwg.Wait()
 	close(doneCh)
 	<-consumeDone
+	docSpool.close()
 	if iterErr != nil && consumeErr == nil {
 		return nil, iterErr
 	}
@@ -854,22 +891,60 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		return nil, consumeErr
 	}
 
-	for _, bw := range profOccWriters {
+	for prof, bw := range profOccWriters {
 		if err := bw.Flush(); err != nil {
 			return nil, err
 		}
+		if err := profOccZlib[prof].Close(); err != nil {
+			return nil, err
+		}
 	}
+	clear(profOccWriters)
+	clear(profOccZlib)
+	fkPacker.Finish()
 
-	allLive := make([]state.CachedDoc, 0, len(survivingOld)+len(changedRecords))
-	allLive = append(allLive, survivingOld...)
-	allLive = append(allLive, changedRecords...)
+	oldRecords = nil
+	oldByKey = nil
+	dispositions = nil
+	urlOwners = nil
+	spoolIdxWanted = nil
+	assigned = nil
+
+	allLive := append(survivingOld, changedRecords...)
+	survivingOld = nil
+	changedRecords = nil
 	slices.SortFunc(allLive, func(a, b state.CachedDoc) int { return strings.Compare(a.SourceKey, b.SourceKey) })
+
+	// Stream candidate records.bin to scratch now so FieldKeys/packedFK/vocab can be
+	// released before external term sorting and profile collection assembly.
+	var scratchRecordsPath string
+	if !options.DryRun {
+		rf, re := os.CreateTemp(scratchDir, "cand-records-*")
+		if re != nil {
+			return nil, re
+		}
+		scratchRecordsPath = rf.Name()
+		defer func() { _ = os.Remove(scratchRecordsPath) }()
+		encErr := state.EncodeRecordsTo(rf, allLive)
+		closeErr := rf.Close()
+		if encErr != nil {
+			return nil, encErr
+		}
+		if closeErr != nil {
+			return nil, closeErr
+		}
+	}
+	for i := range allLive {
+		allLive[i].DropFieldKeys()
+	}
+	fkPacker = nil
 
 	// Group live documents by profile and sort each profile's docs by DocID!
 	byProfile := map[string][]state.CachedDoc{}
 	for _, doc := range allLive {
 		byProfile[doc.Profile] = append(byProfile[doc.Profile], doc)
 	}
+	allLive = nil
 	activeProfiles := ordered(byProfile)
 	for _, p := range activeProfiles {
 		docs := byProfile[p]
@@ -905,6 +980,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 			}
 			dirtyLists[prof] = list
 		}
+		dirtyMap = nil
 		termRoots, err = mergeParentProfileTerms(
 			ctx,
 			activeProfiles,
@@ -915,6 +991,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 			hasPublic,
 			sink,
 		)
+		dirtyLists = nil
 		if err != nil {
 			return nil, err
 		}
@@ -929,8 +1006,13 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 			if _, e := f.Seek(0, io.SeekStart); e != nil {
 				return nil, e
 			}
-			dec := newFieldOccurrencesReader(bufio.NewReaderSize(f, 256<<10))
-			root, e := index.BuildTermsSorted(ctx, prof, scratchDir, 262144, dec.next, sink)
+			zr := flate.NewReader(f)
+			dec := newFieldOccurrencesReader(bufio.NewReaderSize(zr, 256<<10))
+			root, e := index.BuildTermsSorted(ctx, prof, scratchDir, 65536, dec.next, sink)
+			_ = zr.Close()
+			_ = f.Close()
+			_ = os.Remove(f.Name())
+			delete(profOccFiles, prof)
 			if e != nil {
 				return nil, e
 			}
@@ -943,6 +1025,7 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 	manifestProfiles := make([]format.ProfileRef, 0, len(activeProfiles))
 	for _, profName := range activeProfiles {
 		docs := byProfile[profName]
+		delete(byProfile, profName)
 		pref, e := buildProfileCollections(ctx, profName, fieldNames, docs, termRoots[profName], parentProfiles[profName], touchedByProfile[profName], store.FetchPublic, hasPublic, sink, globalSortTypes)
 		if e != nil {
 			return nil, e
@@ -1021,8 +1104,15 @@ func prepareLocked(ctx context.Context, store *state.Store, tx *state.Locked, co
 		if err := tx.WriteCandidateIDs(nextRegistry); err != nil {
 			return nil, err
 		}
-		if err := tx.WriteCandidateRecords(allLive); err != nil {
+		rf, err := os.Open(scratchRecordsPath)
+		if err != nil {
 			return nil, err
+		}
+		wErr := tx.WriteCandidateRecordsFrom(rf)
+		_ = rf.Close()
+		_ = os.Remove(scratchRecordsPath)
+		if wErr != nil {
+			return nil, wErr
 		}
 		candSnap, err := tx.WriteCandidate(ptr)
 		if err != nil {

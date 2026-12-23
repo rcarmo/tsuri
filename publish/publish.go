@@ -109,9 +109,22 @@ func Publish(ctx context.Context, store *state.Store, plan *build.Plan, opts Opt
 			return err
 		}
 
-		// Collect staged objects and per-profile ProfileIndex manifests from .tsuri/staging plus client files.
+		// Stream staged objects and per-profile ProfileIndex manifests from .tsuri/staging
+		// in bounded 4 MiB batches so publication does not load the entire generation into RAM.
+		const maxPublishBatchBytes = 4 << 20
 		stageRoot := filepath.Join(store.Dir(), "staging")
-		var objectBatch []publicfs.BatchFile
+		objectBatch := make([]publicfs.BatchFile, 0, 256)
+		var batchBytes int
+		flushBatch := func() error {
+			if len(objectBatch) == 0 {
+				return nil
+			}
+			_, _, e := writer.PutBatch(objectBatch)
+			clear(objectBatch)
+			objectBatch = objectBatch[:0]
+			batchBytes = 0
+			return e
+		}
 		for _, subdir := range []string{"objects", "manifests"} {
 			dirPath := filepath.Join(stageRoot, subdir)
 			if entries, readErr := os.ReadDir(dirPath); readErr == nil {
@@ -131,6 +144,12 @@ func Publish(ctx context.Context, store *state.Store, plan *build.Plan, opts Opt
 						Path:  rel,
 						Bytes: raw,
 					})
+					batchBytes += len(raw)
+					if batchBytes >= maxPublishBatchBytes || len(objectBatch) >= 512 {
+						if fe := flushBatch(); fe != nil {
+							return fe
+						}
+					}
 				}
 			} else if !errors.Is(readErr, fs.ErrNotExist) {
 				return readErr
@@ -138,10 +157,14 @@ func Publish(ctx context.Context, store *state.Store, plan *build.Plan, opts Opt
 		}
 		for _, cf := range plan.ClientFiles {
 			objectBatch = append(objectBatch, publicfs.BatchFile{Path: cf.Path, Bytes: cf.Bytes})
+			batchBytes += len(cf.Bytes)
+			if batchBytes >= maxPublishBatchBytes {
+				if fe := flushBatch(); fe != nil {
+					return fe
+				}
+			}
 		}
-
-		// Write immutable objects and client assets before manifest.
-		if _, _, err := writer.PutBatch(objectBatch); err != nil {
+		if err := flushBatch(); err != nil {
 			return err
 		}
 		if _, _, err := writer.PutBatch([]publicfs.BatchFile{{

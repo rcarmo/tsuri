@@ -29,9 +29,108 @@ type CachedDoc struct {
 	Sorts       []format.DocSort
 	FieldKeys   []format.FieldKeys
 
-	// Compact lazy representation retained when DecodeRecordsSelective skips FieldKeys.
+	// Compact lazy representation retained when DecodeRecordsSelective skips FieldKeys
+	// or when FieldKeyPacker interns keys during preparation.
 	vocab    *[]string
 	packedFK []byte
+}
+
+// DropFieldKeys releases any expanded or packed per-document term keys once
+// records.bin has been written.
+func (d *CachedDoc) DropFieldKeys() {
+	d.FieldKeys = nil
+	d.vocab = nil
+	d.packedFK = nil
+}
+
+// FieldKeyPacker interns unique term keys once across a batch of documents and
+// packs each document's FieldKeys into a pointer-free byte arena.
+type FieldKeyPacker struct {
+	index       map[string]uint32
+	vocab       []string
+	vocabPtr    *[]string
+	vocabArena  []byte
+	packedArena []byte
+	scratchIDs  []uint32
+	innerBuf    []byte
+}
+
+// NewFieldKeyPacker allocates an interning packer for per-document FieldKeys.
+func NewFieldKeyPacker() *FieldKeyPacker {
+	p := &FieldKeyPacker{
+		index:      make(map[string]uint32, 4096),
+		scratchIDs: make([]uint32, 0, 512),
+		innerBuf:   make([]byte, 0, 1024),
+	}
+	p.vocabPtr = &p.vocab
+	return p
+}
+
+func (p *FieldKeyPacker) intern(key string) uint32 {
+	if id, ok := p.index[key]; ok {
+		return id
+	}
+	n := len(key)
+	if cap(p.vocabArena)-len(p.vocabArena) < n {
+		p.vocabArena = make([]byte, 0, max(n, 256<<10))
+	}
+	start := len(p.vocabArena)
+	p.vocabArena = append(p.vocabArena, key...)
+	interned := string(p.vocabArena[start : start+n])
+	id := uint32(len(p.vocab))
+	p.vocab = append(p.vocab, interned)
+	p.index[interned] = id
+	return id
+}
+
+// Pack validates and packs fks into doc without retaining fks on the heap.
+func (p *FieldKeyPacker) Pack(doc *CachedDoc, fks []format.FieldKeys) error {
+	inner := binary.AppendUvarint(p.innerBuf[:0], uint64(len(fks)))
+	for _, fk := range fks {
+		inner = appendString(inner, fk.Field)
+		inner = binary.AppendUvarint(inner, uint64(len(fk.Keys)))
+		ids := p.scratchIDs[:0]
+		for m, k := range fk.Keys {
+			if m > 0 && fk.Keys[m-1] > k {
+				return fail(CodeCorruptState, "unordered document FieldKeys")
+			}
+			ids = append(ids, p.intern(k))
+		}
+		p.scratchIDs = ids
+		if !slices.IsSorted(ids) {
+			slices.Sort(ids)
+		}
+		var prev uint32
+		for m, id := range ids {
+			delta := id
+			if m > 0 {
+				delta = id - prev
+			}
+			prev = id
+			inner = binary.AppendUvarint(inner, uint64(delta))
+		}
+	}
+	p.innerBuf = inner
+	n := len(inner)
+	if cap(p.packedArena)-len(p.packedArena) < n {
+		p.packedArena = make([]byte, 0, max(n, 256<<10))
+	}
+	start := len(p.packedArena)
+	p.packedArena = append(p.packedArena, inner...)
+	doc.FieldKeys = nil
+	doc.vocab = p.vocabPtr
+	doc.packedFK = p.packedArena[start : start+n : start+n]
+	return nil
+}
+
+// Finish releases temporary lookup tables once all documents have been packed.
+func (p *FieldKeyPacker) Finish() {
+	if p == nil {
+		return
+	}
+	p.index = nil
+	p.scratchIDs = nil
+	p.innerBuf = nil
 }
 
 func appendString(dst []byte, s string) []byte {
@@ -153,24 +252,28 @@ func markUsedVocab(packed []byte, used []bool) error {
 	return nil
 }
 
-// transcodePackedFK rewrites packedFK from oldVocab indices to newVocab indices via oldToNew.
-func transcodePackedFK(dst []byte, packed []byte, oldToNew []uint32) ([]byte, error) {
+// transcodePackedFK rewrites packedFK from oldVocab indices to sorted newVocab indices via oldToNew.
+func transcodePackedFK(dst []byte, packed []byte, oldToNew []uint32, innerBuf *[]byte, idsBuf *[]uint32) ([]byte, error) {
 	r := bytes.NewReader(packed)
 	fkCount, err := binary.ReadUvarint(r)
 	if err != nil {
 		return nil, err
 	}
-	var tmp [16]byte
-	inner := make([]byte, 0, len(packed)+16)
-	inner = binary.AppendUvarint(inner, fkCount)
+	inner := binary.AppendUvarint((*innerBuf)[:0], fkCount)
 	for range int(fkCount) {
 		fnLen, err := binary.ReadUvarint(r)
 		if err != nil {
 			return nil, err
 		}
 		inner = binary.AppendUvarint(inner, fnLen)
+		n := int(fnLen)
+		if cap(inner)-len(inner) < n {
+			grown := make([]byte, len(inner), max(len(inner)+n, cap(inner)*2))
+			copy(grown, inner)
+			inner = grown
+		}
 		start := len(inner)
-		inner = append(inner, make([]byte, fnLen)...)
+		inner = inner[:start+n]
 		if _, err := io.ReadFull(r, inner[start:]); err != nil {
 			return nil, err
 		}
@@ -179,15 +282,27 @@ func transcodePackedFK(dst []byte, packed []byte, oldToNew []uint32) ([]byte, er
 			return nil, err
 		}
 		inner = binary.AppendUvarint(inner, kc)
+		ids := (*idsBuf)[:0]
 		var oldIdx uint64
-		var prevNew uint32
+		sorted := true
 		for m := range int(kc) {
 			delta, err := binary.ReadUvarint(r)
 			if err != nil {
 				return nil, err
 			}
 			oldIdx += delta
-			newIdx := oldToNew[oldIdx]
+			mapped := oldToNew[oldIdx]
+			if m > 0 && mapped < ids[m-1] {
+				sorted = false
+			}
+			ids = append(ids, mapped)
+		}
+		*idsBuf = ids
+		if !sorted {
+			slices.Sort(ids)
+		}
+		var prevNew uint32
+		for m, newIdx := range ids {
 			newDelta := newIdx
 			if m > 0 {
 				newDelta = newIdx - prevNew
@@ -196,15 +311,29 @@ func transcodePackedFK(dst []byte, packed []byte, oldToNew []uint32) ([]byte, er
 			inner = binary.AppendUvarint(inner, uint64(newDelta))
 		}
 	}
-	_ = tmp
+	*innerBuf = inner
 	dst = binary.AppendUvarint(dst, uint64(len(inner)))
 	return append(dst, inner...), nil
 }
 
 // EncodeRecords serialises live documents sorted by SourceKey with a shared term dictionary.
 func EncodeRecords(docs []CachedDoc) ([]byte, error) {
-	sorted := slices.Clone(docs)
-	slices.SortFunc(sorted, func(a, b CachedDoc) int { return strings.Compare(a.SourceKey, b.SourceKey) })
+	var out bytes.Buffer
+	if err := EncodeRecordsTo(&out, docs); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// EncodeRecordsTo streams encoded records.bin directly to w without buffering the whole archive in memory.
+func EncodeRecordsTo(w io.Writer, docs []CachedDoc) error {
+	var sorted []CachedDoc
+	if slices.IsSortedFunc(docs, func(a, b CachedDoc) int { return strings.Compare(a.SourceKey, b.SourceKey) }) {
+		sorted = docs
+	} else {
+		sorted = slices.Clone(docs)
+		slices.SortFunc(sorted, func(a, b CachedDoc) int { return strings.Compare(a.SourceKey, b.SourceKey) })
+	}
 
 	// 1. Build sorted unique term vocabulary across all documents.
 	usedByVocab := map[*[]string][]bool{}
@@ -218,7 +347,7 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 				usedByVocab[d.vocab] = used
 			}
 			if err := markUsedVocab(d.packedFK, used); err != nil {
-				return nil, corrupt(err)
+				return corrupt(err)
 			}
 		} else {
 			for _, fk := range d.FieldKeys {
@@ -241,6 +370,9 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 				}
 			}
 		}
+		if !slices.IsSorted(vocab) {
+			slices.Sort(vocab)
+		}
 	} else {
 		vocab = slices.Clone(extraTerms)
 		for vp, used := range usedByVocab {
@@ -256,31 +388,39 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 			vocab = slices.Compact(vocab)
 		}
 	}
+	extraTerms = nil
 
-	// Precompute O(1) remap tables for any reused vocabularies.
+	// Precompute O(1) remap tables for any reused or interned vocabularies.
 	remaps := map[*[]string][]uint32{}
 	for vp, used := range usedByVocab {
 		old := *vp
 		remap := make([]uint32, len(old))
+		oldSorted := slices.IsSorted(old)
 		vIdx := 0
 		for oldIdx, ok := range used {
 			if !ok {
 				continue
 			}
 			target := old[oldIdx]
-			for vIdx < len(vocab) && vocab[vIdx] < target {
-				vIdx++
+			if oldSorted {
+				for vIdx < len(vocab) && vocab[vIdx] < target {
+					vIdx++
+				}
+				remap[oldIdx] = uint32(vIdx)
+			} else {
+				pos, _ := slices.BinarySearch(vocab, target)
+				remap[oldIdx] = uint32(pos)
 			}
-			remap[oldIdx] = uint32(vIdx)
 		}
 		remaps[vp] = remap
 	}
 
-	var out bytes.Buffer
-	out.WriteString(recordsMagic)
-	zw, err := flate.NewWriter(&out, 4)
+	if _, err := io.WriteString(w, recordsMagic); err != nil {
+		return corrupt(err)
+	}
+	zw, err := flate.NewWriter(w, 4)
 	if err != nil {
-		return nil, corrupt(err)
+		return corrupt(err)
 	}
 	bw := bufio.NewWriterSize(zw, 256<<10)
 	buf := make([]byte, 0, 1024)
@@ -288,7 +428,7 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 	// Write vocabulary header: count + front-coded sorted terms.
 	buf = binary.AppendUvarint(buf[:0], uint64(len(vocab)))
 	if _, err := bw.Write(buf); err != nil {
-		return nil, corrupt(err)
+		return corrupt(err)
 	}
 	prevTerm := ""
 	for _, term := range vocab {
@@ -302,23 +442,25 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 		buf = appendString(buf, term[sh:])
 		prevTerm = term
 		if _, err := bw.Write(buf); err != nil {
-			return nil, corrupt(err)
+			return corrupt(err)
 		}
 	}
 
 	// Write document count and rows.
 	buf = binary.AppendUvarint(buf[:0], uint64(len(sorted)))
 	if _, err := bw.Write(buf); err != nil {
-		return nil, corrupt(err)
+		return corrupt(err)
 	}
-	fkInner := make([]byte, 0, 512)
+	fkInner := make([]byte, 0, 1024)
+	idsScratch := make([]uint32, 0, 512)
 	prevKey := ""
-	for i, d := range sorted {
+	for i := range sorted {
+		d := &sorted[i]
 		if !keyValid(d.SourceKey) || (i > 0 && sorted[i-1].SourceKey == d.SourceKey) || !keyValid(d.URL) || !keyValid(d.Profile) {
-			return nil, fail(CodeCorruptState, "invalid or duplicate cached document identity")
+			return fail(CodeCorruptState, "invalid or duplicate cached document identity")
 		}
 		if err := d.Fragment.Validate(false); err != nil || d.Fragment.Kind != format.KindFragment {
-			return nil, fail(CodeCorruptState, "invalid cached fragment descriptor")
+			return fail(CodeCorruptState, "invalid cached fragment descriptor")
 		}
 		buf = buf[:0]
 		shared := 0
@@ -335,10 +477,10 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 		buf = appendString(buf, d.Profile)
 		var e error
 		if buf, e = appendDigestBytes(buf, d.Fingerprint); e != nil {
-			return nil, e
+			return e
 		}
 		if buf, e = appendDigestBytes(buf, d.Fragment.Digest); e != nil {
-			return nil, e
+			return e
 		}
 		buf = binary.AppendUvarint(buf, uint64(d.Fragment.StoredSize))
 		buf = binary.AppendUvarint(buf, uint64(d.Fragment.DecodedSize))
@@ -364,9 +506,9 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 		}
 
 		if d.FieldKeys == nil && d.vocab != nil && len(d.packedFK) > 0 {
-			buf, e = transcodePackedFK(buf, d.packedFK, remaps[d.vocab])
+			buf, e = transcodePackedFK(buf, d.packedFK, remaps[d.vocab], &fkInner, &idsScratch)
 			if e != nil {
-				return nil, corrupt(e)
+				return corrupt(e)
 			}
 		} else {
 			fkInner = binary.AppendUvarint(fkInner[:0], uint64(len(d.FieldKeys)))
@@ -377,12 +519,12 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 				for m, k := range fk.Keys {
 					idx, ok := slices.BinarySearch(vocab, k)
 					if !ok {
-						return nil, fail(CodeCorruptState, "missing term key in vocabulary")
+						return fail(CodeCorruptState, "missing term key in vocabulary")
 					}
 					delta := uint32(idx)
 					if m > 0 {
 						if uint32(idx) < prevIdx {
-							return nil, fail(CodeCorruptState, "unordered document FieldKeys")
+							return fail(CodeCorruptState, "unordered document FieldKeys")
 						}
 						delta = uint32(idx) - prevIdx
 					}
@@ -394,16 +536,16 @@ func EncodeRecords(docs []CachedDoc) ([]byte, error) {
 			buf = append(buf, fkInner...)
 		}
 		if _, err := bw.Write(buf); err != nil {
-			return nil, corrupt(err)
+			return corrupt(err)
 		}
 	}
 	if err := bw.Flush(); err != nil {
-		return nil, corrupt(err)
+		return corrupt(err)
 	}
 	if err := zw.Close(); err != nil {
-		return nil, corrupt(err)
+		return corrupt(err)
 	}
-	return out.Bytes(), nil
+	return nil
 }
 
 // DecodeRecords parses records.bin into sorted CachedDoc entries with expanded FieldKeys.

@@ -57,7 +57,7 @@ func VerifyDeep(ctx context.Context, store *state.Store) error {
 		}
 		liveManifest := rec.(*format.Manifest)
 
-		docs, err := tx.ReadRecords()
+		docs, err := tx.ReadRecordsLight()
 		if err != nil {
 			return err
 		}
@@ -118,28 +118,43 @@ func VerifyDeep(ctx context.Context, store *state.Store) error {
 				return &state.Error{Code: state.CodeCorruptState, Message: "missing live profile index for " + prof}
 			}
 			col := index.TermsCollection(prof)
-			var terms []format.Term
-			if we := tree.Walk(ctx, store.FetchPublic, col, lp.Terms, nil, func(item tree.Item) (bool, error) {
-				v, ve := col.Value(item)
-				if ve != nil {
-					return false, ve
-				}
-				terms = append(terms, v.(format.Term))
-				return true, nil
-			}); we != nil {
-				return we
-			}
-			at := 0
+			walkCtx, cancelWalk := context.WithCancel(ctx)
+			itemCh := make(chan tree.Item, 256)
+			var walkErr error
+			go func() {
+				defer close(itemCh)
+				walkErr = tree.Walk(walkCtx, store.FetchPublic, col, lp.Terms, nil, func(item tree.Item) (bool, error) {
+					v, ve := col.Value(item)
+					if ve != nil {
+						return false, ve
+					}
+					it, ie := col.TrustedItem(v.(format.Term))
+					if ie != nil {
+						return false, ie
+					}
+					select {
+					case <-walkCtx.Done():
+						return false, walkCtx.Err()
+					case itemCh <- it:
+						return true, nil
+					}
+				})
+			}()
 			root, be := tree.BuildStream(ctx, col, func() (tree.Item, bool, error) {
-				if at >= len(terms) {
-					return tree.Item{}, false, nil
+				it, ok := <-itemCh
+				if !ok {
+					return tree.Item{}, false, walkErr
 				}
-				it, ie := col.TrustedItem(terms[at])
-				at++
-				return it, ie == nil, ie
+				return it, true, nil
 			}, sinkVerify)
+			cancelWalk()
+			for range itemCh {
+			}
 			if be != nil {
 				return be
+			}
+			if walkErr != nil {
+				return walkErr
 			}
 			termRoots[prof] = root
 		}

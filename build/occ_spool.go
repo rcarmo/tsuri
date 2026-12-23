@@ -53,39 +53,31 @@ func unpackAnalysisFlags(flags uint8) (string, string, bool) {
 	return origin, kind, flags&format.FlagVariant != 0
 }
 
-func writeFieldOccurrencesBinary(bw *bufio.Writer, docID uint32, field uint8, a analysis.Analysis) error {
+func appendFieldOccurrencesBinary(dst []byte, docID uint32, field uint8, a analysis.Analysis) []byte {
 	if len(a.Terms) == 0 {
-		return nil
+		return dst
 	}
-	buf := make([]byte, 0, 256)
-	buf = append(buf, 1) // block tag
-	buf = binary.AppendUvarint(buf, uint64(docID))
-	buf = binary.AppendUvarint(buf, uint64(a.WordCount))
-	buf = append(buf, field)
-	buf = binary.AppendUvarint(buf, uint64(len(a.Terms)))
-	if _, err := bw.Write(buf); err != nil {
-		return err
-	}
+	dst = append(dst, 1) // block tag
+	dst = binary.AppendUvarint(dst, uint64(docID))
+	dst = binary.AppendUvarint(dst, uint64(a.WordCount))
+	dst = append(dst, field)
+	dst = binary.AppendUvarint(dst, uint64(len(a.Terms)))
 	for _, t := range a.Terms {
 		hdr := packAnalysisFlags(t)
 		sameSurf := t.Surface == t.Key
 		if sameSurf {
 			hdr |= 1 << 7
 		}
-		buf = buf[:0]
-		buf = append(buf, hdr, t.Weight)
-		buf = binary.AppendUvarint(buf, uint64(t.Position))
-		buf = binary.AppendUvarint(buf, uint64(len(t.Key)))
-		buf = append(buf, t.Key...)
+		dst = append(dst, hdr, t.Weight)
+		dst = binary.AppendUvarint(dst, uint64(t.Position))
+		dst = binary.AppendUvarint(dst, uint64(len(t.Key)))
+		dst = append(dst, t.Key...)
 		if !sameSurf {
-			buf = binary.AppendUvarint(buf, uint64(len(t.Surface)))
-			buf = append(buf, t.Surface...)
-		}
-		if _, err := bw.Write(buf); err != nil {
-			return err
+			dst = binary.AppendUvarint(dst, uint64(len(t.Surface)))
+			dst = append(dst, t.Surface...)
 		}
 	}
-	return nil
+	return dst
 }
 
 type fieldOccurrencesReader struct {
@@ -95,6 +87,7 @@ type fieldOccurrencesReader struct {
 	field     uint8
 	remaining uint64
 	scratch   []byte
+	intern    [512]string
 }
 
 func newFieldOccurrencesReader(r *bufio.Reader) *fieldOccurrencesReader {
@@ -112,7 +105,18 @@ func (d *fieldOccurrencesReader) readStr(n uint64) (string, error) {
 	if _, err := io.ReadFull(d.r, b); err != nil {
 		return "", io.ErrUnexpectedEOF
 	}
-	return string(b), nil
+	var h uint32 = 2166136261
+	for _, c := range b {
+		h ^= uint32(c)
+		h *= 16777619
+	}
+	slot := h & 511
+	if cached := d.intern[slot]; len(cached) == len(b) && cached == string(b) {
+		return cached, nil
+	}
+	s := string(b)
+	d.intern[slot] = s
+	return s, nil
 }
 
 func (d *fieldOccurrencesReader) next() (index.TermOccurrence, bool, error) {

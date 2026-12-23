@@ -194,3 +194,67 @@ func TestStoreThreeStateJournalAndSettleRecovery(t *testing.T) {
 		t.Fatalf("ids.bin not promoted: %+v %v", ids, err)
 	}
 }
+
+func TestFieldKeyPackerByteIdenticalToExpanded(t *testing.T) {
+	expanded := []CachedDoc{
+		{
+			SourceKey:   "b.html",
+			DocID:       1,
+			URL:         "/b",
+			Profile:     "en",
+			Fingerprint: sampleDesc(format.KindFragment, 'a').Digest,
+			Fragment:    sampleDesc(format.KindFragment, 'b'),
+			FieldWords:  []format.FieldWords{{Field: 0, Words: 12}},
+			FieldKeys: []format.FieldKeys{
+				{Field: "body", Keys: []string{"delta", "omega", "zeta"}},
+				{Field: "title", Keys: []string{"alpha", "zeta"}},
+			},
+		},
+		{
+			SourceKey:   "a.html",
+			DocID:       0,
+			URL:         "/a",
+			Profile:     "en",
+			Fingerprint: sampleDesc(format.KindFragment, 'c').Digest,
+			Fragment:    sampleDesc(format.KindFragment, 'd'),
+			FieldWords:  []format.FieldWords{{Field: 0, Words: 9}},
+			FieldKeys: []format.FieldKeys{
+				{Field: "body", Keys: []string{"alpha", "beta", "omega"}},
+			},
+		},
+	}
+	wantBytes, err := EncodeRecords(expanded)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	packer := NewFieldKeyPacker()
+	packed := make([]CachedDoc, len(expanded))
+	for i := range expanded {
+		packed[i] = expanded[i]
+		fks := expanded[i].FieldKeys
+		packed[i].FieldKeys = nil
+		if err := packer.Pack(&packed[i], fks); err != nil {
+			t.Fatal(err)
+		}
+	}
+	packer.Finish()
+
+	gotBytes, err := EncodeRecords(packed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(gotBytes, wantBytes) {
+		t.Fatalf("packed EncodeRecords bytes (%d) differ from expanded (%d)", len(gotBytes), len(wantBytes))
+	}
+	decoded, err := DecodeRecords(gotBytes)
+	if err != nil || len(decoded) != 2 || len(decoded[0].FieldKeys) != 1 || len(decoded[1].FieldKeys) != 2 {
+		t.Fatalf("decoded mismatch: %+v %v", decoded, err)
+	}
+	for i := range packed {
+		packed[i].DropFieldKeys()
+		if packed[i].FieldKeys != nil || packed[i].vocab != nil || packed[i].packedFK != nil {
+			t.Fatal("DropFieldKeys left retained references")
+		}
+	}
+}
