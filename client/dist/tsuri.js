@@ -2,7 +2,7 @@
 // file against the search head, imports it and calls start(). The build
 // writes the digests of the other client assets below, so they are
 // verified before they run.
-const ASSETS = {"core.wasm":{"digest":"a8c8d8786070ac0d6be525b5ebd644b16133187d93a3f5908f4d1785bbf412dc","size":696675},"wasm_exec.js":{"digest":"82e551d1f21aef830b1bf11f5ab05460465711a18e05f03e993a9297cae51956","size":4147},"worker.js":{"digest":"8d387809eae4808e1bf7eb8fb739a3181dbe17286e0c2cb6bc6328d93a6b5f4d","size":15461}};
+const ASSETS = {"core.wasm":{"digest":"404d0e5b1b25fe043e73025d319c26dabe03fe7db154450f06f05fba246635cd","size":763614},"wasm_exec.js":{"digest":"82e551d1f21aef830b1bf11f5ab05460465711a18e05f03e993a9297cae51956","size":4147},"worker.js":{"digest":"8d387809eae4808e1bf7eb8fb739a3181dbe17286e0c2cb6bc6328d93a6b5f4d","size":15461}};
 const SUPPORTED_MAJOR = 3;
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
