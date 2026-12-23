@@ -619,6 +619,9 @@ func (tl TermList) appendCBOR(w *valueWriter) {
 			for shared < lim && prevKey[shared] == t.Key[shared] {
 				shared++
 			}
+			for shared > 0 && ((shared < len(t.Key) && (t.Key[shared]&0xc0) == 0x80) || (shared < len(prevKey) && (prevKey[shared]&0xc0) == 0x80)) {
+				shared--
+			}
 		}
 		w.array(6)
 		w.uint(uint64(shared))
@@ -698,8 +701,8 @@ func (tl *TermList) readCBOR(r *valueReader) {
 		if r.err != nil {
 			return
 		}
-		if shared > len(prevKey) {
-			r.err = fail(CodeInvalid, "term prefix exceeds previous key")
+		if shared > len(prevKey) || (shared < len(prevKey) && (prevKey[shared]&0xc0) == 0x80) {
+			r.err = fail(CodeInvalid, "term prefix exceeds previous key or splits UTF-8 rune")
 			return
 		}
 		var key string

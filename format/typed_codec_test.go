@@ -72,6 +72,9 @@ func oracleValue(v reflect.Value) any {
 			for sh < lim && prevKey[sh] == t.Key[sh] {
 				sh++
 			}
+			for sh > 0 && ((sh < len(t.Key) && (t.Key[sh]&0xc0) == 0x80) || (sh < len(prevKey) && (prevKey[sh]&0xc0) == 0x80)) {
+				sh--
+			}
 			surfs := make([]any, len(t.Surfaces))
 			for j, sf := range t.Surfaces {
 				surfs[j] = sf
@@ -293,5 +296,37 @@ func TestTypedSchemaPreflightDoesNotAllocate(t *testing.T) {
 				t.Fatalf("schema preflight allocated %.0f times", count)
 			}
 		})
+	}
+}
+
+func TestTermListFrontCodingMultiByteUTF8(t *testing.T) {
+	leaf := TermLeaf{
+		Analyser: Analyser,
+		Profile:  "en",
+		Terms: TermList{
+			{Key: "café", Field: 0, DF: 1, Surfaces: []string{}, Body: PostingBody{Postings: []Posting{{DocDelta: 0, Runs: []Run{{Weight: 24, Positions: []uint32{0}}}}}}},
+			{Key: "cafê", Field: 0, DF: 1, Surfaces: []string{}, Body: PostingBody{Postings: []Posting{{DocDelta: 0, Runs: []Run{{Weight: 24, Positions: []uint32{1}}}}}}},
+			{Key: "→", Field: 0, DF: 1, Surfaces: []string{}, Body: PostingBody{Postings: []Posting{{DocDelta: 0, Runs: []Run{{Weight: 24, Positions: []uint32{2}}}}}}},
+			{Key: "↓", Field: 0, DF: 1, Surfaces: []string{}, Body: PostingBody{Postings: []Posting{{DocDelta: 0, Runs: []Run{{Weight: 24, Positions: []uint32{3}}}}}}},
+			{Key: "🐟", Field: 0, DF: 1, Surfaces: []string{}, Body: PostingBody{Postings: []Posting{{DocDelta: 0, Runs: []Run{{Weight: 24, Positions: []uint32{4}}}}}}},
+			{Key: "🐠", Field: 0, DF: 1, Surfaces: []string{}, Body: PostingBody{Postings: []Posting{{DocDelta: 0, Runs: []Run{{Weight: 24, Positions: []uint32{5}}}}}}},
+		},
+	}
+	stored, desc, err := Encode(leaf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := DecodeRecord(stored, desc, Context{Analyser: Analyser, Profile: "en"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := decoded.(*TermLeaf)
+	if len(got.Terms) != len(leaf.Terms) {
+		t.Fatalf("got %d terms, want %d", len(got.Terms), len(leaf.Terms))
+	}
+	for i := range leaf.Terms {
+		if got.Terms[i].Key != leaf.Terms[i].Key {
+			t.Fatalf("term %d key %q != %q", i, got.Terms[i].Key, leaf.Terms[i].Key)
+		}
 	}
 }
