@@ -7,7 +7,7 @@ import (
 	"testing"
 	"unsafe"
 
-	"gitea.local/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/analysis"
 )
 
 func TestPackedTermFlagsAndOwnership(t *testing.T) {

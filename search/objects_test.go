@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/format"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func objectFixture(t *testing.T) (*Engine, *metadataFixture, []format.Descriptor) {

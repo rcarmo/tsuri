@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/clientsrc"
+	"github.com/rcarmo/tsuri/internal/clientsrc"
 )
 
 func TestFilesMatchProvenance(t *testing.T) {

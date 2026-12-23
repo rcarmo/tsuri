@@ -11,7 +11,7 @@ import (
 	"time"
 	"unsafe"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestObjectIndependentCodecGoldens(t *testing.T) {

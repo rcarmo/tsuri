@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // DefaultConcurrency bounds parallel Needs fetches in synchronous Go callers.

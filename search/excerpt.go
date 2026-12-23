@@ -8,7 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // DefaultWindow is the default excerpt length in display tokens.

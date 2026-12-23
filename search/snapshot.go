@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 const CodeFetch format.Code = "fetch"

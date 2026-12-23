@@ -14,8 +14,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/internal/clientsrc"
+	"github.com/rcarmo/tsuri/client"
+	"github.com/rcarmo/tsuri/internal/clientsrc"
 )
 
 var tinygoArgs = []string{"build", "-target=wasip1", "-buildmode=c-shared", "-scheduler=none", "-opt=z", "-panic=trap", "-no-debug", "-trimpath"}

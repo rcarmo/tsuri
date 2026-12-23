@@ -2,7 +2,7 @@ package tree
 
 import (
 	"context"
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // Describe checks one object and derives its reference metadata without

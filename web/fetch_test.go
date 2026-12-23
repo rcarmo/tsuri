@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestFetcher(t *testing.T) {

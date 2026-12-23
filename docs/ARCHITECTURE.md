@@ -65,14 +65,14 @@ A published `--index-dir` contains `head.json`, `manifests/<sha256>.cbor.gz`, `o
 
 ## Sashimi vendoring and deployment
 
-Sashimi imports `gitea.local/rcarmo/tsuri` via `go mod vendor`. Because `client/dist` is committed in the repository, Sashimi builds with standard Go (`CGO_ENABLED=0`) and requires neither TinyGo, Binaryen nor Bun.
+Sashimi imports `github.com/rcarmo/tsuri` via `go mod vendor`. Because `client/dist` is committed in the repository, Sashimi builds with standard Go (`CGO_ENABLED=0`) and requires neither TinyGo, Binaryen nor Bun.
 
 ### Updating the vendored module in Sashimi
 
 1. Confirm Tsuri `master` has committed both source changes and any regenerated `client/dist` assets, and has passed `make verify` and `make check-browser`.
 2. In the Sashimi checkout, pull the target Tsuri commit and refresh `vendor/`:
    ```sh
-   GOPRIVATE=gitea.local/* go get gitea.local/rcarmo/tsuri@<commit-sha>
+   GOPRIVATE=github.com/rcarmo/tsuri go get github.com/rcarmo/tsuri@<commit-sha>
    go mod tidy
    go mod vendor
    ```

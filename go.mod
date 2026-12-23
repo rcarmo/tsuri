@@ -1,4 +1,4 @@
-module gitea.local/rcarmo/tsuri
+module github.com/rcarmo/tsuri
 
 go 1.27.5
 

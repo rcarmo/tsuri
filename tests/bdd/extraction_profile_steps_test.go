@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/analysis"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/analysis"
 )
 
 // SC-002 uses the existing handwritten extraction vector and independently

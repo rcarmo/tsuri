@@ -3,15 +3,15 @@
 package bdd
 
 import (
-	"gitea.local/rcarmo/tsuri/tests/clidriver"
-	"gitea.local/rcarmo/tsuri/tests/formatdriver"
-	"gitea.local/rcarmo/tsuri/tests/layoutdriver"
-	"gitea.local/rcarmo/tsuri/tests/publishdriver"
-	"gitea.local/rcarmo/tsuri/tests/querydriver"
-	"gitea.local/rcarmo/tsuri/tests/releasedriver"
-	"gitea.local/rcarmo/tsuri/tests/retentiondriver"
-	"gitea.local/rcarmo/tsuri/tree"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/tests/clidriver"
+	"github.com/rcarmo/tsuri/tests/formatdriver"
+	"github.com/rcarmo/tsuri/tests/layoutdriver"
+	"github.com/rcarmo/tsuri/tests/publishdriver"
+	"github.com/rcarmo/tsuri/tests/querydriver"
+	"github.com/rcarmo/tsuri/tests/releasedriver"
+	"github.com/rcarmo/tsuri/tests/retentiondriver"
+	"github.com/rcarmo/tsuri/tree"
 	"os"
 	"path/filepath"
 	"strings"

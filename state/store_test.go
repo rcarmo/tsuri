@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func sampleDesc(kind format.Kind, fill byte) format.Descriptor {

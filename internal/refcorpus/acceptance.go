@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // LayoutBudget specifies independently ratified limits for one measurement.

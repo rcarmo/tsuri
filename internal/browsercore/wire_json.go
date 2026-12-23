@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/internal/jsonwire"
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/internal/jsonwire"
+	"github.com/rcarmo/tsuri/search"
 )
 
 func parseStringArray(raw []byte) ([]string, error) {

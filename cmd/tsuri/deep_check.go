@@ -3,8 +3,8 @@ package main
 import (
 	"context"
 
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/build"
+	"github.com/rcarmo/tsuri/state"
 )
 
 func deepAudit(ctx context.Context, store *state.Store, site, records string) error {

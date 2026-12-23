@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/search"
 )
 
 const frequentRepeats = 8

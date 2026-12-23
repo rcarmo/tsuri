@@ -8,9 +8,9 @@ import (
 	"sort"
 	"strconv"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 type dirtyTermUpdate struct {

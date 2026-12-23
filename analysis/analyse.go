@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"gitea.local/rcarmo/tsuri/internal/grapheme"
+	"github.com/rcarmo/tsuri/internal/grapheme"
 	"golang.org/x/text/unicode/norm"
 	"unicode/utf8"
 )

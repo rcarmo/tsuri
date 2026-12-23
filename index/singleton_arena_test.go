@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/analysis"
 )
 
 func TestSingletonPagesOwnActiveFields(t *testing.T) {

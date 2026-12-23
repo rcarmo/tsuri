@@ -11,9 +11,9 @@ import (
 	"reflect"
 	"testing"
 
-	native "gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/web"
 	"github.com/cucumber/godog"
+	native "github.com/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/web"
 	"net/http/httptest"
 )
 

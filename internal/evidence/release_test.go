@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/specseed"
+	"github.com/rcarmo/tsuri/internal/specseed"
 )
 
 func releaseFixture(t *testing.T) (string, []specseed.ScenarioContract, ReleaseReport) {

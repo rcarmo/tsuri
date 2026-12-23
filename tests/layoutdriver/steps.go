@@ -123,7 +123,7 @@ func runNative(root, pkg string, names []string) error {
 
 func checkNativeExecution(pkg string, names []string, raw []byte) error {
 	invalid := func() error { return fmt.Errorf("native %s: missing, failed, skipped or unordered execution", pkg) }
-	path := "gitea.local/rcarmo/tsuri/" + strings.TrimPrefix(pkg, "./")
+	path := "github.com/rcarmo/tsuri/" + strings.TrimPrefix(pkg, "./")
 	tests := map[string]int{}
 	for _, name := range names {
 		if name == "" {

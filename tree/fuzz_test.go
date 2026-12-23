@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestHashZeroAllocations(t *testing.T) {

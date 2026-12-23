@@ -18,8 +18,8 @@ import (
 	"strconv"
 	"strings"
 
-	layoutsearch "gitea.local/rcarmo/tsuri/search"
-	layoutstate "gitea.local/rcarmo/tsuri/state"
+	layoutsearch "github.com/rcarmo/tsuri/search"
+	layoutstate "github.com/rcarmo/tsuri/state"
 )
 
 // CLI error codes (TSURI-001.1).

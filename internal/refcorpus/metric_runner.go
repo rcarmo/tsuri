@@ -14,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func prepareWork(path string) error {

@@ -14,11 +14,11 @@ import (
 	"html"
 	"os"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/build"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/publish"
+	"github.com/rcarmo/tsuri/state"
 )
 
 type Record struct {

@@ -8,8 +8,8 @@ import (
 	"sort"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 type AssetFile struct {

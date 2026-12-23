@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestVerifyCanonical(t *testing.T) {

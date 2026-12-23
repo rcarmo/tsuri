@@ -9,10 +9,10 @@ import (
 	"slices"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/state"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 // VerifyDeep performs an uncached full rebuild from the private record and terms

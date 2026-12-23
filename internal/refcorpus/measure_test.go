@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // TestMetricsCLIHelper runs as a child process, allowing the harness to be

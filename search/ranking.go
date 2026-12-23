@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 const K1, B, BodyWeight = 1.2, 0.75, 24.0

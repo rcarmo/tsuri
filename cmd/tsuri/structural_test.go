@@ -1,7 +1,7 @@
 package main
 
 import (
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/tree"
 	"os"
 	"testing"
 )

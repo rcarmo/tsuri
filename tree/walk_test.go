@@ -6,7 +6,7 @@ import (
 	"errors"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestSC070StreamingWalk(t *testing.T) {

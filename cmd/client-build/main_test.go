@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/internal/clientsrc"
+	"github.com/rcarmo/tsuri/client"
+	"github.com/rcarmo/tsuri/internal/clientsrc"
 )
 
 func compilerFixture(t *testing.T) (string, string, string) {

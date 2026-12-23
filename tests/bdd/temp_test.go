@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/clientsrc"
+	"github.com/rcarmo/tsuri/internal/clientsrc"
 )
 
 // TestMain keeps browser profiles and os.MkdirTemp scratch beneath the project

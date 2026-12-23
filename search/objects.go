@@ -2,7 +2,7 @@ package search
 
 import (
 	"context"
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // DefaultCacheBytes is an accounted decoded-object budget, not a heap limit.

@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/client"
+	"github.com/rcarmo/tsuri/client"
 )
 
 func TestBenchmarkEmbeddedIdentity(t *testing.T) {

@@ -12,12 +12,12 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/state"
-	"gitea.local/rcarmo/tsuri/web"
+	"github.com/rcarmo/tsuri/build"
+	"github.com/rcarmo/tsuri/client"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/web"
 )
 
 func TestBenchmarkCanonicalPublication(t *testing.T) {

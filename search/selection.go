@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 // selectionCursor borrows at most one filter leaf, one nested member chunk and

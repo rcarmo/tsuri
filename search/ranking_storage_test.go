@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // Matching is outside the measurement: these fixtures exercise the canonical

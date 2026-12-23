@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/search"
 )
 
 func reactorFixture(tb reactorTB) map[string][]byte {

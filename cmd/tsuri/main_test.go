@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/state"
 )
 
 // cli runs a command in-process and returns its output and error code.

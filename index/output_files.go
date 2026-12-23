@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/internal/publicfs"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/internal/publicfs"
 )
 
 func (output *Output) write(ctx context.Context, destination string, fault func(string) error) (err error) {

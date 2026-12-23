@@ -1,6 +1,6 @@
 package search
 
-import "gitea.local/rcarmo/tsuri/format"
+import "github.com/rcarmo/tsuri/format"
 
 // FieldLocation keeps positions in one field's display-token coordinates.
 type FieldLocation struct {

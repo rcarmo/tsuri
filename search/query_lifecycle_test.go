@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 func suspendedQuery(t *testing.T, f *queryFixture) *QueryCursor {

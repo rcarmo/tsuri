@@ -4,7 +4,7 @@ import (
 	"context"
 	"sort"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 type Delta struct{ Added, Removed []format.Descriptor }

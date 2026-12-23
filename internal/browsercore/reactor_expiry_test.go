@@ -1,7 +1,7 @@
 package browsercore
 
 import (
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/search"
 	"testing"
 	"time"
 )

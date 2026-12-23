@@ -14,7 +14,7 @@ import (
 	"sort"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/analysis"
 )
 
 // keyFunc returns the retrieval keys of a lower-cased word.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func assertCacheState(t *testing.T, e *Engine) {

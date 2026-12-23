@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/analysis"
 )
 
 func TestFilterReviewedMismatches(t *testing.T) {

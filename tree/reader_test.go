@@ -3,7 +3,7 @@ package tree
 import (
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestCheckedReaderChild(t *testing.T) {

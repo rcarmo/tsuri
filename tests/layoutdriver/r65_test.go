@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/refcorpus"
+	"github.com/rcarmo/tsuri/internal/refcorpus"
 )
 
 func TestR10kWorldRequiresValidatedEvidence(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"gitea.local/rcarmo/tsuri/internal/refcorpus"
+	"github.com/rcarmo/tsuri/internal/refcorpus"
 )
 
 type r10kWorld struct {

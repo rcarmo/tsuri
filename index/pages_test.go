@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestBuildPagesLayout(t *testing.T) {

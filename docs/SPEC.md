@@ -8,7 +8,7 @@ Tsuri (釣り, “fishing”) is a Go static-site search library, CLI and Web Wo
 
 | Area | Decision |
 |---|---|
-| Module and distribution | Module path `gitea.local/rcarmo/tsuri`, vendored by Sashimi at identifiable tagged revisions. Repository scripts and CI stay forge-neutral. |
+| Module and distribution | Module path `github.com/rcarmo/tsuri`, vendored by Sashimi at identifiable tagged revisions. Repository scripts and CI stay forge-neutral. |
 | Workflow | Spec → Gherkin → failing test → implementation → verification, using the lightweight `tsuri-release-report-v2` contract ([TSURI-014](spec/TSURI-014-release-evidence.md)). |
 | Integration | Public Go library (`analysis`, `format`, `index`, `build`, `publish`, `search`), standalone CLI (`cmd/tsuri`) and Web Worker JS/WASM client (`client/`). |
 | Index generation | `CGO_ENABLED=0`; no Rust library, Pagefind binary, Node runtime or native FFI during indexing. |

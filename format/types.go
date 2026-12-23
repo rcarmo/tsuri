@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/internal/jsonwire"
+	"github.com/rcarmo/tsuri/internal/jsonwire"
 )
 
 const (

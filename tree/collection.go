@@ -5,7 +5,7 @@ import (
 	"math"
 	"strconv"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 type Collection struct {

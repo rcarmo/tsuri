@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // Batch groups mutations into one prepare/publication operation.

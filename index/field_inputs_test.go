@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestEffectiveTitleInputs(t *testing.T) {

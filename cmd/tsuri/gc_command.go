@@ -5,9 +5,9 @@ import (
 	"io"
 	"strconv"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/publish"
+	"github.com/rcarmo/tsuri/state"
 )
 
 func runGC(ctx context.Context, args []string, stdout io.Writer) error {

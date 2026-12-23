@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func copyDifferential[T any](t *testing.T, value T) T {

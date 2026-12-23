@@ -17,9 +17,9 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/internal/clientsrc"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/build"
+	"github.com/rcarmo/tsuri/internal/clientsrc"
 )
 
 // benchProfile is docs/decisions/browser-benchmark.json.

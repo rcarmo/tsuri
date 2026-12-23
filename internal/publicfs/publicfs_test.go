@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func sampleDigest(b byte) format.Digest {

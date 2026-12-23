@@ -21,7 +21,7 @@ Every phase follows spec → Gherkin → failing test → implementation → ver
 - Build every generation deterministically through `tree.Build` over a private record cache, skipping HTML extraction, word analysis, fragment encoding and clean-leaf compression for unchanged pages. Write missing public digests once into a required `--index-dir` (`Options.IndexDir`), sync staged batches once per directory, and copy `--index-dir` to static hosting with an external two-pass sync.
 - Run the shared Go query core as plain synchronous WebAssembly inside a Web Worker. `tinygo -target=wasip1 -buildmode=c-shared -scheduler=none -panic=trap` never imports `poll_oneoff` or suspends inside Go; removing `WebAssembly.Suspending` and `WebAssembly.promising` from `client/src/wasm_exec.js` and `client/src/worker.js` enables Chromium, Firefox and WebKit (desktop and mobile) without JSPI or cross-origin isolation.
 - Hold `CGO_ENABLED=0`, `GOGC=100`, `GOMEMLIMIT=800MiB`, `GOMAXPROCS=2` and `GOFLAGS=-p=1` constant during allocation and latency comparisons; never alter a library caller's global GC settings. Run heavy suites and benchmarks sequentially inside isolated child cgroups (`memory.oom.group=0`) below the 2 GiB workspace limit.
-- Keep module path `gitea.local/rcarmo/tsuri` for Sashimi vendoring.
+- Keep module path `github.com/rcarmo/tsuri` for Sashimi vendoring.
 
 ## Codebase defects and owning phase
 
@@ -146,7 +146,7 @@ Exit: ranking and multi-profile vectors pass in native Go and the browser worker
 
 ### P7 — Vendored integration readiness
 
-- Keep `gitea.local/rcarmo/tsuri` for Sashimi vendoring; drop or test-isolate remaining `fxamacker/cbor/v2` imports once `build/changes.go` and `internal/documentrecord` use the typed/binary cache codec.
+- Keep `github.com/rcarmo/tsuri` for Sashimi vendoring; drop or test-isolate remaining `fxamacker/cbor/v2` imports once `build/changes.go` and `internal/documentrecord` use the typed/binary cache codec.
 - Record the dependency and licence inventory (`NOTICE`, Snowball, TinyGo/Binaryen build-only provenance) and document Sashimi vendoring updates, `--index-dir` configuration and the two-pass `rsync --delete-after` deployment recipe.
 - Trim `AGENTS.md` and `CONTRIBUTING.md` to the P0 workflow and add a short architecture guide for human maintainers.
 

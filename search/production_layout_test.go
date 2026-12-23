@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 // Unlike the small structural fixtures, this exercises production inline/root

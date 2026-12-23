@@ -5,7 +5,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"gitea.local/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/analysis"
 )
 
 // PrefixMode controls automatic prefix expansion for unquoted plain words.

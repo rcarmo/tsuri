@@ -7,7 +7,7 @@ import (
 	"errors"
 	"os"
 
-	"gitea.local/rcarmo/tsuri/internal/dirlock"
+	"github.com/rcarmo/tsuri/internal/dirlock"
 )
 
 func directoryLock(ctx context.Context, file *os.File) (func(), error) {

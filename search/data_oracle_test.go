@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
 )
 
 // Exhaustive rational arithmetic is independent of the sparse sliding window

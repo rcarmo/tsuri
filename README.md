@@ -1,6 +1,6 @@
 # Tsuri 釣り
 
-Tsuri (釣り, “fishing”) is a pure-Go (`CGO_ENABLED=0`) static-site search indexer, Go library and WebAssembly browser client (`gitea.local/rcarmo/tsuri`). It compiles HTML pages or JSON Lines records into content-addressed Format Major 3 trees served from any static filesystem or HTTP host without a query server.
+Tsuri (釣り, “fishing”) is a pure-Go (`CGO_ENABLED=0`) static-site search indexer, Go library and WebAssembly browser client (`github.com/rcarmo/tsuri`). It compiles HTML pages or JSON Lines records into content-addressed Format Major 3 trees served from any static filesystem or HTTP host without a query server.
 
 ## Capabilities
 

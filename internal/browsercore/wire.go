@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"io/fs"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/search"
 )
 
 // ExcerptWindow matches the CLI's excerpt window in words.

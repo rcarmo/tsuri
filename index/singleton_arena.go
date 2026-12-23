@@ -1,8 +1,8 @@
 package index
 
 import (
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/format"
 )
 
 type singletonFields struct {

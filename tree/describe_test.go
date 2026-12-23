@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestDescribeReference(t *testing.T) {

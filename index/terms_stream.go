@@ -8,9 +8,9 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 // TermOccurrence is one analysed occurrence of a document field.

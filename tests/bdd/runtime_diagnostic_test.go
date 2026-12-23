@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/internal/clientsrc"
+	"github.com/rcarmo/tsuri/build"
+	"github.com/rcarmo/tsuri/client"
+	"github.com/rcarmo/tsuri/internal/clientsrc"
 )
 
 // TestRuntimeDiagnostic is opt-in instrumentation, outside benchmark acceptance.

@@ -6,10 +6,10 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 type matchFetchFunc func(context.Context, string, int64) ([]byte, error)

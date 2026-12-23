@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/index"
 )
 
 func TestQueryMixedScorePages(t *testing.T) {

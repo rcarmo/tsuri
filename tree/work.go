@@ -3,7 +3,7 @@ package tree
 import (
 	"context"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // Observer reports successful physical fetches and completed leaf encodings.

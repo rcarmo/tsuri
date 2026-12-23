@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestSnapshotClockAndFailedSameManifestClient(t *testing.T) {

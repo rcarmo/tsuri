@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/state"
 )
 
 // exampleScratch selects disposable storage without invoking repository tools.

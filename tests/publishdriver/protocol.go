@@ -10,10 +10,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/search"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/build"
+	"github.com/rcarmo/tsuri/publish"
+	"github.com/rcarmo/tsuri/search"
 )
 
 type protocolWorld struct {

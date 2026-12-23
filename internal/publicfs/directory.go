@@ -13,8 +13,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/internal/dirlock"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/internal/dirlock"
 )
 
 func invalid(code format.Code, message string) error {

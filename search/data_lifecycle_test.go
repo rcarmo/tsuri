@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/index"
 )
 
 func TestDataNestedOwnership(t *testing.T) {

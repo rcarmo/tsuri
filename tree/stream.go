@@ -6,7 +6,7 @@ import (
 	"sort"
 	"sync"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // ReusePolicy enables skipping leaf assembly and compression when a cut leaf

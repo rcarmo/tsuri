@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 const MaxRecordsBytes = 256 << 20

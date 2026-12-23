@@ -8,9 +8,9 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/state"
 )
 
 func runCheck(ctx context.Context, args []string, stdout io.Writer) error {

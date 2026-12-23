@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // This constructed report tests admission only; it is not an execution receipt.

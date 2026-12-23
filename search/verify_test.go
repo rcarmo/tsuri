@@ -6,9 +6,9 @@ import (
 	"sort"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/tree"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 func installAuditManifest(t testing.TB, f *queryFixture, m format.Manifest) format.FileRef {

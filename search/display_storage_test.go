@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestFieldDisplaySkipsTermAnalysis(t *testing.T) {

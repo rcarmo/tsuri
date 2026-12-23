@@ -9,7 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"gitea.local/rcarmo/tsuri/internal/jsonwire"
+	"github.com/rcarmo/tsuri/internal/jsonwire"
 )
 
 const HeadSchema = "tsuri-head-v1"

@@ -6,7 +6,7 @@ package main
 import (
 	"unsafe"
 
-	"gitea.local/rcarmo/tsuri/internal/browsercore"
+	"github.com/rcarmo/tsuri/internal/browsercore"
 )
 
 var reactor = browsercore.NewReactor(browsercore.BrowserOptions())

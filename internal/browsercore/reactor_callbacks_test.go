@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/search"
 )
 
 func TestReactorClockInterruption(t *testing.T) {

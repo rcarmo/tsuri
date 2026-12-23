@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/clientsrc"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/internal/clientsrc"
 )
 
 func TestMain(m *testing.M) {

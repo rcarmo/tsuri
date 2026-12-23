@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/grapheme"
+	"github.com/rcarmo/tsuri/internal/grapheme"
 	"github.com/rivo/uniseg"
 )
 

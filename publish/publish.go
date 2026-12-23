@@ -12,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/internal/publicfs"
-	"gitea.local/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/build"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/internal/publicfs"
+	"github.com/rcarmo/tsuri/state"
 )
 
 // Options configures local --index-dir publication.

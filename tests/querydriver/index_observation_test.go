@@ -1,8 +1,8 @@
 package querydriver
 
 import (
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/search"
 	"os"
 	"strings"
 	"testing"

@@ -3,7 +3,7 @@
 package portuguese
 
 import (
-	snowballRuntime "gitea.local/rcarmo/tsuri/internal/stem/snowball"
+	snowballRuntime "github.com/rcarmo/tsuri/internal/stem/snowball"
 )
 
 var A_0 = []*snowballRuntime.Among{

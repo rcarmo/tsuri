@@ -8,9 +8,9 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/state"
 )
 
 var fingerprintEncoder refCBOREncoder

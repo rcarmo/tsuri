@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/analysis"
 )
 
 func TestReferenceCorpusFeature(t *testing.T) {

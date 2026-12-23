@@ -3,7 +3,7 @@ package tree
 import (
 	"context"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // cutAudit delays checking an item's boundary until its successor supplies the

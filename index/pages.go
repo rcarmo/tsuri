@@ -6,8 +6,8 @@ import (
 	"slices"
 	"sort"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 // PageInput supplies one live document's metadata for ProfileIndex columns and PageLeaf.

@@ -5,9 +5,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"gitea.local/rcarmo/tsuri/internal/stem/english"
-	"gitea.local/rcarmo/tsuri/internal/stem/portuguese"
-	"gitea.local/rcarmo/tsuri/internal/stem/snowball"
+	"github.com/rcarmo/tsuri/internal/stem/english"
+	"github.com/rcarmo/tsuri/internal/stem/portuguese"
+	"github.com/rcarmo/tsuri/internal/stem/snowball"
 )
 
 // Profile names. ProfileUnknown disables stemming.

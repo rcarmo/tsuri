@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func streamItems(items []Item) func() (Item, bool, error) {

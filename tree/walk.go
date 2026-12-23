@@ -3,7 +3,7 @@ package tree
 import (
 	"context"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // Walk visits rows in order from an optional inclusive lower bound. Returning

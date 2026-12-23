@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"reflect"
 
-	"gitea.local/rcarmo/tsuri/analysis"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/analysis"
 )
 
 type reviewedSpan struct {

@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/clientsrc"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/internal/clientsrc"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 func TestMain(m *testing.M) {

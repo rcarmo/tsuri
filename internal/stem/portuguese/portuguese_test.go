@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/internal/stem/snowball"
+	"github.com/rcarmo/tsuri/internal/stem/snowball"
 )
 
 func TestReviewedSnowballPortugueseVectors(t *testing.T) {

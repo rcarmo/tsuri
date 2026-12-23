@@ -16,8 +16,8 @@ import (
 	"strings"
 	"sync"
 
-	"gitea.local/rcarmo/tsuri/format"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/format"
 )
 
 type codecCase struct {

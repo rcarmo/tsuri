@@ -6,8 +6,8 @@ import (
 	"slices"
 	"sort"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 // FilterDocument is an assigned document's filter field/value sets.

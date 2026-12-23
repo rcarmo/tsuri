@@ -8,7 +8,7 @@ export const gateTests:Record<string,{pkg:string;names:string[]}[]>={
 
 export function checkGateEvents(scope:string,raw:string){
  const required=gateTests[scope];if(!required)throw Error('unknown gate '+scope);
- const packages=new Map(required.map(p=>['gitea.local/rcarmo/tsuri/'+p.pkg.slice(2),p.names]));
+ const packages=new Map(required.map(p=>['github.com/rcarmo/tsuri/'+p.pkg.slice(2),p.names]));
  const started=new Set<string>(),passed=new Set<string>(),finished=new Set<string>();
  const browserOutput=new Map<string,string>();
  for(const line of raw.split('\n').filter(Boolean)){

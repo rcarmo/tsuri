@@ -22,17 +22,17 @@ import (
 	"sync/atomic"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/format"
-	layoutformat "gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/publish"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/state"
-	"gitea.local/rcarmo/tsuri/web"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/build"
+	"github.com/rcarmo/tsuri/client"
+	"github.com/rcarmo/tsuri/format"
+	layoutformat "github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/publish"
+	"github.com/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/web"
 )
 
 // stepState records the first failure of a Given or When step; Then

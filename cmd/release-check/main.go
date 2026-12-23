@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"gitea.local/rcarmo/tsuri/internal/evidence"
+	"github.com/rcarmo/tsuri/internal/evidence"
 )
 
 func main() {

@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestPageURLPathRoundTrip(t *testing.T) {

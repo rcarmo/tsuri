@@ -10,9 +10,9 @@ import (
 	"os"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/client"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/client"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
 )
 
 type browserGeneration struct {

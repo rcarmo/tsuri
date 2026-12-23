@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/index"
 )
 
 type concurrentFixtureFetcher struct {

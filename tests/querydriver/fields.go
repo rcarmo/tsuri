@@ -5,15 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/tree"
 	"reflect"
 	"slices"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/index"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/index"
 )
 
 type plainFieldWorld struct {

@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/internal/refcorpus"
+	"github.com/rcarmo/tsuri/internal/refcorpus"
 )
 
 func main() {

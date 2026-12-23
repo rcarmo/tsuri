@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"strconv"
 
-	"gitea.local/rcarmo/tsuri/client"
+	"github.com/rcarmo/tsuri/client"
 )
 
 // benchmarkIsolation accepts only an explicit diagnostic opt-out.

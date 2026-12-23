@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
 )
 
 func dataReference(t testing.TB, f *queryFixture) ResultReference {

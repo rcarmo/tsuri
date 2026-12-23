@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/search"
 )
 
 func TestSurfaceReviewedMismatches(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 )
 
 func event(action, test string) string {
-	raw, _ := json.Marshal(map[string]string{"Action": action, "Package": "gitea.local/rcarmo/tsuri/tree", "Test": test})
+	raw, _ := json.Marshal(map[string]string{"Action": action, "Package": "github.com/rcarmo/tsuri/tree", "Test": test})
 	return string(raw) + "\n"
 }
 

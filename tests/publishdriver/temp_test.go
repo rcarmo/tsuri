@@ -3,7 +3,7 @@ package publishdriver
 import (
 	"errors"
 	"fmt"
-	"gitea.local/rcarmo/tsuri/internal/clientsrc"
+	"github.com/rcarmo/tsuri/internal/clientsrc"
 	"os"
 	"os/exec"
 	"path/filepath"

@@ -6,8 +6,8 @@ import (
 	"math"
 	"reflect"
 
-	"gitea.local/rcarmo/tsuri/state"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/state"
 )
 
 type world struct {

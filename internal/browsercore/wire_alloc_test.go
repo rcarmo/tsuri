@@ -3,7 +3,7 @@ package browsercore
 import (
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/search"
 )
 
 func TestQueryWireReferenceIsolation(t *testing.T) {

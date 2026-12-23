@@ -11,9 +11,9 @@ import (
 	"reflect"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/internal/evidence"
-	"gitea.local/rcarmo/tsuri/internal/specseed"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/internal/evidence"
+	"github.com/rcarmo/tsuri/internal/specseed"
 )
 
 type releaseWorld struct {

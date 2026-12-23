@@ -15,7 +15,7 @@ import (
 )
 
 // Module is the module path.
-const Module = "gitea.local/rcarmo/tsuri"
+const Module = "github.com/rcarmo/tsuri"
 
 // Files lists, relative to root and sorted, every input of the client
 // build: the module's Go files used by the core and asset builder for

@@ -3,7 +3,7 @@ package search
 import (
 	"unsafe"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func sliceBytes[T any](v []T) int64 { var item T; return int64(cap(v)) * int64(unsafe.Sizeof(item)) }

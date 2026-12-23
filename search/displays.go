@@ -3,8 +3,8 @@ package search
 import (
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/format"
 )
 
 // FieldDisplay uses plain text and display-token coordinates local to one field.

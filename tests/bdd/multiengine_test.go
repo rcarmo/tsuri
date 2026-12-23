@@ -12,11 +12,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
-	"gitea.local/rcarmo/tsuri/internal/browsercore"
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
+	"github.com/rcarmo/tsuri/internal/browsercore"
+	"github.com/rcarmo/tsuri/search"
 )
 
 // TestMultiEngineSearch exercises the ordinary assets in installed engines.

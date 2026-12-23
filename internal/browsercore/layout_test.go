@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	layout "gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/index"
 	"github.com/cucumber/godog"
+	"github.com/rcarmo/tsuri/analysis"
+	layout "github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/index"
 )
 
 func layoutFixture(t reactorTB) map[string][]byte {

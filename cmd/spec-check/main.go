@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"gitea.local/rcarmo/tsuri/internal/specseed"
+	"github.com/rcarmo/tsuri/internal/specseed"
 )
 
 func main() {

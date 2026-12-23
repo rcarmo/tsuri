@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/analysis"
 )
 
 func TestPageFieldsDeterminismAndIndependentRevisions(t *testing.T) {

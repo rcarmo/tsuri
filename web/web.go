@@ -5,7 +5,7 @@ package web
 
 import (
 	"errors"
-	"gitea.local/rcarmo/tsuri/client"
+	"github.com/rcarmo/tsuri/client"
 	"io/fs"
 	"net/http"
 	"os"

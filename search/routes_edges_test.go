@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 func TestRouteAllPublicRoles(t *testing.T) {

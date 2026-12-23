@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 const (

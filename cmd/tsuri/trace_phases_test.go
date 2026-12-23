@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/search"
 )
 
 func TestSearchTracePartitionsReaderPhases(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 const recordsMagic = "TSRC\x03\x01"

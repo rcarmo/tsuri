@@ -24,11 +24,11 @@ import (
 
 	"github.com/cucumber/godog"
 
-	"gitea.local/rcarmo/tsuri/build"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/state"
-	"gitea.local/rcarmo/tsuri/web"
+	"github.com/rcarmo/tsuri/build"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/state"
+	"github.com/rcarmo/tsuri/web"
 )
 
 // binaries holds the CLI and embedding example, built once per run with
@@ -775,7 +775,7 @@ func (w *cliWorld) noConsumerImports() error {
 		return err
 	}
 	for _, p := range direct {
-		if strings.Contains(strings.SplitN(p, "/", 2)[0], ".") && !strings.HasPrefix(p, "gitea.local/rcarmo/tsuri/") {
+		if strings.Contains(strings.SplitN(p, "/", 2)[0], ".") && !strings.HasPrefix(p, "github.com/rcarmo/tsuri/") {
 			return fmt.Errorf("A-SC020-004 the example imports %s", p)
 		}
 	}
@@ -785,7 +785,7 @@ func (w *cliWorld) noConsumerImports() error {
 	}
 	for _, d := range deps {
 		pkg, mod, _ := strings.Cut(d, "@")
-		if mod != "gitea.local/rcarmo/tsuri" && !mods[mod] {
+		if mod != "github.com/rcarmo/tsuri" && !mods[mod] {
 			return fmt.Errorf("A-SC020-004 %s comes from undeclared module %q", pkg, mod)
 		}
 	}

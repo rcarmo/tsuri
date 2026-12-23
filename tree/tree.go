@@ -7,7 +7,7 @@ import (
 	"slices"
 	"sort"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 type Fetch func(context.Context, format.Descriptor) ([]byte, error)

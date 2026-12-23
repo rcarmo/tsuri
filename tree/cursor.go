@@ -3,7 +3,7 @@ package tree
 import (
 	"sort"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 type frame struct {

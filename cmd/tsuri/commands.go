@@ -17,10 +17,10 @@ import (
 	"strings"
 	"time"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
-	"gitea.local/rcarmo/tsuri/web"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/web"
 )
 
 // version is the CLI version, set at release time with -ldflags.

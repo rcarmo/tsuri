@@ -10,7 +10,7 @@ import (
 	"path"
 	"path/filepath"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 type outputFile struct {

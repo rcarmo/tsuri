@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	"gitea.local/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/analysis"
 )
 
 func putStr(b []byte, s string) []byte {

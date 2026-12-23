@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestPostingSingletonOwnership(t *testing.T) {

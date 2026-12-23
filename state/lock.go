@@ -3,7 +3,7 @@ package state
 import (
 	"context"
 	"errors"
-	"gitea.local/rcarmo/tsuri/internal/dirlock"
+	"github.com/rcarmo/tsuri/internal/dirlock"
 	"os"
 	"path/filepath"
 )

@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/internal/specseed"
+	"github.com/rcarmo/tsuri/internal/specseed"
 )
 
 const ReleaseSchema = "tsuri-release-report-v2"

@@ -19,8 +19,8 @@ import (
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 
-	"gitea.local/rcarmo/tsuri/analysis"
-	"gitea.local/rcarmo/tsuri/build"
+	"github.com/rcarmo/tsuri/analysis"
+	"github.com/rcarmo/tsuri/build"
 )
 
 // maxPage is the largest page a site scan reads (TSURI-001.3).

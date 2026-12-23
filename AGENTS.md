@@ -1,6 +1,6 @@
 # Repository guide for agents
 
-Tsuri is a standalone Go indexing library, CLI and WebAssembly browser search engine (`gitea.local/rcarmo/tsuri`, Format Major 3). Read the relevant contract before editing.
+Tsuri is a standalone Go indexing library, CLI and WebAssembly browser search engine (`github.com/rcarmo/tsuri`, Format Major 3). Read the relevant contract before editing.
 
 ## Reference map
 

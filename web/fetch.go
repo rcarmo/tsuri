@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"strings"
 
-	"gitea.local/rcarmo/tsuri/format"
-	"gitea.local/rcarmo/tsuri/search"
+	"github.com/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/search"
 )
 
 // Fetcher is a search.Fetcher over HTTP GET of Base plus the path

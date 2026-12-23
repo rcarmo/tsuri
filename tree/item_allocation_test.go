@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/format"
+	"github.com/rcarmo/tsuri/format"
 )
 
 func TestItemTypedValidationAllocations(t *testing.T) {

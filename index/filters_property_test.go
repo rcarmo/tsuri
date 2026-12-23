@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"gitea.local/rcarmo/tsuri/tree"
+	"github.com/rcarmo/tsuri/tree"
 )
 
 type expectedMembership struct {

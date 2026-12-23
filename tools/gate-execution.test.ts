@@ -15,7 +15,7 @@ test('differential gate selects canonical named matching and reviewed browser te
 function events(scope:string){
  const out:any[]=[];
  for(const {pkg,names} of gateTests[scope]){
-  const Package='gitea.local/rcarmo/tsuri/'+pkg.slice(2);
+  const Package='github.com/rcarmo/tsuri/'+pkg.slice(2);
   out.push({Package,Action:'start'});
   for(const Test of names){out.push({Package,Test,Action:'run'});if(scope==='differential-browser')for(const engine of ['chromium','firefox','webkit'])out.push({Package,Test,Action:'output',Output:JSON.stringify({engine,ok:true})+'\n'});out.push({Package,Test,Action:'pass'})}
   out.push({Package,Action:'pass'});
