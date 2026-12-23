@@ -1,6 +1,6 @@
 {
   "schema": "tsuri-client-provenance-v3",
-  "build_id": "aa44d3f866c1e6d6",
+  "build_id": "21d045511bfd770a",
   "runtime": "tinygo-wasip1",
   "go": "go1.27.5",
   "go_experiment": "nojsonv2",
@@ -29,14 +29,14 @@
     "-o",
     "core.wasm"
   ],
-  "sources": "4fa226a064d4614e11a842197b21dfdaa34ec475629d8b8b44ef2d64a3c3a5a4",
+  "sources": "d26f214159150b22716e38eb8caa75d46e4f3bb6d0e09d88b3074cbdc30bf2ae",
   "assets": {
     "core.wasm": {
-      "digest": "404d0e5b1b25fe043e73025d319c26dabe03fe7db154450f06f05fba246635cd",
-      "size": 763614
+      "digest": "a84c7e54e49f8402251452111c532d23949aaec796064b20f1e407c4cf3ef94b",
+      "size": 764694
     },
     "tsuri.js": {
-      "digest": "02d47b575460dcdf12320b0d3231dbb39210c6432f947300bb258867ca57edb2",
+      "digest": "6118e6fb0b45b4b4cbfc2a71adbfce899f665e924f0db5cdff886e116deb8d51",
       "size": 13368
     },
     "wasm_exec.js": {
