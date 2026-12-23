@@ -327,7 +327,7 @@ func (c *QueryCursor) materialise(ctx context.Context, ids []uint32, selected []
 			scratch = max(scratch, count)
 		}
 	}
-	storage := textResultStorage{locations: make([]FieldLocation, locations), positions: make([]uint32, positions), weights: make([]float64, positions), hits: make([]occurrence, 0, scratch)}
+	storage := newTextResultStorage(locations, positions, scratch)
 	for i, doc := range selected {
 		if err := q.guard(ctx); err != nil {
 			return Response{}, err
@@ -342,14 +342,64 @@ func (c *QueryCursor) materialise(ctx context.Context, ids []uint32, selected []
 	return response, nil
 }
 
+const (
+	resultSlabPositions = 4096
+	resultSlabLocations = 1024
+)
+
 type textResultStorage struct {
-	locations []FieldLocation
-	positions []uint32
-	weights   []float64
-	hits      []occurrence
+	remLocations int
+	remPositions int
+	locations    []FieldLocation
+	positions    []uint32
+	weights      []float64
+	hits         []occurrence
+}
+
+func newTextResultStorage(locations, positions, scratch int) textResultStorage {
+	locInit := min(locations, resultSlabLocations)
+	posInit := min(positions, resultSlabPositions)
+	var locBuf []FieldLocation
+	if locInit > 0 {
+		locBuf = make([]FieldLocation, locInit)
+	}
+	var posBuf []uint32
+	var wgtBuf []float64
+	if posInit > 0 {
+		posBuf = make([]uint32, posInit)
+		wgtBuf = make([]float64, posInit)
+	}
+	return textResultStorage{
+		remLocations: locations - locInit,
+		remPositions: positions - posInit,
+		locations:    locBuf,
+		positions:    posBuf,
+		weights:      wgtBuf,
+		hits:         make([]occurrence, 0, scratch),
+	}
+}
+
+func (s *textResultStorage) takeLocations(n int) []FieldLocation {
+	if n == 0 {
+		return nil
+	}
+	if len(s.locations) < n {
+		chunk := min(max(s.remLocations, n), max(n, resultSlabLocations))
+		s.locations = make([]FieldLocation, chunk)
+		s.remLocations = max(0, s.remLocations-chunk)
+	}
+	out := s.locations[:n:n]
+	s.locations = s.locations[n:]
+	return out
 }
 
 func (s *textResultStorage) take(n int) ([]uint32, []float64) {
+	if len(s.positions) < n {
+		chunk := min(max(s.remPositions, n), max(n, resultSlabPositions))
+		s.positions = make([]uint32, chunk)
+		s.weights = make([]float64, chunk)
+		s.remPositions = max(0, s.remPositions-chunk)
+	}
 	p, w := s.positions[:n:n], s.weights[:n:n]
 	s.positions, s.weights = s.positions[n:], s.weights[n:]
 	return p, w
@@ -368,9 +418,14 @@ func resultFieldSize(clauses []queryClause, field int, id uint32) int {
 func materialiseTextResult(ctx context.Context, q *objectRequest, profile string, fields []queryField, pages []format.Page, clauses []queryClause, order []int, doc rankedDocument, storage *textResultStorage) (Result, int, error) {
 	page, _ := format.PageInExpanded(pages, doc.id)
 	result := Result{DocID: doc.id, Score: doc.score, profile: profile, generation: q.generation}
-	if len(storage.locations) != 0 {
-		result.Locations = storage.locations[:0]
+	fieldCount := 0
+	for _, field := range order {
+		if resultFieldSize(clauses, field, doc.id) > 0 {
+			fieldCount++
+		}
 	}
+	locs := storage.takeLocations(fieldCount)
+	locIdx := 0
 	total := 0
 	for _, field := range order {
 		if err := q.guard(ctx); err != nil {
@@ -424,9 +479,8 @@ func materialiseTextResult(ctx context.Context, q *objectRequest, profile string
 			location.Positions[i] = hit.position
 			location.Weights[i] = hit.value
 		}
-		storage.locations[0] = location
-		storage.locations = storage.locations[1:]
-		result.Locations = result.Locations[:len(result.Locations)+1]
+		locs[locIdx] = location
+		locIdx++
 		if location.Field == "body" {
 			result.Positions, result.Weights = storage.take(n)
 			copy(result.Positions, location.Positions)
@@ -434,6 +488,8 @@ func materialiseTextResult(ctx context.Context, q *objectRequest, profile string
 		}
 		total += n
 	}
-	result.Locations = result.Locations[:len(result.Locations):len(result.Locations)]
+	if locs != nil {
+		result.Locations = locs[:locIdx:locIdx]
+	}
 	return result, total, nil
 }

@@ -500,6 +500,23 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 				pspan := routeSpan{}
 				if len(c.phraseFilterIDs) > 0 {
 					pspan.IDs = c.phraseFilterIDs
+				} else if len(term.Body.SummaryPrimary) > 0 {
+					var weightSum uint64
+					for i, pw := range term.Body.SummaryPrimary {
+						weightSum += uint64(pw)
+						if i < len(term.Body.SummaryVariant) {
+							weightSum += uint64(term.Body.SummaryVariant[i])
+						}
+					}
+					unitWeight := uint64(BodyWeight)
+					if c.fieldIndex == 1 {
+						unitWeight = 2 * uint64(BodyWeight)
+					}
+					if est := int(weightSum / unitWeight); est > int(term.DF) {
+						c.units[c.word].occurrences = slices.Grow(c.units[c.word].occurrences, est)
+					} else if term.DF > 0 {
+						c.units[c.word].occurrences = slices.Grow(c.units[c.word].occurrences, int(term.DF))
+					}
 				}
 				route, err := newRoute(ctx, c.q, tree.Collection{Role: format.RolePostings, Context: c.context(term.Key)}, term.Body.Root, pspan)
 				if err != nil {

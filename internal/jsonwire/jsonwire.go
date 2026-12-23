@@ -81,6 +81,16 @@ func AppendFloat(dst []byte, f float64) ([]byte, error) {
 	if math.IsNaN(f) || math.IsInf(f, 0) {
 		return dst, errors.New("unsupported float value")
 	}
+	if !math.Signbit(f) && f <= float64(1<<31-1) {
+		if u := uint32(f); float64(u) == f {
+			return strconv.AppendUint(dst, uint64(u), 10), nil
+		}
+		if f2 := f * 2; float64(uint32(f2)) == f2 {
+			u2 := uint32(f2)
+			dst = strconv.AppendUint(dst, uint64(u2>>1), 10)
+			return append(dst, '.', '5'), nil
+		}
+	}
 	abs := math.Abs(f)
 	verb := byte('f')
 	if abs != 0 && (abs < 1e-6 || abs >= 1e21) {

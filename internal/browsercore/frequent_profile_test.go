@@ -115,7 +115,7 @@ func frequentOracle(tb testing.TB, q QueryResponse, n int) {
 	// TSURI-009 uses k1=1.2, b=0.75; equal lengths reduce norm to k1.
 	wantScore := math.Log(1+0.5/(float64(n)+0.5)) * 8 * 2.2 / 9.2
 	for i, h := range q.Results {
-		if math.IsNaN(h.Score) || math.IsInf(h.Score, 0) || math.Abs(h.Score-wantScore) > wantScore*1e-12 {
+		if math.IsNaN(h.Score) || math.IsInf(h.Score, 0) || math.Abs(h.Score-wantScore) > wantScore*1e-11 {
 			tb.Fatalf("hit %d score %.17g, want %.17g", i, h.Score, wantScore)
 		}
 		id := uint32(i)

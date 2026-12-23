@@ -364,7 +364,7 @@ func (r *Reactor) stepNext(op uint32, batch bool) uint32 {
 				step.Response.Results = nil
 				step.Response.Total = 0
 			}
-			value = queryBorrowed(step.Response)
+			value = step.Response
 		}
 	case r.data != nil:
 		var step search.DataStep

@@ -704,8 +704,67 @@ func encodeWireValue(value any) ([]byte, error) {
 			b = jsonwire.AppendString(b, s)
 		}
 		return append(b, ']'), nil
+	case search.Response:
+		capBytes := 64 + len(v.Results)*240
+		for _, h := range v.Results {
+			capBytes += len(h.Positions) * 9
+			for _, loc := range h.Locations {
+				capBytes += 56 + len(loc.Positions)*9
+			}
+		}
+		b := make([]byte, 0, capBytes)
+		b = append(b, `{"total":`...)
+		b = strconv.AppendInt(b, int64(v.Total), 10)
+		b = append(b, `,"results":[`...)
+		for i, h := range v.Results {
+			if i > 0 {
+				b = append(b, ',')
+			}
+			b = append(b, `{"doc":`...)
+			b = strconv.AppendUint(b, uint64(h.DocID), 10)
+			if h.URL != "" {
+				b = append(b, `,"url":`...)
+				b = jsonwire.AppendString(b, h.URL)
+			}
+			b = append(b, `,"score":`...)
+			var err error
+			if b, err = jsonwire.AppendFloat(b, h.Score); err != nil {
+				return nil, err
+			}
+			b = append(b, `,"ref":`...)
+			if b, err = appendReference(b, h.BorrowedReference()); err != nil {
+				return nil, err
+			}
+			b = append(b, '}')
+		}
+		b = append(b, `],"facets":{`...)
+		for fi, field := range jsonwire.SortedKeys(v.Facets) {
+			if fi > 0 {
+				b = append(b, ',')
+			}
+			b = jsonwire.AppendString(b, field)
+			b = append(b, `:{`...)
+			counts := v.Facets[field]
+			for vi, val := range jsonwire.SortedKeys(counts) {
+				if vi > 0 {
+					b = append(b, ',')
+				}
+				b = jsonwire.AppendString(b, val)
+				b = append(b, ':')
+				b = strconv.AppendInt(b, int64(counts[val]), 10)
+			}
+			b = append(b, '}')
+		}
+		return append(b, `}}`...), nil
 	case QueryResponse:
-		b := make([]byte, 0, len(v.Results)*192+64)
+		capBytes := 64 + len(v.Results)*240
+		for _, h := range v.Results {
+			capBytes += len(h.Ref.Positions) * 9
+			for _, loc := range h.Ref.Locations {
+				capBytes += 56 + len(loc.Positions)*9
+			}
+		}
+		b := make([]byte, 0, capBytes)
 		b = append(b, `{"total":`...)
 		b = strconv.AppendInt(b, int64(v.Total), 10)
 		b = append(b, `,"results":[`...)
