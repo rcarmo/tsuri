@@ -58,6 +58,8 @@ In Pagefind, inserting three words into one English page shifted the cumulative 
 
 ## Cold and warm browser query transfer and latency
 
+For phase-by-phase Chromium, Firefox and WebKit loopback and simulated-WAN (`25 ms` RTT, `20 Mbps`) waterfalls covering engine load, search latency, request pipelining and snippet retrieval, see [browser-performance-comparison.md](browser-performance-comparison.md).
+
 Cold request and byte counts include opening the index, executing the English query and resolving `data()` on up to 10 results, excluding static client JS/WASM files:
 
 | Query class (up to 10 `data()` snippets) | Pagefind v1.5.2 (`2,500` × `833`w pages, `2.08M` words) | Tsuri `2f6c2ee` (`R10k`: `10,000` × `1,988`w pages, `19.88M` words) | Tsuri `R10k` Chromium cold / warm p50 (`WASM` peak) |

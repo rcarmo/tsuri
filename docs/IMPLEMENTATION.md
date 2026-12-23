@@ -164,3 +164,15 @@ P0 (gates & primitive tests)
                           └─▶ P6 (search.Run, zero-fetch URL ties & multi-profile merge)
                                └─▶ P7 (vendored integration & release verification)
 ```
+
+## Follow-on phase: P9 — Browser bootstrap, pipelining and phrase latency
+
+Measured head-to-head against Pagefind v1.5.2 across Chromium, Firefox and WebKit on loopback and simulated WAN (`25 ms` RTT, `20 Mbps`; see [docs/decisions/browser-performance-comparison.md](decisions/browser-performance-comparison.md)). P0–P8 are complete; P9 targets the remaining cold WAN waterfall and stopword-leading phrase gaps:
+
+- `P9.1` Bootstrap wave collapse and Worker-side WASM compilation: inline `wasm_exec.js` into `worker.js`, declare verified client asset refs in `head.json` so `bootstrap.js` prefetches `tsuri.js`, `worker.js`, `core.wasm`, `Manifest` and the active `ProfileIndex` together in Wave 2 (`[1, 1, 5]` → `[1, 4]`), and move `core.wasm` SHA-256 + `WebAssembly.compile` off the main thread into the Worker.
+- `P9.2` `core.wasm` size reduction (`367.3 KiB` → `≤ 220 KiB` gzip): replace reflection-based `encoding/json` in `internal/browsercore` with a reflection-free wire codec and replace oversized Unicode tables in the WASM build with compact generated UAX #29 word-break tables verified differentially against `uniseg`.
+- `P9.3` Single-wave snippet retrieval and Worker concurrency `16`: resolve `PageLeaf` descriptors for the returned top-`K` page inside `QueryCursor` alongside `posJobs` so `ResultReference` includes verified `Fragment` descriptors and `dataBatch` fetches all 10 fragments in one parallel wave (`[7, 10]` → `[10]`), and raise `MAX_CONCURRENCY` in `client/src/worker.js` from `8` to `16`.
+- `P9.4` Parallel `selection` batching and single-level `Terms` routing: run `FilterLeaf` / `SortLeaf` cursors concurrently with `activeMatchers` using deduplicated `Needs []Need` batches instead of serial `enqueueSingleNeed` steps (`filtered_sort` `15` waves → `2` waves), and keep `Terms.Level == 1` on `R10k` to drop the `KindNode` hop.
+- `P9.5` Minimum-`DF` phrase evaluation: load `TermLeaf` metadata for all words of a phrase in one parallel wave, evaluate the lowest-`DF` word first to populate `phraseFilterIDs`, and route remaining phrase words with `routeSpan{IDs: phraseFilterIDs}` (`110 ms` → `< 5 ms` warm on stopword-leading phrases such as `"the peend"`).
+
+Exit: cold WAN (`25 ms` RTT, `20 Mbps`) end-to-end `boot + search + 10 snippets` beats or matches Pagefind across all six query classes (`≤ 450 ms` on `R1k`), warm `exact_phrase` p50 `≤ 10 ms`, `dataBatch` executes in `1` HTTP wave, and `make verify` + `make check-browser` pass across Chromium, Firefox and WebKit.

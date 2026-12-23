@@ -10,7 +10,7 @@ Tsuri (釣り, “fishing”) is a pure-Go (`CGO_ENABLED=0`) static-site search 
 - Parallel fetch stages: prefetches `Manifest` and active `ProfileIndex` objects in parallel, batches concurrent tree-leaf and overflow-chunk reads (`Needs []Need`), breaks equal-score ties by canonical URL with zero extra fetches and merges multi-profile (`en`/`pt`) rankings by normalised score.
 - Atomic local publication and two-pass remote sync: requires an explicit `--index-dir` (relative URLs, mountable at any path prefix), commits `head.json` last under a 3-state journal and pairs with two-pass `rsync --delete-after` for static hosts.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for package boundaries, Sashimi vendoring steps and deployment recipes, [docs/SPEC.md](docs/SPEC.md) for normative requirements, [docs/decisions/resource-budgets.md](docs/decisions/resource-budgets.md) for ratified `R10k` measurements, and [docs/decisions/pagefind-comparison.md](docs/decisions/pagefind-comparison.md) for the measured comparison with Pagefind v1.5.2.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for package boundaries, Sashimi vendoring steps and deployment recipes, [docs/SPEC.md](docs/SPEC.md) for normative requirements, [docs/decisions/resource-budgets.md](docs/decisions/resource-budgets.md) for ratified `R10k` measurements, [docs/decisions/pagefind-comparison.md](docs/decisions/pagefind-comparison.md) for the build/storage comparison with Pagefind v1.5.2, and [docs/decisions/browser-performance-comparison.md](docs/decisions/browser-performance-comparison.md) for the multi-browser waterfall analysis.
 
 ## Build and test
 
