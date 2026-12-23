@@ -437,11 +437,17 @@ func (t *text) finish(out *Extraction) {
 	out.Anchors = []Anchor{}
 	count, eligible := 0, false
 	for _, r := range t.runes {
-		if r == ' ' {
+		if r == ' ' || IsCJKDelimiter(r) {
 			if eligible {
 				count++
 			}
 			eligible = false
+		} else if IsCJKRune(r) {
+			if eligible {
+				count++
+				eligible = false
+			}
+			count++
 		} else if !eligible && isTokenRune(r) {
 			eligible = true
 		}
@@ -456,13 +462,29 @@ func (t *text) finish(out *Extraction) {
 	}
 	byteOffset := 0
 	for i := 0; i < len(t.runes); {
-		if t.runes[i] == ' ' {
+		r := t.runes[i]
+		if r == ' ' || IsCJKDelimiter(r) {
+			byteOffset += utf8.RuneLen(r)
 			i++
-			byteOffset++
+			continue
+		}
+		if IsCJKRune(r) {
+			j := i + 1
+			endByte := byteOffset + utf8.RuneLen(r)
+			for j < len(t.runes) && unicode.IsMark(t.runes[j]) {
+				endByte += utf8.RuneLen(t.runes[j])
+				j++
+			}
+			weight, origin := t.styles[i].unpack()
+			out.Tokens = append(out.Tokens, Token{Text: out.DisplayText[byteOffset:endByte], Start: uint32(byteOffset), End: uint32(endByte), Position: uint32(len(out.Tokens)), Weight: weight, Origin: origin})
+			if len(t.anchors) > 0 {
+				tokenStarts = append(tokenStarts, i)
+			}
+			i, byteOffset = j, endByte
 			continue
 		}
 		j, first, endByte := i, -1, byteOffset
-		for j < len(t.runes) && t.runes[j] != ' ' {
+		for j < len(t.runes) && t.runes[j] != ' ' && !IsCJKDelimiter(t.runes[j]) && !IsCJKRune(t.runes[j]) {
 			if first < 0 && isTokenRune(t.runes[j]) {
 				first = j
 			}

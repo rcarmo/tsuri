@@ -13,14 +13,15 @@ Embedded and generated third-party code in this repository:
 
 Snowball v3.0.0
 https://github.com/snowballstem/snowball/tree/v3.0.0
-internal/stem/snowball (runtime, copied unchanged) and internal/stem/english,
-internal/stem/portuguese (generated from english.sbl and portuguese.sbl).
+internal/stem/snowball (runtime, copied unchanged) and internal/stem/{english,
+portuguese,german,spanish,french,italian,dutch,swedish,norwegian,danish,finnish}
+(generated from the corresponding Snowball v3.0.0 .sbl algorithms).
 BSD-3-Clause licence: internal/stem/COPYING.snowball.
 Provenance: internal/stem/README.md.
 
-snowball-data, commit a0ec0d0a2839ec885878868de20fcb63209d92b0
+snowball-data, commits a0ec0d0a2839ec885878868de20fcb63209d92b0 and 381b447563f9bef87b218ebbedde3159afdc3032
 https://github.com/snowballstem/snowball-data
-testdata/snowball/*.sample.txt (samples of english and portuguese voc.txt and
+testdata/snowball/*.sample.txt (samples of the 11 bundled Snowball voc.txt and
 output.txt, test fixtures only).
 BSD-3-Clause licence: testdata/snowball/COPYING.
 

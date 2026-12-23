@@ -44,7 +44,7 @@ func TestFieldDisplaySkipsTermAnalysis(t *testing.T) {
 func TestFieldDisplayReviewedVectors(t *testing.T) {
 	f := &format.Fragment{URL: "/a", Title: "café 東京 <b> 🦀", Meta: []format.Meta{{Key: "description", Value: "heron marsh"}}}
 	// Literal markup remains text; coordinates are bytes, not UTF-16 offsets.
-	r := Result{Locations: []FieldLocation{{Field: "meta:description", WordCount: 2, Positions: []uint32{1}, Weights: []float64{24}}, {Field: "title", WordCount: 4, Positions: []uint32{0, 1, 2, 3}, Weights: []float64{48, 48, 48, 48}}}}
+	r := Result{Locations: []FieldLocation{{Field: "meta:description", WordCount: 2, Positions: []uint32{1}, Weights: []float64{24}}, {Field: "title", WordCount: 5, Positions: []uint32{0, 1, 2, 3, 4}, Weights: []float64{48, 48, 48, 48, 48}}}}
 	got, err := FieldDisplays(f, r.Locations, "en")
 	if err != nil {
 		t.Fatal(err)
@@ -52,7 +52,7 @@ func TestFieldDisplayReviewedVectors(t *testing.T) {
 	if len(got) != 2 || got[0].Text != "heron marsh" || got[1].Text != f.Title {
 		t.Fatalf("A-SC029-065 displays%+v", got)
 	}
-	for i, want := range []struct{ start, length uint32 }{{0, 5}, {6, 6}, {13, 3}, {17, 4}} {
+	for i, want := range []struct{ start, length uint32 }{{0, 5}, {6, 3}, {9, 3}, {13, 3}, {17, 4}} {
 		span := got[1].Spans[i]
 		if span.Start != want.start || span.End != want.start+want.length {
 			t.Fatalf("A-SC029-065 Unicode span%d:%+v", i, span)
@@ -72,7 +72,7 @@ func TestFieldDisplayReviewedVectors(t *testing.T) {
 			case "missing":
 				frag.Meta = nil
 			case "position":
-				bad.Locations[1].Positions = []uint32{4}
+				bad.Locations[1].Positions = []uint32{5}
 				bad.Locations[1].Weights = []float64{48}
 			case "order":
 				bad.Locations[1].Field = "body"

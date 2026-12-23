@@ -29,8 +29,8 @@ func TestAnalyseTextLocalCoordinates(t *testing.T) {
 			[]Token{{Text: "<b>Herons</b>", Start: 0, End: 13, Position: 0, Weight: 48, Origin: "body"}, {Text: "🙂", Start: 14, End: 18, Position: 1, Weight: 48, Origin: "body"}},
 			[]Term{{Key: "bheronsb", Surface: "bheronsb", Position: 0, Weight: 48, Origin: "body", Kind: KindWord}, {Key: "heron", Surface: "herons", Position: 0, Weight: 48, Origin: "body", Kind: KindCompound}, {Key: "🙂", Surface: "🙂", Position: 1, Weight: 48, Origin: "body", Kind: KindEmoji}}},
 		{"re\u0301sume\u0301\n&\t東京", "unknown", "re\u0301sume\u0301 & 東京", 24,
-			[]Token{{Text: "re\u0301sume\u0301", Start: 0, End: 10, Position: 0, Weight: 24, Origin: "body"}, {Text: "東京", Start: 13, End: 19, Position: 1, Weight: 24, Origin: "body"}},
-			[]Term{{Key: "resume", Surface: "résumé", Position: 0, Weight: 24, Origin: "body", Kind: KindWord}, {Key: "東京", Surface: "東京", Position: 1, Weight: 24, Origin: "body", Kind: KindWord}}},
+			[]Token{{Text: "re\u0301sume\u0301", Start: 0, End: 10, Position: 0, Weight: 24, Origin: "body"}, {Text: "東", Start: 13, End: 16, Position: 1, Weight: 24, Origin: "body"}, {Text: "京", Start: 16, End: 19, Position: 2, Weight: 24, Origin: "body"}},
+			[]Term{{Key: "resume", Surface: "résumé", Position: 0, Weight: 24, Origin: "body", Kind: KindWord}, {Key: "東", Surface: "東", Position: 1, Weight: 24, Origin: "body", Kind: KindWord}, {Key: "京", Surface: "京", Position: 2, Weight: 24, Origin: "body", Kind: KindWord}}},
 	}
 	for _, f := range fields {
 		e, a, err := AnalyseText(f.text, f.language, f.weight)
@@ -40,7 +40,7 @@ func TestAnalyseTextLocalCoordinates(t *testing.T) {
 		if e.DisplayText != f.display || e.Profile != "tsuri-text-v1" || e.Language != f.language || e.Fields != nil || len(e.Anchors) != 0 || !reflect.DeepEqual(e.Tokens, f.tokens) {
 			t.Fatalf("A-SC029-001 plain text extraction\n got%+v\n want display%q tokens%+v", e, f.display, f.tokens)
 		}
-		if a.Version != AnalyserVersion || a.Profile != f.language || a.WordCount != 2 || !reflect.DeepEqual(a.Terms, f.terms) {
+		if a.Version != AnalyserVersion || a.Profile != f.language || a.WordCount != uint32(len(f.tokens)) || !reflect.DeepEqual(a.Terms, f.terms) {
 			t.Fatalf("A-SC029-001 analysis %+v want%+v", a, f.terms)
 		}
 		e.Tokens[0].Text = "mutated"

@@ -5,16 +5,37 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/rcarmo/tsuri/internal/stem/danish"
+	"github.com/rcarmo/tsuri/internal/stem/dutch"
 	"github.com/rcarmo/tsuri/internal/stem/english"
+	"github.com/rcarmo/tsuri/internal/stem/finnish"
+	"github.com/rcarmo/tsuri/internal/stem/french"
+	"github.com/rcarmo/tsuri/internal/stem/german"
+	"github.com/rcarmo/tsuri/internal/stem/italian"
+	"github.com/rcarmo/tsuri/internal/stem/norwegian"
 	"github.com/rcarmo/tsuri/internal/stem/portuguese"
 	"github.com/rcarmo/tsuri/internal/stem/snowball"
+	"github.com/rcarmo/tsuri/internal/stem/spanish"
+	"github.com/rcarmo/tsuri/internal/stem/swedish"
 )
 
-// Profile names. ProfileUnknown disables stemming.
+// Profile names. ProfileUnknown and CJK profiles disable Snowball stemming.
 const (
 	ProfileUnknown    = "unknown"
 	ProfileEnglish    = "en"
 	ProfilePortuguese = "pt"
+	ProfileGerman     = "de"
+	ProfileSpanish    = "es"
+	ProfileFrench     = "fr"
+	ProfileItalian    = "it"
+	ProfileDutch      = "nl"
+	ProfileSwedish    = "sv"
+	ProfileNorwegian  = "no"
+	ProfileDanish     = "da"
+	ProfileFinnish    = "fi"
+	ProfileChinese    = "zh"
+	ProfileJapanese   = "ja"
+	ProfileKorean     = "ko"
 )
 
 // Profile is a language analysis profile.
@@ -37,6 +58,30 @@ func ProfileFor(language string) Profile {
 		return Profile{Name: ProfileEnglish, stem: english.Stem}
 	case "pt":
 		return Profile{Name: ProfilePortuguese, stem: portuguese.Stem, stemFirst: true, prepare: preparePortuguese}
+	case "de":
+		return Profile{Name: ProfileGerman, stem: german.Stem, stemFirst: true}
+	case "es":
+		return Profile{Name: ProfileSpanish, stem: spanish.Stem, stemFirst: true}
+	case "fr":
+		return Profile{Name: ProfileFrench, stem: french.Stem, stemFirst: true}
+	case "it":
+		return Profile{Name: ProfileItalian, stem: italian.Stem, stemFirst: true}
+	case "nl":
+		return Profile{Name: ProfileDutch, stem: dutch.Stem, stemFirst: true}
+	case "sv":
+		return Profile{Name: ProfileSwedish, stem: swedish.Stem, stemFirst: true}
+	case "no", "nb", "nn":
+		return Profile{Name: ProfileNorwegian, stem: norwegian.Stem, stemFirst: true}
+	case "da":
+		return Profile{Name: ProfileDanish, stem: danish.Stem, stemFirst: true}
+	case "fi":
+		return Profile{Name: ProfileFinnish, stem: finnish.Stem, stemFirst: true}
+	case "zh":
+		return Profile{Name: ProfileChinese}
+	case "ja":
+		return Profile{Name: ProfileJapanese}
+	case "ko":
+		return Profile{Name: ProfileKorean}
 	}
 	return Profile{Name: ProfileUnknown}
 }

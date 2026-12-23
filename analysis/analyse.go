@@ -100,10 +100,45 @@ type QueryWord struct {
 // AnalyseQuery splits a query on white space and analyses each word with
 // the same rules as AnalyseDocument. Query terms have weight 0, no origin
 // and the position of their word. Words that yield no term are dropped.
+func splitQueryTokens(query string) []string {
+	var tokens []string
+	for i := 0; i < len(query); {
+		r, w := utf8.DecodeRuneInString(query[i:])
+		if unicode.IsSpace(r) || IsCJKDelimiter(r) {
+			i += w
+			continue
+		}
+		if IsCJKRune(r) {
+			end := i + w
+			for end < len(query) {
+				nr, nw := utf8.DecodeRuneInString(query[end:])
+				if !unicode.IsMark(nr) {
+					break
+				}
+				end += nw
+			}
+			tokens = append(tokens, query[i:end])
+			i = end
+			continue
+		}
+		end := i + w
+		for end < len(query) {
+			nr, nw := utf8.DecodeRuneInString(query[end:])
+			if unicode.IsSpace(nr) || IsCJKDelimiter(nr) || IsCJKRune(nr) {
+				break
+			}
+			end += nw
+		}
+		tokens = append(tokens, query[i:end])
+		i = end
+	}
+	return tokens
+}
+
 func AnalyseQuery(query, language string) []QueryWord {
 	p := ProfileFor(language)
 	out := []QueryWord{}
-	for _, raw := range strings.Fields(query) {
+	for _, raw := range splitQueryTokens(query) {
 		words := analyseWord(raw, p, 0)
 		if len(words) == 0 {
 			continue

@@ -1,10 +1,5 @@
 # Snowball stemmer samples
 
-Each line is `<word> <expected stem>`. The files contain every 40th line, starting at line 1, of `voc.txt` paired with `output.txt` from [snowball-data](https://github.com/snowballstem/snowball-data) commit `a0ec0d0a2839ec885878868de20fcb63209d92b0`:
+Each line is `<word> <expected stem>`, sampling every 40th line starting at line 1 of `voc.txt` paired with `output.txt` from [snowball-data](https://github.com/snowballstem/snowball-data) commits `a0ec0d0a2839ec885878868de20fcb63209d92b0` (en, pt) and `381b447563f9bef87b218ebbedde3159afdc3032` (v3.0.0 release vectors for de, es, fr, it, nl, sv, no, da, fi) across all 11 bundled Snowball stemmers (`english`, `portuguese`, `german`, `spanish`, `french`, `italian`, `dutch`, `swedish`, `norwegian`, `danish`, `finnish`).
 
-| File | Source | Lines |
-|---|---|---|
-| `english.sample.txt` | `english/voc.txt`, `english/output.txt` | 1067 |
-| `portuguese.sample.txt` | `portuguese/voc.txt`, `portuguese/output.txt` | 801 |
-
-The expected stems come from the Snowball project, not from Tsuri. `analysis.TestSnowballConformance` compares the generated stemmers in `internal/stem` with them. snowball-data is distributed under the BSD 3-clause licence in [COPYING](COPYING).
+`analysis.TestSnowballConformance` verifies `internal/stem/*` against these files. Distributed under the BSD-3-Clause licence in [COPYING](COPYING).

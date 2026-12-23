@@ -162,7 +162,7 @@ check-browser: client-browser-check differential-browser
 stemmers:
 	@test -n "$(SNOWBALL_SRC)" || { echo 'Set SNOWBALL_SRC to an unpacked, built Snowball v3.0.0 tree' >&2; exit 1; }
 	cp $(SNOWBALL_SRC)/go/among.go $(SNOWBALL_SRC)/go/env.go $(SNOWBALL_SRC)/go/util.go internal/stem/snowball/
-	for l in english portuguese; do $(SNOWBALL_SRC)/snowball $(SNOWBALL_SRC)/algorithms/$$l.sbl -go -gop $$l -gor github.com/rcarmo/tsuri/internal/stem/snowball -o internal/stem/$$l/$$l; done
+	for l in english portuguese german spanish french italian dutch swedish norwegian danish finnish; do mkdir -p internal/stem/$$l && $(SNOWBALL_SRC)/snowball $(SNOWBALL_SRC)/algorithms/$$l.sbl -go -gop $$l -gor github.com/rcarmo/tsuri/internal/stem/snowball -o internal/stem/$$l/$$l; done
 	gofmt -w internal/stem
 
 client:

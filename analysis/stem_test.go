@@ -8,10 +8,23 @@ import (
 	"testing"
 )
 
-// TestSnowballConformance compares the generated stemmers with outputs from
+// TestSnowballConformance compares all 11 generated stemmers with outputs from
 // the Snowball project's reference data. See testdata/snowball/README.md.
 func TestSnowballConformance(t *testing.T) {
-	for file, lang := range map[string]string{"english.sample.txt": "en", "portuguese.sample.txt": "pt"} {
+	samples := map[string]string{
+		"english.sample.txt":    "en",
+		"portuguese.sample.txt": "pt",
+		"german.sample.txt":     "de",
+		"spanish.sample.txt":    "es",
+		"french.sample.txt":     "fr",
+		"italian.sample.txt":    "it",
+		"dutch.sample.txt":      "nl",
+		"swedish.sample.txt":    "sv",
+		"norwegian.sample.txt":  "no",
+		"danish.sample.txt":     "da",
+		"finnish.sample.txt":    "fi",
+	}
+	for file, lang := range samples {
 		f, err := os.Open(filepath.Join("..", "testdata", "snowball", file))
 		if err != nil {
 			t.Fatal(err)
@@ -37,12 +50,20 @@ func TestSnowballConformance(t *testing.T) {
 }
 
 func TestProfileFor(t *testing.T) {
-	for tag, want := range map[string]string{"en": "en", "EN-gb": "en", "pt-BR": "pt", "pt": "pt", "fr": "unknown", "": "unknown", "unknown": "unknown"} {
+	wantMap := map[string]string{
+		"en": "en", "EN-gb": "en",
+		"pt-BR": "pt", "pt": "pt",
+		"de-DE": "de", "es-ES": "es", "fr-FR": "fr", "it": "it",
+		"nl": "nl", "sv": "sv", "no": "no", "nb-NO": "no", "nn": "no", "da": "da", "fi": "fi",
+		"zh-CN": "zh", "zh-TW": "zh", "ja": "ja", "ko": "ko",
+		"pl": "unknown", "": "unknown", "unknown": "unknown",
+	}
+	for tag, want := range wantMap {
 		if got := ProfileFor(tag).Name; got != want {
 			t.Errorf("ProfileFor(%q) = %q, want %q", tag, got, want)
 		}
 	}
-	if got := ProfileFor("fr").Stem("fishing"); got != "fishing" {
+	if got := ProfileFor("pl").Stem("fishing"); got != "fishing" {
 		t.Errorf("unknown profile stemmed: %q", got)
 	}
 }
