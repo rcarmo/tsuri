@@ -11,7 +11,7 @@ Tsuri (釣り, “fishing”) is a pure-Go (`CGO_ENABLED=0`) static-site search 
 | Index layout | Format Major 3 (`["tsuri", 3, 0, kind, payload]`): `head.json`, top-level `Manifest`, per-language `ProfileIndex` (`DocDeltas`, `URLRanks`, `FieldWords`, level-1 roots), `TermLeaf`, `PostingChunk`, `FilterLeaf`, `MemberChunk`, `SortLeaf`, `PageLeaf` and `Fragment`. |
 | Incremental writer | Single local writer serialised by `flock` (`internal/dirlock`) over `--state` and `--index-dir`, reusing cached per-document records (`.tsuri/records.bin`) and clean parent B-tree leaves (`tree.BuildSplicedStream`) with byte-identical output to an uncached full rebuild (`tsuri check --deep`). |
 | Live-only deletion | Published generations hold only live documents: no tombstones, deletion logs or empty leaves. Released `uint32` document IDs stay quarantined in `.tsuri/ids.bin` while any retained manifest references them. |
-| Browser runtime | TinyGo 0.45.0 (`go1.27.5`, `-scheduler=none`) + Binaryen 134 synchronous WASI Preview 1 Web Worker (`352.5 KiB` gzip-9 client bundle) running across Chromium, Firefox and WebKit without JSPI or `COOP`/`COEP` headers. |
+| Browser runtime | TinyGo 0.45.0 (`go1.27.5`, `-scheduler=none`) + Binaryen 134 synchronous WASI Preview 1 Web Worker (`362.1 KiB` gzip-9 client bundle) running across Chromium, Firefox and WebKit without JSPI or `COOP`/`COEP` headers. |
 | Publication and sync | Local 3-state journal (`prepared` → `objects-written` → `head-replaced`), atomic `head.json` rename, `--keep N` manifest GC (default 2) and external two-pass `rsync --delete-after` mirroring. |
 
 ## 2. Detailed requirement groups

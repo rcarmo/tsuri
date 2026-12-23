@@ -1,5 +1,5 @@
 # Test fixtures
 
-Use small synthetic or licensed corpora and independently reviewed expected results. Record each fixture's origin, licence, content hash and expected semantics. Pagefind's pinned source may inform rules; source-derived vectors are not observed upstream test results.
+Fixtures under `testdata/` hold synthetic or MIT/BSD-licensed corpora alongside handwritten expected outputs (`expected.json`, Snowball v3.0.0 sample vocabularies and codec golden vectors). Record each fixture's origin, licence and expected semantics in [../NOTICE](../NOTICE).
 
-Do not copy private site content or production databases. Do not regenerate golden output automatically after a failure. The example HTML is original MIT-licensed fixture material, not a working searchable site yet.
+Do not copy private site content or production databases into `testdata/`, and do not overwrite expected outputs automatically when a test fails.

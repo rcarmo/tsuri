@@ -16,7 +16,7 @@
 
 ## CJK, compound and emoji rules
 
-- **Zero-dictionary CJK segmentation (`analysis.IsCJKRune`, `analysis.IsCJKDelimiter`)**: Han ideographs (`unicode.Han`), Hiragana (`unicode.Hiragana`), Katakana (`unicode.Katakana`, plus `ー` / `々`) and trailing combining marks are emitted as individual positioned `Token`s in both document extraction and `AnalyseQuery`, while CJK/fullwidth punctuation (`。`, `、`, `「`, `」`, `（`, `）`, etc.) acts as a token delimiter. Contiguous CJK runs in queries form adjacent position phrases (`p, p+1, …`), giving character-exact UTF-16 `<mark>` highlights in `zh`, `ja` and mixed-script pages.
-- **Compounds**: tokens split on non-word punctuation and `camelCase` / `HTTPServer` case transitions into `compound` sub-terms sharing the token's display position and dividing its weight.
-- **Emoji**: UAX #29 extended grapheme clusters (`internal/grapheme`) starting with `unicode.So` or regional-indicator flags emit `emoji` terms at the token's position.
-- **Coordinates**: token `Start` and `End` record UTF-8 byte offsets into `DisplayText`; `search` converts highlight spans to UTF-16 code-unit offsets for JavaScript.
+- Zero-dictionary CJK segmentation (`analysis.IsCJKRune`, `analysis.IsCJKDelimiter`): Han ideographs (`unicode.Han`), Hiragana (`unicode.Hiragana`), Katakana (`unicode.Katakana`, plus `ー` / `々`) and trailing combining marks are emitted as individual positioned `Token`s in both document extraction and `AnalyseQuery`, while CJK and fullwidth punctuation (`。`, `、`, `「`, `」`, `（`, `）`, etc.) acts as a token delimiter. Contiguous CJK runs in queries form adjacent position phrases (`p, p+1, …`), matching mid-sentence Chinese, Japanese and mixed-script runs with exact UTF-16 `<mark>` highlights.
+- Compound splitting: tokens split on non-word punctuation and `camelCase` / `HTTPServer` case transitions into `compound` sub-terms sharing the token's display position and dividing its weight.
+- Emoji clustering: UAX #29 extended grapheme clusters (`internal/grapheme`) starting with `unicode.So` or regional-indicator flags emit `emoji` terms at the token's position.
+- Span coordinates: token `Start` and `End` record UTF-8 byte offsets into `DisplayText`; `search` converts highlight spans to UTF-16 code-unit offsets for JavaScript.

@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 370" role="img" aria-labelledby="fmt-title fmt-desc">
+  <title id="fmt-title">Format Major 3 public object graph</title>
+  <desc id="fmt-desc">head.json points to the Manifest, client assets and per-language ProfileIndex objects, which root Terms, Filters, Sorts and Pages B-trees whose PageLeaf descriptors address individual compressed page Fragments.</desc>
+  <style>
+    svg {
+      --bg-warm: #fffbeb; --stroke-warm: #d97706;
+      --bg-accent: #eff6ff; --stroke-accent: #2563eb;
+      --bg-purple: #f5f3ff; --stroke-purple: #7c3aed;
+      --bg-green: #ecfdf5; --stroke-green: #059669;
+      --bg-box: #f8fafc; --stroke-box: #94a3b8;
+      --fg: #0f172a; --sub: #475569;
+      --line: #64748b; --line-accent: #2563eb;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --bg-warm: #291d09; --stroke-warm: #f59e0b;
+        --bg-accent: #13233f; --stroke-accent: #60a5fa;
+        --bg-purple: #22173b; --stroke-purple: #a78bfa;
+        --bg-green: #0d2922; --stroke-green: #34d399;
+        --bg-box: #161c28; --stroke-box: #64748b;
+        --fg: #f1f5f9; --sub: #94a3b8;
+        --line: #94a3b8; --line-accent: #60a5fa;
+      }
+    }
+    .box { fill: var(--bg-box); stroke: var(--stroke-box); stroke-width: 1.5; }
+    .box-warm { fill: var(--bg-warm); stroke: var(--stroke-warm); stroke-width: 1.5; }
+    .box-accent { fill: var(--bg-accent); stroke: var(--stroke-accent); stroke-width: 1.75; }
+    .box-purple { fill: var(--bg-purple); stroke: var(--stroke-purple); stroke-width: 1.5; }
+    .box-green { fill: var(--bg-green); stroke: var(--stroke-green); stroke-width: 1.5; }
+    .label { fill: var(--fg); font-size: 13px; font-weight: 600; }
+    .sub { fill: var(--sub); font-size: 11px; }
+    .edge-label { fill: var(--sub); font-size: 10.5px; }
+    .wire { fill: none; stroke: var(--line); stroke-width: 1.5; }
+    .wire-accent { fill: none; stroke: var(--line-accent); stroke-width: 1.65; }
+  </style>
+  <defs>
+    <marker id="farrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--line)"/>
+    </marker>
+    <marker id="farrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--line-accent)"/>
+    </marker>
+  </defs>
+
+  <!-- Col 1: head.json + Manifest -->
+  <rect class="box-warm" x="18" y="42" width="164" height="82" rx="8"/>
+  <text class="label" x="32" y="66">head.json</text>
+  <text class="sub" x="32" y="85">format_major: 3</text>
+  <text class="sub" x="32" y="102">client entry + profiles</text>
+
+  <rect class="box" x="18" y="176" width="164" height="78" rx="8"/>
+  <text class="label" x="32" y="200">Manifest (Kind 1)</text>
+  <text class="sub" x="32" y="219">lineage &amp; revision</text>
+  <text class="sub" x="32" y="236">asset + profile digests</text>
+
+  <!-- Col 2: ProfileIndex -->
+  <rect class="box-accent" x="234" y="102" width="204" height="122" rx="8"/>
+  <text class="label" x="248" y="127">ProfileIndex (Kind 2)</text>
+  <text class="sub" x="248" y="147">One per language (en, ja, de…)</text>
+  <text class="sub" x="248" y="165">DocDeltas + URLRanks</text>
+  <text class="sub" x="248" y="183">FieldWords (BM25 lengths)</text>
+  <text class="sub" x="248" y="201">4 B-tree roots (Terms..Pages)</text>
+
+  <!-- Col 3: Collection trees -->
+  <rect class="box" x="492" y="20" width="214" height="72" rx="8"/>
+  <text class="label" x="506" y="43">TermLeaf (Kind 4, 20 KiB)</text>
+  <text class="sub" x="506" y="61">Front-coded keys &amp; surfaces</text>
+  <text class="sub" x="506" y="77">Inline runs or score summaries</text>
+
+  <rect class="box" x="492" y="108" width="214" height="62" rx="8"/>
+  <text class="label" x="506" y="131">FilterLeaf (Kind 6, 64 KiB)</text>
+  <text class="sub" x="506" y="150">field + value → DocID deltas</text>
+
+  <rect class="box" x="492" y="186" width="214" height="62" rx="8"/>
+  <text class="label" x="506" y="209">SortLeaf (Kind 8, 64 KiB)</text>
+  <text class="sub" x="506" y="228">DocID → number or string key</text>
+
+  <rect class="box-purple" x="492" y="266" width="214" height="72" rx="8"/>
+  <text class="label" x="506" y="289">PageLeaf (Kind 10, 4 KiB)</text>
+  <text class="sub" x="506" y="307">Read only on result.data()</text>
+  <text class="sub" x="506" y="323">DocID → 32 B Fragment SHA-256</text>
+
+  <!-- Col 4: Overflow & Fragment -->
+  <rect class="box" x="750" y="20" width="154" height="72" rx="8"/>
+  <text class="label" x="762" y="43">PostingChunk (5)</text>
+  <text class="sub" x="762" y="61">64 KiB overflow runs</text>
+  <text class="sub" x="762" y="77">IDs-routed for top-K</text>
+
+  <rect class="box" x="750" y="108" width="154" height="62" rx="8"/>
+  <text class="label" x="762" y="131">MemberChunk (7)</text>
+  <text class="sub" x="762" y="150">64 KiB overflow IDs</text>
+
+  <rect class="box-green" x="750" y="266" width="154" height="72" rx="8"/>
+  <text class="label" x="762" y="289">Fragment (Kind 9)</text>
+  <text class="sub" x="762" y="307">URL, title, display text</text>
+  <text class="sub" x="762" y="323">varint spans &amp; anchors</text>
+
+  <!-- Connectors -->
+  <!-- head.json -> Manifest -->
+  <line class="wire" x1="100" y1="124" x2="100" y2="176" marker-end="url(#farrow)"/>
+  <!-- head.json -> ProfileIndex (Wave 2 parallel prefetch) -->
+  <path class="wire-accent" d="M 182 82 L 202 82 Q 210 82 210 90 L 210 136 Q 210 144 218 144 L 234 144" marker-end="url(#farrow-accent)"/>
+  <text class="edge-label" x="188" y="74">prefetch</text>
+  <!-- Manifest -> ProfileIndex -->
+  <path class="wire" d="M 182 215 L 202 215 Q 210 215 210 207 L 210 190 Q 210 182 218 182 L 234 182" marker-end="url(#farrow)"/>
+
+  <!-- ProfileIndex -> TermLeaf, FilterLeaf, SortLeaf, PageLeaf (via optional Node Kind 3) -->
+  <path class="wire-accent" d="M 438 134 L 458 134 Q 466 134 466 126 L 466 64 Q 466 56 474 56 L 492 56" marker-end="url(#farrow-accent)"/>
+  <line class="wire" x1="438" y1="148" x2="492" y2="148" marker-end="url(#farrow)"/>
+  <line class="wire" x1="438" y1="198" x2="492" y2="198" marker-end="url(#farrow)"/>
+  <path class="wire" d="M 438 210 L 458 210 Q 466 210 466 218 L 466 294 Q 466 302 474 302 L 492 302" marker-end="url(#farrow)"/>
+
+  <!-- TermLeaf -> PostingChunk -->
+  <line class="wire-accent" x1="706" y1="56" x2="750" y2="56" marker-end="url(#farrow-accent)"/>
+  <!-- FilterLeaf -> MemberChunk -->
+  <line class="wire" x1="706" y1="139" x2="750" y2="139" marker-end="url(#farrow)"/>
+  <!-- PageLeaf -> Fragment -->
+  <line class="wire" x1="706" y1="302" x2="750" y2="302" marker-end="url(#farrow)"/>
+</svg>
