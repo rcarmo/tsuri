@@ -1,5 +1,3 @@
-# Wire schemas
+# Schemas and codec goldens
 
-No wire schema is frozen yet. Specify Tsuri's own versioned format, bootstrap, manifest, descriptors, plans and typed object envelopes before implementing codecs. The CBOR structures in [the spec](../docs/SPEC.md) are proposals.
-
-Commit independent encoded/decoded goldens with provenance and expected validation failures. Cover bounds, malformed objects, decompression limits, determinism and future-version rejection. Never generate expectations solely with the encoder under test.
+Format Major 3 wire schemas are defined in [../docs/spec/TSURI-005-format.md](../docs/spec/TSURI-005-format.md) and verified against independent TypeScript-generated CBOR/gzip and CDC cut vectors (`tools/format-golden/gen.ts` → `testdata/fixtures/format-goldens.json`, `tools/tree-golden/gen.ts` → `testdata/fixtures/tree-cdc.json`).

@@ -1,69 +1,102 @@
 # Tsuri 釣り
 
-Tsuri (釣り, “fishing”) is a pure-Go (`CGO_ENABLED=0`) static-site search indexer, Go library and WebAssembly browser client (`github.com/rcarmo/tsuri`). It compiles HTML pages or JSON Lines records into content-addressed Format Major 3 trees served from any static filesystem or HTTP host without a query server.
+Tsuri (釣り, “fishing”) is a pure-Go (`CGO_ENABLED=0`) static-site search indexer, Go library and WebAssembly browser client. It compiles HTML pages or JSON Lines records into content-addressed B-tree chunks served from any static filesystem or CDN without a query server.
 
-## Capabilities
+## Quickstart
 
-- Single-writer incremental indexing (`build`, `state`, `publish`): streams documents one at a time, caches analysed per-document records in `records.bin`, splices unchanged B-tree leaves without re-compression and produces public digests identical to an uncached full rebuild (`tsuri check --deep`).
-- Compact Format Major 3 index (`format`, `tree`, `index`): per-language `ProfileIndex` objects hold flat document deltas, BM25 field word-count columns and canonical-URL tie-break ranks; `TermLeaf` packs front-coded keys, hoisted surfaces and chunked score summaries; `Fragment` delta-encodes display spans. On the 10,000-page, ~19.9M-word `R10k` corpus, the public index is 0.92× source HTML size and private `.tsuri` state is 9.0% of public output.
-- Shared Go query core (`search`, `analysis`): runs natively via `search.Run` / `search.Engine` and in a synchronous, non-JSPI TinyGo WASI Web Worker across Chromium, Firefox and WebKit without `COOP`/`COEP` headers (~378 KiB gzip total client bundle).
-- Parallel fetch stages: prefetches `Manifest` and active `ProfileIndex` objects in parallel, batches concurrent tree-leaf and overflow-chunk reads (`Needs []Need`), breaks equal-score ties by canonical URL with zero extra fetches and merges multi-profile (`en`/`pt`) rankings by normalised score.
-- Atomic local publication and two-pass remote sync: requires an explicit `--index-dir` (relative URLs, mountable at any path prefix), commits `head.json` last under a 3-state journal and pairs with two-pass `rsync --delete-after` for static hosts.
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for package boundaries, Sashimi vendoring steps and deployment recipes, [docs/SPEC.md](docs/SPEC.md) for normative requirements, [docs/decisions/resource-budgets.md](docs/decisions/resource-budgets.md) for ratified `R10k` measurements, [docs/decisions/pagefind-comparison.md](docs/decisions/pagefind-comparison.md) for the build/storage comparison with Pagefind v1.5.2, and [docs/decisions/browser-performance-comparison.md](docs/decisions/browser-performance-comparison.md) for the multi-browser waterfall analysis.
-
-## Build and test
-
-Requires Go **1.27.5** or a compatible patched 1.27 release (`CGO_ENABLED=0`). Rebuilding `client/dist` (`make client`) additionally uses TinyGo 0.45.0 (with Go 1.27.5) and Binaryen 134 (`wasm-opt`); ordinary Go builds and `go mod vendor` consumers use the committed `client/dist` directly.
-
-| Command | Action |
-|---|---|
-| `make check` | Runs `gofmt` check, `go vet`, `spec-check`, harness checks and `-short` unit tests (< 3 min) |
-| `make test-full` | Runs full property, fault-injection and corpus suites across all packages |
-| `make check-browser` | Verifies `client/dist` provenance and runs browser contracts in Chromium, Firefox and WebKit |
-| `make bdd` | Runs standalone Godog acceptance scenarios (`BDD_TAGS=@SC-083` selects one scenario) |
-| `make fuzz` | Runs bounded `FuzzDecodeRecord` and `FuzzAnalyseText` targets |
-| `make bench-build` | Measures build, incremental edits and cold-query traces in a 1 GiB cgroup (`BENCH_PROFILE=r1k\|r5k\|r10k`) |
-| `make bench-browser` | Runs the Playwright browser latency and memory benchmark |
-| `make build` | Builds `tsuri` into `$(TSURI_TMP_ROOT)/build/tsuri` |
-| `make client` | Rebuilds `client/dist` with TinyGo 0.45.0 and Binaryen 134 |
-| `make verify` | Clean-checkout release gate: runs all suites, writes `RELEASE_REPORT` and validates `release-check` |
-
-## CLI quickstart
+Install the CLI (Go 1.27.5+) and index an HTML site:
 
 ```sh
-tsuri update --state ./.tsuri-state --index-dir ./public/search --site ./examples/site --complete \
-  --lineage example --metadata description,summary
-tsuri search --index-dir ./public/search --profiles en,pt fishing
-tsuri check --index-dir ./public/search --deep --state ./.tsuri-state --site ./examples/site
-tsuri gc --state ./.tsuri-state --index-dir ./public/search --keep 2 --apply
+go install github.com/rcarmo/tsuri/cmd/tsuri@latest
+
+tsuri update \
+  --state ./.tsuri-state \
+  --index-dir ./public/search \
+  --site ./public \
+  --complete \
+  --metadata description,summary
+```
+
+Preview locally at `http://127.0.0.1:8080/`:
+
+```sh
 tsuri serve --index-dir ./public/search --addr 127.0.0.1:8080
 ```
 
-See [cmd/tsuri/README.md](cmd/tsuri/README.md), [client/README.md](client/README.md) and [docs/FILESYSTEM-TRUST.md](docs/FILESYSTEM-TRUST.md). Keep `--state` outside every served directory.
+Drop the `<tsuri-search>` Web Component into any page (inline or `⌘K` / `Ctrl+K` modal, automatic light/dark theme, keyboard navigation and facet chips):
 
-## Layout
+```html
+<tsuri-search head="/search/head.json" prefix="/search/client/" modal shortcut="k" facets></tsuri-search>
+<script>/* inline client.Bootstrap() */</script>
+<script>/* inline client.UI() */</script>
+```
 
-```text
-cmd/tsuri/              CLI (prepare, publish, update, check, search, export, gc, serve, version)
-cmd/client-build/       TinyGo + wasm-opt asset builder for client/dist
-cmd/refcorpus/          R1k / R5k / R10k benchmark generator and cgroup runner
-cmd/spec-check/         Requirement and scenario seed integrity checker
-cmd/release-check/      Clean-revision release report validator
-analysis/               HTML extraction, UAX #29 tokeniser, folding and stemming
-format/                 Format Major 3 typed CBOR + gzip record codec and head.json
-tree/                   Content-defined chunked B-trees and clean-leaf stream splicing
-index/                  External occurrence merge and Major 3 profile/tree assembly
-state/                  Private .tsuri store, binary ID quarantine and record cache
-build/                  Streaming change normalisation and incremental Prepare
-publish/                Local --index-dir staging, 3-state journal, atomic head swap and GC
-search/                 Parallel-batch cursors, search.Run, ranking and multi-profile merge
-client/                 Browser bootstrap, synchronous WASI worker and built client/dist
-web/                    Local static preview server and bounded HTTP Fetcher
-internal/               browsercore reactor, Snowball stemmers, dirlock, publicfs, evidence
-docs/                   ARCHITECTURE.md, SPEC.md, detailed specs and decision records
-specs/, tests/          Gherkin features, traceability seed and acceptance drivers
-examples/               Example static site and Go embedder
+Or query headlessly in JavaScript or native Go:
+
+```js
+const tsuri = await TsuriBootstrap.load({
+  head: '/search/head.json',
+  trustedOrigin: location.origin,
+  trustedPrefix: '/search/client/',
+});
+const res = await tsuri.search('perfor', { profiles: ['en', 'pt'] }); // prefix: 'auto', limit: 20 by default
+const snippets = await Promise.all(res.results.map(hit => hit.data()));
+```
+
+```go
+resp, err := search.Run(ctx, search.NewDirFetcher("./public/search"), search.Request{
+    Text:     "全文検索",
+    Profiles: []string{"ja", "en"},
+    Prefix:   search.PrefixAuto,
+    Page:     &search.Page{Limit: 10},
+})
+```
+
+## Design and measured numbers
+
+Measured on `R10k` (`10,000` pages × `~2,000` source words = `19.88M` words, `173.0 MB` HTML, 2 CPU cores, `GOGC=100`, `GOMEMLIMIT=800MiB`):
+
+| Metric | Tsuri (`Format Major 3`) | Notes |
+|---|---:|---|
+| Full build peak RSS (`10k` pages, `19.9M` words) | **`109.0 MiB`** (`155.2 s` wall) | Streams one document at a time; external k-way merge |
+| 1-page typo edit (`typo:1`) | **`5.85 s`**, **`100.0 MiB` RSS** | Writes `8` objects / `112.6 KB` (`0.07%` of public index) |
+| 1-page 3-word insert (`insert3:1`) | **`7.50 s`**, **`95.6 MiB` RSS** | Content-defined chunking + clean B-tree leaf splicing |
+| No-op update (`noop:1`) | **`0.82 s`**, **`0 B` written** | Leaves `head.json` and `.tsuri/root.json` untouched |
+| Public index / source HTML ratio | **`0.92×`** (`151.6 MiB`) | Includes searchable metadata, 3 filters, 2 sorts and display fragments |
+| Private `.tsuri` incremental state | **`13.7 MiB`** (`9.0%` of public) | Dictionary-coded `records.bin` + binary ID quarantine |
+| Browser client bundle (gzip-9) | **`352.5 KiB`** | `core.wasm` + `tsuri.js` + `worker.js` + `1.5 KiB` `wasm_exec.js` |
+| Browser runtime requirements | Standard WebAssembly + Worker | Synchronous WASI Preview 1; no JSPI, `COOP` or `COEP` headers |
+
+For head-to-head build, upload-churn and multi-browser waterfall measurements against Pagefind v1.5.2, see [docs/decisions/pagefind-comparison.md](docs/decisions/pagefind-comparison.md) and [docs/decisions/browser-performance-comparison.md](docs/decisions/browser-performance-comparison.md).
+
+## Language and query capabilities
+
+- **11 Snowball v3.0.0 stemmers**: English (`en`), Portuguese (`pt`), German (`de`), Spanish (`es`), French (`fr`), Italian (`it`), Dutch (`nl`), Swedish (`sv`), Norwegian (`no` / `nb` / `nn`), Danish (`da`) and Finnish (`fi`), with accented + accent-folded variant indexing so queries match with or without diacritics (`garca` ↔ `garça`, `bucher` ↔ `Bücher`, `pecheur` ↔ `pêcheurs`).
+- **Zero-dictionary CJK segmentation**: Chinese (`zh`), Japanese (`ja`), Korean (`ko`) and inline CJK runs inside any page segment Han ideographs, Hiragana and Katakana into per-character positioned tokens and evaluate contiguous CJK query runs as exact adjacent phrases (`全文検索`, `搜索引擎`, `釣り`) with character-exact UTF-16 `<mark>` highlights.
+- **Unicode fallback (`unknown`)**: all other scripts receive NFC normalisation, case folding, NFD mark stripping, Greek final-sigma folding, camelCase/compound splitting and UAX #29 emoji clustering.
+- **Query features**: BM25F field-weighted ranking (`title`, headings, `body`, `data-tsuri-meta`), typeahead prefix matching (`prefix: 'auto'`), quoted exact phrases, `Any` / `All` / `None` filter predicates, facet counts, numeric and string sorts, deterministic canonical-URL tie-breaking, multi-profile normalised score merging, weighted excerpts and `#anchor` section sub-results.
+- **Scope boundaries**: Tsuri uses `AND` semantics across query clauses and does not implement Levenshtein fuzzy typo-tolerance or vector/embedding search.
+
+## Documentation
+
+- [Documentation index](docs/README.md)
+- [CLI, HTML attributes and two-pass `rsync` deployment](docs/CLI.md)
+- [Browser `<tsuri-search>` Web Component and JavaScript API](docs/BROWSER.md)
+- [Embedding Tsuri in Go](docs/GO-API.md)
+- [Architecture and Format Major 3 layout](docs/ARCHITECTURE.md)
+- [Normative specification](docs/SPEC.md) and [decision records](docs/decisions/README.md)
+
+## Development commands
+
+```sh
+make check          # gofmt check, go vet, spec-check and -short unit tests (< 3 min)
+make test-full      # full property, fault-injection and corpus suites across all packages
+make check-browser  # client provenance + Chromium, Firefox and WebKit suites
+make bdd            # standalone Godog acceptance scenarios
+make fuzz           # bounded format and analysis fuzzing
+make bench-build    # isolated 1 GiB cgroup build/update/query benchmark (BENCH_PROFILE=r1k|r5k|r10k)
+make client         # rebuild client/dist with TinyGo 0.45.0 (Go 1.27.5) and Binaryen 134
+make verify         # clean-tree release gate across all suites and 34 acceptance scenarios
 ```
 
 ## Licence

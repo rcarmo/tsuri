@@ -1,5 +1,4 @@
 # Examples
 
-`site/` contains tiny original MIT-licensed input pages for the CLI. Run `tsuri update --state ./tsuri-state --out ./public-search --site examples/site --complete`, then serve and query as shown in [cmd/tsuri](../cmd/tsuri/README.md). The CLI publishes the embedded browser client with the generation.
-
-`embed/` is the generic Go consumer example. It uses the supported public library API and receipt contract without an application-specific dependency.
+- `site/`: minimal MIT-licensed bilingual (`en` + `pt`) HTML pages for testing the CLI (`tsuri update --state ./.tsuri-state --index-dir ./public-search --site examples/site --complete`).
+- `embed/`: runnable Go program indexing JSON records into `--state` and `--index-dir` via `state.Open`, `build.Prepare`, `publish.Publish` and `search.Run`.

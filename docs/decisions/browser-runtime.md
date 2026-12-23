@@ -17,7 +17,7 @@ The browser query core compiles the shared `search`, `analysis`, `format` and `t
 
 ## Measured `R10k` results (`10,000` pages × `~2,000` words)
 
-Client bundle gzip total: **`299.2 KiB`** (`core.wasm` `288.6 KiB` after replacing `encoding/json` with `internal/jsonwire` and `uniseg` full tables with `internal/grapheme`, `tsuri.js` `4.6 KiB`, `worker.js` `4.5 KiB`, `wasm_exec.js` `1.5 KiB`; ceiling `≤ 380 KiB`).
+Client bundle gzip total: **`352.5 KiB`** (`core.wasm` `341.7 KiB` after replacing `encoding/json` with `internal/jsonwire` and `uniseg` full tables with `internal/grapheme`, `tsuri.js` `4.6 KiB`, `worker.js` `4.5 KiB`, `wasm_exec.js` `1.5 KiB`; ceiling `≤ 380 KiB`).
 
 End-to-end loopback measurements (cold = `TsuriBootstrap.load` + `search` + `10` concurrent `result.data()` snippets; warm = cached `search` + `10` `result.data()` snippets):
 
