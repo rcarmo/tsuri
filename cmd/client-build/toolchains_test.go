@@ -9,10 +9,10 @@ import (
 
 func TestBuildRequiresPinnedTools(t *testing.T) {
 	for _, c := range []struct{ name, file, from, to string }{
-		{"tinygo", "tinygo", "0.44.0", "0.42.0"},
-		{"go", "tinygo", "go1.27.1", "go1.26.0"},
+		{"tinygo", "tinygo", "0.45.0", "0.42.0"},
+		{"go", "tinygo", "go1.27.5", "go1.26.0"},
 		{"llvm", "tinygo", "22.1.4", "21.1.0"},
-		{"binaryen", "wasm-opt", "131 (version_131)", "130 (version_130)"},
+		{"binaryen", "wasm-opt", "version 134", "version 130"},
 		{"missing compiler", "tinygo", "", ""},
 		{"missing optimiser", "wasm-opt", "", ""},
 	} {

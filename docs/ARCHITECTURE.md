@@ -47,7 +47,7 @@ A published `--index-dir` contains `head.json`, `manifests/<sha256>.cbor.gz`, `o
 - Native Go callers use `search.Run(ctx, fetch, req)` or `engine.Run(ctx, req)`, which prefetches `Manifest` and requested `ProfileIndex` objects in parallel and resolves each `[]Need` wave with bounded concurrency (default 8).
 - Equal BM25 scores and equal sort keys break deterministically by profile request order, then canonical URL (`ProfileIndex.URLRanks`), then `DocID`.
 - Multi-profile requests (`Request.Profiles: []string{"en", "pt"}`) load each profile's `ProfileIndex` in parallel, rank within each profile's BM25 statistics and merge results by normalised score (`score / profileMaxScore`) alongside summed facet counts.
-- In the browser, `core.wasm` is compiled with TinyGo 0.44.0 (`-target=wasip1 -buildmode=c-shared -scheduler=none -opt=z -panic=trap`) and Binaryen 131 (`wasm-opt -Oz --converge`). `client/src/wasm_exec.js` (~1.5 KiB gzip) provides a synchronous WASI Preview 1 shim with zero `poll_oneoff` or JSPI imports, running identically in Chromium, Firefox and WebKit without `Cross-Origin-Opener-Policy` or `Cross-Origin-Embedder-Policy` headers. `tsuri.js` coalesces concurrent `result.data()` calls across a microtask into one `dataBatch` Worker request.
+- In the browser, `core.wasm` is compiled with TinyGo 0.45.0 (`-target=wasip1 -buildmode=c-shared -scheduler=none -opt=z -panic=trap`) and Binaryen 134 (`wasm-opt -Oz --converge`). `client/src/wasm_exec.js` (~1.5 KiB gzip) provides a synchronous WASI Preview 1 shim with zero `poll_oneoff` or JSPI imports, running identically in Chromium, Firefox and WebKit without `Cross-Origin-Opener-Policy` or `Cross-Origin-Embedder-Policy` headers. `tsuri.js` coalesces concurrent `result.data()` calls across a microtask into one `dataBatch` Worker request.
 
 ## Dependency and licence inventory
 
@@ -56,12 +56,12 @@ A published `--index-dir` contains `head.json`, `manifests/<sha256>.cbor.gz`, `o
 | Dependency | Version | Scope | Licence | Purpose |
 |---|---|---|---|---|
 | `internal/grapheme` (adapted from `github.com/rivo/uniseg` `v0.4.7`) | `v0.4.7` | Runtime (CLI, Go embed, `core.wasm`; upstream module retained as test oracle) | MIT | Packed `uint64` UAX #29 extended grapheme clustering |
-| `golang.org/x/text` | `v0.42.0` | Runtime (CLI, Go embed, `core.wasm`) | BSD-3-Clause | Unicode NFC normalisation (`unicode/norm`) |
-| `golang.org/x/net` | `v0.59.0` | Runtime (CLI / indexing only; excluded from `core.wasm`) | BSD-3-Clause | HTML5 tokeniser and parser (`golang.org/x/net/html`) |
+| `golang.org/x/text` | `v0.45.0` | Runtime (CLI, Go embed, `core.wasm`) | BSD-3-Clause | Unicode NFC normalisation (`unicode/norm`) |
+| `golang.org/x/net` | `v0.65.0` | Runtime (CLI / indexing only; excluded from `core.wasm`) | BSD-3-Clause | HTML5 tokeniser and parser (`golang.org/x/net/html`) |
 | Snowball stemmers (`internal/stem`) | `v3.0.0` | Generated source in tree (CLI, Go embed, `core.wasm`) | BSD-3-Clause | English and Portuguese stemmers (`internal/stem/COPYING.snowball`) |
 | `github.com/cucumber/godog` (+ 7 indirects) | `v0.16.0` | Test only (`tests/*`) | MIT / BSD-3-Clause / MPL-2.0 (`hashicorp/*` in test-only `go-memdb`) | Gherkin scenario runner; never imported by library, CLI or WASM packages |
-| Go standard library | `go1.27.1` | Build and runtime | BSD-3-Clause | Compiler and standard packages (`GOEXPERIMENT=nojsonv2` on WASM) |
-| TinyGo / LLVM / Binaryen (`wasm-opt`) | `0.44.0` / `22.1.4` / `131` | Maintainer `make client` build only | BSD-3-Clause / Apache-2.0 WITH LLVM-exception / Apache-2.0 | Compiles and optimises committed `client/dist/core.wasm` |
+| Go standard library | `go1.27.5` | Build and runtime | BSD-3-Clause | Compiler and standard packages (`GOEXPERIMENT=nojsonv2` on WASM) |
+| TinyGo / LLVM / Binaryen (`wasm-opt`) | `0.45.0` / `22.1.4` / `134` | Maintainer `make client` build only | BSD-3-Clause / Apache-2.0 WITH LLVM-exception / Apache-2.0 | Compiles and optimises committed `client/dist/core.wasm` |
 
 ## Sashimi vendoring and deployment
 

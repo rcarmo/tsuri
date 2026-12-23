@@ -61,6 +61,11 @@
             bytes(r, 24).fill(0); view(r, 24).setUint8(0, 2);
             return 0;
           }),
+          fd_prestat_get: () => EBADF,
+          fd_prestat_dir_name: () => EBADF,
+          fd_close: () => EBADF,
+          fd_read: () => EBADF,
+          fd_fdstat_set_flags: () => EBADF,
           proc_exit: code => { throw new Error(`WASI proc_exit(${u32(code)})`); },
           sched_yield: () => 0,
         },

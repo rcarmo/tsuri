@@ -14,7 +14,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for package boundaries, Sashimi
 
 ## Build and test
 
-Requires Go **1.27.1** or a compatible patched 1.27 release (`CGO_ENABLED=0`). Rebuilding `client/dist` (`make client`) additionally uses TinyGo 0.44.0 (with Go 1.27.1) and Binaryen 131 (`wasm-opt`); ordinary Go builds and `go mod vendor` consumers use the committed `client/dist` directly.
+Requires Go **1.27.5** or a compatible patched 1.27 release (`CGO_ENABLED=0`). Rebuilding `client/dist` (`make client`) additionally uses TinyGo 0.45.0 (with Go 1.27.5) and Binaryen 134 (`wasm-opt`); ordinary Go builds and `go mod vendor` consumers use the committed `client/dist` directly.
 
 | Command | Action |
 |---|---|
@@ -26,7 +26,7 @@ Requires Go **1.27.1** or a compatible patched 1.27 release (`CGO_ENABLED=0`). R
 | `make bench-build` | Measures build, incremental edits and cold-query traces in a 1 GiB cgroup (`BENCH_PROFILE=r1k\|r5k\|r10k`) |
 | `make bench-browser` | Runs the Playwright browser latency and memory benchmark |
 | `make build` | Builds `tsuri` into `$(TSURI_TMP_ROOT)/build/tsuri` |
-| `make client` | Rebuilds `client/dist` with TinyGo 0.44.0 and Binaryen 131 |
+| `make client` | Rebuilds `client/dist` with TinyGo 0.45.0 and Binaryen 134 |
 | `make verify` | Clean-checkout release gate: runs all suites, writes `RELEASE_REPORT` and validates `release-check` |
 
 ## CLI quickstart

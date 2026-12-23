@@ -28,8 +28,8 @@ Runtime Go module dependencies (go.mod):
 - github.com/rivo/uniseg v0.4.7 — MIT (internal/grapheme adapted from grapheme.go,
   graphemerules.go and graphemeproperties.go; licence: internal/grapheme/LICENSE.txt;
   upstream module retained as test differential oracle)
-- golang.org/x/net v0.59.0 (golang.org/x/net/html, indexing only) — BSD-3-Clause
-- golang.org/x/text v0.42.0 (golang.org/x/text/unicode/norm) — BSD-3-Clause
+- golang.org/x/net v0.65.0 (golang.org/x/net/html, indexing only) — BSD-3-Clause
+- golang.org/x/text v0.45.0 (golang.org/x/text/unicode/norm) — BSD-3-Clause
 
 Test-only Go module dependencies (tests/*, excluded from library/CLI/WASM builds):
 - github.com/cucumber/godog v0.16.0 — MIT
@@ -40,7 +40,7 @@ Test-only Go module dependencies (tests/*, excluded from library/CLI/WASM builds
   github.com/hashicorp/go-memdb MPL-2.0)
 
 Client WebAssembly build toolchain (used by make client to produce client/dist/core.wasm):
-- Go standard library go1.27.1 — BSD-3-Clause
-- TinyGo 0.44.0 (LLVM 22.1.4) — BSD-3-Clause / Apache-2.0 WITH LLVM-exception
-- Binaryen wasm-opt version 131 — Apache-2.0
+- Go standard library go1.27.5 — BSD-3-Clause
+- TinyGo 0.45.0 (LLVM 22.1.4) — BSD-3-Clause / Apache-2.0 WITH LLVM-exception
+- Binaryen wasm-opt version 134 — Apache-2.0
 Provenance: client/dist/PROVENANCE.json.

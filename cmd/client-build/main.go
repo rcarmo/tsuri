@@ -46,8 +46,8 @@ func build(root, compiler string, diagnostic bool) error {
 		return err
 	}
 	parts := strings.Fields(string(ver))
-	if len(parts) != 12 || parts[0] != "tinygo" || parts[1] != "version" || parts[2] != "0.44.0" || strings.Join(parts[4:], " ") != "(using go version go1.27.1 and LLVM version 22.1.4)" {
-		return fmt.Errorf("client requires TinyGo 0.44.0 with Go 1.27.1 and LLVM 22.1.4, got %q", ver)
+	if len(parts) != 12 || parts[0] != "tinygo" || parts[1] != "version" || parts[2] != "0.45.0" || strings.Join(parts[4:], " ") != "(using go version go1.27.5 and LLVM version 22.1.4)" {
+		return fmt.Errorf("client requires TinyGo 0.45.0 with Go 1.27.5 and LLVM 22.1.4, got %q", ver)
 	}
 	optimiser := tool("WASM_OPT", "wasm-opt")
 	optVersion, err := run(root, optimiser, "--version")
@@ -55,8 +55,8 @@ func build(root, compiler string, diagnostic bool) error {
 		return err
 	}
 	binaryen := strings.TrimSpace(string(optVersion))
-	if binaryen != "wasm-opt version 131 (version_131)" {
-		return fmt.Errorf("client requires Binaryen 131 (version_131), got %q", binaryen)
+	if binaryen != "wasm-opt version 134" {
+		return fmt.Errorf("client requires Binaryen 134, got %q", binaryen)
 	}
 	tmp := os.Getenv("TSURI_SCRATCH_DIR")
 	if !filepath.IsAbs(tmp) {
@@ -136,7 +136,7 @@ func build(root, compiler string, diagnostic bool) error {
 
 func main() {
 	root := flag.String("root", ".", "module root")
-	compiler := flag.String("tinygo", tool("TINYGO", "tinygo"), "TinyGo 0.44.0 executable")
+	compiler := flag.String("tinygo", tool("TINYGO", "tinygo"), "TinyGo 0.45.0 executable")
 	diagnostic := flag.Bool("diagnostic-heap", false, "diagnostic-only heap and automatic GC counters")
 	flag.Parse()
 	if _, err := os.Stat(filepath.Join(*root, "client", "go-core", "main.go")); err != nil {

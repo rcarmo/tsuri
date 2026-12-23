@@ -6,7 +6,7 @@ Requirements: TSURI-012.
 
 ## Decision
 
-The browser query core compiles the shared `search`, `analysis`, `format` and `tree` packages with TinyGo 0.44.0 (Go 1.27.1, LLVM 22.1.4) for WASI Preview 1 (`-target=wasip1 -buildmode=c-shared -scheduler=none -opt=z -panic=trap -no-debug -trimpath`, `GOEXPERIMENT=nojsonv2`) and optimises the binary with Binaryen 131 (`wasm-opt -Oz --converge`), recorded in `client/dist/PROVENANCE.json` under runtime `"tinygo-wasip1"`.
+The browser query core compiles the shared `search`, `analysis`, `format` and `tree` packages with TinyGo 0.45.0 (Go 1.27.5, LLVM 22.1.4) for WASI Preview 1 (`-target=wasip1 -buildmode=c-shared -scheduler=none -opt=z -panic=trap -no-debug -trimpath`, `GOEXPERIMENT=nojsonv2`) and optimises the binary with Binaryen 134 (`wasm-opt -Oz --converge`), recorded in `client/dist/PROVENANCE.json` under runtime `"tinygo-wasip1"`.
 
 - Because `-scheduler=none` disables goroutine scheduling and the reactor never blocks on host I/O, `core.wasm` imports only synchronous Preview 1 functions (`clock_time_get`, `args_sizes_get`, `args_get`, `random_get`; `0` `poll_oneoff` imports).
 - `client/src/wasm_exec.js` (`1.5 KiB` gzip) and `client/src/worker.js` (`4.5 KiB` gzip) invoke `core.wasm` synchronously inside a standard Web Worker using packed `uint64` `(ptr, len)` span descriptors (`input_span`, `output_span`), without `WebAssembly.Suspending`/`WebAssembly.promising` (JSPI) and without cross-origin isolation (`COOP`/`COEP`).

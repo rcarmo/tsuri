@@ -7,7 +7,7 @@ import (
 
 func TestProvenanceToolchains(t *testing.T) {
 	valid := func() Provenance {
-		return Provenance{Schema: ProvenanceSchema, Runtime: "tinygo-wasip1", Go: "go1.27.1", GoExperiment: "nojsonv2", TinyGo: "0.44.0", LLVM: "22.1.4", Binaryen: "wasm-opt version 131 (version_131)", Command: []string{"tinygo", "build"}, OptimiseCommand: []string{"wasm-opt", "-Oz", "--converge"}}
+		return Provenance{Schema: ProvenanceSchema, Runtime: "tinygo-wasip1", Go: "go1.27.5", GoExperiment: "nojsonv2", TinyGo: "0.45.0", LLVM: "22.1.4", Binaryen: "wasm-opt version 134", Command: []string{"tinygo", "build"}, OptimiseCommand: []string{"wasm-opt", "-Oz", "--converge"}}
 	}
 	cases := []struct {
 		name   string

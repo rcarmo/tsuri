@@ -7,7 +7,7 @@ The browser client ([TSURI-012](../docs/spec/TSURI-012-browser-runtime.md), [bro
 | `tsuri.js` | Entry module. Verifies sibling SHA-256 digests and byte lengths, prefetches `Manifest` and the active `ProfileIndex` in parallel with `core.wasm`, starts the Web Worker and coalesces microtask `result.data()` calls into batch requests. |
 | `worker.js` | Standard Web Worker. Fetches `head.json`, `manifests/<digest>.cbor.gz` and `objects/<digest>.cbor.gz` with concurrency 24 and drives the synchronous WASI reactor. |
 | `wasm_exec.js` | Minimal (~1.5 KiB gzip) synchronous WASI Preview 1 shim with zero `poll_oneoff`, `WebAssembly.Suspending` or `WebAssembly.promising` imports. |
-| `core.wasm` | Packages `search`, `format`, `tree`, `analysis` and `internal/browsercore` compiled with TinyGo 0.44.0 and Binaryen 131 (`wasm-opt -Oz --converge`). |
+| `core.wasm` | Packages `search`, `format`, `tree`, `analysis` and `internal/browsercore` compiled with TinyGo 0.45.0 and Binaryen 134 (`wasm-opt -Oz --converge`). |
 
 Pages load the client through the inline bootstrap (`client.Bootstrap()`, schema `tsuri-bootstrap-v1`):
 
@@ -32,4 +32,4 @@ TsuriBootstrap.load({ head: '/search/head.json', trustedOrigin: location.origin,
 
 ## Rebuilding `client/dist`
 
-`client/dist` is committed so `cmd/tsuri` and `go mod vendor` consumers build with standard Go alone. Run `make client` (TinyGo 0.44.0 on Go 1.27.1 with `GOEXPERIMENT=nojsonv2`, LLVM 22.1.4, Binaryen 131) whenever `client/src/*` or WASM-imported Go packages change; `go test ./client` verifies `PROVENANCE.json` against source digests. Commit `client/dist` separately from source changes.
+`client/dist` is committed so `cmd/tsuri` and `go mod vendor` consumers build with standard Go alone. Run `make client` (TinyGo 0.45.0 on Go 1.27.5 with `GOEXPERIMENT=nojsonv2`, LLVM 22.1.4, Binaryen 134) whenever `client/src/*` or WASM-imported Go packages change; `go test ./client` verifies `PROVENANCE.json` against source digests. Commit `client/dist` separately from source changes.

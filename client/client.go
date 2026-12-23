@@ -137,7 +137,7 @@ func decodeProvenance(b []byte) (Provenance, error) {
 	if p.Schema != ProvenanceSchema {
 		return p, fmt.Errorf("client: provenance schema %q", p.Schema)
 	}
-	if p.Runtime != "tinygo-wasip1" || p.Go != "go1.27.1" || p.GoExperiment != "nojsonv2" || p.TinyGo != "0.44.0" || p.LLVM != "22.1.4" || p.Binaryen != "wasm-opt version 131 (version_131)" || len(p.Command) == 0 || len(p.OptimiseCommand) == 0 {
+	if p.Runtime != "tinygo-wasip1" || p.Go != "go1.27.5" || p.GoExperiment != "nojsonv2" || p.TinyGo != "0.45.0" || p.LLVM != "22.1.4" || p.Binaryen != "wasm-opt version 134" || len(p.Command) == 0 || len(p.OptimiseCommand) == 0 {
 		return p, errors.New("client: unsupported runtime provenance")
 	}
 	for _, command := range [][]string{p.Command, p.OptimiseCommand} {

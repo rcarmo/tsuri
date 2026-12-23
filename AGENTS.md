@@ -26,7 +26,7 @@ make check-browser  # client provenance + Chromium, Firefox and WebKit non-JSPI 
 make bdd            # standalone Godog scenarios (use BDD_TAGS=@SC-083 for a single scenario)
 make fuzz           # bounded format and analysis fuzzing
 make bench-build    # isolated 1 GiB cgroup build/update/query benchmark (BENCH_PROFILE=r1k|r5k|r10k)
-make client         # rebuild client/dist with TinyGo 0.44.0 (Go 1.27.1) and Binaryen 131
+make client         # rebuild client/dist with TinyGo 0.45.0 (Go 1.27.5) and Binaryen 134
 make verify         # clean-tree release gate: executes all suites, writes RELEASE_REPORT and runs release-check
 ```
 

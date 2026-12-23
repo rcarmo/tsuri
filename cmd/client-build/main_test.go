@@ -30,7 +30,7 @@ func compilerFixture(t *testing.T) (string, string, string) {
 			t.Fatal(err)
 		}
 	}
-	put("go.mod", "module "+clientsrc.Module+"\n\ngo 1.27.1\n", 0644)
+	put("go.mod", "module "+clientsrc.Module+"\n\ngo 1.27.5\n", 0644)
 	put("go.sum", "", 0644)
 	for _, name := range []string{"client/go-core/main.go", "cmd/client-build/main.go"} {
 		put(name, "package main\nfunc main() {}\n", 0644)
@@ -46,7 +46,7 @@ func compilerFixture(t *testing.T) (string, string, string) {
 set -eu
 printf 'tinygo %s\n' "$*" >> "$TOOL_FIXTURE_LOG"
 if [ "$1" = version ]; then
- echo 'tinygo version 0.44.0 linux/amd64 (using go version go1.27.1 and LLVM version 22.1.4)'
+ echo 'tinygo version 0.45.0 linux/amd64 (using go version go1.27.5 and LLVM version 22.1.4)'
  exit 0
 fi
 [ -z "$GOFLAGS" ] || { echo 'native flags leaked into WASM compiler' >&2; exit 8; }
@@ -62,7 +62,7 @@ printf '\000asm unoptimised' > "$out"
 	put("wasm-opt", `#!/bin/sh
 set -eu
 printf 'wasm-opt %s\n' "$*" >> "$TOOL_FIXTURE_LOG"
-if [ "$1" = --version ]; then echo 'wasm-opt version 131 (version_131)'; exit 0; fi
+if [ "$1" = --version ]; then echo 'wasm-opt version 134'; exit 0; fi
 [ "${TOOL_FIXTURE_FAIL:-}" != optimiser ] || exit 7
 out=''
 while [ "$#" -gt 0 ]; do
@@ -103,7 +103,7 @@ func TestBuildTinyGoPipeline(t *testing.T) {
 	if err := json.Unmarshal(raw, &p); err != nil {
 		t.Fatal(err)
 	}
-	for key, want := range map[string]string{"schema": "tsuri-client-provenance-v3", "runtime": "tinygo-wasip1", "tinygo": "0.44.0", "go": "go1.27.1", "llvm": "22.1.4", "binaryen": "wasm-opt version 131 (version_131)", "go_experiment": "nojsonv2"} {
+	for key, want := range map[string]string{"schema": "tsuri-client-provenance-v3", "runtime": "tinygo-wasip1", "tinygo": "0.45.0", "go": "go1.27.5", "llvm": "22.1.4", "binaryen": "wasm-opt version 134", "go_experiment": "nojsonv2"} {
 		if p[key] != want {
 			t.Fatalf("%s: got %v want %s", key, p[key], want)
 		}
