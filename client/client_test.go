@@ -78,9 +78,13 @@ func TestBootstrapAndPreview(t *testing.T) {
 	if bytes.Contains(b, []byte("/*@")) || !bytes.Contains(b, []byte(BootstrapVersion)) || !bytes.Contains(b, []byte("function sha256js")) {
 		t.Fatal("bootstrap is not assembled")
 	}
+	ui := UI()
+	if !bytes.Contains(ui, []byte("customElements.define('tsuri-search'")) {
+		t.Fatal("UI web component is not assembled")
+	}
 	page := PreviewPage()
-	if bytes.Contains(page, []byte("/*@")) || bytes.Count(page, []byte("</script")) != 2 {
-		t.Fatal("preview page is not assembled, or the bootstrap closes its script element")
+	if bytes.Contains(page, []byte("/*@")) || bytes.Count(page, []byte("</script")) != 2 || !bytes.Contains(page, []byte("<tsuri-search")) {
+		t.Fatal("preview page is not assembled, or the bootstrap/UI closes its script element")
 	}
 }
 

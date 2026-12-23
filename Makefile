@@ -151,10 +151,10 @@ BROWSER_TAGS ?= @SC-001,@SC-003,@SC-004,@SC-006,@SC-022,@SC-028,@SC-082
 browser:
 	TSURI_BDD_TAGS='$(BROWSER_TAGS)' $(HARNESS) bdd tests $(GO) test -tags bdd -count=1 -v ./tests/bdd -run TestFeatures
 
-CLIENT_BROWSER_FILES := $(addprefix tests/bdd/,browser_test.go browser_steps_test.go layout_site_test.go multiengine_test.go analysis_steps_test.go extraction_world_test.go candidate_client_test.go temp_test.go worker_queue_test.go worker_lifecycle_test.go reactor_stub_test.go browser_expiry_test.go hot_browser_steps_test.go client_scenarios_test.go)
+CLIENT_BROWSER_FILES := $(addprefix tests/bdd/,browser_test.go browser_steps_test.go layout_site_test.go multiengine_test.go analysis_steps_test.go extraction_world_test.go candidate_client_test.go temp_test.go worker_queue_test.go worker_lifecycle_test.go reactor_stub_test.go browser_expiry_test.go hot_browser_steps_test.go client_scenarios_test.go ui_component_test.go)
 .PHONY: client-browser-check
 client-browser-check: | temp-dirs
-	$(HARNESS) bdd tests $(GO) test -tags=bdd,clientcheck -count=1 -timeout '$(TEST_TIMEOUT)' -v $(CLIENT_BROWSER_FILES) -run '^Test(ClientScenarios|MultiEngine(Search|FieldSearch|Reviewed)|BrowserSnapshotExpiryAfterCollection|WorkerLifecycle)$$'
+	$(HARNESS) bdd tests $(GO) test -tags=bdd,clientcheck -count=1 -timeout '$(TEST_TIMEOUT)' -v $(CLIENT_BROWSER_FILES) -run '^Test(ClientScenarios|MultiEngine(Search|FieldSearch|Reviewed)|BrowserSnapshotExpiryAfterCollection|WorkerLifecycle|TsuriSearchWebComponent)$$'
 
 check-browser: client-browser-check differential-browser
 

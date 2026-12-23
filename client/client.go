@@ -15,7 +15,7 @@ import (
 	"strings"
 )
 
-//go:embed src/bootstrap.js src/sha256.js src/tsuri.js src/worker.js src/wasm_exec.js src/preview.html
+//go:embed src/bootstrap.js src/sha256.js src/tsuri.js src/worker.js src/wasm_exec.js src/ui.js src/preview.html
 var src embed.FS
 
 //go:embed dist
@@ -70,6 +70,10 @@ const BootstrapLimit = 4096
 // Bootstrap returns the tsuri-bootstrap-v1 script for inlining in a page,
 // without comment lines, indentation or blank lines.
 func Bootstrap() []byte { return compact(inlineSHA256(mustSource("bootstrap.js"))) }
+
+// UI returns the standalone <tsuri-search> Web Component script for inlining or
+// serving beside Bootstrap().
+func UI() []byte { return compact(mustSource("ui.js")) }
 
 // compact drops whole-line // comments, indentation and blank lines. The
 // client sources keep every comment on a line of its own, so no string or
@@ -180,5 +184,6 @@ func Files() ([]File, error) {
 // has no index.html (TSURI-012.4).
 func PreviewPage() []byte {
 	page := mustSource("preview.html")
-	return bytes.Replace(page, []byte("/*@BOOTSTRAP*/"), []byte(strings.TrimSpace(string(Bootstrap()))), 1)
+	page = bytes.Replace(page, []byte("/*@BOOTSTRAP*/"), []byte(strings.TrimSpace(string(Bootstrap()))), 1)
+	return bytes.Replace(page, []byte("/*@UI*/"), []byte(strings.TrimSpace(string(UI()))), 1)
 }
