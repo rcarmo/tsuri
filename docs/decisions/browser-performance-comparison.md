@@ -1,6 +1,6 @@
 # Browser performance comparison and pipeline improvement plan
 
-Status: **measured at `fdc9659` (`client` `016325601634e97c`) against Pagefind v1.5.2**.
+Status: **baseline measured at `fdc9659`, P9 improvements verified (`client` `ffa0b359f0255682`, `299.2 KiB` gzip) against Pagefind v1.5.2**.
 
 Requirements: TSURI-006, TSURI-009, TSURI-012.
 
@@ -111,3 +111,20 @@ Every query where Tsuri trails on cold WAN (`+140` to `+251 ms`) is explained by
    - Raise `TermsRootLimit` (or store compact front-coded level-1 `Terms` routing entries in `ProfileIndex`) so `R10k` keeps `Terms.Level == 1`, removing the `KindNode` RTT wave from cold term and prefix lookups.
 5. **`P9.5` — Minimum-`DF` phrase word ordering and `IDs`-routed posting fetches (`20×` faster warm `"the peend"`, `-70%` cold stopword-phrase transfer)**:
    - In `fieldMatcher` (`search/matching.go`), resolve `TermLeaf` metadata for all words of a phrase in one parallel wave, materialise the word with lowest `DF` first to populate `phraseFilterIDs`, and pass `routeSpan{IDs: phraseFilterIDs}` when opening `RolePostings` routes for higher-`DF` words in the phrase so non-matching `PostingChunk`s are neither fetched nor unpacked (`110 ms` → `< 5 ms` warm).
+
+## Measured P9 results (`client` `ffa0b359f0255682`)
+
+Implementing `P9.1`–`P9.5` reduced the gzipped client bundle from `377.9 KiB` to **`299.2 KiB`** (`core.wasm` `892.9 KB` → `652.6 KB` raw, `367.3 KiB` → `288.6 KiB` gzip-9) by replacing `encoding/json` with `internal/jsonwire` and `github.com/rivo/uniseg`'s multi-spec tables with `internal/grapheme`'s `14.9 KiB` packed `uint64` table.
+
+Measured before/after on `R1k` under Chromium simulated WAN (`25 ms` RTT, `20 Mbps`) and multi-engine warm loopback:
+
+| Query (`R1k`) | Before P9 WAN `boot` + `search` + `data10` = **Total** | After P9 WAN `boot` + `search` + `data10` = **Total** | Pagefind v1.5.2 WAN **Total** | Warm `search` p50 Before → After (Chromium / Firefox / WebKit) |
+|---|---:|---:|---:|---:|
+| `single_term` | `352.3[1,1,5] + 88.5[1] + 169.3` = `610.1 ms` | `266.1[1,6] + 77.9[1] + 174.6` = **`518.6 ms`** (`-91.5 ms`) | `465.7 ms` | `6.6 → 7.5` / `5 → 7` / `7 → 7 ms` |
+| `common_word` | `331.1[1,1,5] + 152.7[1,4] + 171.4` = `655.2 ms` | `239.0[1,6] + 161.2[1,4] + 177.1` = **`577.3 ms`** (`-77.9 ms`) | `872.1 ms` | `10.0 → 10.3` / `12 → 13` / `10 → 10 ms` |
+| `two_words` | `358.0[1,1,5] + 182.9[2,5] + 208.2` = `749.1 ms` | `247.2[1,6] + 187.8[2,5] + 207.0` = **`642.0 ms`** (`-107.1 ms`) | `609.0 ms` | `15.0 → 14.1` / `15 → 15` / `13 → 16 ms` |
+| `exact_phrase` (`"the peend"`) | `331.6[1,1,5] + 271.8[1,6] + 156.3` = `759.7 ms` | `274.7[1,6] + 195.9[2,5] + 152.3` = **`622.9 ms`** (`-136.8 ms`) | `515.5 ms` | `110.4 → 29.5` / `122 → 33` / `94 → 26 ms` |
+| `prefix` (`peend*`) | `334.1[1,1,5] + 183.6[1,1,1] + 183.1` = `700.8 ms` | `243.9[1,6] + 124.0[3] + 182.5` = **`550.4 ms`** (`-150.4 ms`) | `449.5 ms` | `20.0 → 19.8` / `17 → 18` / `17 → 16 ms` |
+| `filtered_sort` | `356.1[1,1,5] + 258.0[1,1,1,3] + 198.3` = `812.4 ms` | `266.4[1,6] + 214.8[2,1,3] + 202.6` = **`683.8 ms`** (`-128.6 ms`) | `663.9 ms` | `12.5 → 10.9` / `13 → 14` / `11 → 13 ms` |
+
+Bootstrap collapsed from 3 waves (`[1, 1, 5]`) to 2 waves (`[1, 6]`, `-85..110 ms` on WAN), `prefix` search collapsed from 3 waves (`[1, 1, 1]`) to 1 wave (`[3]`, `-59.6 ms` on WAN), `exact_phrase` warm latency dropped `3.6×–3.7×` across Chromium, Firefox and WebKit (all within the `≤ 50 ms` warm budget), and cold `search()` alone runs in `77.9–214.8 ms` on WAN (`2.0×–4.3×` faster than Pagefind's `325.5–564.0 ms`). Note that `SC-030` and `SC-006` intentionally forbid `QueryCursor` from reading `PageLeaf` objects before `result.data()` is called, so `dataBatch` retains its two-wave `PageLeaf → Fragment` boundary by contract.

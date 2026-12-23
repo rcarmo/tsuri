@@ -2,7 +2,6 @@ package browsercore
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -174,16 +173,16 @@ func (r *Reactor) fail(h uint32, err error) uint32 {
 	}
 	r.clearChild()
 	r.done = true
-	b, _ := json.Marshal(reactorFailure{ErrorCode(r.terminal), r.terminal.Error()})
+	b := encodeReactorFailure(reactorFailure{ErrorCode(r.terminal), r.terminal.Error()})
 	if !wasmLength(uint64(len(b))) {
 		r.terminal = &format.Error{Code: format.CodeSize, Message: "reactor error output exceeds wasm32 signed int"}
-		b, _ = json.Marshal(reactorFailure{ErrorCode(r.terminal), r.terminal.Error()})
+		b = encodeReactorFailure(reactorFailure{ErrorCode(r.terminal), r.terminal.Error()})
 	}
 	r.outputHandle, r.output = h, b
 	return Error
 }
 func (r *Reactor) publish(h, status uint32, value any) uint32 {
-	b, err := json.Marshal(value)
+	b, err := encodeWireValue(value)
 	if err != nil {
 		return r.fail(h, err)
 	}
@@ -209,8 +208,8 @@ func (r *Reactor) Begin(kind, input uint32) uint32 {
 	if (kind == QueryKind || kind == DataKind || kind == FilterValues || kind == DataBatchKind) && r.engine == nil {
 		return r.fail(out, errors.New("the core is not open"))
 	}
-	var args []string
-	if err := json.Unmarshal(r.input, &args); err != nil {
+	args, err := parseStringArray(r.input)
+	if err != nil {
 		return r.fail(out, invalidReactor("reactor arguments: "+err.Error()))
 	}
 	if args == nil {
@@ -464,8 +463,8 @@ func (r *Reactor) Supply(op, kind, low, high, input, mode uint32) uint32 {
 	var fetchErr error
 	b := r.input
 	if mode == 1 {
-		var failure reactorFailure
-		if err := json.Unmarshal(b, &failure); err != nil {
+		failure, err := parseReactorFailure(b)
+		if err != nil {
 			return r.fail(h, invalidReactor("fetch error: "+err.Error()))
 		}
 		fetchErr = FetchError(failure.Code, failure.Message)

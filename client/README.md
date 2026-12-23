@@ -1,11 +1,11 @@
 # client
 
-The browser client ([TSURI-012](../docs/spec/TSURI-012-browser-runtime.md), [browser-runtime decision](../docs/decisions/browser-runtime.md)). Publishing a generation writes four immutable assets under `client/<build-id>/` (~377.9 KiB gzip total) and records the entry in `head.json`:
+The browser client ([TSURI-012](../docs/spec/TSURI-012-browser-runtime.md), [browser-runtime decision](../docs/decisions/browser-runtime.md)). Publishing a generation writes four immutable assets under `client/<build-id>/` (~299.2 KiB gzip total) and records the entry in `head.json`:
 
 | Asset | Role |
 |---|---|
 | `tsuri.js` | Entry module. Verifies sibling SHA-256 digests and byte lengths, prefetches `Manifest` and the active `ProfileIndex` in parallel with `core.wasm`, starts the Web Worker and coalesces microtask `result.data()` calls into batch requests. |
-| `worker.js` | Standard Web Worker. Fetches `head.json`, `manifests/<digest>.cbor.gz` and `objects/<digest>.cbor.gz` with concurrency 8 and drives the synchronous WASI reactor. |
+| `worker.js` | Standard Web Worker. Fetches `head.json`, `manifests/<digest>.cbor.gz` and `objects/<digest>.cbor.gz` with concurrency 24 and drives the synchronous WASI reactor. |
 | `wasm_exec.js` | Minimal (~1.5 KiB gzip) synchronous WASI Preview 1 shim with zero `poll_oneoff`, `WebAssembly.Suspending` or `WebAssembly.promising` imports. |
 | `core.wasm` | Packages `search`, `format`, `tree`, `analysis` and `internal/browsercore` compiled with TinyGo 0.44.0 and Binaryen 131 (`wasm-opt -Oz --converge`). |
 

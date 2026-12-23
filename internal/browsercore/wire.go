@@ -2,7 +2,6 @@
 package browsercore
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -63,7 +62,8 @@ type searchOptions struct {
 func ParseRequest(text, opts string) (search.Request, error) {
 	var o searchOptions
 	if opts != "" {
-		if err := json.Unmarshal([]byte(opts), &o); err != nil {
+		var err error
+		if o, err = parseSearchOptions([]byte(opts)); err != nil {
 			return search.Request{}, &format.Error{Code: format.CodeInvalid, Message: "search options: " + err.Error()}
 		}
 	}
@@ -71,16 +71,16 @@ func ParseRequest(text, opts string) (search.Request, error) {
 }
 
 func ParseReference(text string) (search.ResultReference, error) {
-	var ref search.ResultReference
-	if err := json.Unmarshal([]byte(text), &ref); err != nil {
+	ref, err := parseResultReference([]byte(text))
+	if err != nil {
 		return search.ResultReference{}, &format.Error{Code: format.CodeInvalid, Message: "result reference: " + err.Error()}
 	}
 	return ref, nil
 }
 
 func AnalyseDocument(text string) (any, error) {
-	var e analysis.Extraction
-	if err := json.Unmarshal([]byte(text), &e); err != nil {
+	e, err := parseExtraction([]byte(text))
+	if err != nil {
 		return nil, &format.Error{Code: format.CodeInvalid, Message: "extraction: " + err.Error()}
 	}
 	return analysis.AnalyseDocument(e), nil

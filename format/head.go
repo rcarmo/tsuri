@@ -3,12 +3,13 @@ package format
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/json"
 	"fmt"
-	"io"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"gitea.local/rcarmo/tsuri/internal/jsonwire"
 )
 
 const HeadSchema = "tsuri-head-v1"
@@ -95,15 +96,51 @@ func (head Head) validate() error {
 	return nil
 }
 
+func appendFileRef(dst []byte, ref FileRef) []byte {
+	dst = append(dst, `{"path":`...)
+	dst = jsonwire.AppendString(dst, ref.Path)
+	dst = append(dst, `,"digest":`...)
+	dst = jsonwire.AppendString(dst, string(ref.Digest))
+	dst = append(dst, `,"size":`...)
+	dst = strconv.AppendUint(dst, uint64(ref.Size), 10)
+	return append(dst, '}')
+}
+
 // EncodeHead emits the canonical compact JSON representation.
 func EncodeHead(head Head) ([]byte, error) {
 	if err := head.validate(); err != nil {
 		return nil, err
 	}
-	data, err := json.Marshal(head)
-	if err != nil {
-		return nil, fail(CodeMalformed, "head JSON: %v", err)
+	data := make([]byte, 0, 256)
+	data = append(data, `{"schema":`...)
+	data = jsonwire.AppendString(data, head.Schema)
+	data = append(data, `,"format_major":`...)
+	data = strconv.AppendUint(data, uint64(head.FormatMajor), 10)
+	data = append(data, `,"manifest":`...)
+	data = appendFileRef(data, head.Manifest)
+	if len(head.Profiles) > 0 {
+		data = append(data, `,"profiles":[`...)
+		for i, p := range head.Profiles {
+			if i > 0 {
+				data = append(data, ',')
+			}
+			data = append(data, `{"name":`...)
+			data = jsonwire.AppendString(data, p.Name)
+			data = append(data, `,"path":`...)
+			data = jsonwire.AppendString(data, p.Path)
+			data = append(data, `,"digest":`...)
+			data = jsonwire.AppendString(data, string(p.Digest))
+			data = append(data, `,"size":`...)
+			data = strconv.AppendUint(data, uint64(p.Size), 10)
+			data = append(data, '}')
+		}
+		data = append(data, ']')
 	}
+	if head.Client != nil {
+		data = append(data, `,"client":`...)
+		data = appendFileRef(data, *head.Client)
+	}
+	data = append(data, '}')
 	if len(data) > MaxHeadSize {
 		return nil, fail(CodeSize, "head exceeds 4 KiB")
 	}
@@ -131,22 +168,10 @@ func RestoreHead(d Descriptor, assets []Asset, tag Digest) ([]byte, error) {
 	return nil, fail(CodeDigest, "stored head tag differs from manifest and declared entries")
 }
 
-func headObject(raw []byte, required []string, optional []string) (map[string]json.RawMessage, error) {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	token, err := decoder.Token()
-	if err != nil || token != json.Delim('{') {
-		return nil, fail(CodeMalformed, "expected a head JSON object")
-	}
-	fields := make(map[string]json.RawMessage, len(required)+len(optional))
-	for decoder.More() {
-		token, err := decoder.Token()
-		if err != nil {
-			return nil, fail(CodeMalformed, "head JSON property: %v", err)
-		}
-		key, ok := token.(string)
-		if !ok {
-			return nil, fail(CodeMalformed, "head JSON property is not a string")
-		}
+func headObject(raw []byte, required []string, optional []string) (map[string][]byte, error) {
+	p := jsonwire.NewParser(raw)
+	fields := make(map[string][]byte, len(required)+len(optional))
+	err := p.ReadObject(func(key string) error {
 		allowed := false
 		for _, opt := range optional {
 			allowed = allowed || key == opt
@@ -155,18 +180,22 @@ func headObject(raw []byte, required []string, optional []string) (map[string]js
 			allowed = allowed || key == name
 		}
 		if _, exists := fields[key]; exists || !allowed {
-			return nil, fail(CodeMalformed, "unknown or duplicate head property %q", key)
+			return fail(CodeMalformed, "unknown or duplicate head property %q", key)
 		}
-		var value json.RawMessage
-		if err := decoder.Decode(&value); err != nil || bytes.Equal(bytes.TrimSpace(value), []byte("null")) {
-			return nil, fail(CodeMalformed, "invalid or null head property %q", key)
+		val, e := p.ReadRawValue()
+		if e != nil || bytes.Equal(bytes.TrimSpace(val), []byte("null")) {
+			return fail(CodeMalformed, "invalid or null head property %q", key)
 		}
-		fields[key] = value
+		fields[key] = val
+		return nil
+	})
+	if err != nil {
+		if CodeOf(err) != "" {
+			return nil, err
+		}
+		return nil, fail(CodeMalformed, "head JSON object: %v", err)
 	}
-	if token, err := decoder.Token(); err != nil || token != json.Delim('}') {
-		return nil, fail(CodeMalformed, "incomplete head JSON object")
-	}
-	if _, err := decoder.Token(); err != io.EOF {
+	if err := p.EOF(); err != nil {
 		return nil, fail(CodeMalformed, "trailing head JSON data")
 	}
 	for _, name := range required {
@@ -175,6 +204,38 @@ func headObject(raw []byte, required []string, optional []string) (map[string]js
 		}
 	}
 	return fields, nil
+}
+
+func decodeFileRef(raw []byte) (FileRef, error) {
+	sub, err := headObject(raw, []string{"path", "digest", "size"}, nil)
+	if err != nil {
+		return FileRef{}, err
+	}
+	pathStr, e1 := parseExactString(sub["path"])
+	digestStr, e2 := parseExactString(sub["digest"])
+	sz, e3 := parseExactUint32(sub["size"])
+	if e1 != nil || e2 != nil || e3 != nil {
+		return FileRef{}, fail(CodeMalformed, "head file ref shape")
+	}
+	return FileRef{Path: pathStr, Digest: Digest(digestStr), Size: sz}, nil
+}
+
+func parseExactString(raw []byte) (string, error) {
+	p := jsonwire.NewParser(raw)
+	s, err := p.ReadString()
+	if err != nil {
+		return "", err
+	}
+	return s, p.EOF()
+}
+
+func parseExactUint32(raw []byte) (uint32, error) {
+	p := jsonwire.NewParser(raw)
+	v, err := p.ReadUint32()
+	if err != nil {
+		return 0, err
+	}
+	return v, p.EOF()
 }
 
 // DecodeHead validates bounded JSON without exposing a partial result.
@@ -189,29 +250,56 @@ func DecodeHead(data []byte) (*Head, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, name := range []string{"manifest", "client"} {
-		if raw, exists := fields[name]; exists {
-			if _, err := headObject(raw, []string{"path", "digest", "size"}, nil); err != nil {
-				return nil, err
-			}
-		}
+	schema, e1 := parseExactString(fields["schema"])
+	major, e2 := parseExactUint32(fields["format_major"])
+	if e1 != nil || e2 != nil {
+		return nil, fail(CodeMalformed, "head JSON shape")
 	}
+	manifest, err := decodeFileRef(fields["manifest"])
+	if err != nil {
+		return nil, err
+	}
+	var client *FileRef
+	if rawClient, exists := fields["client"]; exists {
+		cf, e := decodeFileRef(rawClient)
+		if e != nil {
+			return nil, e
+		}
+		client = &cf
+	}
+	var profiles []HeadProfile
 	if rawProfiles, exists := fields["profiles"]; exists {
-		var items []json.RawMessage
-		dec := json.NewDecoder(bytes.NewReader(rawProfiles))
-		if err := dec.Decode(&items); err != nil {
-			return nil, fail(CodeMalformed, "head profiles array: %v", err)
-		}
-		for _, item := range items {
-			if _, err := headObject(item, []string{"name", "path", "digest", "size"}, nil); err != nil {
-				return nil, err
+		ap := jsonwire.NewParser(rawProfiles)
+		profiles = []HeadProfile{}
+		if e := ap.ReadArray(func() error {
+			item, ie := ap.ReadRawValue()
+			if ie != nil {
+				return ie
 			}
+			sub, se := headObject(item, []string{"name", "path", "digest", "size"}, nil)
+			if se != nil {
+				return se
+			}
+			nm, ne1 := parseExactString(sub["name"])
+			pt, ne2 := parseExactString(sub["path"])
+			dg, ne3 := parseExactString(sub["digest"])
+			sz, ne4 := parseExactUint32(sub["size"])
+			if ne1 != nil || ne2 != nil || ne3 != nil || ne4 != nil {
+				return fail(CodeMalformed, "head profile shape")
+			}
+			profiles = append(profiles, HeadProfile{Name: nm, Path: pt, Digest: Digest(dg), Size: sz})
+			return nil
+		}); e != nil {
+			if CodeOf(e) != "" {
+				return nil, e
+			}
+			return nil, fail(CodeMalformed, "head profiles array: %v", e)
+		}
+		if e := ap.EOF(); e != nil {
+			return nil, fail(CodeMalformed, "head profiles trailing data")
 		}
 	}
-	var head Head
-	if err := json.Unmarshal(data, &head); err != nil {
-		return nil, fail(CodeMalformed, "head JSON shape: %v", err)
-	}
+	head := Head{Schema: schema, FormatMajor: major, Manifest: manifest, Profiles: profiles, Client: client}
 	if err := head.validate(); err != nil {
 		return nil, err
 	}

@@ -4,8 +4,9 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/rivo/uniseg"
+	"gitea.local/rcarmo/tsuri/internal/grapheme"
 	"golang.org/x/text/unicode/norm"
+	"unicode/utf8"
 )
 
 // AnalyserVersion identifies the term analysis rules. Indexes built with a
@@ -265,11 +266,13 @@ func compoundParts(s string) []string {
 // regional indicator, in order and with duplicates kept.
 func emoji(s string) []string {
 	var out []string
-	g := uniseg.NewGraphemes(s)
-	for g.Next() {
-		rs := g.Runes()
-		if len(rs) > 0 && (unicode.Is(unicode.So, rs[0]) || (rs[0] >= 0x1F1E6 && rs[0] <= 0x1F1FF)) {
-			out = append(out, g.Str())
+	state := -1
+	for len(s) > 0 {
+		var cluster string
+		cluster, s, state = grapheme.FirstInString(s, state)
+		r, _ := utf8.DecodeRuneInString(cluster)
+		if r != utf8.RuneError && (unicode.Is(unicode.So, r) || (r >= 0x1F1E6 && r <= 0x1F1FF)) {
+			out = append(out, cluster)
 		}
 	}
 	return out

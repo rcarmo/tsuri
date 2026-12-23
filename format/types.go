@@ -4,11 +4,13 @@ package format
 import (
 	"bytes"
 	"cmp"
-	"encoding/json"
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
+
+	"gitea.local/rcarmo/tsuri/internal/jsonwire"
 )
 
 const (
@@ -162,13 +164,12 @@ func (v *Key) UnmarshalCBOR(raw []byte) error {
 func (k Key) MarshalJSON() ([]byte, error) {
 	switch k.Type {
 	case TextKeyType:
-		return json.Marshal(k.Text)
+		return jsonwire.AppendString(nil, k.Text), nil
 	case IDKeyType:
-		return json.Marshal(k.ID)
+		return strconv.AppendUint(nil, uint64(k.ID), 10), nil
 	case DigestKeyType:
-		return json.Marshal(struct {
-			Digest Digest `json:"digest"`
-		}{k.Digest})
+		b := append([]byte(`{"digest":`), jsonwire.AppendString(nil, string(k.Digest))...)
+		return append(b, '}'), nil
 	}
 	return nil, fmt.Errorf("invalid key")
 }

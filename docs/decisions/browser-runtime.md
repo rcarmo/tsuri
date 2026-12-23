@@ -10,14 +10,14 @@ The browser query core compiles the shared `search`, `analysis`, `format` and `t
 
 - Because `-scheduler=none` disables goroutine scheduling and the reactor never blocks on host I/O, `core.wasm` imports only synchronous Preview 1 functions (`clock_time_get`, `args_sizes_get`, `args_get`, `random_get`; `0` `poll_oneoff` imports).
 - `client/src/wasm_exec.js` (`1.5 KiB` gzip) and `client/src/worker.js` (`4.5 KiB` gzip) invoke `core.wasm` synchronously inside a standard Web Worker using packed `uint64` `(ptr, len)` span descriptors (`input_span`, `output_span`), without `WebAssembly.Suspending`/`WebAssembly.promising` (JSPI) and without cross-origin isolation (`COOP`/`COEP`).
-- `bootstrap.js` and `tsuri.js` prefetch `head.manifest` and the active `ProfileIndex` in parallel with `core.wasm`, transferring them zero-copy to the Worker on `init`.
+- `bootstrap.js` pre-starts fetches for `core.wasm`, `wasm_exec.js`, `worker.js`, `head.manifest` and the active `ProfileIndex` in parallel with `tsuri.js` immediately after `head.json` resolves (2 bootstrap waves `[1, 6]`), aborting them if entry digest verification fails; `tsuri.js` verifies every sibling digest and transfers index metadata zero-copy to the Worker on `init`.
 - `QueryCursor`, `DataBatchCursor` and `Reactor.NextBatch` emit deduplicated `Needs []Need` waves (including sibling leaf prefetching and phrase word candidate filtering), and `tsuri.js` microtask-coalesces concurrent `result.data()` calls into `dataBatch` requests executed with bounded Worker concurrency (`8`).
 - `search` replaces `map[uint32][]occurrence` and `map[uint32]uint32` with pointer-free `docSpan` slices, borrowed `SummaryPrimary`/`SummaryVariant` arrays and monotonic cursor scoring over `ProfileIndex` columns.
 - Envelope `sha256` + `gzip` verification remains inside `core.wasm` (`format.DecodeRecord`): browser `crypto.subtle` + `DecompressionStream` measured `10.2–18.9 ms` per 16-object batch (`90 KiB` compressed → `203 KiB` raw) across engines while requiring extra `ReadableStream`/`Blob` allocations and `2.3×` larger uncompressed JS→WASM copies.
 
 ## Measured `R10k` results (`10,000` pages × `~2,000` words)
 
-Client bundle gzip total: **`377.9 KiB`** (`core.wasm` `367.3 KiB`, `tsuri.js` `4.6 KiB`, `worker.js` `4.5 KiB`, `wasm_exec.js` `1.5 KiB`; ceiling `≤ 380 KiB`).
+Client bundle gzip total: **`299.2 KiB`** (`core.wasm` `288.6 KiB` after replacing `encoding/json` with `internal/jsonwire` and `uniseg` full tables with `internal/grapheme`, `tsuri.js` `4.6 KiB`, `worker.js` `4.5 KiB`, `wasm_exec.js` `1.5 KiB`; ceiling `≤ 380 KiB`).
 
 End-to-end loopback measurements (cold = `TsuriBootstrap.load` + `search` + `10` concurrent `result.data()` snippets; warm = cached `search` + `10` `result.data()` snippets):
 

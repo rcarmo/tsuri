@@ -8,7 +8,7 @@ import (
 )
 
 // DefaultConcurrency bounds parallel Needs fetches in synchronous Go callers.
-const DefaultConcurrency = 8
+const DefaultConcurrency = 16
 
 type fetchedNeed struct {
 	raw []byte

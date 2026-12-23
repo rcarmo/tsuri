@@ -61,12 +61,15 @@ async function read(r, limit, code, what) {
   return b;
 }
 
-async function fetchAsset(base, name) {
+async function fetchAsset(base, name, pre) {
   const want = ASSETS[name];
   if (!want) throw fail('invalid_client', 'the client names no ' + name);
+  const url = new URL(name, base).href;
   let r;
   try {
-    r = await fetch(new URL(name, base), { credentials: 'same-origin', redirect: 'error' });
+    const p = pre && pre.get(url);
+    if (p) pre.delete(url);
+    r = await (p || fetch(url, { credentials: 'same-origin', redirect: 'error' }));
   } catch (e) {
     throw fail('client_unavailable', 'cannot read ' + name + ': ' + e.message);
   }
@@ -107,35 +110,40 @@ export async function start(options) {
 }
 
 const PUBLIC_PATH = /^(?:manifests|objects)\/[0-9a-f]{64}\.cbor\.gz(?![\s\S])/;
-async function tryPrefetch(base, ref) {
+async function tryPrefetch(base, ref, pre) {
   if (!ref || typeof ref.path !== 'string' || !PUBLIC_PATH.test(ref.path) || !Number.isSafeInteger(ref.size) || ref.size < 1) return null;
   try {
-    const r = await fetch(new URL(ref.path, base), { credentials: 'same-origin', redirect: 'error' });
+    const url = new URL(ref.path, base).href;
+    const p = pre && pre.get(url);
+    if (p) pre.delete(url);
+    const r = await (p || fetch(url, { credentials: 'same-origin', redirect: 'error' }));
     if (!r.ok) return null;
     const b = await read(r, ref.size, 'size_limit', ref.path);
     return [ref.path, b];
   } catch (_) { return null; }
 }
 
-async function startClient({ headURL, head, headText, assetBase, profile }) {
+async function startClient({ headURL, head, headText, assetBase, profile, pre }) {
   if (!head || head.format_major !== SUPPORTED_MAJOR) {
     throw fail('incompatible_format', 'this client reads format ' + SUPPORTED_MAJOR + ', the index is format ' + (head && head.format_major));
   }
   const base = new URL(".", headURL).href;
   const prefetchTasks = [];
-  if (head.manifest) prefetchTasks.push(tryPrefetch(base, head.manifest));
+  if (head.manifest) prefetchTasks.push(tryPrefetch(base, head.manifest, pre));
   if (Array.isArray(head.profiles) && head.profiles.length > 0) {
     const docLang = typeof document !== 'undefined' && document.documentElement && document.documentElement.lang
       ? document.documentElement.lang.split('-')[0].toLowerCase() : '';
     const targetProf = profile || docLang || (head.profiles.length === 1 ? head.profiles[0].name : '');
     const pRef = targetProf && head.profiles.find(p => p && p.name === targetProf);
-    if (pRef) prefetchTasks.push(tryPrefetch(base, pRef));
+    if (pRef) prefetchTasks.push(tryPrefetch(base, pRef, pre));
   }
-  const [[wasm, exec, worker], prefetchedEntries] = await Promise.all([
-    Promise.all(['core.wasm', 'wasm_exec.js', 'worker.js'].map(n => fetchAsset(assetBase, n))),
+  const modPromise = fetchAsset(assetBase, 'core.wasm', pre).then(wasm => WebAssembly.compile(wasm));
+  const [module, exec, worker, prefetchedEntries] = await Promise.all([
+    modPromise,
+    fetchAsset(assetBase, 'wasm_exec.js', pre),
+    fetchAsset(assetBase, 'worker.js', pre),
     Promise.all(prefetchTasks),
   ]);
-  const module = await WebAssembly.compile(wasm);
   const prefetched = {};
   const transfer = [];
   for (const item of prefetchedEntries) {

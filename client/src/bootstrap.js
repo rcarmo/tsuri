@@ -1,85 +1,44 @@
-// tsuri-bootstrap-v1 (TSURI-012.5 and TSURI-012.6). Inline this script in
-// the page. TsuriBootstrap.load({head, trustedOrigin, trustedPrefix}) reads
-// the search head, resolves its client entry against the head, requires the
-// entry to be client/<build-id>/tsuri.js below trustedPrefix on
-// trustedOrigin, checks its size and SHA-256, imports it and returns what its
-// start() returns. It never reads the manifest.
-(() => {
+// tsuri-bootstrap-v1 (TSURI-012.5 and TSURI-012.6).
+(()=>{
   'use strict';
-  const V = 'tsuri-bootstrap-v1';
-  const fail = (code, message) => Object.assign(new Error(message), { code });
-
+  const V='tsuri-bootstrap-v1',PUB=/^(?:manifests|objects)\/[0-9a-f]{64}\.cbor\.gz(?![\s\S])/,FO={credentials:'same-origin',redirect:'error'};
+  const fail=(code,message)=>Object.assign(new Error(message),{code});
   /*@SHA256JS*/
-
-  const sha256 = async b => {
-    const s = globalThis.crypto && crypto.subtle;
-    return s ? Array.from(new Uint8Array(await s.digest('SHA-256', b)), x => x.toString(16).padStart(2, '0')).join('') : sha256js(b);
-  };
-
-    async function get(url, opts, limit, code, what) {
-    let r;
-    try {
-      r = await fetch(url, Object.assign({ credentials: 'same-origin', redirect: 'error' }, opts));
-    } catch (e) {
-      throw fail(what + '_unavailable', e.message);
-    }
-    if (!r.ok) throw fail(what + '_unavailable', 'HTTP ' + r.status);
-    const rd = r.body.getReader(), parts = [];
-    let n = 0;
-    for (;;) {
-      const { done, value } = await rd.read();
-      if (done) break;
-      if ((n += value.length) > limit) {
-        rd.cancel();
-        throw fail(code, what + ' exceeds ' + limit + ' bytes');
-      }
-      parts.push(value);
-    }
-    const b = new Uint8Array(n);
-    n = 0;
-    for (const p of parts) b.set(p, n), n += p.length;
-    return b;
+  const sha256=async b=>globalThis.crypto?.subtle?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join(''):sha256js(b);
+  async function get(u,opts,lim,k,w){
+    let r;try{r=await fetch(u,Object.assign({},FO,opts));}catch(e){throw fail(w+'_unavailable',e.message);}
+    if(!r.ok)throw fail(w+'_unavailable','HTTP '+r.status);
+    const rd=r.body.getReader(),ps=[];let n=0;
+    for(;;){const{done:d,value:v}=await rd.read();if(d)break;if((n+=v.length)>lim){rd.cancel();throw fail(k,w+' > '+lim);}ps.push(v);}
+    const b=new Uint8Array(n);n=0;for(const p of ps)b.set(p,n),n+=p.length;return b;
   }
-
-  async function load(o) {
-    o = o || {};
-    const origin = new URL(o.trustedOrigin || location.origin).origin;
-    const prefix = o.trustedPrefix;
-    if (typeof prefix !== 'string' || !/^\/([\w.~-]+\/)*$/.test(prefix) || /\/\.\.?\//.test(prefix)) {
-      throw fail('untrusted_client', 'bad trustedPrefix');
+  async function load(o){
+    o=o||{};
+    const org=new URL(o.trustedOrigin||location.origin).origin,pfx=o.trustedPrefix;
+    if(typeof pfx!=='string'||!/^\/([\w.~-]+\/)*$/.test(pfx)||/\/\.\.?\//.test(pfx))throw fail('untrusted_client','bad prefix');
+    const hu=new URL(o.head||'head.json',location.href),ht=new TextDecoder('utf-8',{fatal:true}).decode(await get(hu,{cache:'no-cache'},4096,'size_limit','head'));
+    let hd;try{hd=JSON.parse(ht);}catch(_){throw fail('invalid_head','bad head');}
+    const c=hd&&hd.client;
+    if(!hd||hd.schema!=='tsuri-head-v1'||!c||typeof c.path!=='string'||typeof c.digest!=='string'||!/^[0-9a-f]{64}$/.test(c.digest)||!Number.isInteger(c.size)||c.size<=0||c.size>1<<24)
+      throw fail('upgrade_bootstrap','schema '+JSON.stringify(hd&&hd.schema)+' needs bootstrap > '+V);
+    const m=/^client\/([0-9a-f]{16})\/tsuri\.js$/.exec(c.path),eu=new URL(c.path,hu);
+    if(!m||eu.origin!==org||eu.pathname!==pfx+m[1]+'/tsuri.js')throw fail('untrusted_client','untrusted '+c.path);
+    const base=new URL('.',hu).href,ab=new URL('./',eu).href;
+    let pre=null,ac=null;
+    if(hd.format_major===3&&Array.isArray(hd.profiles)){
+      ac=new AbortController();pre=new Map();
+      const warm=u=>{const p=fetch(u,Object.assign({signal:ac.signal},FO));p.catch(()=>{});pre.set(u,p);};
+      for(const n of['core.wasm','wasm_exec.js','worker.js'])warm(new URL(n,ab).href);
+      if(hd.manifest&&PUB.test(hd.manifest.path))warm(new URL(hd.manifest.path,base).href);
+      const tp=o.profile||globalThis.document?.documentElement?.lang?.split('-')[0].toLowerCase()||(hd.profiles.length===1?hd.profiles[0].name:'');
+      const pr=tp&&hd.profiles.find(p=>p&&p.name===tp);
+      if(pr&&PUB.test(pr.path))warm(new URL(pr.path,base).href);
     }
-    const hu = new URL(o.head || 'head.json', location.href);
-    const headText = new TextDecoder('utf-8', { fatal: true }).decode(await get(hu, { cache: 'no-cache' }, 4096, 'size_limit', 'head'));
-    let head;
-    try {
-      head = JSON.parse(headText);
-    } catch (e) {
-      throw fail('invalid_head', 'head is not JSON');
-    }
-    const c = head && head.client;
-    if (!head || head.schema !== 'tsuri-head-v1' || !c || typeof c.path !== 'string' ||
-        typeof c.digest !== 'string' || !/^[0-9a-f]{64}$/.test(c.digest) || !Number.isInteger(c.size) || c.size <= 0 || c.size > 1 << 24) {
-      throw fail('upgrade_bootstrap', 'head schema ' + JSON.stringify(head && head.schema) + ' needs a bootstrap newer than ' + V);
-    }
-    const m = /^client\/([0-9a-f]{16})\/tsuri\.js$/.exec(c.path);
-    const eu = new URL(c.path, hu);
-    if (!m || eu.origin !== origin || eu.pathname !== prefix + m[1] + '/tsuri.js') {
-      throw fail('untrusted_client', 'untrusted client ' + c.path);
-    }
-    const bytes = await get(eu, {}, c.size, 'client_digest', 'client');
-    if (bytes.length !== c.size || await sha256(bytes) !== c.digest) {
-      throw fail('client_digest', 'client digest mismatch');
-    }
-    const url = URL.createObjectURL(new Blob([bytes], { type: 'text/javascript' }));
-    let mod;
-    try {
-      mod = await import(url);
-    } finally {
-      URL.revokeObjectURL(url);
-    }
-    if (!mod || typeof mod.start !== 'function') throw fail('invalid_client', 'client has no start()');
-    return mod.start({ headURL: hu.href, head, headText, assetBase: new URL('./', eu).href, profile: o.profile });
+    let bs;try{bs=await get(eu,{},c.size,'client_digest','client');if(bs.length!==c.size||await sha256(bs)!==c.digest)throw fail('client_digest','digest mismatch');}catch(e){if(ac)ac.abort();throw e;}
+    const u=URL.createObjectURL(new Blob([bs],{type:'text/javascript'}));
+    let mod;try{mod=await import(u);}finally{URL.revokeObjectURL(u);}
+    if(!mod||typeof mod.start!=='function'){if(ac)ac.abort();throw fail('invalid_client','no start()');}
+    return mod.start({headURL:hu.href,head:hd,headText:ht,assetBase:ab,profile:o.profile,pre});
   }
-
-  globalThis.TsuriBootstrap = Object.freeze({ version: V, load });
+  globalThis.TsuriBootstrap=Object.freeze({version:V,load});
 })();

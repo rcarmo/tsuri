@@ -95,7 +95,7 @@ func TestCoreHasNoHTTP(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, dep := range strings.Fields(string(out)) {
-			if dep == "github.com/fxamacker/cbor/v2" || dep == "net/http" || dep == "crypto/tls" || dep == "regexp" || dep == "regexp/syntax" {
+			if dep == "github.com/fxamacker/cbor/v2" || dep == "encoding/json" || dep == "github.com/rivo/uniseg" || dep == "net/http" || dep == "crypto/tls" || dep == "regexp" || dep == "regexp/syntax" {
 				t.Fatalf("%s depends on %s", pkg, dep)
 			}
 		}

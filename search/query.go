@@ -87,6 +87,7 @@ type QueryCursor struct {
 	profileReady                          bool
 	activeMatchers                        []activeMatcher
 	matchersStarted                       bool
+	selectionPrefetched                   bool
 	profile                               format.ProfileIndex
 	pages                                 []format.Page
 	pageCursor                            int
@@ -317,6 +318,79 @@ func (c *QueryCursor) beginMatching() {
 	for i := range c.matches {
 		c.matches[i] = make(queryClause, len(c.fields))
 	}
+}
+
+// prefetchSelectionLeaves warms Level-1 FilterLeaf and SortLeaf entries into the Engine
+// object cache concurrently with Wave 1 of activeMatchers so selection incurs zero extra RTTs.
+func (c *QueryCursor) prefetchSelectionLeaves(ctx context.Context, byPath map[string]*batchWaiter) error {
+	if c.selectionPrefetched || c.profile.Name == "" {
+		return nil
+	}
+	c.selectionPrefetched = true
+	enqueueEntry := func(col tree.Collection, entry format.Entry) error {
+		eCopy := entry
+		rc := c.q.parallelRecordCursor(eCopy.Child, col.Context, func(record format.Record) error {
+			return tree.CheckChild(col, eCopy, 0, record)
+		})
+		step, err := rc.Next(ctx)
+		if err != nil {
+			return err
+		}
+		if step.Done {
+			rc.close()
+			return nil
+		}
+		if step.Need != nil {
+			c.addDeduplicatedNeed(byPath, *step.Need, func(sctx context.Context, n Need, raw []byte, fetchErr error) error {
+				if err := rc.Supply(sctx, n, raw, fetchErr); err != nil {
+					return err
+				}
+				_, err := rc.Next(sctx)
+				rc.close()
+				return err
+			})
+		}
+		return nil
+	}
+
+	if c.profile.Filters.Level == 1 && (len(c.request.Filters) > 0 || c.request.Facets || c.valuesOnly) {
+		col := tree.Collection{Role: format.RoleFilters, Context: format.Context{Profile: c.profile.Name}}
+		if err := tree.CheckRoot(col, c.profile.Filters); err == nil {
+			if c.request.Facets || c.valuesOnly {
+				for _, entry := range c.profile.Filters.Entries {
+					if err := enqueueEntry(col, entry); err != nil {
+						return err
+					}
+				}
+			} else {
+				wantKeys := map[string]bool{}
+				for _, f := range c.request.Filters {
+					for _, vals := range [][]string{f.Any, f.All, f.None} {
+						for _, v := range vals {
+							wantKeys[f.Field+"\x00"+v] = true
+						}
+					}
+				}
+				for _, entry := range c.profile.Filters.Entries {
+					matched := false
+					for k := range wantKeys {
+						tk := format.TextKey(k)
+						if format.Compare(entry.High, tk) >= 0 && format.Compare(entry.Low, tk) <= 0 {
+							matched = true
+							break
+						}
+					}
+					if matched {
+						if err := enqueueEntry(col, entry); err != nil {
+							return err
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return nil
 }
 
 func (c *QueryCursor) startAllMatchers(ctx context.Context) error {
@@ -554,9 +628,14 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 						activeRt = m.postings
 					} else if m.terms != nil {
 						activeRt = m.terms
+						if err := m.prefetchRemainingJobs(ctx, func(pn Need, ps batchSupplyFunc) {
+							c.addDeduplicatedNeed(byPath, pn, ps)
+						}); err != nil {
+							return c.fail(err)
+						}
 					}
 					if activeRt != nil {
-						if err := activeRt.prefetchSiblingLeaves(ctx, 7, func(pn Need, ps batchSupplyFunc) {
+						if err := activeRt.prefetchSiblingLeaves(ctx, 15, func(pn Need, ps batchSupplyFunc) {
 							c.addDeduplicatedNeed(byPath, pn, ps)
 						}); err != nil {
 							return c.fail(err)
@@ -570,6 +649,11 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 		}
 		c.activeMatchers = kept
 		if len(c.batchNeeds) > 0 {
+			if c.e.cacheLimit() > 0 {
+				if err := c.prefetchSelectionLeaves(ctx, byPath); err != nil {
+					return c.fail(err)
+				}
+			}
 			return c.pendingStep(), nil
 		}
 	}
@@ -586,6 +670,24 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 		return c.fail(err)
 	}
 	if step.Need != nil {
+		if c.e.cacheLimit() > 0 {
+			byPath := map[string]*batchWaiter{}
+			c.addDeduplicatedNeed(byPath, *step.Need, c.selection.Supply)
+			var selRt *routeCursor
+			if c.selection.member != nil {
+				selRt = c.selection.member
+			} else if c.selection.route != nil {
+				selRt = c.selection.route
+			}
+			if selRt != nil {
+				if err := selRt.prefetchSiblingLeaves(ctx, 15, func(pn Need, ps batchSupplyFunc) {
+					c.addDeduplicatedNeed(byPath, pn, ps)
+				}); err != nil {
+					return c.fail(err)
+				}
+			}
+			return c.pendingStep(), nil
+		}
 		return c.enqueueSingleNeed(*step.Need, c.selection.Supply), nil
 	}
 
@@ -618,7 +720,7 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 					rt := job.route
 					c.addDeduplicatedNeed(byPath, *rStep.Need, rt.Supply)
 					if c.e.cacheLimit() > 0 {
-						if err := rt.prefetchSiblingLeaves(ctx, 7, func(pn Need, ps batchSupplyFunc) {
+						if err := rt.prefetchSiblingLeaves(ctx, 15, func(pn Need, ps batchSupplyFunc) {
 							c.addDeduplicatedNeed(byPath, pn, ps)
 						}); err != nil {
 							return c.fail(err)

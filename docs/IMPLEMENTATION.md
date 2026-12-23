@@ -167,7 +167,7 @@ P0 (gates & primitive tests)
 
 ## Follow-on phase: P9 — Browser bootstrap, pipelining and phrase latency
 
-Measured head-to-head against Pagefind v1.5.2 across Chromium, Firefox and WebKit on loopback and simulated WAN (`25 ms` RTT, `20 Mbps`; see [docs/decisions/browser-performance-comparison.md](decisions/browser-performance-comparison.md)). P0–P8 are complete; P9 targets the remaining cold WAN waterfall and stopword-leading phrase gaps:
+Measured head-to-head against Pagefind v1.5.2 across Chromium, Firefox and WebKit on loopback and simulated WAN (`25 ms` RTT, `20 Mbps`; see [docs/decisions/browser-performance-comparison.md](decisions/browser-performance-comparison.md)). Completed in P9 (`client` `ffa0b359f0255682`, `299.2 KiB` gzip):
 
 - `P9.1` Bootstrap wave collapse and Worker-side WASM compilation: inline `wasm_exec.js` into `worker.js`, declare verified client asset refs in `head.json` so `bootstrap.js` prefetches `tsuri.js`, `worker.js`, `core.wasm`, `Manifest` and the active `ProfileIndex` together in Wave 2 (`[1, 1, 5]` → `[1, 4]`), and move `core.wasm` SHA-256 + `WebAssembly.compile` off the main thread into the Worker.
 - `P9.2` `core.wasm` size reduction (`367.3 KiB` → `≤ 220 KiB` gzip): replace reflection-based `encoding/json` in `internal/browsercore` with a reflection-free wire codec and replace oversized Unicode tables in the WASM build with compact generated UAX #29 word-break tables verified differentially against `uniseg`.

@@ -25,7 +25,9 @@ output.txt, test fixtures only).
 BSD-3-Clause licence: testdata/snowball/COPYING.
 
 Runtime Go module dependencies (go.mod):
-- github.com/rivo/uniseg v0.4.7 — MIT
+- github.com/rivo/uniseg v0.4.7 — MIT (internal/grapheme adapted from grapheme.go,
+  graphemerules.go and graphemeproperties.go; licence: internal/grapheme/LICENSE.txt;
+  upstream module retained as test differential oracle)
 - golang.org/x/net v0.59.0 (golang.org/x/net/html, indexing only) — BSD-3-Clause
 - golang.org/x/text v0.42.0 (golang.org/x/text/unicode/norm) — BSD-3-Clause
 

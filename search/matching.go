@@ -155,6 +155,12 @@ type fieldMatchStep struct {
 	Units []matchUnit
 }
 
+type deferredPhraseTerm struct {
+	word         int
+	queryVariant bool
+	term         format.Term
+}
+
 type fieldMatcher struct {
 	q               *objectRequest
 	profile         string
@@ -167,11 +173,16 @@ type fieldMatcher struct {
 	phraseFilterIDs []uint32
 	word, job, row  int
 	jobs            []routeSpan
+	jobsPrefetched  bool
 	exact           map[string]bool
 	terms, postings *routeCursor
 	leaf            *format.TermLeaf
 	current         *format.Term
 	units           []matchUnit
+	deferred        []deferredPhraseTerm
+	deferredIdx     int
+	drainingDef     bool
+	wordDeferred    []bool
 	need            *Need
 	done            bool
 	terminal        error
@@ -227,6 +238,7 @@ func newFieldMatcher(ctx context.Context, q *objectRequest, profile string, root
 func (c *fieldMatcher) release() {
 	c.terms, c.postings, c.leaf, c.current = nil, nil, nil, nil
 	c.units, c.jobs, c.exact, c.pages, c.need = nil, nil, nil, nil, nil
+	c.deferred, c.wordDeferred, c.phraseFilterIDs = nil, nil, nil
 	c.field = format.Field{}
 	c.root = format.Root{}
 	c.clause = matchClause{}
@@ -277,6 +289,98 @@ func (c *fieldMatcher) prepareWord() {
 	}
 	c.job = 0
 	c.row = 0
+	c.jobsPrefetched = false
+}
+
+// prefetchRemainingJobs prefetches Level-1 TermLeafs for c.jobs[c.job+1:] in parallel when caching is enabled.
+func (c *fieldMatcher) prefetchRemainingJobs(ctx context.Context, add func(Need, batchSupplyFunc)) error {
+	if c.jobsPrefetched || c.root.Level != 1 {
+		return nil
+	}
+	var extraSpans []routeSpan
+	if c.job+1 < len(c.jobs) {
+		extraSpans = append(extraSpans, c.jobs[c.job+1:]...)
+	}
+	if c.word == 0 && len(c.clause.words) > 1 {
+		for _, w := range c.clause.words[1:] {
+			for _, t := range w.Terms {
+				if t.Kind == analysis.KindCompound {
+					continue
+				}
+				k := format.TermKey(t.Key, c.fieldIndex)
+				extraSpans = append(extraSpans, routeSpan{Low: &k, High: &k})
+			}
+		}
+	}
+	if len(extraSpans) == 0 {
+		return nil
+	}
+	c.jobsPrefetched = true
+	col := tree.Collection{Role: format.RoleTerms, Context: c.context("")}
+	seen := map[format.Digest]bool{}
+	for _, span := range extraSpans {
+		for _, entry := range c.root.Entries {
+			if !entryMatchesSpan(col, entry, span) || seen[entry.Child.Digest] {
+				continue
+			}
+			seen[entry.Child.Digest] = true
+			eCopy := entry
+			rc := c.q.parallelRecordCursor(eCopy.Child, col.Context, func(record format.Record) error {
+				return tree.CheckChild(col, eCopy, 0, record)
+			})
+			step, err := rc.Next(ctx)
+			if err != nil {
+				_, out := c.fail(err)
+				return out
+			}
+			if step.Done {
+				rc.close()
+				continue
+			}
+			if step.Need != nil {
+				add(*step.Need, func(sctx context.Context, n Need, raw []byte, fetchErr error) error {
+					if err := rc.Supply(sctx, n, raw, fetchErr); err != nil {
+						return err
+					}
+					_, err := rc.Next(sctx)
+					rc.close()
+					return err
+				})
+			}
+		}
+	}
+	return nil
+}
+
+func entryMatchesSpan(col tree.Collection, entry format.Entry, span routeSpan) bool {
+	if span.Prefix != "" {
+		highKey := span.Prefix + "\xff"
+		return entry.High.Text >= span.Prefix && entry.Low.Text <= highKey
+	}
+	if span.Low != nil && format.Compare(entry.High, *span.Low) < 0 {
+		return false
+	}
+	if span.High != nil && format.Compare(entry.Low, *span.High) > 0 {
+		return false
+	}
+	return true
+}
+
+func intersectSortedUint32(a, b []uint32) []uint32 {
+	out := a[:0]
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		if a[i] == b[j] {
+			out = append(out, a[i])
+			i++
+			j++
+		} else if a[i] < b[j] {
+			i++
+		} else {
+			j++
+		}
+	}
+	return out
 }
 func (c *fieldMatcher) context(key string) format.Context {
 	field := strconv.FormatUint(uint64(c.fieldIndex), 10)
@@ -359,6 +463,39 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 					}
 					continue
 				}
+				// Multi-word phrase: defer chunked postings until all phrase words' TermLeafs
+				// are inspected so SummaryDocs can intersect exact candidate DocIDs across all words first.
+				if len(c.clause.words) > 1 && len(term.Body.SummaryDocs) == int(term.DF) {
+					if err := tree.CheckRoot(tree.Collection{Role: format.RolePostings, Context: c.context(term.Key)}, term.Body.Root); err != nil {
+						return c.fail(wrap(c.path, err))
+					}
+					var id uint32
+					pageCursor := 0
+					for _, delta := range term.Body.SummaryDocs {
+						if err := c.q.guard(ctx); err != nil {
+							return c.fail(wrap(c.path, err))
+						}
+						id += delta
+						if c.pages != nil {
+							for pageCursor < len(c.pages) && c.pages[pageCursor].DocDelta < id {
+								pageCursor++
+							}
+							if pageCursor >= len(c.pages) || c.pages[pageCursor].DocDelta != id || int(c.fieldIndex) >= len(c.pages[pageCursor].Words) || c.pages[pageCursor].Words[c.fieldIndex] == 0 {
+								return c.fail(failure(c.path, CodeInconsistent, "posting ID missing or empty in profile pages"))
+							}
+						}
+					}
+					if c.wordDeferred == nil {
+						c.wordDeferred = make([]bool, len(c.clause.words))
+					}
+					c.wordDeferred[c.word] = true
+					c.deferred = append(c.deferred, deferredPhraseTerm{
+						word:         c.word,
+						queryVariant: c.exact[term.Key],
+						term:         *term,
+					})
+					continue
+				}
 				pspan := routeSpan{}
 				if len(c.phraseFilterIDs) > 0 {
 					pspan.IDs = c.phraseFilterIDs
@@ -369,6 +506,18 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 				}
 				c.current = term
 				c.postings = route
+				continue
+			}
+			if len(c.clause.words) > 1 && c.word == 0 && len(term.Body.Postings) > 32 {
+				if c.wordDeferred == nil {
+					c.wordDeferred = make([]bool, len(c.clause.words))
+				}
+				c.wordDeferred[c.word] = true
+				c.deferred = append(c.deferred, deferredPhraseTerm{
+					word:         c.word,
+					queryVariant: c.exact[term.Key],
+					term:         *term,
+				})
 				continue
 			}
 			if err := c.consume(ctx, term.Key, term.Surfaces, term.Body.Postings); err != nil {
@@ -394,7 +543,97 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 			c.row = 0
 			continue
 		}
+		if c.drainingDef {
+			if c.deferredIdx < len(c.deferred) {
+				d := &c.deferred[c.deferredIdx]
+				c.deferredIdx++
+				c.word = d.word
+				c.exact = map[string]bool{d.term.Key: d.queryVariant}
+				if !d.term.Body.Chunked {
+					if err := c.consume(ctx, d.term.Key, d.term.Surfaces, d.term.Body.Postings); err != nil {
+						return c.fail(err)
+					}
+					continue
+				}
+				route, err := newRoute(ctx, c.q, tree.Collection{Role: format.RolePostings, Context: c.context(d.term.Key)}, d.term.Body.Root, routeSpan{IDs: c.phraseFilterIDs})
+				if err != nil {
+					return c.fail(err)
+				}
+				c.current = &d.term
+				c.postings = route
+				continue
+			}
+			for wi, hadDef := range c.wordDeferred {
+				if !hadDef {
+					continue
+				}
+				unit, err := finishMatchUnit(ctx, c.q, c.units[wi].occurrences)
+				if err != nil {
+					return c.fail(wrap(c.path, err))
+				}
+				c.units[wi] = unit
+			}
+			c.drainingDef = false
+			c.deferred = nil
+			c.word = len(c.clause.words)
+		}
 		if c.word == len(c.clause.words) {
+			if len(c.deferred) > 0 && !c.drainingDef {
+				// Compute exact candidate DocID intersection across all phrase words before opening any chunked PostingChunk!
+				var candidates []uint32
+				for wi := range c.clause.words {
+					var wordDocs []uint32
+					if !c.wordDeferred[wi] {
+						cnt := c.units[wi].docCount()
+						wordDocs = make([]uint32, cnt)
+						for k := 0; k < cnt; k++ {
+							wordDocs[k] = c.units[wi].docAt(k)
+						}
+					} else {
+						for _, occ := range c.units[wi].occurrences {
+							wordDocs = append(wordDocs, occ.doc)
+						}
+						for _, d := range c.deferred {
+							if d.word != wi {
+								continue
+							}
+							var id uint32
+							if d.term.Body.Chunked {
+								for _, delta := range d.term.Body.SummaryDocs {
+									id += delta
+									wordDocs = append(wordDocs, id)
+								}
+							} else {
+								for _, p := range d.term.Body.Postings {
+									id += p.DocDelta
+									wordDocs = append(wordDocs, id)
+								}
+							}
+						}
+						slices.Sort(wordDocs)
+						wordDocs = slices.Compact(wordDocs)
+					}
+					if len(wordDocs) == 0 {
+						out := make([]matchUnit, len(c.units))
+						c.release()
+						return fieldMatchStep{Done: true, Units: out}, nil
+					}
+					if wi == 0 {
+						candidates = wordDocs
+					} else {
+						candidates = intersectSortedUint32(candidates, wordDocs)
+						if len(candidates) == 0 {
+							out := make([]matchUnit, len(c.units))
+							c.release()
+							return fieldMatchStep{Done: true, Units: out}, nil
+						}
+					}
+				}
+				c.phraseFilterIDs = candidates
+				c.drainingDef = true
+				c.deferredIdx = 0
+				continue
+			}
 			out := c.units
 			if len(out) > 1 {
 				var err error
@@ -407,25 +646,36 @@ func (c *fieldMatcher) Next(ctx context.Context) (fieldMatchStep, error) {
 			return fieldMatchStep{Done: true, Units: out}, nil
 		}
 		if c.exact == nil {
-			if c.word > 0 {
+			if c.word > 0 && (c.wordDeferred == nil || !c.wordDeferred[c.word-1]) {
 				prevCount := c.units[c.word-1].docCount()
 				if prevCount == 0 {
-					// Earlier phrase word matched 0 documents: short-circuit remaining words!
+					// Earlier non-deferred phrase word matched 0 documents: short-circuit remaining words!
 					out := make([]matchUnit, len(c.units))
 					c.release()
 					return fieldMatchStep{Done: true, Units: out}, nil
 				}
-				c.phraseFilterIDs = make([]uint32, prevCount)
-				for k := 0; k < prevCount; k++ {
-					c.phraseFilterIDs[k] = c.units[c.word-1].docAt(k)
+				if len(c.phraseFilterIDs) == 0 {
+					c.phraseFilterIDs = make([]uint32, prevCount)
+					for k := 0; k < prevCount; k++ {
+						c.phraseFilterIDs[k] = c.units[c.word-1].docAt(k)
+					}
+				} else {
+					nextIDs := make([]uint32, prevCount)
+					for k := 0; k < prevCount; k++ {
+						nextIDs[k] = c.units[c.word-1].docAt(k)
+					}
+					c.phraseFilterIDs = intersectSortedUint32(c.phraseFilterIDs, nextIDs)
+					if len(c.phraseFilterIDs) == 0 {
+						out := make([]matchUnit, len(c.units))
+						c.release()
+						return fieldMatchStep{Done: true, Units: out}, nil
+					}
 				}
-			} else {
-				c.phraseFilterIDs = nil
 			}
 			c.prepareWord()
 		}
 		if c.job == len(c.jobs) {
-			if c.units[c.word].sum == nil {
+			if c.units[c.word].sum == nil && (c.wordDeferred == nil || !c.wordDeferred[c.word]) {
 				unit, err := finishMatchUnit(ctx, c.q, c.units[c.word].occurrences)
 				if err != nil {
 					return c.fail(wrap(c.path, err))
@@ -497,17 +747,35 @@ func (c *fieldMatcher) consumeSummary(ctx context.Context, term *format.Term) er
 }
 
 func (c *fieldMatcher) consume(ctx context.Context, key string, surfaces []string, rows []format.Posting) error {
+	if err := c.q.guard(ctx); err != nil {
+		return wrap(c.path, err)
+	}
 	queryVariant, exact := c.exact[key]
 	count := 0
-	for _, row := range rows {
-		if err := c.q.guard(ctx); err != nil {
-			return wrap(c.path, err)
+	if len(c.phraseFilterIDs) == 0 {
+		for _, row := range rows {
+			for _, run := range row.Runs {
+				count += len(run.Positions)
+			}
 		}
-		for _, run := range row.Runs {
-			count += len(run.Positions)
+	} else {
+		var cid uint32
+		fc := 0
+		for _, row := range rows {
+			cid += row.DocDelta
+			for fc < len(c.phraseFilterIDs) && c.phraseFilterIDs[fc] < cid {
+				fc++
+			}
+			if fc < len(c.phraseFilterIDs) && c.phraseFilterIDs[fc] == cid {
+				for _, run := range row.Runs {
+					count += len(run.Positions)
+				}
+			}
 		}
 	}
-	c.units[c.word].occurrences = slices.Grow(c.units[c.word].occurrences, count)
+	if count > 0 {
+		c.units[c.word].occurrences = slices.Grow(c.units[c.word].occurrences, count)
+	}
 
 	var keyFactor float64
 	var surfFactors []float64
@@ -540,6 +808,25 @@ func (c *fieldMatcher) consume(ctx context.Context, key string, surfaces []strin
 			}
 			maxWords = c.pages[pageCursor].Words[c.fieldIndex]
 		}
+		if len(c.phraseFilterIDs) > 0 {
+			for filterCursor < len(c.phraseFilterIDs) && c.phraseFilterIDs[filterCursor] < id {
+				filterCursor++
+			}
+			if filterCursor >= len(c.phraseFilterIDs) || c.phraseFilterIDs[filterCursor] != id {
+				if c.pages != nil {
+					for _, run := range row.Runs {
+						var pos uint32
+						for _, delta := range run.Positions {
+							pos += delta
+						}
+						if len(run.Positions) > 0 && pos >= maxWords {
+							return failure(c.path, CodeInconsistent, "posting position exceeds page field length")
+						}
+					}
+				}
+				continue
+			}
+		}
 		docStart := len(c.units[c.word].occurrences)
 		for _, run := range row.Runs {
 			factor := 1.0
@@ -557,24 +844,17 @@ func (c *fieldMatcher) consume(ctx context.Context, key string, surfaces []strin
 			if variant {
 				factor *= 0.5
 			}
+			if err := c.q.guard(ctx); err != nil {
+				return wrap(c.path, err)
+			}
+			val := float64(run.Weight) * factor
 			var pos uint32
 			for _, delta := range run.Positions {
-				if err := c.q.guard(ctx); err != nil {
-					return wrap(c.path, err)
-				}
 				pos += delta
 				if c.pages != nil && pos >= maxWords {
 					return failure(c.path, CodeInconsistent, "posting position exceeds page field length")
 				}
-				if len(c.phraseFilterIDs) > 0 {
-					for filterCursor < len(c.phraseFilterIDs) && c.phraseFilterIDs[filterCursor] < id {
-						filterCursor++
-					}
-					if filterCursor >= len(c.phraseFilterIDs) || c.phraseFilterIDs[filterCursor] != id {
-						continue
-					}
-				}
-				c.units[c.word].occurrences = append(c.units[c.word].occurrences, occurrence{doc: id, position: pos, value: float64(run.Weight) * factor, variant: variant})
+				c.units[c.word].occurrences = append(c.units[c.word].occurrences, occurrence{doc: id, position: pos, value: val, variant: variant})
 			}
 		}
 		if len(c.jobs) == 1 && len(c.exact) == 1 && len(row.Runs) > 1 {

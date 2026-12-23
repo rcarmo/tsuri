@@ -55,7 +55,7 @@ A published `--index-dir` contains `head.json`, `manifests/<sha256>.cbor.gz`, `o
 
 | Dependency | Version | Scope | Licence | Purpose |
 |---|---|---|---|---|
-| `github.com/rivo/uniseg` | `v0.4.7` | Runtime (CLI, Go embed, `core.wasm`) | MIT | UAX #29 word-boundary segmentation |
+| `internal/grapheme` (adapted from `github.com/rivo/uniseg` `v0.4.7`) | `v0.4.7` | Runtime (CLI, Go embed, `core.wasm`; upstream module retained as test oracle) | MIT | Packed `uint64` UAX #29 extended grapheme clustering |
 | `golang.org/x/text` | `v0.42.0` | Runtime (CLI, Go embed, `core.wasm`) | BSD-3-Clause | Unicode NFC normalisation (`unicode/norm`) |
 | `golang.org/x/net` | `v0.59.0` | Runtime (CLI / indexing only; excluded from `core.wasm`) | BSD-3-Clause | HTML5 tokeniser and parser (`golang.org/x/net/html`) |
 | Snowball stemmers (`internal/stem`) | `v3.0.0` | Generated source in tree (CLI, Go embed, `core.wasm`) | BSD-3-Clause | English and Portuguese stemmers (`internal/stem/COPYING.snowball`) |
