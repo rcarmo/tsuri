@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Native Go, Fuzz & Cross-Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: oven-sh/setup-bun@v2
+      - name: Check whitespace
+        run: git diff --check
+      - name: Lint, spec-check and unit tests
+        run: make check
+      - name: Full property and fault-injection suites
+        run: make test-full
+      - name: Native differential checks
+        run: make differential-native
+      - name: Bounded fuzzing
+        run: make fuzz FUZZ_TIME=5s
+      - name: Cross-platform CLI compilation and asset checks
+        run: |
+          make cross-build
+          make assets
+
+  browser:
+    name: Browser WebAssembly (Chromium, Firefox, WebKit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: oven-sh/setup-bun@v2
+      - name: Install Playwright browsers outside checkout
+        run: |
+          parent="$(dirname "$PWD")"
+          (cd "$parent" && bun init -y && bun add playwright)
+          PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/pw-browsers" \
+            bunx --cwd "$(dirname "$PWD")" playwright install --with-deps chromium firefox webkit
+      - name: Multi-engine browser and <tsuri-search> checks
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/pw-browsers
+        run: |
+          make browser-runtime-check
+          make check-browser
