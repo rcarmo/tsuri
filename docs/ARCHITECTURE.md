@@ -1,6 +1,6 @@
 # Architecture and vendored integration
 
-Tsuri indexes HTML pages or JSON Lines records into immutable, content-addressed search trees and serves queries in Go or in a browser Web Worker without a search server. Both runtimes execute the same `analysis` and `search` packages over Format Major 3 objects.
+Tsuri indexes HTML pages or JSON Lines records into immutable, content-addressed search trees and serves queries in Go or in a browser Web Worker without a search server. Both runtimes execute the same `analysis` and `search` packages over Format Major 3 objects. For measured build, memory, delta and query comparisons against Pagefind v1.5.2, see [decisions/pagefind-comparison.md](decisions/pagefind-comparison.md).
 
 ## Package boundaries
 

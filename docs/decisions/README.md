@@ -6,6 +6,7 @@
 | `resource-budgets.md` | `R5k` intermediate and `R10k` production build, update, storage, request, transfer-byte, RTT and browser budgets | agreed |
 | `trust-boundary.md` | Full validation on public/external reads; single-encode trust and clean-leaf reuse inside the local writer | agreed |
 | `browser-runtime.md` | Synchronous TinyGo WASI worker without JSPI and parallel staged HTTP fetches across Chromium, Firefox and WebKit | agreed |
+| `pagefind-comparison.md` | Head-to-head build, RSS, incremental delta, storage and query comparison against Pagefind v1.5.2 | measured at `2f6c2ee` |
 | `r10k-baseline-measurements.md` | Staged 2,000-word `R1k`/`R5k`/`R10k` baseline under a 1 GiB child cgroup | measured at `7bc4164` |
 | `searchable-fields.md` | Field identity, selection, title resolution, analysis and per-field ranking | agreed |
 | `compact-query-results.md` | Compact results, lazy `data()`, tie order and paging | agreed |
