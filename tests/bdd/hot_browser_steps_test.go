@@ -183,7 +183,7 @@ func (w *hotBrowserWorld) fixture() error {
 
 func hotBrowserSearch(p *page, query string) (hotBrowserResult, error) {
 	var r hotBrowserResult
-	err := p.eval(fmt.Sprintf(`tsuri.search(%s, {profile:'en'}).then(r => { window.hotFound = r; return {total:r.total, rows:r.results.map(x => ({id:x.id,score:x.score}))}; })`, jsLiteral(query)), &r)
+	err := p.eval(fmt.Sprintf(`tsuri.search(%s, {profile:'en', prefix:'explicit', page:null}).then(r => { window.hotFound = r; return {total:r.total, rows:r.results.map(x => ({id:x.id,score:x.score}))}; })`, jsLiteral(query)), &r)
 	return r, err
 }
 
@@ -342,7 +342,7 @@ func (w *hotBrowserWorld) faults() error {
 						Message string `json:"message"`
 					} `json:"error"`
 				}
-				err := p.eval(fmt.Sprintf(`tsuriTry(() => tsuri.search(%s, {profile:'en'}))`, jsLiteral(q.text)), &got)
+				err := p.eval(fmt.Sprintf(`tsuriTry(() => tsuri.search(%s, {profile:'en', prefix:'explicit', page:null}))`, jsLiteral(q.text)), &got)
 				if err != nil {
 					return err
 				}

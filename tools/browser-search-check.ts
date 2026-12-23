@@ -39,7 +39,7 @@ try {
        equal(await c.analyseDocument(session.extraction),session.expected,session.profile+' reviewed document');
        for(const q of session.queries)equal(await c.analyseQuery(q.query,session.profile),q.expected,session.profile+' reviewed query '+q.query);
       }else{
-       const e=session.expected,r=await c.search(e.query,{profile:e.profile});check(r.total===1&&r.results.length===1,'highlight membership');
+       const e=session.expected,r=await c.search(e.query,{profile:e.profile,prefix:'explicit',page:null});check(r.total===1&&r.results.length===1,'highlight membership');
        const d=await r.results[0].data();check(d.url===e.url,'highlight URL');
        const show=(actual:any,want:any)=>{
         equal(actual.excerpt,want.text,'reviewed excerpt');equal(actual.highlights,want.highlights,'reviewed UTF-16 ranges');
@@ -62,7 +62,7 @@ try {
     const start=()=>mod.start({headURL:new URL('head.json',location.href).href,head,headText:JSON.stringify(head),assetBase:new URL('.',entry).href});
     const control=async(mode:string)=>{await fetch('/control?mode='+mode)};
     const compare=async(c:any,q:string)=>{
-     const r=await c.search(q,{profile:'en'}),want=expected[q];
+     const r=await c.search(q,{profile:'en',prefix:'explicit',page:null}),want=expected[q];
      check(r.total===want.length&&r.results.length===want.length,q+' total');
      for(let i=0;i<want.length;i++){
       const h=r.results[i];check(h.id===want[i].id&&Math.abs(h.score-want[i].score)<1e-10,q+' id/score');
@@ -77,7 +77,7 @@ try {
      const [a,b]=await Promise.all([compare(c,'heron'),compare(c,'hero*')]);
      check(a.total===5&&b.total===5,'concurrent total');await compare(c,'"heron heron"');
      const before=await c.stats();await compare(c,'heron');const after=await c.stats();check(after.requests===before.requests,'warm fetch');
-     const page=await c.search('heron',{profile:'en',page:{offset:1,limit:2}});check(page.total===5&&page.results.length===2,'page total');check(page.results[0].id===expected.heron[1].id,'page order');
+     const page=await c.search('heron',{profile:'en',prefix:'explicit',page:{offset:1,limit:2}});check(page.total===5&&page.results.length===2,'page total');check(page.results[0].id===expected.heron[1].id,'page order');
      const filter=await c.search('',{profile:'en',filters:[{field:'tag',all:['marsh']}],sort:{field:'rank',descending:true},facets:true,page:{limit:2}});
      check(filter.total===6&&filter.results.length===2,'filter page');
      check(filter.results[0].id===5&&filter.results[1].id===4,'sort');

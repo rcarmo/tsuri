@@ -123,7 +123,7 @@ async function tryPrefetch(base, ref, pre) {
   } catch (_) { return null; }
 }
 
-async function startClient({ headURL, head, headText, assetBase, profile, pre }) {
+async function startClient({ headURL, head, headText, assetBase, profile, pre, recover }) {
   if (!head || head.format_major !== SUPPORTED_MAJOR) {
     throw fail('incompatible_format', 'this client reads format ' + SUPPORTED_MAJOR + ', the index is format ' + (head && head.format_major));
   }
@@ -154,46 +154,27 @@ async function startClient({ headURL, head, headText, assetBase, profile, pre })
   }
   const dec = new TextDecoder('utf-8', { fatal: true });
   const src = dec.decode(exec) + '\n;\n' + dec.decode(worker);
-  const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-  let w;
-  try {
-    w = new Worker(url);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  let w = null, next = 0, terminal = null, closed = false, respawning = null;
   const pending = new Map();
-  let next = 0, terminal = null;
   const stop = error => {
     if (terminal) return terminal;
     terminal = error;
-    try { w.terminate(); } finally {
+    try { if (w) w.terminate(); } finally {
       for (const p of pending.values()) p.reject(terminal);
       pending.clear();
     }
     return terminal;
   };
   const workerFailure = message => stop(fail("worker_failed", message || "the search worker failed"));
-  const callTransfer = (op, args, xfer) => new Promise((resolve, reject) => {
-    if (terminal) return reject(terminal);
-    const id = ++next;
-    pending.set(id, { resolve, reject });
-    try {
-      if (xfer && xfer.length > 0) w.postMessage({ id, op, args }, xfer);
-      else w.postMessage({ id, op, args });
-    } catch (error) {
-      if (error && error.name === "DataCloneError") {
-        pending.delete(id);
-        reject(normalise(error, "clone_failed"));
-      } else {
-        workerFailure(error && error.message);
-      }
-    }
-  });
-  const call = (op, ...args) => callTransfer(op, args, null);
-  let profiles;
-  try {
-    w.onmessage = ev => {
-      if (terminal) return;
+
+  const spawnWorker = async (initPre, initXfer) => {
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+    let nw;
+    try { nw = new Worker(url); } finally { URL.revokeObjectURL(url); }
+    w = nw;
+    terminal = null;
+    nw.onmessage = ev => {
+      if (terminal || w !== nw) return;
       const data = ev.data;
       if (data && typeof data === "object" && fields(data, ["type", "error"]) &&
           data.type === "terminal" && errorShape(data.error) && data.error.code === "worker_failed") {
@@ -213,10 +194,42 @@ async function startClient({ headURL, head, headText, assetBase, profile, pre })
       if (data.ok) p.resolve(data.value);
       else p.reject(fail(data.error.code, data.error.message));
     };
-    w.onerror = ev => workerFailure(ev.message);
-    w.onmessageerror = ev => workerFailure(ev.message || "cannot decode search worker response");
-    const initArgs = transfer.length > 0 ? [module, base, headText, prefetched] : [module, base, headText];
-    profiles = await callTransfer("init", initArgs, transfer);
+    nw.onerror = ev => { if (w === nw) workerFailure(ev.message); };
+    nw.onmessageerror = ev => { if (w === nw) workerFailure(ev.message || "cannot decode search worker response"); };
+    const initArgs = initXfer && initXfer.length > 0 ? [module, base, headText, initPre] : [module, base, headText];
+    return callTransfer("init", initArgs, initXfer);
+  };
+
+  const callTransfer = (op, args, xfer) => new Promise((resolve, reject) => {
+    if (terminal) return reject(terminal);
+    const id = ++next;
+    pending.set(id, { resolve, reject });
+    try {
+      if (xfer && xfer.length > 0) w.postMessage({ id, op, args }, xfer);
+      else w.postMessage({ id, op, args });
+    } catch (error) {
+      if (error && error.name === "DataCloneError") {
+        pending.delete(id);
+        reject(normalise(error, "clone_failed"));
+      } else {
+        workerFailure(error && error.message);
+      }
+    }
+  });
+
+  const call = async (op, ...args) => {
+    if (recover && terminal && !closed && terminal.code === "worker_failed") {
+      if (!respawning) {
+        respawning = spawnWorker(null, null).finally(() => { respawning = null; });
+      }
+      await respawning;
+    }
+    return callTransfer(op, args, null);
+  };
+
+  let profiles;
+  try {
+    profiles = await spawnWorker(prefetched, transfer);
   } catch (error) {
     throw stop(normalise(error, "client_failed"));
   }
@@ -263,11 +276,13 @@ async function startClient({ headURL, head, headText, assetBase, profile, pre })
       const opts = {};
       if (Array.isArray(o.profiles) && o.profiles.length > 0) opts.profiles = o.profiles;
       else opts.profile = o.profile || (profiles.length === 1 ? profiles[0] : '');
-      if (o.prefix) opts.prefix = String(o.prefix);
+      opts.prefix = o.prefix !== undefined ? String(o.prefix) : 'auto';
       if (o.filters) opts.filters = o.filters;
       if (o.sort) opts.sort = o.sort;
       if (o.facets) opts.facets = true;
- if (o.page) opts.page = o.page;
+      if (o.page === null) { /* explicit unbounded */ }
+      else if (o.page !== undefined) opts.page = o.page;
+      else opts.page = { limit: 20 };
       const r = JSON.parse(await call('search', String(text), JSON.stringify(opts)));
       return {
         total: r.total,
@@ -290,6 +305,7 @@ async function startClient({ headURL, head, headText, assetBase, profile, pre })
     },
     highlightHTML,
     close() {
+      closed = true;
       stop(fail("closed", "the client is closed"));
     },
   };

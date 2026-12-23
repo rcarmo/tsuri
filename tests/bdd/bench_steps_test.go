@@ -305,7 +305,7 @@ func runBenchmarkLog(root string, p benchProfile, logf func(string, ...any)) (*b
 	if err != nil {
 		return nil, err
 	}
-	queryOptions := map[string]any{"profile": "en", "fieldsExpected": fields}
+	queryOptions := map[string]any{"profile": "en", "prefix": "explicit", "fieldsExpected": fields, "page": nil}
 	if pageLimit != 0 {
 		queryOptions["page"] = map[string]int{"limit": pageLimit}
 	}

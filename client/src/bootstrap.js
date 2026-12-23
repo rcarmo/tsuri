@@ -38,7 +38,7 @@
     const u=URL.createObjectURL(new Blob([bs],{type:'text/javascript'}));
     let mod;try{mod=await import(u);}finally{URL.revokeObjectURL(u);}
     if(!mod||typeof mod.start!=='function'){if(ac)ac.abort();throw fail('invalid_client','no start()');}
-    return mod.start({headURL:hu.href,head:hd,headText:ht,assetBase:ab,profile:o.profile,pre});
+    return mod.start({headURL:hu.href,head:hd,headText:ht,assetBase:ab,profile:o.profile,pre,recover:o.recover!==false});
   }
   globalThis.TsuriBootstrap=Object.freeze({version:V,load});
 })();

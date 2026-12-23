@@ -378,7 +378,7 @@ func (w *highlightWorld) query() error {
 		return err
 	}
 	var n int
-	expr := fmt.Sprintf(`tsuri.search(%s, {profile: %s}).then(r => { window.found = r; return r.results.length; })`,
+	expr := fmt.Sprintf(`tsuri.search(%s, {profile: %s, prefix: 'explicit', page: null}).then(r => { window.found = r; return r.results.length; })`,
 		jsLiteral(w.expected.Query), jsLiteral(w.expected.Profile))
 	if err := w.page.eval(expr, &n); err != nil {
 		return err
@@ -1171,7 +1171,7 @@ func (w *syncWorkerWorld) runBrowsers() error {
 		Highlights int `json:"highlights"`
 	}
 	err = pg.eval(`(async () => {
-		const r = await tsuri.search('gar\u00E7a beacon', { profile: 'en', page: { limit: 10 } });
+		const r = await tsuri.search('gar\u00E7a beacon', { profile: 'en', prefix: 'explicit', page: { limit: 10 } });
 		const items = await Promise.all(r.results.map(h => h.data()));
 		let hi = 0;
 		for (const d of items) {
