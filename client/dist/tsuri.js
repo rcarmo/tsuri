@@ -2,7 +2,7 @@
 // file against the search head, imports it and calls start(). The build
 // writes the digests of the other client assets below, so they are
 // verified before they run.
-const ASSETS = {"core.wasm":{"digest":"9946c405103386a8440063e825f898b46611e6487d0f3e3938de00b23504a672","size":652704},"wasm_exec.js":{"digest":"ff6c5cf42d1d932d3a5045bebc0807bf2e86d4dde5b1fd7db55fae5cb8b6d62f","size":3955},"worker.js":{"digest":"8d387809eae4808e1bf7eb8fb739a3181dbe17286e0c2cb6bc6328d93a6b5f4d","size":15461}};
+const ASSETS = {"core.wasm":{"digest":"0e10b7bcc139db52fa179a76cfdd580ec082df313079f403c1ffe6b68d9e109a","size":655636},"wasm_exec.js":{"digest":"ff6c5cf42d1d932d3a5045bebc0807bf2e86d4dde5b1fd7db55fae5cb8b6d62f","size":3955},"worker.js":{"digest":"8d387809eae4808e1bf7eb8fb739a3181dbe17286e0c2cb6bc6328d93a6b5f4d","size":15461}};
 const SUPPORTED_MAJOR = 3;
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -278,6 +278,7 @@ async function startClient({ headURL, head, headText, assetBase, profile, pre })
       const opts = {};
       if (Array.isArray(o.profiles) && o.profiles.length > 0) opts.profiles = o.profiles;
       else opts.profile = o.profile || (profiles.length === 1 ? profiles[0] : '');
+      if (o.prefix) opts.prefix = String(o.prefix);
       if (o.filters) opts.filters = o.filters;
       if (o.sort) opts.sort = o.sort;
       if (o.facets) opts.facets = true;
