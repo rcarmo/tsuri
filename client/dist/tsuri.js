@@ -2,7 +2,7 @@
 // file against the search head, imports it and calls start(). The build
 // writes the digests of the other client assets below, so they are
 // verified before they run.
-const ASSETS = {"core.wasm":{"digest":"4858241c86a6b4dde4ceeb4ec4ea766aa084c0df342f8b179ee88ec5613687b7","size":892941},"wasm_exec.js":{"digest":"ff6c5cf42d1d932d3a5045bebc0807bf2e86d4dde5b1fd7db55fae5cb8b6d62f","size":3955},"worker.js":{"digest":"539c0acac7c97fb3ba485ecc92a724827b26b0d35352c18074bfb36836208483","size":15460}};
+const ASSETS = {"core.wasm":{"digest":"ff7ea21a57a9d2bb853c2fcb853b274c1057428bbc865b3ee205dc1d153f9c68","size":652623},"wasm_exec.js":{"digest":"ff6c5cf42d1d932d3a5045bebc0807bf2e86d4dde5b1fd7db55fae5cb8b6d62f","size":3955},"worker.js":{"digest":"8d387809eae4808e1bf7eb8fb739a3181dbe17286e0c2cb6bc6328d93a6b5f4d","size":15461}};
 const SUPPORTED_MAJOR = 3;
 
 const fail = (code, message) => Object.assign(new Error(message), { code });
@@ -36,36 +36,20 @@ async function sha256(bytes) {
   return sha256js(bytes);
 }
 
-// SHA-256 for pages without crypto.subtle (plain HTTP on a LAN). The
-// constants are the fractional parts of the cube and square roots of the
-// first primes, as FIPS 180-4 defines them.
-function sha256js(data) {
-  const P = [], K = [], h = [];
-  for (let c = 2; P.length < 64; c++) if (P.every(p => c % p)) P.push(c);
-  const frac = x => (x % 1) * 2 ** 32 >>> 0;
-  P.forEach((p, i) => { K[i] = frac(Math.cbrt(p)); if (i < 8) h[i] = frac(Math.sqrt(p)); });
-  const n = data.length, t = ((n + 72) >> 6) << 6;
-  const buf = new Uint8Array(t), w = new Uint32Array(64);
-  buf.set(data);
-  buf[n] = 128;
-  const dv = new DataView(buf.buffer);
-  dv.setUint32(t - 8, Math.floor(n / 2 ** 29));
-  dv.setUint32(t - 4, n << 3);
-  const r = (x, s) => (x >>> s) | (x << (32 - s));
-  for (let o = 0; o < t; o += 64) {
-    for (let i = 0; i < 64; i++) {
-      const a = w[i - 15], b = w[i - 2];
-      w[i] = i < 16 ? dv.getUint32(o + 4 * i) : w[i - 16] + (r(a, 7) ^ r(a, 18) ^ (a >>> 3)) + w[i - 7] + (r(b, 17) ^ r(b, 19) ^ (b >>> 10));
-    }
-    let [a, b, c, d, e, f, g, k] = h;
-    for (let i = 0; i < 64; i++) {
-      const t1 = k + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i];
-      const t2 = (r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
-      k = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
-    }
-    [a, b, c, d, e, f, g, k].forEach((x, i) => { h[i] = (h[i] + x) >>> 0; });
+// SHA-256 fallback for plain-HTTP pages without crypto.subtle (FIPS 180-4).
+function sha256js(d){
+  const P=[],K=[],h=[],f=x=>(x%1)*2**32>>>0,r=(x,s)=>(x>>>s)|(x<<(32-s));
+  for(let c=2;P.length<64;c++)if(P.every(p=>c%p))P.push(c);
+  P.forEach((p,i)=>{K[i]=f(Math.cbrt(p));if(i<8)h[i]=f(Math.sqrt(p));});
+  const n=d.length,t=(n+72)&-64,b=new Uint8Array(t),w=new Uint32Array(64),v=new DataView(b.buffer);
+  b.set(d);b[n]=128;v.setUint32(t-8,Math.floor(n/2**29));v.setUint32(t-4,n<<3);
+  for(let o=0;o<t;o+=64){
+    for(let i=0;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=i<16?v.getUint32(o+4*i):w[i-16]+(r(x,7)^r(x,18)^(x>>>3))+w[i-7]+(r(y,17)^r(y,19)^(y>>>10));}
+    let[a,b0,c,d0,e,f0,g,k]=h;
+    for(let i=0;i<64;i++){const t1=k+(r(e,6)^r(e,11)^r(e,25))+((e&f0)^(~e&g))+K[i]+w[i],t2=(r(a,2)^r(a,13)^r(a,22))+((a&b0)^(a&c)^(b0&c));k=g;g=f0;f0=e;e=(d0+t1)>>>0;d0=c;c=b0;b0=a;a=(t1+t2)>>>0;}
+    [a,b0,c,d0,e,f0,g,k].forEach((x,i)=>{h[i]=(h[i]+x)>>>0;});
   }
-  return h.map(x => x.toString(16).padStart(8, '0')).join('');
+  return h.map(x=>x.toString(16).padStart(8,'0')).join('');
 }
 
 
@@ -92,12 +76,15 @@ async function read(r, limit, code, what) {
   return b;
 }
 
-async function fetchAsset(base, name) {
+async function fetchAsset(base, name, pre) {
   const want = ASSETS[name];
   if (!want) throw fail('invalid_client', 'the client names no ' + name);
+  const url = new URL(name, base).href;
   let r;
   try {
-    r = await fetch(new URL(name, base), { credentials: 'same-origin', redirect: 'error' });
+    const p = pre && pre.get(url);
+    if (p) pre.delete(url);
+    r = await (p || fetch(url, { credentials: 'same-origin', redirect: 'error' }));
   } catch (e) {
     throw fail('client_unavailable', 'cannot read ' + name + ': ' + e.message);
   }
@@ -138,35 +125,40 @@ export async function start(options) {
 }
 
 const PUBLIC_PATH = /^(?:manifests|objects)\/[0-9a-f]{64}\.cbor\.gz(?![\s\S])/;
-async function tryPrefetch(base, ref) {
+async function tryPrefetch(base, ref, pre) {
   if (!ref || typeof ref.path !== 'string' || !PUBLIC_PATH.test(ref.path) || !Number.isSafeInteger(ref.size) || ref.size < 1) return null;
   try {
-    const r = await fetch(new URL(ref.path, base), { credentials: 'same-origin', redirect: 'error' });
+    const url = new URL(ref.path, base).href;
+    const p = pre && pre.get(url);
+    if (p) pre.delete(url);
+    const r = await (p || fetch(url, { credentials: 'same-origin', redirect: 'error' }));
     if (!r.ok) return null;
     const b = await read(r, ref.size, 'size_limit', ref.path);
     return [ref.path, b];
   } catch (_) { return null; }
 }
 
-async function startClient({ headURL, head, headText, assetBase, profile }) {
+async function startClient({ headURL, head, headText, assetBase, profile, pre }) {
   if (!head || head.format_major !== SUPPORTED_MAJOR) {
     throw fail('incompatible_format', 'this client reads format ' + SUPPORTED_MAJOR + ', the index is format ' + (head && head.format_major));
   }
   const base = new URL(".", headURL).href;
   const prefetchTasks = [];
-  if (head.manifest) prefetchTasks.push(tryPrefetch(base, head.manifest));
+  if (head.manifest) prefetchTasks.push(tryPrefetch(base, head.manifest, pre));
   if (Array.isArray(head.profiles) && head.profiles.length > 0) {
     const docLang = typeof document !== 'undefined' && document.documentElement && document.documentElement.lang
       ? document.documentElement.lang.split('-')[0].toLowerCase() : '';
     const targetProf = profile || docLang || (head.profiles.length === 1 ? head.profiles[0].name : '');
     const pRef = targetProf && head.profiles.find(p => p && p.name === targetProf);
-    if (pRef) prefetchTasks.push(tryPrefetch(base, pRef));
+    if (pRef) prefetchTasks.push(tryPrefetch(base, pRef, pre));
   }
-  const [[wasm, exec, worker], prefetchedEntries] = await Promise.all([
-    Promise.all(['core.wasm', 'wasm_exec.js', 'worker.js'].map(n => fetchAsset(assetBase, n))),
+  const modPromise = fetchAsset(assetBase, 'core.wasm', pre).then(wasm => WebAssembly.compile(wasm));
+  const [module, exec, worker, prefetchedEntries] = await Promise.all([
+    modPromise,
+    fetchAsset(assetBase, 'wasm_exec.js', pre),
+    fetchAsset(assetBase, 'worker.js', pre),
     Promise.all(prefetchTasks),
   ]);
-  const module = await WebAssembly.compile(wasm);
   const prefetched = {};
   const transfer = [];
   for (const item of prefetchedEntries) {

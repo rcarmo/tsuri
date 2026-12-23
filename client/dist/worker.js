@@ -2,7 +2,7 @@
 // with bounded parallel HTTP batching (concurrency 8) and zero JSPI dependency.
 'use strict';
 (() => {
-  const MAX_CONCURRENCY = 8;
+  const MAX_CONCURRENCY = 24;
   let base = null;
   let memory = null;
   let core = null;
