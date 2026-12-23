@@ -69,12 +69,13 @@ func (f *tracingFetcher) Fetch(ctx context.Context, path string, limit int64) ([
 }
 
 func runSearch(ctx context.Context, args []string, stdout io.Writer) error {
-	var profile, profilesFlag, limit, order *once
+	var profile, profilesFlag, prefixMode, limit, order *once
 	var filters, excludes *many
 	var facets, trace *bool
 	out, queries, err := outFlag("search", args, 1, 1, func(f *flags) {
 		profile = f.str("profile", "en", false)
 		profilesFlag = f.str("profiles", "", false)
+		prefixMode = f.str("prefix", "", false)
 		limit = f.str("limit", "10", false)
 		order = f.str("sort", "", false)
 		filters = f.list("filter")
@@ -89,7 +90,7 @@ func runSearch(ctx context.Context, args []string, stdout io.Writer) error {
 	if err != nil || n < 1 || n > 1000 {
 		return fail(codeUsage, "search: --limit must be between 1 and 1000")
 	}
-	request := search.Request{Text: queries[0], Profile: profile.v, Facets: *facets, Page: &search.Page{Limit: n}}
+	request := search.Request{Text: queries[0], Profile: profile.v, Prefix: search.PrefixMode(prefixMode.v), Facets: *facets, Page: &search.Page{Limit: n}}
 	if profilesFlag.set {
 		if profile.set {
 			return fail(codeUsage, "search: specify --profile or --profiles, not both")

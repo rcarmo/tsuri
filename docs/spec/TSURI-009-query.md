@@ -22,7 +22,7 @@ These rules bound query scratch independently of the largest document ID. Phase 
 | ID | Requirement | Owner |
 |---|---|---|
 | TSURI-009.1 | A query is split on Unicode `White_Space`. A double quote (U+0022) toggles phrase mode and also separates words; an unterminated phrase ends with the query. Words inside one pair of quotes form a *phrase*; other words are *plain*. | Tsuri |
-| TSURI-009.2 | A plain word ending in one or more `*` is a *prefix word*; the asterisks are removed. Inside a phrase, `*` is removed and has no effect. | Tsuri |
+| TSURI-009.2 | A plain word ending in one or more `*` is a *prefix word*; the asterisks are removed. Inside a phrase, `*` is removed and has no effect. Optional `Request.Prefix` (`"last"`, `"auto"` or `"all"`) expands unquoted plain words of at least two runes without requiring a literal `*`: `"last"` expands a trailing non-whitespace-terminated word for search-as-you-type, `"auto"` additionally falls back to prefix matching when an earlier or space-terminated unquoted word has zero exact stem matches, and `"all"` expands every unquoted plain word. | Tsuri |
 | TSURI-009.3 | Each word is analysed by `AnalyseQuery` rules (TSURI-003.9). Words with no terms are dropped. A phrase with one remaining word is an exact plain word; a phrase with none is dropped. A query with no remaining words returns no results, except for filter-only requests (TSURI-009.19). | Tsuri |
 | TSURI-009.4 | Results must match every plain word, prefix word and phrase (AND). | Tsuri |
 

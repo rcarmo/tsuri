@@ -15,8 +15,9 @@ import (
 )
 
 type matchClause struct {
-	words  []analysis.QueryWord
-	prefix string
+	words          []analysis.QueryWord
+	prefix         string
+	fallbackPrefix string
 }
 type occurrence struct {
 	doc, position uint32

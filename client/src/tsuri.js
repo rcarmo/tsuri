@@ -263,6 +263,7 @@ async function startClient({ headURL, head, headText, assetBase, profile, pre })
       const opts = {};
       if (Array.isArray(o.profiles) && o.profiles.length > 0) opts.profiles = o.profiles;
       else opts.profile = o.profile || (profiles.length === 1 ? profiles[0] : '');
+      if (o.prefix) opts.prefix = String(o.prefix);
       if (o.filters) opts.filters = o.filters;
       if (o.sort) opts.sort = o.sort;
       if (o.facets) opts.facets = true;

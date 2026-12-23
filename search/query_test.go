@@ -508,3 +508,63 @@ func TestQueryScenarios(t *testing.T) {
 		t.Fatal("query scenarios failed")
 	}
 }
+
+func TestQueryPrefixModes(t *testing.T) {
+	ctx := context.Background()
+	enEx, err := analysis.ExtractText("The browser performance benchmark measures latency.", "en", 24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	enOther, err := analysis.ExtractText("The theory of relativity.", "en", 24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ptEx, err := analysis.ExtractText("A arquitetura melhora a performance no navegador.", "pt", 24)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := queryFixtureFor(t, []index.Document{
+		{ID: 0, URL: "/en-perf", Extraction: enEx},
+		{ID: 1, URL: "/en-theory", Extraction: enOther},
+		{ID: 2, URL: "/pt-perf", Extraction: ptEx},
+	}, nil)
+
+	// Explicit mode: "perfor" does not match "performance" without '*'.
+	resp, err := f.e.Run(ctx, Request{Text: "perfor", Profile: "en"})
+	if err != nil || resp.Total != 0 {
+		t.Fatalf("explicit mode unexpectedly matched partial stem: %+v %v", resp, err)
+	}
+
+	// Auto mode: "pe", "perfor", "performan", "perfor " (trailing space) and "perfor bench" all match doc 0!
+	for _, q := range []string{"pe", "per", "perfor", "perform", "performa", "performan", "performanc", "performance", "perfor ", "perfor bench", "the perfor"} {
+		resp, err := f.e.Run(ctx, Request{Text: q, Profile: "en", Prefix: PrefixAuto})
+		if err != nil || resp.Total != 1 || resp.Results[0].DocID != 0 {
+			t.Fatalf("PrefixAuto query %q: got total=%d results=%+v err=%v, want doc 0", q, resp.Total, resp.Results, err)
+		}
+	}
+
+	// Quoted "perfor" stays exact even in PrefixAuto!
+	resp, err = f.e.Run(ctx, Request{Text: `"perfor"`, Profile: "en", Prefix: PrefixAuto})
+	if err != nil || resp.Total != 0 {
+		t.Fatalf("PrefixAuto quoted query matched non-exact prefix: %+v %v", resp, err)
+	}
+
+	// "the" in PrefixAuto keeps exact matching (matches doc 0 & 1, does not require expanding "the" when exact matches exist).
+	resp, err = f.e.Run(ctx, Request{Text: "the ", Profile: "en", Prefix: PrefixAuto})
+	if err != nil || resp.Total != 2 {
+		t.Fatalf("PrefixAuto 'the ': got total=%d err=%v, want 2", resp.Total, err)
+	}
+
+	// Multi-profile (en + pt) with PrefixAuto matches both English doc 0 and Portuguese doc 2 for "perfor" and "perfor "!
+	for _, q := range []string{"perfor", "perfor "} {
+		mpResp, err := f.e.Run(ctx, Request{Text: q, Profiles: []string{"en", "pt"}, Prefix: PrefixAuto})
+		if err != nil || mpResp.Total != 2 {
+			t.Fatalf("multi-profile PrefixAuto %q: got total=%d err=%v, want 2", q, mpResp.Total, err)
+		}
+	}
+
+	// Invalid prefix mode is rejected with CodeInvalid.
+	if _, err := f.e.Run(ctx, Request{Text: "perfor", Profile: "en", Prefix: "bogus"}); CodeOf(err) != format.CodeInvalid {
+		t.Fatalf("expected invalid prefix mode error, got %v", err)
+	}
+}

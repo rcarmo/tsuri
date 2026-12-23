@@ -201,7 +201,19 @@ func (c *QueryCursor) stepMultiProfile(ctx context.Context) (QueryStep, error) {
 				return c.pendingStep(), nil
 			}
 			if !anyMatching {
-				break
+				spawnedAny := false
+				for _, ps := range m.subs {
+					sp, err := ps.sub.spawnAutoPrefixFallbacks(ctx)
+					if err != nil {
+						return c.fail(err)
+					}
+					if sp {
+						spawnedAny = true
+					}
+				}
+				if !spawnedAny {
+					break
+				}
 			}
 		}
 

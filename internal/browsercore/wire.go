@@ -52,6 +52,7 @@ func ErrorCode(err error) string {
 type searchOptions struct {
 	Profile  string          `json:"profile"`
 	Profiles []string        `json:"profiles"`
+	Prefix   string          `json:"prefix"`
 	Filters  []search.Filter `json:"filters"`
 	Sort     *search.Sort    `json:"sort"`
 	Facets   bool            `json:"facets"`
@@ -67,7 +68,7 @@ func ParseRequest(text, opts string) (search.Request, error) {
 			return search.Request{}, &format.Error{Code: format.CodeInvalid, Message: "search options: " + err.Error()}
 		}
 	}
-	return search.Request{Text: text, Profile: o.Profile, Profiles: o.Profiles, Filters: o.Filters, Sort: o.Sort, Facets: o.Facets, Page: o.Page}, nil
+	return search.Request{Text: text, Profile: o.Profile, Profiles: o.Profiles, Prefix: search.PrefixMode(o.Prefix), Filters: o.Filters, Sort: o.Sort, Facets: o.Facets, Page: o.Page}, nil
 }
 
 func ParseReference(text string) (search.ResultReference, error) {

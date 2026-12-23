@@ -91,7 +91,7 @@ Tsuri requires an explicit index directory and sets no default output path:
     trustedOrigin: location.origin,
     trustedPrefix: '/search/client/',
   });
-  const res = await tsuri.search(query, { profiles: ['en', 'pt'], page: { limit: 10 } });
+  const res = await tsuri.search(query, { profiles: ['en', 'pt'], prefix: 'auto', page: { limit: 10 } });
   const snippets = await Promise.all(res.results.map(r => r.data()));
   ```
 - Native Go search: call `search.Run(ctx, search.NewDirFetcher(indexDir), search.Request{Text: q, Profiles: []string{"en", "pt"}, Page: &search.Page{Limit: 10}})`, or hold a long-lived `*search.Engine` opened with `search.Open` and call `engine.Refresh(ctx)` after local publications.

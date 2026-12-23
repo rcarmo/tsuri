@@ -16,7 +16,7 @@ Pages load the client through the inline bootstrap (`client.Bootstrap()`, schema
 <script>
 TsuriBootstrap.load({ head: '/search/head.json', trustedOrigin: location.origin, trustedPrefix: '/search/client/' })
   .then(async tsuri => {
-    const r = await tsuri.search('fishing', { profiles: ['en', 'pt'], page: { limit: 10 } });
+    const r = await tsuri.search('fishing', { profiles: ['en', 'pt'], prefix: 'auto', page: { limit: 10 } });
     const items = await Promise.all(r.results.map(hit => hit.data()));
     el.innerHTML = tsuri.highlightHTML(items[0].excerpt, items[0].highlights);
   });
@@ -28,7 +28,7 @@ TsuriBootstrap.load({ head: '/search/head.json', trustedOrigin: location.origin,
 - `TsuriBootstrap.load` imports only `client/<16-hex>/tsuri.js` beneath `trustedPrefix` on `trustedOrigin` after verifying its size and SHA-256 against `head.json` (`upgrade_bootstrap`, `untrusted_client`, `client_digest`).
 - `tsuri.js` rejects any index whose `format_major` differs from `3` (`incompatible_format`).
 - `Reactor.NextBatch` exchanges packed `uint64` `(ptr, len)` span descriptors synchronously inside the Web Worker, running identically in Chromium, Firefox and WebKit without JSPI or `COOP`/`COEP` cross-origin isolation.
-- `search(text, {profile, profiles, filters, sort, facets, page})` resolves to `{total, results, facets}`; each result has a self-contained reference so the Worker retains no server-side cursor state between calls.
+- `search(text, {profile, profiles, prefix, filters, sort, facets, page})` resolves to `{total, results, facets}` (pass `prefix: 'auto'` in interactive search boxes so partial words such as `"perfor"` match `"performance"`); each result has a self-contained reference so the Worker retains no server-side cursor state between calls.
 
 ## Rebuilding `client/dist`
 

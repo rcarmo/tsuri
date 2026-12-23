@@ -27,6 +27,7 @@ type Sort struct {
 type Request struct {
 	Text, Profile string
 	Profiles      []string
+	Prefix        PrefixMode
 	Filters       []Filter
 	Sort          *Sort
 	Facets        bool
@@ -117,6 +118,11 @@ func validateQuery(r Request) error {
 			return failure("head.json", format.CodeInvalid, "invalid profile in Profiles")
 		}
 	}
+	switch r.Prefix {
+	case PrefixExplicit, "explicit", PrefixLast, PrefixAuto, PrefixAll:
+	default:
+		return failure("head.json", format.CodeInvalid, "invalid prefix mode")
+	}
 	if _, _, err := effectiveProfiles(r); err != nil {
 		return err
 	}
@@ -166,7 +172,7 @@ func (e *Engine) BeginQuery(r Request) *QueryCursor {
 	}
 	effProfs, isMulti, _ := effectiveProfiles(r)
 	c.multiMode = isMulti
-	c.request = Request{Text: strings.Clone(r.Text), Profile: strings.Clone(effProfs[0]), Facets: r.Facets}
+	c.request = Request{Text: strings.Clone(r.Text), Profile: strings.Clone(effProfs[0]), Prefix: PrefixMode(strings.Clone(string(r.Prefix))), Facets: r.Facets}
 	if isMulti {
 		c.request.Profiles = effProfs
 	}
@@ -309,7 +315,7 @@ func (c *QueryCursor) startProfileLoad() {
 }
 
 func (c *QueryCursor) beginMatching() {
-	c.clauses = parseQuery(c.request.Text, c.request.Profile)
+	c.clauses = parseQueryMode(c.request.Text, c.request.Profile, c.request.Prefix)
 	c.fields = make([]queryField, len(c.profile.Fields))
 	for i, field := range c.profile.Fields {
 		c.fields[i] = queryField{index: uint8(i), field: field}
@@ -391,6 +397,45 @@ func (c *QueryCursor) prefetchSelectionLeaves(ctx context.Context, byPath map[st
 	}
 
 	return nil
+}
+
+func clauseMatchedAny(fields queryClause) bool {
+	for _, units := range fields {
+		if len(units) > 0 && units[0].docCount() > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *QueryCursor) spawnAutoPrefixFallbacks(ctx context.Context) (bool, error) {
+	spawned := false
+	for ci := range c.clauses {
+		fb := c.clauses[ci].fallbackPrefix
+		if fb == "" {
+			continue
+		}
+		c.clauses[ci].fallbackPrefix = ""
+		if clauseMatchedAny(c.matches[ci]) {
+			continue
+		}
+		c.clauses[ci].prefix = fb
+		for fi := range c.fields {
+			if c.fields[fi].field.TotalWords == 0 {
+				continue
+			}
+			c.matches[ci][fi] = nil
+			state := &c.fields[fi]
+			m, err := newFieldMatcher(ctx, c.q, c.profile.Name, c.profile.Terms, state.index, state.field, c.clauses[ci], c.pages)
+			if err != nil {
+				return false, err
+			}
+			m.allowSummary = c.request.Page != nil
+			c.activeMatchers = append(c.activeMatchers, activeMatcher{clause: ci, field: fi, matcher: m})
+			spawned = true
+		}
+	}
+	return spawned, nil
 }
 
 func (c *QueryCursor) startAllMatchers(ctx context.Context) error {
@@ -655,6 +700,15 @@ func (c *QueryCursor) Next(ctx context.Context) (QueryStep, error) {
 				}
 			}
 			return c.pendingStep(), nil
+		}
+		if len(c.activeMatchers) == 0 {
+			spawned, err := c.spawnAutoPrefixFallbacks(ctx)
+			if err != nil {
+				return c.fail(err)
+			}
+			if spawned {
+				continue
+			}
 		}
 	}
 

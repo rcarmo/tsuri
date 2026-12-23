@@ -19,7 +19,7 @@ Every command writes one JSON object on standard output. Failures write `{"error
 | `publish` | Settle staged objects and atomically replace `head.json` under the 3-state journal (`--dry-run` checks without switching `head.json`). |
 | `update` | Run `prepare` followed by `publish`; a no-op input writes zero objects and leaves `head.json` untouched. |
 | `check` | Verify `head.json`, `Manifest`, `ProfileIndex` and every reachable object in `--index-dir`. `--deep --state DIR (--site DIR\|--records FILE)` rebuilds from scratch without clean-leaf reuse and verifies digest identity. |
-| `search` | Execute a query via `search.Run` (`--profile P` or `--profiles P1,P2`, `--filter`, `--exclude`, `--sort`, `--facets`, `--limit`, `--trace`). |
+| `search` | Execute a query via `search.Run` (`--profile P` or `--profiles P1,P2`, `--prefix explicit|last|auto|all`, `--filter`, `--exclude`, `--sort`, `--facets`, `--limit`, `--trace`). |
 | `export` | Materialise and verify a complete copy of the live generation into an empty `--dest` directory. |
 | `gc` | Walk the last `--keep N` (default 2) plus any `--retain MANIFEST` generations and list or (`--apply`) delete unreferenced objects. |
 | `serve` | Serve `--index-dir` locally, rendering an interactive search preview at `/` when `--index-dir` has no `index.html`. |

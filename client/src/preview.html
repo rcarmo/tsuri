@@ -119,7 +119,7 @@
     }
     setState('loading', 'Searching…');
     try {
-      const r = await tsuri.search(text, { profile: sel.value });
+      const r = await tsuri.search(text, { profile: sel.value, prefix: 'auto' });
       if (mine !== seq) return;
       current = r;
       await showNext(mine);

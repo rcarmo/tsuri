@@ -121,6 +121,13 @@ func parseSearchOptions(raw []byte) (searchOptions, error) {
 			v, e := readOptStrings(p)
 			o.Profiles = v
 			return e
+		case strings.EqualFold(key, "prefix"):
+			if p.TryNull() {
+				return nil
+			}
+			v, e := p.ReadString()
+			o.Prefix = v
+			return e
 		case strings.EqualFold(key, "facets"):
 			if p.TryNull() {
 				return nil

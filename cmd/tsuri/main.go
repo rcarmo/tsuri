@@ -74,7 +74,7 @@ func init() {
 		"update":  {"update --state DIR --index-dir DIR (--site DIR|--records FILE) [--complete] [--lineage NAME] [--metadata NAME,NAME] [--dry-run]", runUpdate},
 		"publish": {"publish --state DIR --index-dir DIR [--dry-run]", runPublish},
 		"check":   {"check --index-dir DIR [--deep --state DIR [--site DIR|--records FILE]]", runCheck},
-		"search":  {"search --index-dir DIR [--profile P] [--filter F:V]... [--exclude F:V]... [--sort F[:desc]] [--facets] [--trace] [--limit N] QUERY", runSearch},
+		"search":  {"search --index-dir DIR [--profile P|--profiles P1,P2] [--prefix MODE] [--filter F:V]... [--exclude F:V]... [--sort F[:desc]] [--facets] [--trace] [--limit N] QUERY", runSearch},
 		"export":  {"export --index-dir DIR --dest DIR", runExport},
 		"gc":      {"gc --state DIR --index-dir DIR [--keep N] [--retain MANIFEST]... [--apply]", runGC},
 		"serve":   {"serve --index-dir DIR [--addr HOST:PORT]", runServe},
