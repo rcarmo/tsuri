@@ -5,10 +5,13 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
+	"sync"
 
 	"github.com/rcarmo/tsuri/format"
 )
@@ -157,21 +160,41 @@ func (writer *Writer) removeTemp(name string) error {
 	return writer.syncDirectory(path.Dir(name))
 }
 
-func (writer *Writer) temporary(name string, raw []byte, prefix string) (temporary string, err error) {
+func (writer *Writer) createTemp(name string) (string, *os.File, error) {
 	if err := writer.ctx.Err(); err != nil {
-		return "", err
+		return "", nil, err
 	}
-	var file *os.File
+	var err error
 	for range 16 {
-		temporary = path.Join(path.Dir(name), ".tsuri-output-"+rand.Text()+".tmp")
-		file, err = writer.root.OpenFile(filepath.FromSlash(temporary), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+		tmp := path.Join(path.Dir(name), ".tsuri-output-"+rand.Text()+".tmp")
+		var file *os.File
+		file, err = writer.root.OpenFile(filepath.FromSlash(tmp), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 		if err == nil {
-			break
+			return tmp, file, nil
 		}
 		if !errors.Is(err, os.ErrExist) {
-			return "", err
+			break
 		}
 	}
+	return "", nil, err
+}
+
+func (writer *Writer) writeTemp(file *os.File, raw []byte, prefix string) error {
+	if err := writer.event(prefix + "-created"); err != nil {
+		return err
+	}
+	written, err := file.Write(raw)
+	if err != nil {
+		return err
+	}
+	if written != len(raw) {
+		return io.ErrShortWrite
+	}
+	return writer.event(prefix + "-written")
+}
+
+func (writer *Writer) temporary(name string, raw []byte, prefix string) (temporary string, err error) {
+	temporary, file, err := writer.createTemp(name)
 	if err != nil {
 		return "", err
 	}
@@ -186,17 +209,7 @@ func (writer *Writer) temporary(name string, raw []byte, prefix string) (tempora
 		err = errors.Join(err, writer.removeTemp(temporary))
 		temporary = ""
 	}()
-	if err = writer.event(prefix + "-created"); err != nil {
-		return temporary, err
-	}
-	written, writeErr := file.Write(raw)
-	if writeErr == nil && written != len(raw) {
-		writeErr = io.ErrShortWrite
-	}
-	if writeErr != nil {
-		return temporary, writeErr
-	}
-	if err = writer.event(prefix + "-written"); err != nil {
+	if err = writer.writeTemp(file, raw, prefix); err != nil {
 		return temporary, err
 	}
 	if err = file.Sync(); err != nil {
@@ -266,6 +279,9 @@ func (writer *Writer) immutable(file outputFile) (err error) {
 type BatchFile struct {
 	Path  string
 	Bytes []byte
+
+	// CheckExistingBytes verifies existing contents instead of just the file size.
+	CheckExistingBytes bool
 }
 
 // HasObject reports whether path exists as a regular file of exact byte size.
@@ -280,62 +296,167 @@ func (writer *Writer) HasObject(name string, size uint32) bool {
 	return info.Mode().IsRegular() && info.Size() == int64(size)
 }
 
-// PutBatch writes missing immutable files, preserves existing regular files of
-// matching size without rewriting or touching mtimes, and syncs each touched
-// directory once at the end of the batch.
+const maxSyncGroup = 64
+
+type stagedFile struct {
+	batch BatchFile
+	file  *os.File
+	tmp   string
+	dir   string
+	err   error
+}
+
+func (writer *Writer) batchExisting(f BatchFile) (bool, error) {
+	if f.CheckExistingBytes {
+		return writer.existing(f.Path, f.Bytes, true)
+	}
+	info, err := writer.root.Lstat(filepath.FromSlash(f.Path))
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if !info.Mode().IsRegular() {
+		return false, invalid(format.CodeInvalid, "output file is a symlink or non-regular file")
+	}
+	if info.Size() != int64(len(f.Bytes)) {
+		return false, invalid(format.CodeDigest, "existing immutable output file size differs")
+	}
+	return true, nil
+}
+
+func (writer *Writer) linkGroup(staged []stagedFile, dirs map[string]struct{}) (written int, bytesWritten int64, err error) {
+	// Overlap file syncs while keeping links and fault events in input order.
+	var group sync.WaitGroup
+	for i := range staged {
+		s := &staged[i]
+		group.Go(func() { s.err = s.file.Sync() })
+	}
+	group.Wait()
+	for i := range staged {
+		s := &staged[i]
+		if s.err != nil {
+			return written, bytesWritten, s.err
+		}
+		if err := s.file.Close(); err != nil {
+			s.file = nil
+			return written, bytesWritten, err
+		}
+		s.file = nil
+		if err := writer.event("immutable-synced"); err != nil {
+			return written, bytesWritten, err
+		}
+		if err := writer.event("immutable-closed"); err != nil {
+			return written, bytesWritten, err
+		}
+		if err := writer.ctx.Err(); err != nil {
+			return written, bytesWritten, err
+		}
+		if err := writer.root.Link(filepath.FromSlash(s.tmp), filepath.FromSlash(s.batch.Path)); err == nil {
+			written++
+			bytesWritten += int64(len(s.batch.Bytes))
+			dirs[s.dir] = struct{}{}
+		} else if !errors.Is(err, os.ErrExist) {
+			return written, bytesWritten, err
+		} else if exists, err := writer.batchExisting(s.batch); err != nil {
+			return written, bytesWritten, fmt.Errorf("check existing %s: %w", s.batch.Path, err)
+		} else if !exists {
+			return written, bytesWritten, invalid(format.CodeInvalid, "existing output file disappeared")
+		}
+		if err := writer.root.Remove(filepath.FromSlash(s.tmp)); err != nil {
+			return written, bytesWritten, err
+		}
+		s.tmp = ""
+		if err := writer.event("immutable-linked"); err != nil {
+			return written, bytesWritten, err
+		}
+	}
+	return written, bytesWritten, nil
+}
+
+// PutBatch writes missing immutable files without rewriting existing files.
+// It syncs each directory containing a new link once at the end of the batch.
 func (writer *Writer) PutBatch(files []BatchFile) (written int, bytesWritten int64, err error) {
 	if err := writer.ctx.Err(); err != nil {
 		return 0, 0, err
 	}
-	dirs := map[string]bool{}
+	for _, f := range files {
+		if !allowed(f.Path, false) || len(f.Bytes) == 0 {
+			return 0, 0, invalid(format.CodeInvalid, "unsafe or empty public file")
+		}
+	}
+
+	dirs := map[string]struct{}{}
+	staged := make([]stagedFile, 0, min(len(files), maxSyncGroup))
+	defer func() {
+		for _, s := range staged {
+			if s.file != nil {
+				err = errors.Join(err, s.file.Close())
+			}
+			if s.tmp != "" {
+				err = errors.Join(err, writer.removeTemp(s.tmp))
+			}
+		}
+		if err != nil {
+			// A retry on this writer must seal any links left by a partial batch.
+			for dir := range dirs {
+				delete(writer.directories, dir)
+			}
+		}
+	}()
+	flush := func() error {
+		n, size, err := writer.linkGroup(staged, dirs)
+		written += n
+		bytesWritten += size
+		if err == nil {
+			staged = staged[:0]
+		}
+		return err
+	}
 	for _, f := range files {
 		if err := writer.ctx.Err(); err != nil {
 			return written, bytesWritten, err
-		}
-		if !allowed(f.Path, false) || len(f.Bytes) == 0 {
-			return written, bytesWritten, invalid(format.CodeInvalid, "unsafe or empty public file")
 		}
 		dir := path.Dir(f.Path)
 		if err := writer.directory(dir); err != nil {
 			return written, bytesWritten, err
 		}
-		info, lerr := writer.root.Lstat(filepath.FromSlash(f.Path))
-		if lerr == nil {
-			if !info.Mode().IsRegular() {
-				return written, bytesWritten, invalid(format.CodeInvalid, "output file is a symlink or non-regular file")
-			}
-			if info.Size() == int64(len(f.Bytes)) {
-				continue
-			}
-			return written, bytesWritten, invalid(format.CodeDigest, "existing immutable output file size differs")
-		} else if !errors.Is(lerr, os.ErrNotExist) {
-			return written, bytesWritten, lerr
+		if exists, err := writer.batchExisting(f); err != nil {
+			return written, bytesWritten, fmt.Errorf("check existing %s: %w", f.Path, err)
+		} else if exists {
+			continue
 		}
-		tmp, terr := writer.temporary(f.Path, f.Bytes, "immutable")
-		if terr != nil {
-			return written, bytesWritten, terr
+		tmp, file, err := writer.createTemp(f.Path)
+		if err != nil {
+			return written, bytesWritten, err
 		}
-		if lerr := writer.root.Link(filepath.FromSlash(tmp), filepath.FromSlash(f.Path)); lerr != nil {
-			_ = writer.root.Remove(filepath.FromSlash(tmp))
-			if !errors.Is(lerr, os.ErrExist) {
-				return written, bytesWritten, lerr
+		staged = append(staged, stagedFile{batch: f, file: file, tmp: tmp, dir: dir})
+		if err := writer.writeTemp(file, f.Bytes, "immutable"); err != nil {
+			return written, bytesWritten, err
+		}
+		if len(staged) == maxSyncGroup {
+			if err := flush(); err != nil {
+				return written, bytesWritten, err
 			}
-		} else {
-			_ = writer.root.Remove(filepath.FromSlash(tmp))
-			written++
-			bytesWritten += int64(len(f.Bytes))
-			dirs[dir] = true
 		}
-		if err := writer.event("immutable-linked"); err != nil {
+	}
+	if len(staged) > 0 {
+		if err := flush(); err != nil {
 			return written, bytesWritten, err
 		}
 	}
+	ordered := make([]string, 0, len(dirs))
 	for dir := range dirs {
+		ordered = append(ordered, dir)
+	}
+	slices.Sort(ordered)
+	for _, dir := range ordered {
 		if err := writer.syncDirectory(dir); err != nil {
 			return written, bytesWritten, err
 		}
 	}
-	if len(dirs) > 0 {
+	if len(ordered) > 0 {
 		if err := writer.event("immutable-directory-synced"); err != nil {
 			return written, bytesWritten, err
 		}

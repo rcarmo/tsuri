@@ -7,7 +7,7 @@
 
 ## Retained-manifest garbage collection (`publish.GC`, `SC-010`)
 
-- `publish.GC(ctx, store, GCOptions{Keep, Retain, Apply})` retains the newest `Keep` committed manifests in `Pointer.Retained` (default `2`, minimum `1`) plus any explicitly pinned `Retain` manifest digests and any staged candidate.
+- `publish.GC(ctx, store, GCOptions{KeepGenerations, Retain, Apply})` retains the newest `KeepGenerations` committed manifests in `Pointer.Retained` (default `2`, minimum `1`) plus any explicitly pinned `Retain` manifest digests and any staged candidate.
 - Walking each retained `Manifest` → `ProfileIndex` → reachable tree closure and declared client assets determines the exact live file set in `--index-dir`.
 - Without `Apply`, `GC` reports the sorted unreachable paths without deleting files. With `Apply: true`, `GC` removes unreferenced `objects/`, `manifests/` and `client/` files from `--index-dir` (never `head.json`) and prunes expired generations from `Pointer.Retained`.
 - `search.OpenWith` honours `SnapshotLifetime` (`format.ClientSnapshotLifetime = 10m` in the browser Worker): after expiry, the next operation re-reads `head.json`, clears cached objects if the manifest changed, and rejects `ResultReference`s from superseded generations with `inconsistent`.

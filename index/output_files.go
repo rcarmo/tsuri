@@ -27,18 +27,37 @@ func (output *Output) write(ctx context.Context, destination string, fault func(
 		return err
 	}
 	defer release()
+	var batch []publicfs.BatchFile
+	flush := func() error {
+		if len(batch) == 0 {
+			return nil
+		}
+		if _, _, err := writer.PutBatch(batch); err != nil {
+			return fmt.Errorf("write immutable batch: %w", err)
+		}
+		batch = batch[:0]
+		return nil
+	}
 	for _, file := range output.files {
 		if err = ctx.Err(); err != nil {
+			return err
+		}
+		if !strings.HasPrefix(file.path, "manifests/") {
+			batch = append(batch, publicfs.BatchFile{Path: file.path, Bytes: file.bytes, CheckExistingBytes: true})
+			continue
+		}
+		if err = flush(); err != nil {
 			return err
 		}
 		if err = writer.Put(file.path, file.bytes); err != nil {
 			return fmt.Errorf("write %s: %w", file.path, err)
 		}
-		if strings.HasPrefix(file.path, "manifests/") {
-			if err = writer.Event("manifest-ready"); err != nil {
-				return err
-			}
+		if err = writer.Event("manifest-ready"); err != nil {
+			return err
 		}
+	}
+	if err = flush(); err != nil {
+		return err
 	}
 	_, err = writer.ReplaceHead(output.head)
 	return err

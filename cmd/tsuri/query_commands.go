@@ -48,6 +48,14 @@ func runCheck(ctx context.Context, args []string, stdout io.Writer) error {
 	return emit(stdout, map[string]any{"paths": paths, "deep": *deep})
 }
 
+type searchSubResult struct {
+	ID         string         `json:"id"`
+	Title      string         `json:"title"`
+	URL        string         `json:"url"`
+	Excerpt    string         `json:"excerpt"`
+	Highlights []search.Range `json:"highlights"`
+}
+
 type fetchedPath struct {
 	Path        string `json:"path"`
 	StoredBytes int    `json:"stored_bytes"`
@@ -197,11 +205,19 @@ func runSearch(ctx context.Context, args []string, stdout io.Writer) error {
 			text := search.MakeWeightedExcerpt(&format.Fragment{DocID: fragment.DocID, URL: fragment.URL, Title: fragment.Title, Text: display.Text, Spans: display.Spans}, location.Positions, location.Weights, search.DefaultWindow)
 			displayed = append(displayed, map[string]any{"field": location.Field, "positions": location.Positions, "excerpt": text.Text, "highlights": nonNilRanges(text.UTF16)})
 		}
+		subs := search.WeightedSubResults(fragment, hit.Positions, hit.Weights, search.DefaultWindow)
+		sections := make([]searchSubResult, 0, len(subs))
+		for _, sub := range subs {
+			sections = append(sections, searchSubResult{
+				ID: sub.ID, Title: sub.Title, URL: sub.URL,
+				Excerpt: sub.Excerpt.Text, Highlights: nonNilRanges(sub.Excerpt.UTF16),
+			})
+		}
 		positions := hit.Positions
 		if positions == nil {
 			positions = []uint32{}
 		}
-		hits = append(hits, map[string]any{"id": hit.DocID, "url": fragment.URL, "title": fragment.Title, "score": hit.Score, "positions": positions, "excerpt": excerpt.Text, "highlights": nonNilRanges(excerpt.UTF16), "fields": displayed})
+		hits = append(hits, map[string]any{"id": hit.DocID, "url": fragment.URL, "title": fragment.Title, "score": hit.Score, "positions": positions, "excerpt": excerpt.Text, "highlights": nonNilRanges(excerpt.UTF16), "fields": displayed, "sub_results": sections})
 	}
 	result := map[string]any{"total": response.Total, "results": hits}
 	if *facets {

@@ -18,6 +18,8 @@ Every command prints one JSON object on `stdout` on success (exit `0`), or `{"er
 | `serve` | `--index-dir DIR [--addr HOST:PORT]` | Serves `--index-dir` locally (`GET`/`HEAD`, default `127.0.0.1:8080`), rendering `<tsuri-search>` at `/` when `--index-dir` has no `index.html`. |
 | `version` | none | Prints CLI, format (`3.0`), analyser and ranking versions. |
 
+Each `search` hit includes `sub_results`, an array of matched heading sections. Each section has `id`, `title`, `url`, `excerpt` and `highlights`. Highlight ranges are UTF-16 offsets into that section’s excerpt.
+
 ## Site scanning and JSONL records
 
 - Directory scans skip hidden entries (`.name`), reject symlinks and non-regular files (`unsafe_path`), index `.html`/`.htm` files up to `8 MiB` (`analysis.MaxHTMLBytes`), and abort before mutating state on any read failure (`incomplete_input`).

@@ -1,5 +1,3 @@
-// Package analysis defines versioned document analysis with explicit surface
-// occurrences and display text.
 package analysis
 
 import (
@@ -94,12 +92,19 @@ type Anchor struct {
 // ExtractHTML extracts searchable text from a complete HTML document under
 // ExtractionProfile. It performs no I/O.
 func ExtractHTML(sourceKey string, document []byte) (Extraction, error) {
+	out, _, err := ExtractHTMLWithTitle(sourceKey, document)
+	return out, err
+}
+
+// ExtractHTMLWithTitle also returns the first non-empty HTML title before the
+// body. The title uses collapsed whitespace and is not part of the display text.
+func ExtractHTMLWithTitle(sourceKey string, document []byte) (Extraction, string, error) {
 	if len(document) > MaxHTMLBytes {
-		return Extraction{}, ErrDocumentTooLarge
+		return Extraction{}, "", ErrDocumentTooLarge
 	}
 	doc, err := html.Parse(bytes.NewReader(document))
 	if err != nil {
-		return Extraction{}, err
+		return Extraction{}, "", err
 	}
 	out := Extraction{SourceKey: sourceKey, Profile: ExtractionProfile, Language: "unknown"}
 	if root := find(doc, func(n *html.Node) bool { return n.DataAtom == atom.Html }); root != nil {
@@ -115,7 +120,31 @@ func ExtractHTML(sourceKey string, document []byte) (Extraction, error) {
 	}
 	t.finish(&out)
 	out.Fields = extractFields(doc)
-	return out, nil
+	return out, documentTitle(doc), nil
+}
+
+func documentTitle(doc *html.Node) string {
+	var title string
+	find(doc, func(n *html.Node) bool {
+		if n.Namespace != "" {
+			return false
+		}
+		switch n.DataAtom {
+		case atom.Body:
+			return true
+		case atom.Title:
+			var b strings.Builder
+			for c := n.FirstChild; c != nil; c = c.NextSibling {
+				if c.Type == html.TextNode {
+					b.WriteString(c.Data)
+				}
+			}
+			title = strings.Join(strings.Fields(b.String()), " ")
+			return title != ""
+		}
+		return false
+	})
+	return title
 }
 
 func isNumberText(s string) bool {
@@ -318,10 +347,11 @@ func (s runeStyle) unpack() (uint8, string) {
 
 // text accumulates runes with their style. Whitespace collapses as it is added.
 type text struct {
-	runes   []rune
-	styles  []runeStyle
-	anchors []anchorRef
-	space   bool
+	runes       []rune
+	styles      []runeStyle
+	anchors     []anchorRef
+	seenAnchors map[string]bool
+	space       bool
 }
 
 func (t *text) add(s string, st style) {
@@ -393,7 +423,11 @@ func (t *text) walk(n *html.Node, st style) {
 				t.boundary()
 			}
 		}
-		if id := strings.Join(strings.Fields(attr(n, "id")), ""); id != "" {
+		if id := strings.Join(strings.Fields(attr(n, "id")), ""); validField(id) && !t.seenAnchors[id] {
+			if t.seenAnchors == nil {
+				t.seenAnchors = make(map[string]bool)
+			}
+			t.seenAnchors[id] = true
 			i := len(t.anchors)
 			t.anchors = append(t.anchors, anchorRef{id: id, element: n.Data, start: len(t.runes)})
 			defer func() { t.anchors[i].end = len(t.runes) }()

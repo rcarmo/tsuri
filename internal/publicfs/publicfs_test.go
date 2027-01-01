@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -295,8 +296,148 @@ func TestPutBatchPreservesExistingAndSyncsPerDirectory(t *testing.T) {
 	if err != nil || written != 0 || totalBytes != 0 {
 		t.Fatalf("PutBatch existing = (%d, %d, %v), want (0, 0, nil)", written, totalBytes, err)
 	}
+	if syncs != 1 {
+		t.Fatalf("batch directory sync events after retry = %d, want 1", syncs)
+	}
 	st, err := os.Stat(fullP1)
 	if err != nil || !st.ModTime().Equal(oldTime) {
 		t.Fatalf("PutBatch touched existing mtime: got %v, want %v", st.ModTime(), oldTime)
 	}
+}
+
+func batchFixture(n int) []BatchFile {
+	files := make([]BatchFile, n)
+	for i := range files {
+		files[i] = BatchFile{Path: fmt.Sprintf("objects/%064x.cbor.gz", i), Bytes: []byte("fish")}
+	}
+	return files
+}
+
+func TestPutBatchBoundsSyncGroups(t *testing.T) {
+	files := batchFixture(2*maxSyncGroup + 1)
+	var created, linked int
+	dir := filepath.Join(t.TempDir(), "pub")
+	w, err := Open(t.Context(), dir, func(ev string) error {
+		switch ev {
+		case "immutable-created":
+			created++
+			if created-linked > maxSyncGroup {
+				t.Errorf("staged %d files, maximum %d", created-linked, maxSyncGroup)
+			}
+		case "immutable-linked":
+			if linked == 0 && created != maxSyncGroup {
+				t.Errorf("first group staged %d files, want %d", created, maxSyncGroup)
+			}
+			if _, err := os.Stat(filepath.Join(dir, filepath.FromSlash(files[linked].Path))); err != nil {
+				t.Errorf("link %d out of order: %v", linked, err)
+			}
+			linked++
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	if n, size, err := w.PutBatch(files); err != nil || n != len(files) || size != int64(4*len(files)) {
+		t.Fatalf("PutBatch = (%d, %d, %v)", n, size, err)
+	}
+	if n, size, err := w.PutBatch(files); err != nil || n != 0 || size != 0 || created != len(files) || linked != len(files) {
+		t.Fatalf("PutBatch retry = (%d, %d, %v), created=%d linked=%d", n, size, err, created, linked)
+	}
+	assertNoTemps(t, dir)
+}
+
+func TestPutBatchFaultCleanup(t *testing.T) {
+	boom := errors.New("injected fault")
+	files := batchFixture(maxSyncGroup + 3)
+	for _, stop := range []string{"immutable-created", "immutable-written", "immutable-synced", "immutable-closed", "immutable-linked", "immutable-directory-synced"} {
+		t.Run(stop, func(t *testing.T) {
+			dir := filepath.Join(t.TempDir(), "pub")
+			hits := 0
+			failAt := maxSyncGroup + 2 // Fault after the first group has linked.
+			if stop == "immutable-directory-synced" {
+				failAt = 1
+			}
+			w, err := Open(t.Context(), dir, func(ev string) error {
+				if ev == stop {
+					hits++
+					if hits == failAt {
+						return boom
+					}
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer w.Close()
+			n, size, err := w.PutBatch(files)
+			if !errors.Is(err, boom) || n < maxSyncGroup || size != int64(n*4) {
+				t.Fatalf("PutBatch with fault = (%d, %d, %v)", n, size, err)
+			}
+			assertNoTemps(t, dir)
+			for i, file := range files {
+				if got := w.HasObject(file.Path, 4); got != (i < n) {
+					t.Fatalf("file %d exists = %v, wrote %d files", i, got, n)
+				}
+			}
+			if retry, size, err := w.PutBatch(files); err != nil || retry != len(files)-n || size != int64(retry*4) {
+				t.Fatalf("PutBatch retry = (%d, %d, %v)", retry, size, err)
+			}
+			assertNoTemps(t, dir)
+		})
+	}
+}
+
+func TestPutBatchRetrySealsPartialBatch(t *testing.T) {
+	files := batchFixture(2)
+	boom := errors.New("stop after the last link")
+	var links, directoriesReady, directoriesSynced int
+	w, err := Open(t.Context(), t.TempDir(), func(ev string) error {
+		switch ev {
+		case "immutable-linked":
+			links++
+			if links == len(files) {
+				return boom
+			}
+		case "directory-ready":
+			directoriesReady++
+		case "immutable-directory-synced":
+			directoriesSynced++
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	if n, _, err := w.PutBatch(files); n != len(files) || !errors.Is(err, boom) {
+		t.Fatalf("PutBatch initial = (%d, %v)", n, err)
+	}
+	before := directoriesReady
+	if n, _, err := w.PutBatch(files); n != 0 || err != nil {
+		t.Fatalf("PutBatch retry = (%d, %v)", n, err)
+	}
+	if directoriesReady != before+1 || directoriesSynced != 0 {
+		t.Fatalf("retry directory-ready events = %d, immutable-directory-synced events = %d", directoriesReady-before, directoriesSynced)
+	}
+}
+
+func TestPutBatchValidatesBeforeStaging(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "pub")
+	w, err := Open(t.Context(), dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	files := batchFixture(maxSyncGroup + 1)
+	files[len(files)-1].Bytes = nil
+	if n, size, err := w.PutBatch(files); n != 0 || size != 0 || format.CodeOf(err) != format.CodeInvalid {
+		t.Fatalf("PutBatch invalid = (%d, %d, %v)", n, size, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "objects")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("validation created objects directory: %v", err)
+	}
+	assertNoTemps(t, dir)
 }

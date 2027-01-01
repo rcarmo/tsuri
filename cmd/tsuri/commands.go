@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rcarmo/tsuri/analysis"
@@ -26,7 +27,7 @@ import (
 // version is the CLI version, set at release time with -ldflags.
 var version = "dev"
 
-func runExport(ctx context.Context, args []string, stdout io.Writer) error {
+func runExport(ctx context.Context, args []string, stdout io.Writer) (err error) {
 	var dest *once
 	out, _, err := outFlag("export", args, 0, 0, func(f *flags) { dest = f.str("dest", "", true) })
 	if err != nil {
@@ -61,6 +62,19 @@ func runExport(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 	defer os.RemoveAll(tmp)
+	const exportSyncGroup = 64
+	staged := make([]*os.File, 0, exportSyncGroup)
+	defer func() {
+		for _, f := range staged {
+			err = errors.Join(err, f.Close())
+		}
+	}()
+	flush := func() error {
+		err := syncExportFiles(staged)
+		staged = staged[:0]
+		return err
+	}
+	directories := map[string]struct{}{tmp: {}}
 	var total int64
 	for _, p := range paths {
 		b, err := fileFetcher(src).Fetch(ctx, p, exportReadLimit(p, limits))
@@ -71,18 +85,37 @@ func runExport(ctx context.Context, args []string, stdout io.Writer) error {
 			return err
 		}
 		target := filepath.Join(tmp, filepath.FromSlash(p))
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return err
+		dir := filepath.Dir(target)
+		if _, known := directories[dir]; !known {
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				return err
+			}
+			for parent := dir; ; parent = filepath.Dir(parent) {
+				if _, known := directories[parent]; known {
+					break
+				}
+				directories[parent] = struct{}{}
+			}
 		}
 		f, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if err != nil {
 			return err
 		}
-		_, werr := f.Write(b)
-		if err := errors.Join(werr, f.Sync(), f.Close()); err != nil {
+		staged = append(staged, f)
+		if _, err := f.Write(b); err != nil {
 			return err
 		}
+		if len(staged) == exportSyncGroup {
+			if err := flush(); err != nil {
+				return err
+			}
+		}
 		total += int64(len(b))
+	}
+	if len(staged) > 0 {
+		if err := flush(); err != nil {
+			return err
+		}
 	}
 	again, err := search.Verify(ctx, fileFetcher(tmp))
 	if err != nil {
@@ -104,6 +137,21 @@ func runExport(ctx context.Context, args []string, stdout io.Writer) error {
 	if err := os.Chmod(tmp, 0o755); err != nil {
 		return err
 	}
+	// Sync children before parents, including the temporary root.
+	ordered := make([]string, 0, len(directories))
+	for dir := range directories {
+		ordered = append(ordered, dir)
+	}
+	sort.Sort(sort.Reverse(sort.StringSlice(ordered)))
+	for _, dir := range ordered {
+		f, err := os.Open(dir)
+		if err != nil {
+			return err
+		}
+		if err := errors.Join(f.Sync(), f.Close()); err != nil {
+			return err
+		}
+	}
 	// Remove fails unless the destination is still missing or empty.
 	if err := os.Remove(dst); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fail(codeDestNotEmpty, "destination %s: %v", dest.v, err)
@@ -112,6 +160,22 @@ func runExport(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 	return emit(stdout, map[string]any{"paths": paths, "bytes": total})
+}
+
+func syncExportFiles(files []*os.File) error {
+	syncErrors := make([]error, len(files))
+	var group sync.WaitGroup
+	for i, file := range files {
+		group.Go(func() { syncErrors[i] = file.Sync() })
+	}
+	group.Wait()
+	var err error
+	for i, file := range files {
+		if fileErr := errors.Join(syncErrors[i], file.Close()); fileErr != nil {
+			err = errors.Join(err, fileErr)
+		}
+	}
+	return err
 }
 
 func exportReadLimit(path string, limits map[string]int64) int64 {

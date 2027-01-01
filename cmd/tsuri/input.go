@@ -16,9 +16,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"golang.org/x/net/html"
-	"golang.org/x/net/html/atom"
-
 	"github.com/rcarmo/tsuri/analysis"
 	"github.com/rcarmo/tsuri/build"
 )
@@ -207,7 +204,7 @@ func pageURL(key string) string {
 // metadata field, the document's title element, the first h1 anchor and
 // then the URL (TSURI-001.4).
 func pageUpsert(key, url, title string, doc []byte) (*build.Document, error) {
-	ex, err := analysis.ExtractHTML(key, doc)
+	ex, documentTitle, err := analysis.ExtractHTMLWithTitle(key, doc)
 	if err != nil {
 		return nil, fail(codeIncompleteInput, "extracting %s: %v", key, err)
 	}
@@ -215,7 +212,7 @@ func pageUpsert(key, url, title string, doc []byte) (*build.Document, error) {
 		title = ex.Fields.Meta["title"]
 	}
 	if title == "" {
-		title = titleElement(doc)
+		title = documentTitle
 	}
 	if title == "" {
 		for _, a := range ex.Anchors {
@@ -362,36 +359,6 @@ func validateRecordJSON(data []byte) error {
 		return fmt.Errorf("remove must be the sole string action")
 	}
 	return nil
-}
-
-// titleElement returns the collapsed text of the first title element.
-func titleElement(doc []byte) string {
-	root, err := html.Parse(bytes.NewReader(doc))
-	if err != nil {
-		return ""
-	}
-	var find func(*html.Node) string
-	find = func(n *html.Node) string {
-		if n.Type == html.ElementNode && n.DataAtom == atom.Title {
-			var b strings.Builder
-			for c := n.FirstChild; c != nil; c = c.NextSibling {
-				if c.Type == html.TextNode {
-					b.WriteString(c.Data)
-				}
-			}
-			return strings.Join(strings.Fields(b.String()), " ")
-		}
-		if n.Type == html.ElementNode && n.DataAtom == atom.Body {
-			return ""
-		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			if t := find(c); t != "" {
-				return t
-			}
-		}
-		return ""
-	}
-	return find(root)
 }
 
 // streamPull converts a push producer into a single-item pull iterator with zero full-corpus buffering.
