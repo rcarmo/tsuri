@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -148,7 +149,8 @@ func EncodeHead(head Head) ([]byte, error) {
 }
 
 // RestoreHead reconstructs the canonical head selected by a stored digest.
-func RestoreHead(d Descriptor, assets []Asset, tag Digest) ([]byte, error) {
+// Supply the profile references in canonical order when the stored head has them.
+func RestoreHead(d Descriptor, assets []Asset, tag Digest, profiles ...HeadProfile) ([]byte, error) {
 	if err := d.Validate(false); err != nil {
 		return nil, err
 	}
@@ -159,8 +161,14 @@ func RestoreHead(d Descriptor, assets []Asset, tag Digest) ([]byte, error) {
 	for _, asset := range assets {
 		choices = append(choices, &FileRef{Path: asset.Path, Digest: asset.Digest, Size: asset.Size})
 	}
+	head := Head{
+		Schema: HeadSchema, FormatMajor: Major,
+		Manifest: FileRef{Path: d.Path(), Digest: d.Digest, Size: d.StoredSize},
+		Profiles: slices.Clone(profiles),
+	}
 	for _, client := range choices {
-		raw, err := EncodeHead(Head{Schema: HeadSchema, FormatMajor: Major, Manifest: FileRef{Path: d.Path(), Digest: d.Digest, Size: d.StoredSize}, Client: client})
+		head.Client = client
+		raw, err := EncodeHead(head)
 		if err == nil && Digest(fmt.Sprintf("%x", sha256.Sum256(raw))) == tag {
 			return raw, nil
 		}

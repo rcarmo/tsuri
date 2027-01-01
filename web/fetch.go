@@ -23,6 +23,11 @@ type Fetcher struct {
 
 var _ search.Fetcher = Fetcher{}
 
+// NewHTTPFetcher returns a fetcher for base. A nil client uses http.DefaultClient.
+func NewHTTPFetcher(base string, client *http.Client) Fetcher {
+	return Fetcher{Base: base, Client: client}
+}
+
 // Fetch implements search.Fetcher. A 404 maps to fs.ErrNotExist; any other
 // status other than 200 fails.
 func (h Fetcher) Fetch(ctx context.Context, p string, limit int64) ([]byte, error) {

@@ -64,7 +64,7 @@ func updateIndex(ctx context.Context, stateDir, indexDir string, htmlPages map[s
 	if _, err := publish.Publish(ctx, store, plan, publish.Options{}); err != nil {
 		return err
 	}
-	_, err = publish.GC(ctx, store, publish.GCOptions{Keep: 2, Apply: true})
+	_, err = publish.GC(ctx, store, publish.GCOptions{KeepGenerations: 2, Apply: true})
 	return err
 }
 

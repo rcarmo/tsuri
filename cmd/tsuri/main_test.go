@@ -289,7 +289,7 @@ func TestPrepareStagesAndCompleteRemoves(t *testing.T) {
 func TestSearchResolvesCompactResults(t *testing.T) {
 	dir := t.TempDir()
 	site, st, out := filepath.Join(dir, "site"), filepath.Join(dir, "state"), filepath.Join(dir, "out")
-	writeFiles(t, site, map[string]string{"a.html": `<html lang="en"><head><title>Grey heron</title></head><body><p>heron at dusk</p></body></html>`})
+	writeFiles(t, site, map[string]string{"a.html": `<html lang="en"><head><title>Grey heron</title></head><body><h2 id="dusk">At dusk</h2><p>heron at dusk</p><h2 id="dawn">At dawn</h2><p>gulls at dawn</p></body></html>`})
 	for _, args := range [][]string{
 		{"prepare", "--state", st, "--index-dir", out, "--site", site},
 		{"publish", "--state", st, "--index-dir", out},
@@ -310,6 +310,19 @@ func TestSearchResolvesCompactResults(t *testing.T) {
 	if hit["url"] != "/a.html" || hit["title"] != "Grey heron" || hit["score"].(float64) <= 0 || !strings.Contains(hit["excerpt"].(string), "heron") {
 		t.Fatalf("unresolved CLI result: %v", hit)
 	}
+	sections, ok := hit["sub_results"].([]any)
+	if !ok || len(sections) != 1 {
+		t.Fatalf("search sub_results: %v", hit["sub_results"])
+	}
+	section := sections[0].(map[string]any)
+	if section["id"] != "dusk" || section["title"] != "At dusk" || section["url"] != "/a.html#dusk" || section["excerpt"] != "At dusk heron at dusk" {
+		t.Fatalf("wrong sub-result: %v", section)
+	}
+	highlights := section["highlights"].([]any)
+	if len(highlights) != 1 || highlights[0].(map[string]any)["start"] != float64(8) || highlights[0].(map[string]any)["end"] != float64(13) {
+		t.Fatalf("wrong sub-result highlights: %v", highlights)
+	}
+
 }
 
 func TestExportAndCheck(t *testing.T) {

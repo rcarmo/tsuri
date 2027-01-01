@@ -99,12 +99,8 @@ func (w *standaloneWorld) noPrivate() error {
 	if w.goExe, err = exec.LookPath("go"); err != nil {
 		return err
 	}
-	if w.tinygoExe, err = exec.LookPath("tinygo"); err != nil {
-		return err
-	}
-	if w.wasmOptExe, err = exec.LookPath("wasm-opt"); err != nil {
-		return err
-	}
+	w.tinygoExe, _ = exec.LookPath("tinygo")
+	w.wasmOptExe, _ = exec.LookPath("wasm-opt")
 	cache, err := exec.Command(w.goExe, "env", "GOCACHE", "GOMODCACHE").Output()
 	if err != nil {
 		return err
@@ -137,19 +133,26 @@ func (w *standaloneWorld) run(dir string, name string, args ...string) ([]byte, 
 	return out, nil
 }
 
-func (w *standaloneWorld) buildAndIndex() error {
-	// Generated distribution is not source evidence: build it inside the isolated
-	// disposable checkout with the same Go-only toolchain before preparing data.
+func (w *standaloneWorld) checkClient() error {
+	baseEnv := w.env
+	defer func() { w.env = baseEnv }()
+	w.env = append([]string(nil), baseEnv...)
+	if w.tinygoExe == "" || w.wasmOptExe == "" {
+		// TestDistIsCurrent runs go list to resolve the build inputs.
+		w.env = append(w.env, "PATH="+filepath.Dir(w.goExe))
+		_, err := w.run(w.src, w.goExe, "test", "./client", "-run", "^Test(FilesMatchProvenance|DistIsCurrent)$")
+		return err
+	}
+	// Rebuild the client in the disposable checkout when both tools are available.
 	clientScratch := filepath.Join(w.tmp, "client-build")
 	if err := os.MkdirAll(clientScratch, 0o700); err != nil {
 		return err
 	}
-	baseEnv := append([]string(nil), w.env...)
 	tinygoCache := os.Getenv("TINYGOCACHE")
 	if tinygoCache == "" {
 		tinygoCache = filepath.Join(w.tmp, "tinygo-cache")
 	}
-	w.env = append(append([]string(nil), baseEnv...),
+	w.env = append(w.env,
 		"TSURI_HARNESS=client",
 		"TSURI_SCRATCH_DIR="+clientScratch,
 		"TINYGO="+w.tinygoExe,
@@ -157,10 +160,14 @@ func (w *standaloneWorld) buildAndIndex() error {
 		"TINYGOCACHE="+tinygoCache,
 		"PATH="+strings.Join([]string{filepath.Dir(w.goExe), filepath.Dir(w.tinygoExe), filepath.Dir(w.wasmOptExe)}, string(os.PathListSeparator)),
 	)
-	if _, err := w.run(w.src, w.goExe, "run", "./cmd/client-build"); err != nil {
+	_, err := w.run(w.src, w.goExe, "run", "./cmd/client-build")
+	return err
+}
+
+func (w *standaloneWorld) buildAndIndex() error {
+	if err := w.checkClient(); err != nil {
 		return err
 	}
-	w.env = baseEnv
 	w.bin = filepath.Join(w.tmp, "bin", "tsuri")
 	if _, err := w.run(w.src, w.goExe, "build", "-o", w.bin, "./cmd/tsuri"); err != nil {
 		return err

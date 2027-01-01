@@ -355,12 +355,26 @@ func TestOutputFaultsAndOrdering(t *testing.T) {
 	}
 	points := []string{}
 	seen := map[string]bool{}
+	remaining := next.files
 	if err := next.write(context.Background(), directory, func(point string) error {
 		if !seen[point] {
 			points = append(points, point)
 			seen[point] = true
 		}
-		if point == "head-renamed" {
+		switch point {
+		case "manifest-ready":
+			for i, file := range remaining {
+				assertOutputFiles(t, directory, map[string][]byte{file.path: file.bytes})
+				if strings.HasPrefix(file.path, "manifests/") {
+					remaining = remaining[i+1:]
+					return nil
+				}
+			}
+			t.Fatal("manifest-ready without a remaining manifest")
+		case "head-renamed":
+			if len(remaining) != 0 {
+				t.Fatal("head replaced before the final manifest was ready")
+			}
 			assertOutputFiles(t, directory, nextFiles)
 		}
 		return nil

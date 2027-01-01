@@ -28,7 +28,7 @@ func TestFetcher(t *testing.T) {
 	}))
 	defer srv.Close()
 	ctx := context.Background()
-	f := Fetcher{Base: srv.URL + "/base/", Client: srv.Client()}
+	f := NewHTTPFetcher(srv.URL+"/base/", srv.Client())
 	if b, err := f.Fetch(ctx, "ok", 5); err != nil || string(b) != "12345" {
 		t.Fatalf("ok: %q %v", b, err)
 	}

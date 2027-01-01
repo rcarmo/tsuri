@@ -61,7 +61,7 @@ const harnessPath = "/__tsuri_harness.html"
 // client from a head URL and trusted prefix and keeps it as window.tsuri;
 // failures reject with the bootstrap's {code, message}.
 func harness() []byte {
-	return []byte(`<!doctype html><meta charset="utf-8"><title>Tsuri harness</title>
+	return []byte(`<!doctype html><meta charset="utf-8"><title>Tsuri harness</title><link rel="icon" href="data:,">
 <script>` + string(client.Bootstrap()) + `</script>
 <script>
 window.tsuriLoad = (head, prefix, origin) => TsuriBootstrap.load({

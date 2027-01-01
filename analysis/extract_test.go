@@ -6,6 +6,9 @@ import (
 	"strings"
 	"testing"
 	"unsafe"
+
+	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 func terms(e Extraction) []string {
@@ -263,5 +266,45 @@ func TestTextStyleStorage(t *testing.T) {
 	}
 	if len(e.Anchors) != 1 || e.Anchors[0] != (Anchor{ID: "a", Element: "h2", Text: "🐟 zero", StartPosition: 1, EndPosition: 3}) {
 		t.Fatalf("anchors = %+v", e.Anchors)
+	}
+}
+
+func TestDuplicateAnchorsKeepFirst(t *testing.T) {
+	e := extract(t, `<body><main data-tsuri-body><h2 id=" a b ">First heading</h2><div id="ab">Duplicate div</div></main><section data-tsuri-body><h3 id="ab">Duplicate heading</h3><h2 id="next">Next heading</h2><h3 id="next">Another duplicate</h3></section></body>`)
+	want := []Anchor{
+		{ID: "ab", Element: "h2", Text: "First heading", StartPosition: 0, EndPosition: 2},
+		{ID: "next", Element: "h2", Text: "Next heading", StartPosition: 6, EndPosition: 8},
+	}
+	if !reflect.DeepEqual(e.Anchors, want) {
+		t.Fatalf("anchors = %+v, want %+v", e.Anchors, want)
+	}
+}
+
+func TestAnchorRejectsNULInID(t *testing.T) {
+	// The HTML5 parser replaces literal NUL with U+FFFD in attribute values.
+	// Exercise the extraction rule at the node boundary where a NUL can occur.
+	n := &html.Node{Type: html.ElementNode, DataAtom: atom.H2, Data: "h2", Attr: []html.Attribute{{Key: "id", Val: "bad\x00id"}}}
+	n.AppendChild(&html.Node{Type: html.TextNode, Data: "Heading"})
+	var content text
+	content.walk(n, style{weight: weightUnit, origin: originBody})
+	var e Extraction
+	content.finish(&e)
+	if len(e.Anchors) != 0 || e.DisplayText != "Heading" {
+		t.Fatalf("extraction with invalid ID = %+v", e)
+	}
+}
+
+func TestExtractHTMLWithTitle(t *testing.T) {
+	for _, tc := range []struct{ name, doc, title string }{
+		{"first HTML title", "<head><template><svg><title>Foreign title</title></svg></template><title> \n Fisher &amp;  heron\u00a0 </title><title>Another title</title></head><body><p>Body text</p></body>", "Fisher & heron"},
+		{"empty HTML title", "<head><title> \t</title><title>Fallback</title></head><body><p>Body text</p></body>", "Fallback"},
+		{"body titles ignored", "<body><svg><title>SVG title</title></svg><p>Body text</p><title></title></body>", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e, title, err := ExtractHTMLWithTitle("doc", []byte(tc.doc))
+			if err != nil || title != tc.title || e.DisplayText != "Body text" || !reflect.DeepEqual(e, extract(t, tc.doc)) {
+				t.Fatalf("extraction = %+v, title = %q, err = %v", e, title, err)
+			}
+		})
 	}
 }

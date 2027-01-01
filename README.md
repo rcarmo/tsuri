@@ -1,5 +1,7 @@
 # Tsuri 釣り
 
+![Tsuri](docs/icon-256.png)
+
 Tsuri (釣り, "fishing") is a static-site search indexer, Go library and WebAssembly browser client. It compiles HTML pages or JSON Lines records into immutable, SHA-256-addressed B-tree chunks that can be served from any static filesystem, object store or CDN without a search server. Native Go programs and browser Web Workers run the same query, BM25F ranking and excerpt code (`CGO_ENABLED=0`).
 
 ![Tsuri indexing and query flow](docs/images/architecture.svg)

@@ -1,6 +1,6 @@
 # TSURI-002 HTML extraction
 
-`tsuri-extraction-v0` converts one UTF-8 HTML document into display text, weighted display tokens and anchors. [TSURI-003/004](TSURI-003-analysis.md) derives searchable terms from the tokens. Metadata, filters, sorts and title extraction belong to later requirements.
+`tsuri-extraction-v0` converts one UTF-8 HTML document into display text, weighted display tokens and anchors. [TSURI-003/004](TSURI-003-analysis.md) derives searchable terms from the tokens. The rules below also define metadata, filters and sorts.
 
 Rules marked *source-derived* follow Pagefind v1.5.2 (`pagefind/src/fossick/parser.rs` and `mod.rs` at commit `bf17396721be637cc67c8ed7ead1dc7b8ac43d96`) as a design reference. No Pagefind build or output was used.
 
@@ -8,9 +8,10 @@ Rules marked *source-derived* follow Pagefind v1.5.2 (`pagefind/src/fossick/pars
 
 ```go
 func analysis.ExtractHTML(sourceKey string, document []byte) (analysis.Extraction, error)
+func analysis.ExtractHTMLWithTitle(sourceKey string, document []byte) (analysis.Extraction, string, error)
 ```
 
-The caller supplies `sourceKey`. `ExtractHTML` does not derive identity, URL or eligibility from a filesystem path, and performs no I/O.
+The caller supplies `sourceKey`. `ExtractHTML` does not derive identity, URL or eligibility from a filesystem path, and performs no I/O. `ExtractHTMLWithTitle` also returns the first non-empty HTML title before the body, with collapsed white space. Both results use one parse.
 
 Each `data-tsuri-<name>` attribute below has a `data-pagefind-<name>` alias. When both are present, `data-tsuri-<name>` applies.
 
@@ -26,7 +27,7 @@ Each `data-tsuri-<name>` attribute below has a `data-pagefind-<name>` alias. Whe
 | TSURI-002.6 | A display token is a maximal run of display text without U+0020 that contains at least one Unicode letter, number, mark or other symbol (`So`). Runs of punctuation alone stay in display text without a token. Each token takes the next position, starting at 0. `start` and `end` are UTF-8 byte offsets into display text; `end` is exclusive. A token's weight and origin are those of its first letter, number, mark or symbol. | source-derived, changed |
 | TSURI-002.7 | Body text has weight 24 and origin `body`. Text inside `h1` to `h6` has origin `heading` and weight 168, 144, 120, 96, 72 or 48 respectively, unless an explicit weight encloses it. | source-derived |
 | TSURI-002.8 | `data-tsuri-weight` sets a multiple of body weight for its subtree. The value is clamped to 0–10 and multiplied by 24. A positive value has weight at least 1; zero or negative values have weight 0; an unparseable value has weight 24. | source-derived |
-| TSURI-002.9 | Every element with a non-empty `id` inside a content root is an anchor, with white space removed from the id. `text` is the element's display text. `start_position` is the position of the first token that starts inside it; `end_position` is that of the first token starting after it. An element without tokens has equal start and end. | source-derived, extended |
+| TSURI-002.9 | An eligible element with a non-empty `id` inside a content root is an anchor, with white space removed from the id. Ignore parsed ids containing U+0000. For duplicate normalised ids, keep the first occurrence in document order. `text` is the element's display text. `start_position` is the position of the first token that starts inside it; `end_position` is that of the first token starting after it. An element without tokens has equal start and end. | source-derived, extended |
 | TSURI-002.10 | `language` is the lower-cased `lang` attribute of `<html>`, or `unknown` when it is absent or empty. | source-derived |
 | TSURI-002.11 | Input larger than 8 MiB returns `ErrDocumentTooLarge` before parsing. | Tsuri |
 | TSURI-002.12 | `data-tsuri-meta`, `data-tsuri-filter` and `data-tsuri-sort` give `Extraction.Fields` metadata, filters and sorts. They are read on every element in the document, inside or outside a content root and inside ignored elements. The value is `name` or `name:value`, split at the first colon, with both parts trimmed of Unicode `White_Space`. Without a colon the value is the element's text: its descendant text with TSURI-002.3 white-space rules and TSURI-002.4 boundaries, excluding the TSURI-002.2 element list but not `data-tsuri-ignore` elements. | source-derived, extended |
