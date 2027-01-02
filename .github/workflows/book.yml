@@ -1,0 +1,30 @@
+name: Architecture book
+
+on:
+  push:
+    branches: [main]
+    paths: ["book/**", "scripts/**", "build.ts", "package.json", "bun.lock", ".github/workflows/book.yml"]
+  pull_request:
+    paths: ["book/**", "scripts/**", "build.ts", "package.json", "bun.lock", ".github/workflows/book.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-pinned-bun
+      - name: Install from the frozen lock
+        run: bun install --frozen-lockfile --ignore-scripts
+      - name: Build the book, the PDF and the site
+        # Build-only: no deployment. The book build uses the runner's preinstalled
+        # Chrome when Playwright has no matching browser download.
+        run: |
+          set -euo pipefail
+          export BOOK_PUBLISHED_AT="$(git log -1 --format=%cI)"
+          bun run build

@@ -1,0 +1,58 @@
+[
+ {
+  "id": "readme",
+  "path": "sources/tsuri/readme.md",
+  "label": "tsuri/README.md",
+  "origin": "rcarmo/tsuri README.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "architecture",
+  "path": "sources/tsuri/architecture.md",
+  "label": "tsuri/docs/ARCHITECTURE.md",
+  "origin": "rcarmo/tsuri docs/ARCHITECTURE.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "agents",
+  "path": "sources/tsuri/agents.md",
+  "label": "tsuri/AGENTS.md",
+  "origin": "rcarmo/tsuri AGENTS.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "browser-perf",
+  "path": "sources/tsuri/browser-perf.md",
+  "label": "tsuri/docs/decisions/browser-performance-comparison.md",
+  "origin": "rcarmo/tsuri docs/decisions/browser-performance-comparison.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "budgets",
+  "path": "sources/tsuri/budgets.md",
+  "label": "tsuri/docs/decisions/resource-budgets.md",
+  "origin": "rcarmo/tsuri docs/decisions/resource-budgets.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "browser-runtime",
+  "path": "sources/tsuri/browser-runtime.md",
+  "label": "tsuri/docs/decisions/browser-runtime.md",
+  "origin": "rcarmo/tsuri docs/decisions/browser-runtime.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "compact",
+  "path": "sources/tsuri/compact.md",
+  "label": "tsuri/docs/decisions/compact-query-results.md",
+  "origin": "rcarmo/tsuri docs/decisions/compact-query-results.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "pagefind",
+  "path": "sources/tsuri/pagefind.md",
+  "label": "tsuri/docs/decisions/pagefind-comparison.md",
+  "origin": "rcarmo/tsuri docs/decisions/pagefind-comparison.md",
+  "revision": "tsuri 5fcf62e"
+ }
+]

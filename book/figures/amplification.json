@@ -1,0 +1,272 @@
+{
+ "id": "fig-tsuri-amplification",
+ "title": "Write amplification: typo against insert",
+ "description": "On the R10k corpus a one-word typo writes 8 objects because token positions do not move, while a three-word insert writes 373 because absolute field-local positions shift for every later term in the page and each affected term dirties its leaf.",
+ "width": 960,
+ "height": 700,
+ "nodes": [
+  {
+   "id": "am-typo",
+   "x": 24,
+   "y": 56,
+   "w": 272,
+   "h": 105,
+   "title": "Typo edit",
+   "lines": [
+    "one word replaced",
+    "positions unmoved"
+   ],
+   "role": "value"
+  },
+  {
+   "id": "am-positions",
+   "x": 344,
+   "y": 56,
+   "w": 272,
+   "h": 105,
+   "title": "Absolute positions",
+   "lines": [
+    "postings store",
+    "field-local positions"
+   ],
+   "role": "code"
+  },
+  {
+   "id": "am-insert",
+   "x": 664,
+   "y": 56,
+   "w": 272,
+   "h": 105,
+   "title": "Insert edit",
+   "lines": [
+    "three words inserted",
+    "later positions shift"
+   ],
+   "role": "value"
+  },
+  {
+   "id": "am-two",
+   "x": 24,
+   "y": 221,
+   "w": 272,
+   "h": 105,
+   "title": "Two terms dirty",
+   "lines": [
+    "posting lists change",
+    "leaves mostly reuse"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "am-reuse",
+   "x": 344,
+   "y": 221,
+   "w": 272,
+   "h": 105,
+   "title": "Leaf reuse",
+   "lines": [
+    "clean leaves spliced",
+    "unchanged bytes reused"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "am-hundreds",
+   "x": 664,
+   "y": 221,
+   "w": 272,
+   "h": 105,
+   "title": "Hundreds of terms",
+   "lines": [
+    "each shifted term",
+    "dirties its leaf"
+   ],
+   "role": "error"
+  }
+ ],
+ "edges": [
+  {
+   "id": "am-e1",
+   "points": [
+    [
+     296,
+     108
+    ],
+    [
+     344,
+     108
+    ]
+   ],
+   "kind": "flow",
+   "from": "am-typo",
+   "to": "am-positions"
+  },
+  {
+   "id": "am-e2",
+   "points": [
+    [
+     664,
+     108
+    ],
+    [
+     616,
+     108
+    ]
+   ],
+   "kind": "flow",
+   "from": "am-insert",
+   "to": "am-positions"
+  },
+  {
+   "id": "am-e3",
+   "points": [
+    [
+     160,
+     161
+    ],
+    [
+     160,
+     221
+    ]
+   ],
+   "kind": "flow",
+   "from": "am-typo",
+   "to": "am-two"
+  },
+  {
+   "id": "am-e4",
+   "points": [
+    [
+     800,
+     161
+    ],
+    [
+     800,
+     221
+    ]
+   ],
+   "kind": "error",
+   "from": "am-insert",
+   "to": "am-hundreds"
+  },
+  {
+   "id": "am-e5",
+   "points": [
+    [
+     296,
+     273
+    ],
+    [
+     344,
+     273
+    ]
+   ],
+   "kind": "flow",
+   "from": "am-two",
+   "to": "am-reuse"
+  },
+  {
+   "id": "am-e6",
+   "points": [
+    [
+     664,
+     273
+    ],
+    [
+     616,
+     273
+    ]
+   ],
+   "kind": "flow",
+   "from": "am-hundreds",
+   "to": "am-reuse"
+  }
+ ],
+ "labels": [
+  {
+   "x": 24,
+   "y": 362,
+   "text": "Objects written on R10k",
+   "caps": true
+  },
+  {
+   "x": 24,
+   "y": 502,
+   "text": "Measured cost of one edited page",
+   "caps": true
+  }
+ ],
+ "bars": [
+  {
+   "id": "am-bars",
+   "x": 24,
+   "y": 378,
+   "w": 912,
+   "labelWidth": 180,
+   "valueWidth": 150,
+   "rowHeight": 44,
+   "unit": "objects",
+   "max": 373,
+   "rows": [
+    {
+     "label": "Typo",
+     "value": 8,
+     "role": "value"
+    },
+    {
+     "label": "Insert",
+     "value": 373,
+     "role": "error"
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "x": 24,
+   "y": 518,
+   "width": 912,
+   "columns": [
+    {
+     "title": "Edit",
+     "width": 300
+    },
+    {
+     "title": "Objects",
+     "width": 180
+    },
+    {
+     "title": "Bytes",
+     "width": 180
+    },
+    {
+     "title": "Share of index",
+     "width": 252
+    }
+   ],
+   "rows": [
+    [
+     "One-word typo",
+     "8",
+     "112.6 KB",
+     "0.07 percent"
+    ],
+    [
+     "Three-word insert",
+     "373",
+     "4.64 MB",
+     "2.9 percent"
+    ],
+    [
+     "Insert at page end",
+     "about 8",
+     "about typo cost",
+     "positions barely move"
+    ]
+   ]
+  }
+ ],
+ "notes": [
+  "Pagefind rewrote 143 of 145 English index files on the same insert."
+ ]
+}

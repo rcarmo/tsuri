@@ -1,0 +1,821 @@
+[
+ {
+  "id": "T1",
+  "status": "source-stated",
+  "text": "Tsuri compiles HTML or JSON Lines into immutable content-addressed trees served without a search server.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     1,
+     5
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T2",
+  "status": "source-stated",
+  "text": "One format major and one writer; unsupported majors are rejected and mutations serialise through locks.",
+  "sources": [
+   {
+    "id": "agents",
+    "lines": [
+     24,
+     33
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T3",
+  "status": "source-stated",
+  "text": "Native Go and the browser worker share analysis, format, tree and search packages.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     3,
+     5
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T4",
+  "status": "source-stated",
+  "text": "The query core performs no input or output and suspends with deduplicated object need waves.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     47,
+     53
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T5",
+  "status": "source-stated",
+  "text": "Publication links objects in bounded batches, advances a journal and atomically renames head.json.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     42,
+     45
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T6",
+  "status": "observed",
+  "text": "Crash recovery settles to the parent generation or the candidate, never a mixture.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     42,
+     45
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T7",
+  "status": "source-stated",
+  "text": "Leaf boundaries are a pure function of the sorted key stream through content-defined cuts.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     14,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T8",
+  "status": "source-stated",
+  "text": "Clean leaves outside changed ranges splice by descriptor without reading or recompressing bytes.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     39,
+     41
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T9",
+  "status": "source-stated",
+  "text": "Profile indexes embed document columns so BM25 length lookup and tie-breaking need zero extra fetches.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     29,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T10",
+  "status": "source-stated",
+  "text": "Chunked terms hold exact score summaries, so paged queries score from term leaves and open chunks only for winning hits.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     31,
+     33
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T11",
+  "status": "observed",
+  "text": "A one-page typo edit on R10k writes 8 objects totalling 112.6 KB.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     80,
+     88
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T12",
+  "status": "observed",
+  "text": "A one-page three-word insert on R10k writes 373 objects totalling 4.64 MB.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     80,
+     88
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T13",
+  "status": "source-stated",
+  "text": "Bootstrap trust anchors in the inline loader and chosen prefix; the client entry is digest-verified before import.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     27,
+     29
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T14",
+  "status": "source-stated",
+  "text": "Every supplied object is validated for digest, framing and schema before use.",
+  "sources": [
+   {
+    "id": "agents",
+    "lines": [
+     29,
+     31
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T15",
+  "status": "source-stated",
+  "text": "Query support covers stems, folded variants, prefixes, exact phrases and CJK runs, without typo tolerance or vector search.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     20,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T16",
+  "status": "observed",
+  "text": "Indexing 10,000 pages peaks at 109.0 MiB process memory on two cores.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     16,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T17",
+  "status": "source-stated",
+  "text": "Incremental updates remain digest-identical to an uncached full rebuild.",
+  "sources": [
+   {
+    "id": "agents",
+    "lines": [
+     30,
+     32
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T18",
+  "status": "source-stated",
+  "text": "Published generations hold only live documents and released identifiers quarantine across retained generations.",
+  "sources": [
+   {
+    "id": "agents",
+    "lines": [
+     30,
+     32
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T19",
+  "status": "source-stated",
+  "text": "Package boundaries split writer-only code from code linked into the browser core.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     7,
+     21
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T20",
+  "status": "observed",
+  "text": "Extraction produces display text, weighted tokens, anchors and typed fields from one page at a time.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     37,
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T21",
+  "status": "source-stated",
+  "text": "Author attributes exist in Tsuri and Pagefind spellings, so Pagefind markup indexes unchanged.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     14,
+     18
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T22",
+  "status": "source-stated",
+  "text": "Eleven Snowball stemmers, accent variants, compound parts and emoji terms share one position space per field.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     90,
+     96
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T23",
+  "status": "source-stated",
+  "text": "CJK characters emit positioned per-character tokens, making unspaced text searchable without a dictionary.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     92,
+     95
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T24",
+  "status": "source-stated",
+  "text": "Every record is one gzip member holding deterministic CBOR with a checked envelope and kind.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     23,
+     27
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T25",
+  "status": "source-stated",
+  "text": "Head.json is the only mutable public file and names the manifest, client entry and profiles.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     27,
+     29
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T26",
+  "status": "observed",
+  "text": "Term leaves target 20 KiB with a 24 KiB inline posting limit and a 64 KiB single-leaf root ceiling.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     31,
+     33
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T27",
+  "status": "observed",
+  "text": "Private state on R10k is 13.7 MiB, 9.0 percent of public index bytes.",
+  "sources": [
+   {
+    "id": "budgets",
+    "lines": [
+     24,
+     30
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T28",
+  "status": "source-stated",
+  "text": "The record cache holds fingerprints and field keys; unchanged documents skip parsing, analysis and fragment encoding.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     37,
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T29",
+  "status": "observed",
+  "text": "A no-op update finishes in 0.82 seconds and writes zero bytes.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     82,
+     86
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T30",
+  "status": "source-stated",
+  "text": "Incremental merge dirties old and new keys of touched documents and splices clean parent leaves.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     39,
+     41
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T31",
+  "status": "source-stated",
+  "text": "Garbage collection retains the newest generations and deletes unreferenced objects.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     42,
+     45
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T32",
+  "status": "source-stated",
+  "text": "Clauses combine with AND, phrases require adjacency inside one field, and filters apply after matching.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     20,
+     26
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T33",
+  "status": "source-stated",
+  "text": "Facet counts and totals describe the full filtered match set, not the returned page.",
+  "sources": [
+   {
+    "id": "compact",
+    "lines": [
+     3,
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T34",
+  "status": "source-stated",
+  "text": "Ranking is per-field BM25 summed over clauses, with occurrence weights acting as term frequency.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     94,
+     96
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T35",
+  "status": "source-stated",
+  "text": "Phrase matching intersects summary document lists before opening posting chunks for candidates.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     49,
+     51
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T36",
+  "status": "source-stated",
+  "text": "Prefix modes include explicit asterisks, trailing word, automatic fallback and every word.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     94,
+     96
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T37",
+  "status": "observed",
+  "text": "Native hosts resolve need waves with concurrency 16 by default and the worker with concurrency 24.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     49,
+     51
+    ]
+   },
+   {
+    "id": "browser-runtime",
+    "lines": [
+     20,
+     22
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T38",
+  "status": "source-stated",
+  "text": "Search returns identifiers, scores and positions without URLs, titles, excerpts or fragment digests.",
+  "sources": [
+   {
+    "id": "compact",
+    "lines": [
+     3,
+     6
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T39",
+  "status": "source-stated",
+  "text": "Result data resolves page leaf to fragment, verifies digests and computes weighted excerpts and anchor sub-results.",
+  "sources": [
+   {
+    "id": "compact",
+    "lines": [
+     5,
+     8
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T40",
+  "status": "source-stated",
+  "text": "The worker fetches only the head and digest-shaped object paths, with per-need byte limits.",
+  "sources": [
+   {
+    "id": "browser-runtime",
+    "lines": [
+     18,
+     22
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T41",
+  "status": "source-stated",
+  "text": "The browser core is a synchronous TinyGo WASI reactor needing no promise integration or isolation headers.",
+  "sources": [
+   {
+    "id": "browser-runtime",
+    "lines": [
+     9,
+     14
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T42",
+  "status": "observed",
+  "text": "The compressed client bundle is 362.1 KiB, of which the core module is 351.3 KiB.",
+  "sources": [
+   {
+    "id": "browser-runtime",
+    "lines": [
+     26,
+     28
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T43",
+  "status": "inferred",
+  "text": "Absolute positions in postings explain insert write amplification; each fix moves cost to queries, posting size or format complexity.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     80,
+     88
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T44",
+  "status": "observed",
+  "text": "Exact-phrase warm queries are the weakest measured class against Pagefind.",
+  "sources": [
+   {
+    "id": "browser-perf",
+    "lines": [
+     9,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T45",
+  "status": "observed",
+  "text": "The deep check rebuilds without clean-leaf reuse and compares byte identity, proving canonical assembly.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     39,
+     41
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T46",
+  "status": "observed",
+  "text": "Full build on R10k measures 155.2 seconds and 109.0 MiB against ceilings of 180 seconds and 256 MiB.",
+  "sources": [
+   {
+    "id": "budgets",
+    "lines": [
+     10,
+     16
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T47",
+  "status": "source-stated",
+  "text": "Storage, transfer and browser ceilings are ratified budgets with measured values recorded beside them.",
+  "sources": [
+   {
+    "id": "budgets",
+    "lines": [
+     24,
+     51
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T48",
+  "status": "observed",
+  "text": "Browser query latency on R10k with ten snippets measures 308 to 508 milliseconds cold and 7 to 49 milliseconds warm in Chromium loopback.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     86,
+     89
+    ]
+   },
+   {
+    "id": "browser-runtime",
+    "lines": [
+     28,
+     37
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T49",
+  "status": "observed",
+  "text": "A warm repeat query in the same worker fetches zero requests and zero bytes.",
+  "sources": [
+   {
+    "id": "budgets",
+    "lines": [
+     40,
+     42
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T50",
+  "status": "observed",
+  "text": "Bootstrap is two HTTP waves: head first, then six assets including manifest and active profile in parallel.",
+  "sources": [
+   {
+    "id": "architecture",
+    "lines": [
+     27,
+     29
+    ]
+   },
+   {
+    "id": "browser-perf",
+    "lines": [
+     51,
+     52
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T51",
+  "status": "observed",
+  "text": "Cold search after bootstrap on R1k over a simulated wide-area link runs 2.0 to 4.3 times faster than Pagefind.",
+  "sources": [
+   {
+    "id": "browser-perf",
+    "lines": [
+     9,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T52",
+  "status": "observed",
+  "text": "Cold transfer per query class on R10k ranges from 236.6 KiB for one word with snippets to 658.5 KiB filtered and sorted.",
+  "sources": [
+   {
+    "id": "budgets",
+    "lines": [
+     32,
+     42
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T53",
+  "status": "observed",
+  "text": "Cold bootstrap on the synthetic profile measures 77.5 milliseconds median and 95.7 at the 95th percentile.",
+  "sources": [
+   {
+    "id": "browser-runtime",
+    "lines": [
+     28,
+     32
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T54",
+  "status": "observed",
+  "text": "Unpaged 10,000-hit materialisation peaks at 160.0 MiB module memory against 14.0 MiB paged.",
+  "sources": [
+   {
+    "id": "budgets",
+    "lines": [
+     48,
+     51
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T55",
+  "status": "observed",
+  "text": "Warm low-frequency and exact-phrase searches run 1.6 to 4.0 milliseconds in Pagefind against 7.0 to 33.0 in Tsuri on R1k.",
+  "sources": [
+   {
+    "id": "browser-perf",
+    "lines": [
+     11,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T56",
+  "status": "observed",
+  "text": "Pagefind initialises faster through a lazy stub and fetches ten cold snippets in one wave against two.",
+  "sources": [
+   {
+    "id": "browser-perf",
+    "lines": [
+     11,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T57",
+  "status": "observed",
+  "text": "Warm high-frequency searches run 9.7 to 14.5 times faster in Tsuri because summaries avoid unpacking all occurrences.",
+  "sources": [
+   {
+    "id": "browser-perf",
+    "lines": [
+     9,
+     11
+    ]
+   }
+  ]
+ }
+]

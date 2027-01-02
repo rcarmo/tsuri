@@ -1,0 +1,272 @@
+{
+ "id": "fig-tsuri-publish",
+ "title": "Publication, recovery and garbage collection",
+ "description": "Staged objects link into place in bounded batches with the manifest last, the journal advances at each step, and the atomic head rename is the single commit point; a crash settles to the parent generation or the candidate, and garbage collection walks the retained closure.",
+ "width": 960,
+ "height": 560,
+ "nodes": [
+  {
+   "id": "pb-candidate",
+   "x": 24,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "Candidate",
+   "lines": [
+    "staged objects",
+    "not yet visible"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "pb-batches",
+   "x": 260,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "Object batches",
+   "lines": [
+    "batches of 4 MiB",
+    "manifest goes last"
+   ],
+   "role": "code"
+  },
+  {
+   "id": "pb-rename",
+   "x": 496,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "head.json rename",
+   "lines": [
+    "atomic rename",
+    "the commit point"
+   ],
+   "role": "control"
+  },
+  {
+   "id": "pb-live",
+   "x": 732,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "Live generation",
+   "lines": [
+    "candidate state",
+    "promoted over live"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "pb-crash-before",
+   "x": 24,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Early crash",
+   "lines": [
+    "before the rename",
+    "head names parent"
+   ],
+   "role": "error"
+  },
+  {
+   "id": "pb-parent",
+   "x": 260,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Parent stands",
+   "lines": [
+    "staging discarded",
+    "parent stays live"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "pb-crash-after",
+   "x": 496,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Late crash",
+   "lines": [
+    "after the rename",
+    "head hash matches"
+   ],
+   "role": "error"
+  },
+  {
+   "id": "pb-gc",
+   "x": 732,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Garbage collection",
+   "lines": [
+    "keeps newest two",
+    "unreferenced deleted"
+   ],
+   "role": "code"
+  }
+ ],
+ "edges": [
+  {
+   "id": "pb-e1",
+   "points": [
+    [
+     228,
+     108
+    ],
+    [
+     260,
+     108
+    ]
+   ],
+   "kind": "flow",
+   "from": "pb-candidate",
+   "to": "pb-batches"
+  },
+  {
+   "id": "pb-e2",
+   "points": [
+    [
+     464,
+     108
+    ],
+    [
+     496,
+     108
+    ]
+   ],
+   "kind": "flow",
+   "from": "pb-batches",
+   "to": "pb-rename"
+  },
+  {
+   "id": "pb-e3",
+   "points": [
+    [
+     700,
+     108
+    ],
+    [
+     732,
+     108
+    ]
+   ],
+   "kind": "flow",
+   "from": "pb-rename",
+   "to": "pb-live"
+  },
+  {
+   "id": "pb-e4",
+   "points": [
+    [
+     228,
+     273
+    ],
+    [
+     260,
+     273
+    ]
+   ],
+   "kind": "error",
+   "from": "pb-crash-before",
+   "to": "pb-parent"
+  },
+  {
+   "id": "pb-e5",
+   "points": [
+    [
+     598,
+     221
+    ],
+    [
+     598,
+     193
+    ],
+    [
+     834,
+     193
+    ],
+    [
+     834,
+     161
+    ]
+   ],
+   "kind": "error",
+   "from": "pb-crash-after",
+   "to": "pb-live"
+  }
+ ],
+ "markers": [
+  {
+   "x": 244,
+   "y": 108,
+   "n": 1,
+   "role": "control"
+  },
+  {
+   "x": 480,
+   "y": 108,
+   "n": 2,
+   "role": "control"
+  },
+  {
+   "x": 716,
+   "y": 108,
+   "n": 3,
+   "role": "control"
+  }
+ ],
+ "labels": [
+  {
+   "x": 24,
+   "y": 362,
+   "text": "Journal states and settlement",
+   "caps": true
+  }
+ ],
+ "tables": [
+  {
+   "x": 24,
+   "y": 378,
+   "width": 912,
+   "columns": [
+    {
+     "title": "Journal state",
+     "width": 220
+    },
+    {
+     "title": "On disk",
+     "width": 346
+    },
+    {
+     "title": "Settlement",
+     "width": 346
+    }
+   ],
+   "rows": [
+    [
+     "prepared",
+     "Candidate staged, head untouched",
+     "Parent stands; discard staging"
+    ],
+    [
+     "objects-written",
+     "Objects linked, head untouched",
+     "Parent stands; objects unreferenced"
+    ],
+    [
+     "head-replaced",
+     "New head live",
+     "Promote candidate state"
+    ]
+   ]
+  }
+ ],
+ "notes": [
+  "Deployment mirrors the order: blobs first, head last, two generations retained."
+ ]
+}

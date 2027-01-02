@@ -1,0 +1,281 @@
+{
+ "id": "fig-tsuri-pipeline",
+ "title": "The indexing pipeline",
+ "description": "Documents stream in one at a time, unchanged pages skip work by fingerprint, changed pages are extracted and analysed, occurrences are sorted or merge-joined, collections are cut into trees, and one publication step makes the generation live.",
+ "width": 960,
+ "height": 560,
+ "nodes": [
+  {
+   "id": "pl-src",
+   "x": 24,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "Source documents",
+   "lines": [
+    "HTML or JSON Lines",
+    "one at a time"
+   ],
+   "role": "value"
+  },
+  {
+   "id": "pl-fp",
+   "x": 260,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "Fingerprint check",
+   "lines": [
+    "against record cache",
+    "unchanged pages skip"
+   ],
+   "role": "control"
+  },
+  {
+   "id": "pl-extract",
+   "x": 496,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "Extraction",
+   "lines": [
+    "display text, weights",
+    "anchors, typed fields"
+   ],
+   "role": "code"
+  },
+  {
+   "id": "pl-analyse",
+   "x": 732,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "Analysis",
+   "lines": [
+    "stems, variants, parts",
+    "field-local positions"
+   ],
+   "role": "code"
+  },
+  {
+   "id": "pl-occ",
+   "x": 732,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Occurrences",
+   "lines": [
+    "terms with positions",
+    "fragment per page"
+   ],
+   "role": "value"
+  },
+  {
+   "id": "pl-assembly",
+   "x": 496,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Assembly",
+   "lines": [
+    "external sort, or",
+    "dirty-key merge-join"
+   ],
+   "role": "code"
+  },
+  {
+   "id": "pl-trees",
+   "x": 260,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Tree building",
+   "lines": [
+    "content-defined cuts",
+    "clean leaves spliced"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "pl-publish",
+   "x": 24,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Publication",
+   "lines": [
+    "objects, then head",
+    "one rename commits"
+   ],
+   "role": "control"
+  }
+ ],
+ "edges": [
+  {
+   "id": "pl-e1",
+   "points": [
+    [
+     228,
+     108
+    ],
+    [
+     260,
+     108
+    ]
+   ],
+   "kind": "flow",
+   "from": "pl-src",
+   "to": "pl-fp"
+  },
+  {
+   "id": "pl-e2",
+   "points": [
+    [
+     464,
+     108
+    ],
+    [
+     496,
+     108
+    ]
+   ],
+   "kind": "flow",
+   "from": "pl-fp",
+   "to": "pl-extract",
+   "label": {
+    "x": 480,
+    "y": 48,
+    "text": "changed"
+   }
+  },
+  {
+   "id": "pl-e3",
+   "points": [
+    [
+     700,
+     108
+    ],
+    [
+     732,
+     108
+    ]
+   ],
+   "kind": "flow",
+   "from": "pl-extract",
+   "to": "pl-analyse"
+  },
+  {
+   "id": "pl-e4",
+   "points": [
+    [
+     834,
+     161
+    ],
+    [
+     834,
+     221
+    ]
+   ],
+   "kind": "flow",
+   "from": "pl-analyse",
+   "to": "pl-occ"
+  },
+  {
+   "id": "pl-e5",
+   "points": [
+    [
+     732,
+     273
+    ],
+    [
+     700,
+     273
+    ]
+   ],
+   "kind": "flow",
+   "from": "pl-occ",
+   "to": "pl-assembly"
+  },
+  {
+   "id": "pl-e6",
+   "points": [
+    [
+     496,
+     273
+    ],
+    [
+     464,
+     273
+    ]
+   ],
+   "kind": "flow",
+   "from": "pl-assembly",
+   "to": "pl-trees"
+  },
+  {
+   "id": "pl-e7",
+   "points": [
+    [
+     260,
+     273
+    ],
+    [
+     228,
+     273
+    ]
+   ],
+   "kind": "flow",
+   "from": "pl-trees",
+   "to": "pl-publish"
+  }
+ ],
+ "labels": [
+  {
+   "x": 24,
+   "y": 362,
+   "text": "Three paths through the writer",
+   "caps": true
+  }
+ ],
+ "tables": [
+  {
+   "x": 24,
+   "y": 378,
+   "width": 912,
+   "columns": [
+    {
+     "title": "Path",
+     "width": 220
+    },
+    {
+     "title": "Trigger",
+     "width": 346
+    },
+    {
+     "title": "Work done",
+     "width": 346
+    }
+   ],
+   "rows": [
+    [
+     "No-op",
+     "Every fingerprint matches",
+     "Zero objects written; head untouched"
+    ],
+    [
+     "Full build",
+     "First build or configuration change",
+     "External sort of all occurrences"
+    ],
+    [
+     "Incremental",
+     "Some documents changed",
+     "Dirty-key merge; clean leaves splice"
+    ]
+   ]
+  }
+ ],
+ "notes": [
+  "R10k full build peaks at 109.0 MiB; a no-op run takes 0.82 seconds and writes zero bytes."
+ ]
+}

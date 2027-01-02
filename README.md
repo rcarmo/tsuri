@@ -100,6 +100,10 @@ Detailed methodology, reproduction commands and comparisons against Pagefind v1.
 | Other scripts (`unknown`) | NFC normalisation, case folding, NFD combining-mark removal, Greek final-sigma folding, `camelCase` / punctuation compound splitting and UAX #29 emoji grapheme clustering. |
 | Ranking and filtering | Per-field BM25F (`title`, `h1`–`h6`, `body`, selected `data-tsuri-meta`), `prefix: 'auto'` typeahead, quoted phrases, `Any` / `All` / `None` filters, facet counts, numeric and string sorts, deterministic canonical-URL tie-breaking and multi-profile score merging. |
 
+## Architecture book
+
+The architecture book in `book/memo.md` explains the format, indexing pipeline, incremental writer and query engine in depth, with read performance priced in HTTP waves and bytes. It uses the book generator adapted from [rcarmo/glenda-roam](https://github.com/rcarmo/glenda-roam): `bun install && bun run build` renders the web edition and PDF into `book/site/`, and `bun run build:book` builds the PDF alone. Claims in the manuscript cite pinned copies of the documentation under `book/sources/`.
+
 ## Documentation
 
 - [Documentation guide](docs/README.md)
