@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Tsuri</title>
+  <meta name="description" content="Tsuri: a static-site search engine compiled into immutable, content-addressed trees, with one synchronous Go query core for native programs and a Web Worker."/>
+  <link rel="canonical" href="https://rcarmo.github.io/tsuri/"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="tsuri"/>
+  <meta property="og:url" content="https://rcarmo.github.io/tsuri/"/>
+  <meta property="og:title" content="Tsuri"/>
+  <meta property="og:description" content="Tsuri: a static-site search engine compiled into immutable, content-addressed trees, with one synchronous Go query core for native programs and a Web Worker."/>
+  <meta property="og:image" content="https://rcarmo.github.io/tsuri/assets/og/index.png"/>
+  <meta property="og:image:type" content="image/png"/>
+  <meta property="og:image:width" content="1280"/>
+  <meta property="og:image:height" content="640"/>
+  <meta property="og:image:alt" content="Tsuri — Tsuri: a static-site search engine compiled into immutable, content-addressed trees, with one synchronous Go query core for native programs and a Web Worker."/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content="Tsuri"/>
+  <meta name="twitter:description" content="Tsuri: a static-site search engine compiled into immutable, content-addressed trees, with one synchronous Go query core for native programs and a Web Worker."/>
+  <meta name="twitter:image" content="https://rcarmo.github.io/tsuri/assets/og/index.png"/>
+  <meta name="twitter:image:alt" content="Tsuri — Tsuri: a static-site search engine compiled into immutable, content-addressed trees, with one synchronous Go query core for native programs and a Web Worker."/>
+  <link rel="icon" type="image/png" href="assets/icons/tsuri-icon.png"/>
+  <link rel="stylesheet" href="assets/style.css?v=2d81f3ead0"/>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="topbar-inner" aria-label="Site navigation">
+      <a class="brand-link" href=""><img src="assets/icons/tsuri-icon.png" width="30" height="30" alt="" aria-hidden="true"><span>Tsuri</span></a>
+      <div class="nav-links">
+        <a href="" class="active" aria-current="page">Overview</a>
+        <a href="book/">Book</a>
+        <div class="nav-links-aux">
+          <a href="book/tsuri.pdf">PDF</a>
+          <a href="https://github.com/rcarmo/tsuri">GitHub</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <main>
+<div class="prose reading-paper"><h1>Tsuri 釣り</h1>
+<p><img src="docs/icon-256.png" alt="Tsuri"></p>
+<aside class="book-banner col-media" aria-label="Tsuri">
+		<div><span class="mosaic-pips" aria-hidden="true"><i></i><i></i><i></i></span> <a class="book-banner-title" href="book/">Tsuri</a>
+		<p>A static-site search engine compiled into content-addressed trees. Architecture book, 39 pages, 33 cited sources. Last published at 2027-01-02 12:22 UTC.</p></div>
+		<div class="book-bar-actions"><a class="book-banner-read" href="book/">Read online →</a>
+		<a class="book-pdf-btn" href="book/tsuri.pdf" download="tsuri.pdf"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8m-3-3 3 3 3-3M2.5 11v2.5h11V11"/></svg> Download PDF <span class="book-pdf-meta">39 pp</span></a></div>
+	</aside>
+
+<p>Tsuri (釣り, &quot;fishing&quot;) is a static-site search indexer, Go library and WebAssembly browser client. It compiles HTML pages or JSON Lines records into immutable, SHA-256-addressed B-tree chunks that can be served from any static filesystem, object store or CDN without a search server. Native Go programs and browser Web Workers run the same query, BM25F ranking and excerpt code (<code>CGO_ENABLED=0</code>).</p>
+<p><img src="docs/images/architecture.svg" alt="Tsuri indexing and query flow"></p>
+<h2>Why Tsuri</h2>
+<p>Static-site search tools that load every page into memory and slice word chunks by cumulative token count work well on small sites. On multi-thousand-page archives, full in-memory indexing reaches gigabyte memory peaks, and a three-word edit near the start of the alphabet shifts chunk cut points across almost every index file on the next deploy.</p>
+<p>Tsuri uses content-defined chunked B-trees (Format Major 3) and a private per-document fingerprint cache to keep builds bounded and incremental:</p>
+<ul>
+<li>Indexing streams one document at a time into an external k-way merge. Indexing 10,000 pages (19.88M words, 173 MB HTML) peaks at 109.0 MiB process RSS on two cores.</li>
+<li>Unchanged pages skip HTML parsing, stemming and fragment compression. Clean parent B-tree leaves outside changed key ranges are spliced by descriptor without reading or re-compressing their bytes (<code>tsuri check --deep</code> verifies byte identity against a full rebuild).</li>
+<li>On the 10,000-page benchmark, a one-page typo edit finishes in 5.85 s and writes 8 files (112.6 KB, 0.07% of the public index). A no-op run finishes in 0.82 s and writes zero bytes.</li>
+<li>Local publication updates <code>head.json</code> atomically and retains the last <code>N</code> manifests (default 2), so a two-pass <code>rsync --delete-after</code> deploy never exposes missing chunks to open browser tabs.</li>
+<li>The codebase is pure Go (<code>CGO_ENABLED=0</code>) with two runtime external modules (<code>golang.org/x/net</code> for HTML5 parsing and <code>golang.org/x/text</code> for Unicode normalisation). Committed WebAssembly assets (<code>362.1 KiB</code> gzip-9 total) run synchronously in a standard Web Worker across Chromium, Firefox and Safari/WebKit without JSPI or <code>COOP</code>/<code>COEP</code> headers.</li>
+</ul>
+<h3>Trade-offs and limits</h3>
+<ul>
+<li>Cold full-build speed and bundle size: on small sites rebuilt from scratch on every deploy, Pagefind&#39;s in-memory Rust CLI finishes faster (5.4 s on 2,500 pages) and ships a smaller browser payload (155 KiB gzip vs 362 KiB gzip) with ~30 stemmers.</li>
+<li>Query model: clauses combine with <code>AND</code>. Tsuri matches Snowball stems, accent-folded variants, prefixes (<code>prefix: &#39;auto&#39;</code>), quoted phrases and contiguous CJK character runs. It does not implement edit-distance typo tolerance or vector search.</li>
+<li>Snippet indirection: Tsuri verifies full 32-byte SHA-256 digests on every fetched record. Resolving snippets reads <code>4 KiB</code> <code>PageLeaf</code> objects before fetching per-page <code>Fragment</code>s, adding one parallel HTTP wave compared with inlining truncated hashes in a single metadata file.</li>
+</ul>
+<h2>Quickstart</h2>
+<p>Install the CLI with Go 1.27.5+ (or download a static binary from GitHub Releases) and index an HTML directory:</p>
+<pre><code class="language-sh">go install github.com/rcarmo/tsuri/cmd/tsuri@latest
+
+tsuri update \
+  --state ./.tsuri-state \
+  --index-dir ./public/search \
+  --site ./public \
+  --complete \
+  --metadata description,summary
+</code></pre>
+<p>Preview the index locally at <code>http://127.0.0.1:8080/</code>:</p>
+<pre><code class="language-sh">tsuri serve --index-dir ./public/search --addr 127.0.0.1:8080
+</code></pre>
+<p>Add the <code>&lt;tsuri-search&gt;</code> custom element to a page (supports inline mode or a <code>⌘K</code> / <code>Ctrl+K</code> <code>&lt;dialog&gt;</code> modal, light/dark themes, keyboard navigation, facet chips and <code>#anchor</code> section links):</p>
+<pre><code class="language-html">&lt;tsuri-search head=&quot;/search/head.json&quot; modal shortcut=&quot;k&quot; facets&gt;&lt;/tsuri-search&gt;
+&lt;script&gt;/* inline client.Bootstrap() */&lt;/script&gt;
+&lt;script&gt;/* inline client.UI() */&lt;/script&gt;
+</code></pre>
+<p>Or call the JavaScript or Go APIs directly:</p>
+<pre><code class="language-js">const tsuri = await TsuriBootstrap.load({
+  head: &#39;/search/head.json&#39;,
+  trustedOrigin: location.origin,
+  trustedPrefix: &#39;/search/client/&#39;,
+});
+const res = await tsuri.search(&#39;perfor&#39;, { profiles: [&#39;en&#39;, &#39;pt&#39;] }); // defaults: prefix &#39;auto&#39;, limit 20
+const snippets = await Promise.all(res.results.map(hit =&gt; hit.data()));
+</code></pre>
+<pre><code class="language-go">resp, err := search.Run(ctx, search.NewDirFetcher(&quot;./public/search&quot;), search.Request{
+    Text:     &quot;静的サイト検索&quot;,
+    Profiles: []string{&quot;ja&quot;, &quot;en&quot;},
+    Prefix:   search.PrefixAuto,
+    Page:     &amp;search.Page{Limit: 10},
+})
+</code></pre>
+<h2>Measured numbers</h2>
+<p>Measured on <code>R10k</code> (10,000 pages × ~2,000 words = 19.88M words, 173.0 MB HTML, 70% English / 30% Portuguese, 2 searchable metadata fields, 3 filters and 2 sorts) inside an isolated <code>linux/arm64</code> cgroup with 2 CPU cores (<code>GOGC=100</code>, <code>GOMEMLIMIT=800MiB</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Measure</th>
+<th align="right">Result</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Full build time and peak RSS</td>
+<td align="right">155.2 s, 109.0 MiB RSS</td>
+<td>529.4 MiB cgroup peak including OS page cache</td>
+</tr>
+<tr>
+<td>1-page typo edit (<code>typo:1</code>)</td>
+<td align="right">5.85 s, 100.0 MiB RSS</td>
+<td>Writes 8 objects / 112.6 KB (0.07% of public index)</td>
+</tr>
+<tr>
+<td>1-page 3-word insert (<code>insert3:1</code>)</td>
+<td align="right">7.50 s, 95.6 MiB RSS</td>
+<td>Writes 373 objects / 4.64 MB (2.9% of public index)</td>
+</tr>
+<tr>
+<td>No-op update (<code>noop:1</code>)</td>
+<td align="right">0.82 s, 44.7 MiB RSS</td>
+<td>Writes 0 bytes; <code>head.json</code> stays untouched</td>
+</tr>
+<tr>
+<td>Public index / source HTML ratio</td>
+<td align="right">0.92× (151.6 MiB)</td>
+<td>85.6 MiB page fragments + 66.0 MiB search trees</td>
+</tr>
+<tr>
+<td>Private <code>.tsuri</code> state</td>
+<td align="right">13.7 MiB (9.0% of public)</td>
+<td>Deflate-compressed <code>records.bin</code> + binary ID quarantine</td>
+</tr>
+<tr>
+<td>Browser client bundle (gzip-9)</td>
+<td align="right">362.1 KiB</td>
+<td><code>core.wasm</code> (351.3 KiB) + <code>tsuri.js</code> + <code>worker.js</code> + <code>wasm_exec.js</code></td>
+</tr>
+<tr>
+<td>Browser query latency (<code>R10k</code>, 10 snippets)</td>
+<td align="right">308–508 ms cold / 7–49 ms warm</td>
+<td>Chromium loopback p50; peak Worker WASM memory 14 MiB</td>
+</tr>
+</tbody></table></div>
+<p>Detailed methodology, reproduction commands and comparisons against Pagefind v1.5.2 are in <a href="https://github.com/rcarmo/tsuri/blob/master/docs/decisions/pagefind-comparison.md">docs/decisions/pagefind-comparison.md</a> and <a href="https://github.com/rcarmo/tsuri/blob/master/docs/decisions/browser-performance-comparison.md">docs/decisions/browser-performance-comparison.md</a>.</p>
+<h2>Languages and query features</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Supported behaviour</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>European Snowball v3.0.0 stemmers</td>
+<td>English (<code>en</code>), Portuguese (<code>pt</code>), German (<code>de</code>), Spanish (<code>es</code>), French (<code>fr</code>), Italian (<code>it</code>), Dutch (<code>nl</code>), Swedish (<code>sv</code>), Norwegian (<code>no</code>, <code>nb</code>, <code>nn</code>), Danish (<code>da</code>) and Finnish (<code>fi</code>), with accented and accent-folded dual keys (<code>garca</code> ↔ <code>garça</code>, <code>bucher</code> ↔ <code>Bücher</code>, <code>pecheur</code> ↔ <code>pêcheurs</code>).</td>
+</tr>
+<tr>
+<td>Zero-dictionary CJK segmentation</td>
+<td>Chinese (<code>zh</code>), Japanese (<code>ja</code>), Korean (<code>ko</code>) and inline CJK runs emit positioned per-character tokens for Han ideographs, Hiragana and Katakana. Contiguous CJK query runs match as adjacent character phrases (<code>静的サイト検索</code>, <code>全文检索</code>) with exact UTF-16 <code>&lt;mark&gt;</code> highlights.</td>
+</tr>
+<tr>
+<td>Other scripts (<code>unknown</code>)</td>
+<td>NFC normalisation, case folding, NFD combining-mark removal, Greek final-sigma folding, <code>camelCase</code> / punctuation compound splitting and UAX #29 emoji grapheme clustering.</td>
+</tr>
+<tr>
+<td>Ranking and filtering</td>
+<td>Per-field BM25F (<code>title</code>, <code>h1</code>–<code>h6</code>, <code>body</code>, selected <code>data-tsuri-meta</code>), <code>prefix: &#39;auto&#39;</code> typeahead, quoted phrases, <code>Any</code> / <code>All</code> / <code>None</code> filters, facet counts, numeric and string sorts, deterministic canonical-URL tie-breaking and multi-profile score merging.</td>
+</tr>
+</tbody></table></div>
+<h2>Architecture book</h2>
+<p>The architecture book in <code>book/memo.md</code> explains the format, indexing pipeline, incremental writer and query engine, with measured HTTP requests and bytes. The <a href="https://github.com/rcarmo/tsuri/blob/master/book/README.md">build and publication guide</a> lists the pinned browser and local commands. Claims cite copies of the documentation and code under <code>book/sources/</code>. The generator is adapted from <a href="https://github.com/rcarmo/glenda-roam">rcarmo/glenda-roam</a>.</p>
+<h2>Documentation</h2>
+<ul>
+<li><a href="https://github.com/rcarmo/tsuri/blob/master/docs/README.md">Documentation guide</a></li>
+<li><a href="https://github.com/rcarmo/tsuri/blob/master/docs/CLI.md">CLI commands, HTML attributes and two-pass <code>rsync</code> deployment</a></li>
+<li><a href="https://github.com/rcarmo/tsuri/blob/master/docs/BROWSER.md">Browser <code>&lt;tsuri-search&gt;</code> Web Component and JavaScript API</a></li>
+<li><a href="https://github.com/rcarmo/tsuri/blob/master/docs/GO-API.md">Embedding Tsuri in Go</a></li>
+<li><a href="https://github.com/rcarmo/tsuri/blob/master/docs/ARCHITECTURE.md">Architecture and Format Major 3 object layout</a></li>
+<li><a href="https://github.com/rcarmo/tsuri/blob/master/docs/SPEC.md">Specification</a> and <a href="https://github.com/rcarmo/tsuri/blob/master/docs/decisions/README.md">decision records</a></li>
+</ul>
+<h2>Build and test</h2>
+<pre><code class="language-sh">make check          # gofmt, go vet, spec-check and -short unit tests (&lt; 3 min)
+make test-full      # full unit, property, crash-recovery and corpus suites
+make check-browser  # client provenance + Chromium, Firefox and WebKit suites
+make bdd            # standalone Gherkin scenarios
+make fuzz           # bounded format and text-analysis fuzzing
+make bench-build    # cgroup build/update/query benchmark (BENCH_PROFILE=r1k|r5k|r10k)
+make client         # rebuild client/dist (TinyGo 0.45.0, Go 1.27.5, Binaryen 134)
+make verify         # clean-tree release gate across all suites and 34 scenarios
+</code></pre>
+<h2>Licence</h2>
+<p>MIT — Copyright (c) 2026 Rui Carmo. See <a href="https://github.com/rcarmo/tsuri/blob/master/LICENSE">LICENSE</a> and <a href="https://github.com/rcarmo/tsuri/blob/master/NOTICE">NOTICE</a>.</p>
+</div>
+  </main>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>Tsuri · architecture book · <a href="book/">Book</a> · <a href="book/tsuri.pdf">PDF</a></span>
+      <span><a href="https://github.com/rcarmo/tsuri">rcarmo/tsuri</a> · MIT License</span>
+    </div>
+  </footer>
+</body>
+</html>

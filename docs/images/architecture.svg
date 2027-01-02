@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 340" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Tsuri indexing and query flow</title>
+  <desc id="arch-desc">HTML files or JSONL records feed tsuri update, which consults private .tsuri state to write immutable content-addressed objects to a static host, queried directly by a browser Web Worker or native Go caller.</desc>
+  <style>
+    svg {
+      --bg-warm: #fffbeb; --stroke-warm: #d97706;
+      --bg-accent: #eff6ff; --stroke-accent: #2563eb;
+      --bg-purple: #f5f3ff; --stroke-purple: #7c3aed;
+      --bg-green: #ecfdf5; --stroke-green: #059669;
+      --bg-box: #f8fafc; --stroke-box: #94a3b8;
+      --fg: #0f172a; --sub: #475569;
+      --line: #64748b; --line-accent: #2563eb;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      svg {
+        --bg-warm: #291d09; --stroke-warm: #f59e0b;
+        --bg-accent: #13233f; --stroke-accent: #60a5fa;
+        --bg-purple: #22173b; --stroke-purple: #a78bfa;
+        --bg-green: #0d2922; --stroke-green: #34d399;
+        --bg-box: #161c28; --stroke-box: #64748b;
+        --fg: #f1f5f9; --sub: #94a3b8;
+        --line: #94a3b8; --line-accent: #60a5fa;
+      }
+    }
+    .box { fill: var(--bg-box); stroke: var(--stroke-box); stroke-width: 1.5; }
+    .box-warm { fill: var(--bg-warm); stroke: var(--stroke-warm); stroke-width: 1.5; }
+    .box-accent { fill: var(--bg-accent); stroke: var(--stroke-accent); stroke-width: 1.75; }
+    .box-purple { fill: var(--bg-purple); stroke: var(--stroke-purple); stroke-width: 1.5; }
+    .box-green { fill: var(--bg-green); stroke: var(--stroke-green); stroke-width: 1.5; }
+    .label { fill: var(--fg); font-size: 13.5px; font-weight: 600; }
+    .sub { fill: var(--sub); font-size: 11.5px; }
+    .edge-label { fill: var(--sub); font-size: 11px; }
+    .wire { fill: none; stroke: var(--line); stroke-width: 1.5; }
+    .wire-accent { fill: none; stroke: var(--line-accent); stroke-width: 1.65; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--line)"/>
+    </marker>
+    <marker id="arrow-accent" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--line-accent)"/>
+    </marker>
+  </defs>
+
+  <!-- Column 1: Inputs -->
+  <rect class="box-warm" x="20" y="64" width="176" height="84" rx="8"/>
+  <text class="label" x="34" y="90">Site inputs</text>
+  <text class="sub" x="34" y="110">HTML pages (--site)</text>
+  <text class="sub" x="34" y="128">JSONL stream (--records)</text>
+
+  <!-- Column 2: Indexer + Private state -->
+  <rect class="box-accent" x="256" y="56" width="200" height="100" rx="8"/>
+  <text class="label" x="272" y="82">tsuri update / build</text>
+  <text class="sub" x="272" y="102">11 Snowball + CJK tokens</text>
+  <text class="sub" x="272" y="120">CDC B-tree leaf splicing</text>
+  <text class="sub" x="272" y="138">109 MiB RSS on 10k pages</text>
+
+  <rect class="box-purple" x="256" y="218" width="200" height="92" rx="8"/>
+  <text class="label" x="272" y="244">Private --state (.tsuri)</text>
+  <text class="sub" x="272" y="264">records.bin fingerprints</text>
+  <text class="sub" x="272" y="282">ids.bin ID quarantine</text>
+  <text class="sub" x="272" y="300">journal.json crash safety</text>
+
+  <!-- Column 3: Static host -->
+  <rect class="box-green" x="516" y="42" width="194" height="128" rx="8"/>
+  <text class="label" x="532" y="68">Static --index-dir / CDN</text>
+  <text class="sub" x="532" y="88">head.json (~640 B)</text>
+  <text class="sub" x="532" y="106">manifests/*.cbor.gz</text>
+  <text class="sub" x="532" y="124">objects/*.cbor.gz</text>
+  <text class="sub" x="532" y="142">client/&lt;id&gt;/core.wasm</text>
+
+  <!-- Column 4: Readers -->
+  <rect class="box" x="762" y="26" width="142" height="92" rx="8"/>
+  <text class="label" x="776" y="52">Browser Worker</text>
+  <text class="sub" x="776" y="72">&lt;tsuri-search&gt; UI</text>
+  <text class="sub" x="776" y="90">WASI Preview 1</text>
+  <text class="sub" x="776" y="108">362 KiB gzip total</text>
+
+  <rect class="box" x="762" y="152" width="142" height="84" rx="8"/>
+  <text class="label" x="776" y="178">Native Go API</text>
+  <text class="sub" x="776" y="198">search.Run / Engine</text>
+  <text class="sub" x="776" y="216">tsuri search CLI</text>
+
+  <!-- Connectors -->
+  <!-- Inputs -> Indexer -->
+  <line class="wire-accent" x1="196" y1="106" x2="256" y2="106" marker-end="url(#arrow-accent)"/>
+  <text class="edge-label" x="204" y="98">stream</text>
+
+  <!-- Indexer <-> Private state -->
+  <line class="wire" x1="336" y1="156" x2="336" y2="218" marker-end="url(#arrow)"/>
+  <line class="wire" x1="376" y1="218" x2="376" y2="156" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="386" y="191">diff &amp; lock</text>
+
+  <!-- Indexer -> Static index-dir -->
+  <line class="wire-accent" x1="456" y1="106" x2="516" y2="106" marker-end="url(#arrow-accent)"/>
+  <text class="edge-label" x="462" y="98">atomic</text>
+  <text class="edge-label" x="462" y="122">publish</text>
+
+  <!-- Clean leaf reuse loop from index-dir back to indexer (rounded orthogonal elbows) -->
+  <path class="wire" d="M 556 170 L 556 184 Q 556 192 548 192 L 484 192 Q 476 192 476 184 L 476 140 Q 476 132 468 132 L 456 132" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="482" y="207">reuse clean leaves</text>
+
+  <!-- Static index-dir <-> Browser Worker (rounded orthogonal elbow) -->
+  <line class="wire-accent" x1="710" y1="72" x2="762" y2="72" marker-start="url(#arrow-accent)" marker-end="url(#arrow-accent)"/>
+  <text class="edge-label" x="716" y="63">HTTP</text>
+
+  <!-- Static index-dir <-> Native Go API (rounded orthogonal elbow) -->
+  <path class="wire" d="M 710 138 L 730 138 Q 738 138 738 146 L 738 186 Q 738 194 746 194 L 762 194" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text class="edge-label" x="702" y="212">dir / HTTP</text>
+</svg>
