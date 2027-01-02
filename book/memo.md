@@ -405,7 +405,7 @@ On the `SC-016` test of 10,000 synthetic pages the seven requests for cold boots
 
 **Each dependent wave adds a round trip.** On R1k, bootstrap took two waves, search one to three and snippets two more.
 
-On R1k the mid-frequency word took one `TermLeaf` wave (`[1]`), as did the explicit prefix (`[3]`). Over inline terms `auto` expands a trailing unterminated word immediately. For other eligible words `auto` adds a prefix wave on an exact miss.
+On R1k the mid-frequency word took one `TermLeaf` wave (`[1]`), as did the explicit prefix (`[3]`). `auto` selects an eligible unterminated final word for expansion before reading the leaves. Chunked postings can require further reads. Other eligible words expand only on an exact miss.
 
 The R1k common word (`[1, 4]`), conjunction (`[2, 5]`) and phrase (`[2, 5]`) required `TermLeaf` reads followed by `PostingChunk` reads for winners or candidates. For `filtered_sort` (`[2, 1, 3]`) the worker fetched `TermLeaf` and `FilterLeaf` together, then `SortLeaf` for surviving `DocID` values and `PostingChunk` objects for the winners.
 
@@ -423,12 +423,12 @@ For `common_word`, Pagefind transferred 260.2 KiB and took 246.8 milliseconds. T
 
 | Stage | R1k waves | Requests, measured | Bytes, measured |
 |---|---:|---:|---:|
-| Bootstrap | 2 | 7 | 362.1 KiB bundle + 54.1 KiB profile |
+| Bootstrap | 2 | 7 | Current client 362.1 KiB; R10k English profile 54.1 KiB |
 | Single word search | 1 | 3 query requests on R10k | 98.5 KiB query |
 | Common word search | 2 | 18 query requests on R10k | 452.5 KiB query |
 | Phrase search | 2 | 18 query requests on R10k | within 493.1 KiB total |
 | Up to ten snippets | 2 | 14 to 18 on R1k; 8 to 20 on R10k | 90.3 to 170.2 KiB on R1k |
-| Warm repeat | 0 | 0 | 0 |
+| Warm repeat (R10k) | – | 0 | 0 |
 
 `core.wasm` checks SHA-256 and decompresses each fetched object once before caching it. Passing compressed bytes from JavaScript avoids `ReadableStream` handling and a copy 2.3 times as large. [[browser-runtime:16-16]]
 
