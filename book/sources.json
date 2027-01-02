@@ -54,5 +54,131 @@
   "label": "tsuri/docs/decisions/pagefind-comparison.md",
   "origin": "rcarmo/tsuri docs/decisions/pagefind-comparison.md",
   "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "cli",
+  "path": "sources/tsuri/cli.md",
+  "label": "tsuri/docs/spec/TSURI-001-cli.md",
+  "origin": "rcarmo/tsuri docs/spec/TSURI-001-cli.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "extraction",
+  "path": "sources/tsuri/extraction.md",
+  "label": "tsuri/docs/spec/TSURI-002-extraction.md",
+  "origin": "rcarmo/tsuri docs/spec/TSURI-002-extraction.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "analysis",
+  "path": "sources/tsuri/analysis.md",
+  "label": "tsuri/docs/spec/TSURI-003-analysis.md",
+  "origin": "rcarmo/tsuri docs/spec/TSURI-003-analysis.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "format",
+  "path": "sources/tsuri/format.md",
+  "label": "tsuri/docs/spec/TSURI-005-format.md",
+  "origin": "rcarmo/tsuri docs/spec/TSURI-005-format.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "trees",
+  "path": "sources/tsuri/trees.md",
+  "label": "tsuri/docs/spec/TSURI-006-index.md",
+  "origin": "rcarmo/tsuri docs/spec/TSURI-006-index.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "incremental",
+  "path": "sources/tsuri/incremental.md",
+  "label": "tsuri/docs/spec/TSURI-007-incremental.md",
+  "origin": "rcarmo/tsuri docs/spec/TSURI-007-incremental.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "deletion",
+  "path": "sources/tsuri/deletion.md",
+  "label": "tsuri/docs/spec/TSURI-008-deletion.md",
+  "origin": "rcarmo/tsuri docs/spec/TSURI-008-deletion.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "query",
+  "path": "sources/tsuri/query.md",
+  "label": "tsuri/docs/spec/TSURI-009-query.md",
+  "origin": "rcarmo/tsuri docs/spec/TSURI-009-query.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "browser",
+  "path": "sources/tsuri/browser.md",
+  "label": "tsuri/docs/spec/TSURI-012-browser.md",
+  "origin": "rcarmo/tsuri docs/spec/TSURI-012-browser.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "index-layout",
+  "path": "sources/tsuri/index-layout.md",
+  "label": "tsuri/docs/decisions/index-layout.md",
+  "origin": "rcarmo/tsuri docs/decisions/index-layout.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "trust",
+  "path": "sources/tsuri/trust.md",
+  "label": "tsuri/docs/decisions/trust-boundary.md",
+  "origin": "rcarmo/tsuri docs/decisions/trust-boundary.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "fields",
+  "path": "sources/tsuri/fields.md",
+  "label": "tsuri/docs/decisions/searchable-fields.md",
+  "origin": "rcarmo/tsuri docs/decisions/searchable-fields.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "fs-trust",
+  "path": "sources/tsuri/fs-trust.md",
+  "label": "tsuri/docs/FILESYSTEM-TRUST.md",
+  "origin": "rcarmo/tsuri docs/FILESYSTEM-TRUST.md",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "chunker",
+  "path": "sources/tsuri/chunker.go",
+  "label": "tsuri/tree/chunker.go",
+  "origin": "rcarmo/tsuri tree/chunker.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "ranking",
+  "path": "sources/tsuri/ranking.go",
+  "label": "tsuri/search/ranking.go",
+  "origin": "rcarmo/tsuri search/ranking.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "objects",
+  "path": "sources/tsuri/objects.go",
+  "label": "tsuri/search/objects.go",
+  "origin": "rcarmo/tsuri search/objects.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "query-code",
+  "path": "sources/tsuri/query-code.go",
+  "label": "tsuri/search/query.go",
+  "origin": "rcarmo/tsuri search/query.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "multi-code",
+  "path": "sources/tsuri/multi-code.go",
+  "label": "tsuri/search/multi_profile.go",
+  "origin": "rcarmo/tsuri search/multi_profile.go",
+  "revision": "tsuri 5fcf62e"
  }
 ]

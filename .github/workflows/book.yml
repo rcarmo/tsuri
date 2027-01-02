@@ -2,10 +2,10 @@ name: Architecture book
 
 on:
   push:
-    branches: [main]
-    paths: ["book/**", "scripts/**", "build.ts", "package.json", "bun.lock", ".github/workflows/book.yml"]
+    branches: [master]
+    paths: ["book/**", "scripts/**", "build.ts", "package.json", "bun.lock", "README.md", ".github/workflows/book.yml"]
   pull_request:
-    paths: ["book/**", "scripts/**", "build.ts", "package.json", "bun.lock", ".github/workflows/book.yml"]
+    paths: ["book/**", "scripts/**", "build.ts", "package.json", "bun.lock", "README.md", ".github/workflows/book.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,9 +22,43 @@ jobs:
       - name: Install from the frozen lock
         run: bun install --frozen-lockfile --ignore-scripts
       - name: Build the book, the PDF and the site
-        # Build-only: no deployment. The book build uses the runner's preinstalled
-        # Chrome when Playwright has no matching browser download.
+        # The cover and the web edition show when this commit was made. The book build uses the runner's
+        # preinstalled Chrome when Playwright has no matching browser download.
+        # Site output is book/site/ (docs/ holds the Markdown documentation); it becomes the gh-pages root.
         run: |
           set -euo pipefail
           export BOOK_PUBLISHED_AT="$(git log -1 --format=%cI)"
           bun run build
+      - name: Upload the site
+        if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: site-${{ github.run_attempt }}
+          path: book/site/
+          if-no-files-found: error
+          include-hidden-files: true # Keep book/site/.nojekyll.
+          retention-days: 3
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    concurrency:
+      group: site-publication
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # No checkout or source-controlled commands with write permission.
+      - name: Download the site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: site-${{ github.run_attempt }}
+          path: book/site/
+      - name: Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./book/site
+          force_orphan: true
+          full_commit_message: 'deploy: ${{ github.sha }}'
