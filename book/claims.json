@@ -121,7 +121,7 @@
  {
   "id": "T8",
   "status": "source-stated",
-  "text": "Clean leaves outside changed ranges splice by descriptor without reading or recompressing bytes.",
+  "text": "At a leaf boundary the term merge can splice a parent descriptor without reading the leaf if the object exists and the check for pending and nearby updates passes.",
   "sources": [
    {
     "id": "architecture",
@@ -135,6 +135,20 @@
     "lines": [
      20,
      24
+    ]
+   },
+   {
+    "id": "stream",
+    "lines": [
+     105,
+     107
+    ]
+   },
+   {
+    "id": "terms-merge",
+    "lines": [
+     197,
+     218
     ]
    }
   ]
@@ -709,13 +723,55 @@
  {
   "id": "T39",
   "status": "source-stated",
-  "text": "Result data resolves page leaf to fragment, verifies digests and computes weighted excerpts and anchor sub-results.",
+  "text": "Result data resolves the page leaf and fragment, verifies digests and checks field lengths against fragment displays. A reference does not authenticate query membership. Matches determine weighted excerpts and heading sub-results.",
   "sources": [
    {
     "id": "compact",
     "lines": [
      5,
      8
+    ]
+   },
+   {
+    "id": "query",
+    "lines": [
+     18,
+     18
+    ]
+   },
+   {
+    "id": "data",
+    "lines": [
+     165,
+     223
+    ]
+   },
+   {
+    "id": "data-batch",
+    "lines": [
+     161,
+     181
+    ]
+   },
+   {
+    "id": "data-batch",
+    "lines": [
+     264,
+     284
+    ]
+   },
+   {
+    "id": "data-batch",
+    "lines": [
+     348,
+     362
+    ]
+   },
+   {
+    "id": "displays",
+    "lines": [
+     28,
+     79
     ]
    }
   ]
@@ -898,7 +954,7 @@
  {
   "id": "T49",
   "status": "observed",
-  "text": "A warm repeat query in the same worker fetches zero requests and zero bytes.",
+  "text": "The measured R10k warm repeats in the same worker made no requests and transferred no bytes.",
   "sources": [
    {
     "id": "budgets",
@@ -912,7 +968,7 @@
  {
   "id": "T50",
   "status": "observed",
-  "text": "Bootstrap is two HTTP waves: head first, then six assets including manifest and active profile in parallel.",
+  "text": "R1k bootstrap took two HTTP waves: the head, then six assets including the manifest and active profile in parallel.",
   "sources": [
    {
     "id": "architecture",
@@ -932,14 +988,14 @@
  },
  {
   "id": "T51",
-  "status": "observed",
-  "text": "Cold search after bootstrap on R1k over a simulated wide-area link runs 2.0 to 4.3 times faster than Pagefind.",
+  "status": "inferred",
+  "text": "On the simulated R1k wide-area link, cold search after bootstrap took Pagefind 1.9 to 4.3 times as long as Tsuri, comparing like queries.",
   "sources": [
    {
     "id": "browser-perf",
     "lines": [
-     9,
-     13
+     24,
+     35
     ]
    }
   ]
@@ -1023,14 +1079,28 @@
  },
  {
   "id": "T57",
-  "status": "observed",
-  "text": "Warm high-frequency searches run 9.7 to 14.5 times faster in Tsuri because summaries avoid unpacking all occurrences.",
+  "status": "inferred",
+  "text": "For the warm R1k common-word query, Pagefind took 12.1 to 14.5 times as long as Tsuri, comparing median search times within each browser. Term summaries avoid unpacking all occurrences.",
   "sources": [
    {
     "id": "browser-perf",
     "lines": [
-     9,
-     11
+     28,
+     31
+    ]
+   },
+   {
+    "id": "matching-code",
+    "lines": [
+     461,
+     465
+    ]
+   },
+   {
+    "id": "matching-code",
+    "lines": [
+     728,
+     764
     ]
    }
   ]
@@ -1178,7 +1248,7 @@
  {
   "id": "T64",
   "status": "source-stated",
-  "text": "Records cap at 8 MiB stored and 16 MiB decoded, and decoding validates descriptor, limits, digest, framing, envelope and schema in fixed order.",
+  "text": "Records are limited to 8 MiB stored and 16 MiB decoded. TSURI-005 specifies a canonical CBOR round trip. DecodeRecord checks the envelope before the payload and detects non-canonical CBOR during preflight without re-encoding.",
   "sources": [
    {
     "id": "format",
@@ -1192,6 +1262,27 @@
     "lines": [
      21,
      28
+    ]
+   },
+   {
+    "id": "encoding",
+    "lines": [
+     176,
+     233
+    ]
+   },
+   {
+    "id": "envelope",
+    "lines": [
+     41,
+     76
+    ]
+   },
+   {
+    "id": "record-codec",
+    "lines": [
+     151,
+     194
     ]
    }
   ]
@@ -1486,7 +1577,7 @@
  {
   "id": "T76",
   "status": "observed",
-  "text": "Recorded R1k wave shapes run from bootstrap [1, 6] plus search [1] single-term to [2, 1, 3] filtered and sorted on the simulated wide-area link.",
+  "text": "In the R1k tests on a simulated wide-area link, bootstrap took two waves and search one to three, depending on the query.",
   "sources": [
    {
     "id": "browser-perf",
@@ -1496,10 +1587,10 @@
     ]
    },
    {
-    "id": "budgets",
+    "id": "browser-perf",
     "lines": [
-     30,
-     42
+     50,
+     51
     ]
    }
   ]
@@ -1507,7 +1598,7 @@
  {
   "id": "T77",
   "status": "source-stated",
-  "text": "Excerpts pick the earliest 30-token window by summed distinct-position weight, highlight emoji spans whole, and reject invalid weights.",
+  "text": "The excerpt window defaults to 30 tokens. The earliest window with the greatest total weight at distinct positions wins. Emoji spans stay whole. Invalid weights give an empty excerpt. Only heading anchors define sub-results.",
   "sources": [
    {
     "id": "query",
@@ -1521,6 +1612,34 @@
     "lines": [
      150,
      160
+    ]
+   },
+   {
+    "id": "excerpt",
+    "lines": [
+     14,
+     15
+    ]
+   },
+   {
+    "id": "excerpt",
+    "lines": [
+     70,
+     105
+    ]
+   },
+   {
+    "id": "excerpt",
+    "lines": [
+     215,
+     254
+    ]
+   },
+   {
+    "id": "excerpt-sum",
+    "lines": [
+     8,
+     12
     ]
    }
   ]

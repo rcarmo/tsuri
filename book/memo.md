@@ -169,9 +169,11 @@ Each field counts positions separately: `body` has index 0 and weight 24, `title
 
 Each public `.cbor.gz` record consists of one gzip member (`OS = 255`, level 6) containing RFC 8949 deterministic CBOR `["tsuri", 3, 0, kind, payload]`. In the descriptor `[kind, digest, storedSize, decodedSize]`, `digest` is the SHA-256 digest of the compressed bytes. Size limits are 8 MiB stored and 16 MiB decoded.
 
-`DecodeRecord` checks the descriptor and size limits, then the exact byte count and SHA-256 digest. It decompresses a single member with a size limit and CRC check. It checks the five-element envelope and `major == 3` before decoding the payload. An allocation-free pass checks the schema and canonical CBOR encoding before the `minor` check. Only then does the decoder allocate row slices and check structure and consistency with the parent.
+`DecodeRecord` checks the descriptor, size limits, stored length and SHA-256 digest, then decompresses one gzip member with a size limit and CRC check. It checks the five-element envelope, including `major == 3` and the object kind, before reading the payload. [[encoding:176-198]] [[envelope:41-76]]
 
-Records go under `manifests/` or `objects/`. Only `head.json` can change. It names the active manifest, profile descriptors and verified client entry. On R10k it occupied 620 bytes of the 4 KiB allowance. [[architecture:23-35]] [[format:5-10]] [[budgets:21-28]]
+TSURI-005 specifies a CBOR round trip. The decoder instead flags non-canonical arguments during an allocation-free schema check. It checks `minor` before allocating row slices, then validates structure and parent context. [[format:9]] [[record-codec:151-194]] [[encoding:199-233]]
+
+Records go under `manifests/` or `objects/`. Only `head.json` can change. It names the active manifest, profile descriptors and verified client entry. On R10k it occupied 620 bytes of the 4 KiB allowance. [[architecture:23-35]] [[format:5-8]] [[budgets:21-28]]
 
 Object kinds run from 1 to 10 and tree roles from 1 to 6. Private `.tsuri` files use a separate binary format. [[format:11-26]]
 
@@ -229,7 +231,7 @@ The builder checks key order and uniqueness as items arrive. Up to four workers 
 
 A new leaf can reuse its parent `Entry` descriptor if no item is dirty and `DirtyRange` finds no deletion in `[Low, High]`. The parent must match `[Low, High, Count]` and the file in `--index-dir` must exist at the recorded `StoredSize`.
 
-At a leaf boundary `BuildSplicedStream` looks one leaf ahead. If no dirty key can shift the cut it splices a clean parent leaf into the incremental term merge without reading or decompressing it. [[trust:17-17]] [[architecture:44-44]] [[incremental:20-24]]
+`BuildSplicedStream` signals an empty leaf buffer to the callback in `mergeParentProfileTerms`. Once earlier terms are exhausted, the callback can splice a parent leaf unread if its object exists and no update is pending at or before its low key. It also rules out a splice for any dirty key after the preceding leaf's high key and up to and including the following leaf's high key. A missing neighbour leaves that end unbounded. [[stream:105-107,279-305]] [[terms-merge:140-159,197-218]] [[trust:17-17]] [[architecture:44-44]] [[incremental:20-24]]
 
 ## Private state
 
@@ -367,7 +369,7 @@ The core does no I/O. `QueryCursor` and `DataBatchCursor` return either a comple
 
 Unexpected, duplicate, stale or mismatched responses fail immediately. Before any row is read, `DecodeRecord` checks the digest, gzip framing, canonical CBOR, envelope, schema and routing bounds set by the parent.
 
-Cold browser startup takes two waves (`head.json`, then six immutable assets). Clause and field matchers share one to three waves for `search()`. Two further waves fetch `PageLeaf` and `Fragment` objects when `result.data()` resolves snippets.
+On R1k, cold startup took two waves (`head.json`, then six immutable assets). The measured `search()` calls took one to three waves. For snippets, `result.data()` fetched `PageLeaf` and `Fragment` objects in two more waves. [[browser-perf:28-35,50-51]]
 
 With `CacheBytes > 0` the reader can spend bandwidth to save round trips. It prefetches remaining level-one `TermLeaf` jobs and up to 15 sibling leaves for a single profile or 7 for multiple profiles. For a single profile it can fetch level-one `FilterLeaf` entries in the first matcher wave. Routing `SortLeaf` waits until filtering determines which `DocID` values survive. Default fetch concurrency is 16 in native Go and 24 in the worker.
 
@@ -385,7 +387,7 @@ For positions, `posJobs` uses `IDs` to fetch `PostingChunk` objects only for the
 
 ## The read path, wave by wave
 
-<!-- sec id=readpath deck="Bootstrap takes two waves, search takes one to three, and snippets take two; transfer depends on the postings and leaves the query needs." claims="T48 T50 T51 T52 T76" -->
+<!-- sec id=readpath deck="In the R1k tests, bootstrap took two waves, search one to three and snippets two more. Transfer depends on the leaves and postings read." claims="T48 T50 T51 T52 T76" -->
 
 Requests in one HTTP wave share a round trip. Each subsequent wave needs descriptors from the previous one, so cold latency depends chiefly on the number of waves, then on bytes transferred.
 
@@ -401,31 +403,31 @@ On the `SC-016` test of 10,000 synthetic pages the seven requests for cold boots
 
 ![Query waves](figures/waves.json "schematic · read path")
 
-**Each dependent wave adds a round trip.** Bootstrap needs two waves, search one to three and snippets two more.
+**Each dependent wave adds a round trip.** On R1k, bootstrap took two waves, search one to three and snippets two more.
 
-One `TermLeaf` wave suffices for a mid-frequency exact word with inline postings or summaries (`[1]`), or an explicit or trailing `auto` prefix over inline terms (`[3]`). For other words `auto` adds a prefix wave on an exact miss.
+On R1k the mid-frequency word took one `TermLeaf` wave (`[1]`), as did the explicit prefix (`[3]`). Over inline terms `auto` expands a trailing unterminated word immediately. For other eligible words `auto` adds a prefix wave on an exact miss.
 
-Common words (`[1, 4]`), conjunctions (`[2, 5]`) and phrases (`[2, 5]`) require `TermLeaf` reads followed by `PostingChunk` reads for winners or candidates. For `filtered_sort` (`[2, 1, 3]`) the worker fetches `TermLeaf` with a prefetched `FilterLeaf`, then `SortLeaf` for surviving `DocID` values and finally `PostingChunk` objects for the winners.
+The R1k common word (`[1, 4]`), conjunction (`[2, 5]`) and phrase (`[2, 5]`) required `TermLeaf` reads followed by `PostingChunk` reads for winners or candidates. For `filtered_sort` (`[2, 1, 3]`) the worker fetched `TermLeaf` and `FilterLeaf` together, then `SortLeaf` for surviving `DocID` values and `PostingChunk` objects for the winners.
 
-Across all six R1k classes on the simulated link, cold `search()` after bootstrap took 77.9 to 214.8 milliseconds. Pagefind took 325.5 to 564.0 milliseconds (2.0 to 4.3 times as long) because it defers downloading WebAssembly and `.pf_meta` until the first search. [[browser-perf:9-9]] [[browser-perf:30-35]] [[query-code:402-438]]
+Cold `search()` after bootstrap took 77.9 to 214.8 ms on R1k. Pagefind deferred WebAssembly and `.pf_meta` downloads until the first search. It took 325.5 to 564.0 ms (1.9 to 4.3 times as long per query). [[browser-perf:28-35]] [[query-code:402-438]]
 
-Transfer depends on how many keys match and the encoded sizes of the leaves and postings. On R10k, cold search for a mid-frequency word with ten snippets took 24 requests and 236.6 KiB, excluding static client files. Opening the index took 2 requests, the query 3 (98.5 KiB) and the page leaves and fragments 19 (137.3 KiB).
+Transfer depends on the keys matched and the size of their leaves and postings. Excluding static client files, a cold R10k query for a mid-frequency word with ten snippets took 236.6 KiB in 24 requests: 2 to open the index, 3 for the query (98.5 KiB) and 19 for page leaves and fragments (137.3 KiB).
 
-With up to ten snippets and the same exclusions, a five-character prefix and an exact phrase with 4 hits each took 28 requests, but transferred 268.9 KiB and 493.1 KiB respectively. For `"the"` the total was 576.4 KiB in 40 requests (452.5 KiB for the query). Two words took 605.7 KiB in 41 requests and a filtered, sorted query 658.5 KiB in 42.
+With the same exclusions and up to ten snippets, a five-character prefix and an exact phrase (4 hits) each took 28 requests (268.9 and 493.1 KiB respectively). `"the"` took 40 requests and 576.4 KiB (452.5 KiB for the query), two words 41 and 605.7 KiB, filtering and sorting 42 and 658.5 KiB.
 
-The limits in `resource-budgets.md` (280 to 700 KiB) allow about 10% extra per class. `SC-072` tests all classes against 7 dependent stages, 45 cold requests and 700 KiB, with no warm requests or bytes. [[budgets:30-42]] [[r10k-gate:122-128]]
+The ceilings in `resource-budgets.md` (280 to 700 KiB) exceed measured transfers by 6% to 19%, depending on the class. `SC-072` allows up to 7 dependent stages, 45 cold requests and 700 KiB per class, with no warm requests or bytes. [[budgets:30-42]] [[r10k-gate:122-128]]
 
 Keeping `Fragment` digests in `PageLeaf` objects outside `ProfileIndex` costs an extra wave for cold snippets. Ten snippets on R1k took 14 to 18 requests and 90.3 to 170.2 KiB. Pagefind stores 12-character truncated hashes in `.pf_meta` and fetches snippets in one wave. On five of six R1k classes over the simulated link it took 73.3 to 104.2 milliseconds in 9 to 10 requests, compared with 152.3 to 207.0 milliseconds for Tsuri.
 
 For `common_word`, Pagefind transferred 260.2 KiB and took 246.8 milliseconds. Tsuri transferred 90.3 KiB in 177.1 milliseconds. Including full 32-byte SHA-256 digests for 10,000 pages in `ProfileIndex` would add 320,000 bytes before encoding. With `Fragment` objects cached, Chromium took 2.7 to 12.8 milliseconds for ten excerpts. [[browser-perf:39-51]]
 
-| Stage | Waves | Requests, measured | Bytes, measured |
+| Stage | R1k waves | Requests, measured | Bytes, measured |
 |---|---:|---:|---:|
 | Bootstrap | 2 | 7 | 362.1 KiB bundle + 54.1 KiB profile |
 | Single word search | 1 | 3 query requests on R10k | 98.5 KiB query |
 | Common word search | 2 | 18 query requests on R10k | 452.5 KiB query |
 | Phrase search | 2 | 18 query requests on R10k | within 493.1 KiB total |
-| Ten snippets | 2 | 14 to 18 on R1k; 8 to 20 on R10k | 90.3 to 170.2 KiB on R1k |
+| Up to ten snippets | 2 | 14 to 18 on R1k; 8 to 20 on R10k | 90.3 to 170.2 KiB on R1k |
 | Warm repeat | 0 | 0 | 0 |
 
 `core.wasm` checks SHA-256 and decompresses each fetched object once before caching it. Passing compressed bytes from JavaScript avoids `ReadableStream` handling and a copy 2.3 times as large. [[browser-runtime:16-16]]
@@ -438,17 +440,19 @@ For `common_word`, Pagefind transferred 260.2 KiB and took 246.8 milliseconds. T
 
 `Positions` lists distinct counted positions in ascending order. `Weights` gives the maximum `weight * factor` at each position, including variant and prefix adjustments. Weights at one position never add up. Changing the result cannot affect cached records or later queries. [[query:100-100]] [[compact:5-8]]
 
-`result.data()` checks `ResultReference.Generation` against the active manifest and rejects a stale generation as `inconsistent`. Before returning data it checks field names and word counts against `ProfileIndex.FieldWords` and the loaded `Fragment`. It rejects forged references without caching them.
+`result.data()` rejects a stale `ResultReference.Generation` as `inconsistent`. Single and batch cursors check the profile, field names, page membership and fragment identity. [[data:165-223]] [[data-batch:161-181,264-284,348-362]]
 
-`MakeWeightedExcerpt` selects the earliest 30-token window with the highest sum of maximum weights at distinct positions. A 2,176-bit fixed-point accumulator prevents rounding errors in ties. Zero weights allow highlighting without affecting window selection. With no positions the window starts at token 0. Fragments of 30 tokens or fewer fit in full. `…` (U+2026) marks each clipped end. Mismatched, negative or non-finite weights give an empty excerpt.
+`FieldDisplays` compares word counts with display spans derived from the `Fragment`. Neither cursor checks counts against `ProfileIndex.FieldWords`. Valid positions and weights need not come from a search. [[displays:28-79]] [[query:18]]
+
+`MakeWeightedExcerpt` uses the requested window size or 30 tokens if the size is zero or negative. The earliest window with the highest sum of maximum weights per position wins. A 2,176-bit fixed-point accumulator preserves ties. Zero weights allow highlighting without affecting selection. With no positions the window starts at token 0. Shorter fragments fit in full. `…` (U+2026) marks clipped ends. Mismatched, negative or non-finite weights give an empty excerpt. [[excerpt:14-15,70-126]] [[excerpt-sum:8-12]]
 
 Highlighting trims each span to letters, numbers and marks at either end, falling back to the full token. Tokens containing emoji or regional indicators stay whole. Offsets include both UTF-8 bytes and UTF-16 code units for JavaScript slicing.
 
 In a three-token window a single `h1` hit (168) outweighs three body hits (24 each). A weight of 48 ties two body hits, so the earlier window wins. [[query:53-70]]
 
-Each heading (`h1` to `h6`) defines a section from its `StartPosition` to the next heading or the end of the page. A section with a match yields a `SubResult` containing the anchor ID, heading title, `#anchor` URL and a weighted excerpt confined to that section. Matches before the first heading yield none. Title and `meta:<name>` matches have field-labelled excerpts. A title-only match leaves the body unmarked. [[query:57-67]] [[query:150-160]]
+Only `h1` to `h6` anchors in `Fragment.Anchors` define sections. A section runs from its anchor's start position to the next heading anchor or page end. A matching section yields one `SubResult` with anchor ID, heading title, `#anchor` URL and local weighted excerpt. Matches before the first heading anchor yield none. Title and `meta:<name>` matches have labelled excerpts. Title-only hits leave the body unmarked. [[excerpt:215-254]] [[query:57-67]] [[query:150-160]]
 
-Concurrent `result.data()` calls in one JavaScript microtask share a `dataBatch` worker request. `DataBatchCursor` removes duplicate `PageLeaf` requests in the first wave and duplicate `Fragment` requests in the next. If the batch fails, individual `data` calls preserve per-item error codes.
+Concurrent `result.data()` calls in one JavaScript microtask share a `dataBatch` worker request. `DataBatchCursor` coalesces duplicate requests for `PageLeaf` and `Fragment` objects. If the batch fails, individual `data` calls preserve per-item error codes.
 
 ## Bootstrap and trust
 
@@ -486,7 +490,7 @@ Native `search.Engine` also runs one operation at a time, with parallel matching
 
 ## Cold, warm and cached
 
-<!-- sec id=cold-warm deck="Cold queries pay wave round trips and compilation, warm queries pay scoring and excerpts, and repeat queries fetch zero bytes." claims="T49 T53 T54 T80" -->
+<!-- sec id=cold-warm deck="Cold queries include round trips and compilation. Scoring and excerpts dominate warm queries. The R10k repeats fetched no bytes." claims="T49 T53 T54 T80" -->
 
 Cold timings include compilation and worker startup. A warm query uses a running worker with `ProfileIndex` and previously read leaves in its 32 MiB cache. No recorded R10k warm repeat transferred any bytes. [[browser-runtime:20-37]] [[budgets:42-42]]
 
@@ -517,7 +521,7 @@ The R1k site had 1,000 pages (about 2.0 million words, 70% English and 30% Portu
 
 For `exact_phrase` (`"the peend"`), median times in Tsuri and Pagefind were 29.5 and 1.6 ms in Chromium, 33 and 2 in Firefox and 26 and 2 in WebKit. Intersection limits chunk reads, but Tsuri checks adjacency in each candidate's field postings. Format Major 3 has no phrase index or positional skip list. [[browser-perf:15-22]] [[browser-perf:30-35]]
 
-Pagefind initialised its stub in 50.7 to 61.3 milliseconds, leaving the WebAssembly and `.pf_meta` downloads until `search()`. With the earlier 299.2 KiB client for two profiles, Tsuri took 239.0 to 274.7 milliseconds for `[1, 6]` bootstrap, then ran `search()` 2.0 to 4.3 times as fast.
+On the simulated R1k link Pagefind initialised its stub in 50.7 to 61.3 milliseconds, leaving the WebAssembly and `.pf_meta` downloads until `search()`. With the earlier 299.2 KiB client for two profiles, Tsuri took 239.0 to 274.7 milliseconds for `[1, 6]` bootstrap, then ran `search()` 1.9 to 4.3 times as fast for the same queries.
 
 Including startup, search and ten snippets on the simulated R1k link, Tsuri finished sooner only for `common_word`. Pagefind had the shorter total time for both the prefix and the exact phrase despite taking longer for the search itself.
 
@@ -530,13 +534,13 @@ Including startup, search and ten snippets on the simulated R1k link, Tsuri fini
 | `two_words` | 642.0 | 609.0 |
 | `filtered_sort` | 683.8 | 663.9 |
 
-With 11 stemmers, CJK segmentation and the full query core the current bundle takes 362.1 KiB compressed against Pagefind's 155.3 KiB. The increase over the earlier Tsuri client adds about 25 milliseconds at 20 megabits per second. Modal `<tsuri-search>` defers this transfer until hover, focus or a shortcut. [[browser-perf:11-17]] [[browser-perf:28-35]] [[pagefind:3-3]]
+With 11 stemmers, CJK segmentation and the full query core the current bundle takes 362.1 KiB compressed against Pagefind's 155.3 KiB. The increase over the earlier Tsuri client adds about 25 milliseconds at 20 megabits per second. Modal `<tsuri-search>` defers this transfer until hover, focus or a shortcut. [[browser-perf:15-17]] [[browser-perf:28-35,50]] [[pagefind:3-3]]
 
 Cold snippets took longer in Tsuri on every R1k class except `common_word`. The extra wave fetches `PageLeaf` before `Fragment`. Putting truncated hashes in `ProfileIndex` would save a wave only if the format also changed how descriptors store and verify full digests. [[browser-perf:39-51]] [[index-layout:12-12]]
 
-For the frequent word `"the"`, warm searches took 10.0 to 13.0 milliseconds across Chromium, Firefox and WebKit. Pagefind took 121.0 to 189.0 milliseconds (9.7 to 14.5 times as long). Summaries in `TermLeaf` let the engine rank every document without unpacking all occurrences.
+For `"the"` on R1k over loopback, warm search medians ranged from 10.0 to 13.0 ms across Chromium, Firefox and WebKit. Pagefind took 121.0 to 189.0 ms, or 12.1 to 14.5 times as long in matched browser tests. Summaries in `TermLeaf` let the engine rank every document without unpacking all occurrences.
 
-Warm `two_words` took 14.1 to 16 ms in Tsuri and 34 to 52 in Pagefind. For `filtered_sort` the corresponding times were 10.9 to 14 and 36 to 53 ms. Summaries help little with rare terms or adjacency checks. [[browser-perf:9-11]] [[browser-perf:30-35]]
+Warm `two_words` took 14.1 to 16 ms in Tsuri and 34 to 52 in Pagefind. For `filtered_sort` the corresponding times were 10.9 to 14 and 36 to 53 ms. Summaries help little with rare terms or adjacency checks. [[browser-perf:28-35]]
 
 Prefix cost grows with the matching range and the number of runes typed: the reader needs exact, range and proper-prefix lookups. In `auto` mode only an unterminated final word expands immediately. Other words need an extra wave only on an exact miss.
 
@@ -560,7 +564,7 @@ Replacing a word changes postings only for the old and new stems. Other changes 
 
 On a 2,000-word page, inserting words can change position deltas for hundreds of distinct terms. The writer must update each affected `TermLeaf` and rebuild `RolePostings` trees for chunked terms. It discards duplicate `PostingChunk` objects by digest before writing.
 
-The writer does more work than the file count suggests. It marks all old and new keys of an edited document dirty without first comparing individual postings. For a typo most terms reassemble identically, so the writer reuses parent `TermLeaf` descriptors and writes only 8 objects. A new cut can also move a boundary into an adjacent leaf. `BuildSplicedStream` checks one leaf on either side.
+The writer marks all old and new keys dirty for an edited document without first comparing postings. For a typo most terms reassemble identically, so the writer reuses parent `TermLeaf` descriptors and writes only 8 objects. A cut can shift into the next leaf. At boundaries flagged by `BuildSplicedStream`, the callback in `mergeParentProfileTerms` checks for updates through the next leaf and for the parent object on disk. [[stream:105-107]] [[terms-merge:197-218]]
 
 The cost depends more on the insertion point than on the number of words inserted. Appending three words costs about as much as a typo. Inserting them at token 0 shifts the entire page. The extra writes reflect more leaves of much the same size: objects averaged 14.1 KB for the typo and 12.4 KB for the insertion.
 
@@ -577,13 +581,13 @@ Storing exact positions within each field lets Tsuri match phrases without fetch
 | Content-defined chunking | Local cuts allow reuse of clean leaves without reads | A shift in boundaries requires one leaf of lookahead |
 | Absolute positions in postings | `Terms` supplies positions for phrases and excerpts | Early insertions shift later positions across many leaves |
 | Score summaries for chunked terms | `TermLeaf` suffices for scoring eligible paged exact words | The reader checks reconstructed weights against summaries |
-| Compact results, lazy `data()` | `search()` skips `PageLeaf` and `Fragment` reads | Cold snippets need two waves (`PageLeaf` then `Fragment`) |
+| Compact results, lazy `data()` | `search()` skips `PageLeaf` and `Fragment` reads | Cold R1k snippets took two waves (`PageLeaf` then `Fragment`) |
 | Eager `[1, 6]` bootstrap | The worker is ready for the first `search()` | Startup takes two waves, which a modal can defer |
 | Single writer, journal and head rename | Atomic publication and deterministic recovery | No concurrent or distributed indexing |
 | Live documents only | No tombstones to filter at query time | The writer quarantines released `DocID` values in `ids.bin` |
 | Synchronous WASI reactor | Native and browser clients share Go code without `COOP`/`COEP` | One operation at a time, with parallel fetches by the host |
 
-On R1k, Tsuri was slowest relative to Pagefind on warm exact phrases. Checking adjacent positions in each field took more CPU time.
+Per-field adjacency checks made warm exact phrases the slowest R1k case relative to Pagefind.
 
 `tsuri check --deep` rebuilds public trees from `records.bin` and the live `Terms` tree. With `--site` or `--records` it also checks document counts, URLs and fingerprints against `records.bin`. It cannot detect every error in posting generation because it never rebuilds postings from source tokens.
 
@@ -591,19 +595,19 @@ Further checks include property tests, comparison with independent oracles, cras
 
 ## Budgets and limits
 
-<!-- sec id=budgets deck="Ratified ceilings and measurements for indexing, storage and browser queries, followed by architectural limits." claims="T46 T47 T83" -->
+<!-- sec id=budgets deck="Agreed limits and measured costs for indexing, storage and browser queries." claims="T46 T47 T83" -->
 
-The indexing and storage budgets assume two CPU cores, a 1 GiB cgroup, no swap and `GOMEMLIMIT=800MiB`. A full R10k build and local publication took 155.2 seconds and 109.0 MiB of resident memory (limits 180 seconds and 256 MiB). Including the operating system's page cache, the cgroup peaked at 529.4 MiB. R5k took 73.5 seconds and 79.4 MiB (limits 90 seconds and 192 MiB).
+Indexing and storage budgets assume two cores, a 1 GiB cgroup, no swap and `GOMEMLIMIT=800MiB`. Building and publishing locally took 155.2 s and 109.0 MiB resident on R10k (limits 180 s, 256 MiB), 73.5 s and 79.4 MiB on R5k (90 s, 192 MiB). Including the OS page cache, R10k peaked at 529.4 MiB in the cgroup.
 
-On R10k a one-page edit took 5.85 to 7.50 seconds (limit 10). Adding or removing a page took 16.7 to 20.4 seconds (limit 24) and updating ten pages took 25.8 seconds (limit 30). An update with no changes took 0.82 seconds. It must finish within 1 second and write no objects.
+Editing one R10k page took 5.85 to 7.50 s (limit 10 s). Adding or removing a page took 16.7 to 20.4 s (limit 24 s) and updating ten pages took 25.8 s (limit 30 s). A no-op took 0.82 s. It must finish within 1 s and write no objects.
 
-The public index occupied 0.92 times the source HTML size (limit 0.95): 151.62 MiB, comprising 85.63 MiB of fragments and 65.99 MiB of search trees. Private `.tsuri` state took 13.68 MiB, or 9.0% of the public index (limit 25%). [[budgets:7-28]]
+The public index took 151.62 MiB (85.63 MiB of fragments and 65.99 MiB of trees), 0.92 times the HTML size (limit 0.95). Private `.tsuri` state took 13.68 MiB, 9.0% of the index (limit 25%). [[budgets:7-28]]
 
-`browser-budgets.json` sets a hard limit of 3 MiB on the compressed client. The maintainer target is 380 KiB and the bundle measured 362.1 KiB.
+The 362.1 KiB compressed client met the 380 KiB maintainer target. `browser-budgets.json` sets a hard limit of 3 MiB.
 
-On `SC-016` (10,000 synthetic pages, unpaged), the cold first result took 235.8 milliseconds at the median and 606.2 at the 95th percentile (limit 5,000). Warm timings were 54.9 and 287.3 milliseconds respectively (95th percentile limit 1,000). Worker WebAssembly memory peaked at 160.0 MiB unpaged and 14.0 MiB on paged R10k queries (limit 512 MiB).
+On `SC-016` (10,000 synthetic pages, unpaged), the cold first result took 235.8 ms at the median and 606.2 ms at the 95th percentile (limit 5,000 ms). Warm times were 54.9 and 287.3 ms (95th percentile limit 1,000 ms). Worker WebAssembly memory peaked at 160.0 MiB unpaged and 14.0 MiB on paged R10k queries (limit 512 MiB).
 
-For cold R10k queries, `resource-budgets.md` specifies limits by class, from 280 KiB and 24 requests for a single word with ten snippets to 700 KiB and 42 requests with filtering and sorting. `SC-072` enforces only a common ceiling of 7 dependent stages, 45 cold requests and 700 KiB, with no warm requests or bytes. A smaller query can exceed its own budget and still pass `SC-072`. [[budgets:30-51]] [[r10k-gate:122-128]]
+For cold R10k queries, `resource-budgets.md` lists a 280 KiB ceiling and 24 requests for one word with ten snippets, 700 KiB and 42 requests for filtered, sorted results. `SC-072` allows 7 dependent stages, 45 cold requests and 700 KiB, with no warm requests or bytes. Smaller queries can exceed their targets and pass `SC-072`. [[budgets:30-51]] [[r10k-gate:122-128]]
 
 The query parser accepts words, quoted exact phrases, `*` prefixes and contiguous CJK runs. Filters, sorts and facets are request options. There is no edit-distance tolerance, proximity or slop operator, Boolean or field-scoped syntax or vector search. Tsuri supports neither concurrent nor distributed indexing.
 

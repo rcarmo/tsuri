@@ -229,5 +229,75 @@
   "label": "tsuri/tests/layoutdriver/r65.go",
   "origin": "rcarmo/tsuri tests/layoutdriver/r65.go",
   "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "encoding",
+  "path": "sources/tsuri/encoding.go.txt",
+  "label": "tsuri/format/encoding.go",
+  "origin": "rcarmo/tsuri format/encoding.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "envelope",
+  "path": "sources/tsuri/envelope.go.txt",
+  "label": "tsuri/format/envelope.go",
+  "origin": "rcarmo/tsuri format/envelope.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "record-codec",
+  "path": "sources/tsuri/record-codec.go.txt",
+  "label": "tsuri/format/record_codec.go",
+  "origin": "rcarmo/tsuri format/record_codec.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "stream",
+  "path": "sources/tsuri/stream.go.txt",
+  "label": "tsuri/tree/stream.go",
+  "origin": "rcarmo/tsuri tree/stream.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "terms-merge",
+  "path": "sources/tsuri/terms-merge.go.txt",
+  "label": "tsuri/build/terms_merge.go",
+  "origin": "rcarmo/tsuri build/terms_merge.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "data",
+  "path": "sources/tsuri/data.go.txt",
+  "label": "tsuri/search/data.go",
+  "origin": "rcarmo/tsuri search/data.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "data-batch",
+  "path": "sources/tsuri/data-batch.go.txt",
+  "label": "tsuri/search/data_batch.go",
+  "origin": "rcarmo/tsuri search/data_batch.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "displays",
+  "path": "sources/tsuri/displays.go.txt",
+  "label": "tsuri/search/displays.go",
+  "origin": "rcarmo/tsuri search/displays.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "excerpt",
+  "path": "sources/tsuri/excerpt.go.txt",
+  "label": "tsuri/search/excerpt.go",
+  "origin": "rcarmo/tsuri search/excerpt.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "excerpt-sum",
+  "path": "sources/tsuri/excerpt-sum.go.txt",
+  "label": "tsuri/search/excerpt_sum.go",
+  "origin": "rcarmo/tsuri search/excerpt_sum.go",
+  "revision": "tsuri 5fcf62e"
  }
 ]
