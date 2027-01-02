@@ -1,0 +1,269 @@
+{
+ "id": "fig-tsuri-trees",
+ "title": "Content-defined trees and clean-leaf splicing",
+ "description": "Leaf cuts are decided by a hash of each sorted key and a size-proportional probability, so boundaries follow content; during an incremental merge, clean parent leaves splice into the next generation by descriptor, unread, and only dirty keys are reassembled.",
+ "width": 960,
+ "height": 730,
+ "panels": [
+  {
+   "x": 24,
+   "y": 36,
+   "w": 912,
+   "h": 185,
+   "title": "Cutting"
+  },
+  {
+   "x": 24,
+   "y": 485,
+   "w": 912,
+   "h": 185,
+   "title": "Incremental merge"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "tr-keys",
+   "x": 48,
+   "y": 86,
+   "w": 260,
+   "h": 105,
+   "title": "Sorted items",
+   "lines": [
+    "keys in order",
+    "checked as they arrive"
+   ],
+   "role": "value"
+  },
+  {
+   "id": "tr-cut",
+   "x": 350,
+   "y": 86,
+   "w": 260,
+   "h": 105,
+   "title": "Cut decision",
+   "lines": [
+    "SHA-256 cut hash",
+    "size-proportional odds"
+   ],
+   "role": "code"
+  },
+  {
+   "id": "tr-leaves",
+   "x": 652,
+   "y": 86,
+   "w": 260,
+   "h": 105,
+   "title": "Leaves",
+   "lines": [
+    "target-sized leaves",
+    "boundaries follow keys"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "tr-parent",
+   "x": 48,
+   "y": 535,
+   "w": 192,
+   "h": 105,
+   "title": "Parent leaves",
+   "lines": [
+    "clean leaves",
+    "spliced unread"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "tr-dirty",
+   "x": 272,
+   "y": 535,
+   "w": 192,
+   "h": 105,
+   "title": "Dirty keys",
+   "lines": [
+    "old and new keys",
+    "of touched pages"
+   ],
+   "role": "value"
+  },
+  {
+   "id": "tr-merge",
+   "x": 496,
+   "y": 535,
+   "w": 192,
+   "h": 105,
+   "title": "Merge-join",
+   "lines": [
+    "lookahead one leaf",
+    "on each side"
+   ],
+   "role": "code"
+  },
+  {
+   "id": "tr-next",
+   "x": 720,
+   "y": 535,
+   "w": 192,
+   "h": 105,
+   "title": "New generation",
+   "lines": [
+    "descriptors reused",
+    "bytes untouched"
+   ],
+   "role": "storage"
+  }
+ ],
+ "edges": [
+  {
+   "id": "tr-e1",
+   "points": [
+    [
+     308,
+     138
+    ],
+    [
+     350,
+     138
+    ]
+   ],
+   "kind": "flow",
+   "from": "tr-keys",
+   "to": "tr-cut"
+  },
+  {
+   "id": "tr-e2",
+   "points": [
+    [
+     610,
+     138
+    ],
+    [
+     652,
+     138
+    ]
+   ],
+   "kind": "flow",
+   "from": "tr-cut",
+   "to": "tr-leaves"
+  },
+  {
+   "id": "tr-e3",
+   "points": [
+    [
+     144,
+     535
+    ],
+    [
+     144,
+     520
+    ],
+    [
+     592,
+     520
+    ],
+    [
+     592,
+     535
+    ]
+   ],
+   "kind": "flow",
+   "from": "tr-parent",
+   "to": "tr-merge"
+  },
+  {
+   "id": "tr-e4",
+   "points": [
+    [
+     464,
+     587
+    ],
+    [
+     496,
+     587
+    ]
+   ],
+   "kind": "flow",
+   "from": "tr-dirty",
+   "to": "tr-merge"
+  },
+  {
+   "id": "tr-e5",
+   "points": [
+    [
+     688,
+     587
+    ],
+    [
+     720,
+     587
+    ]
+   ],
+   "kind": "flow",
+   "from": "tr-merge",
+   "to": "tr-next"
+  }
+ ],
+ "labels": [
+  {
+   "x": 24,
+   "y": 257,
+   "text": "Leaf sizes by collection",
+   "caps": true
+  }
+ ],
+ "tables": [
+  {
+   "x": 24,
+   "y": 273,
+   "width": 912,
+   "columns": [
+    {
+     "title": "Collection",
+     "width": 432
+    },
+    {
+     "title": "Target",
+     "width": 160
+    },
+    {
+     "title": "Minimum",
+     "width": 160
+    },
+    {
+     "title": "Maximum",
+     "width": 160
+    }
+   ],
+   "rows": [
+    [
+     "TermLeaf",
+     "20 KiB",
+     "6 KiB",
+     "64 KiB"
+    ],
+    [
+     "PageLeaf",
+     "4 KiB",
+     "1 KiB",
+     "16 KiB"
+    ],
+    [
+     "Internal node",
+     "16 KiB",
+     "4 KiB",
+     "64 KiB"
+    ],
+    [
+     "Posting, filter, member, sort",
+     "64 KiB",
+     "16 KiB",
+     "256 KiB"
+    ]
+   ]
+  }
+ ],
+ "notes": [
+  "No cut before the minimum; a large item always cuts; odds grow with item size.",
+  "More than eight levels is an error; verification rejects excess levels."
+ ]
+}

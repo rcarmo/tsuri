@@ -1,0 +1,447 @@
+{
+ "id": "fig-tsuri-waves",
+ "title": "Need waves from bootstrap to snippets",
+ "description": "Bootstrap fetches the head, then six assets in parallel; the query core suspends with deduplicated needs and the host fetches each wave in parallel, scoring from term summaries; snippet data takes two further waves, page leaves then fragments, for the winning hits only.",
+ "width": 960,
+ "height": 813,
+ "panels": [
+  {
+   "x": 24,
+   "y": 36,
+   "w": 912,
+   "h": 165,
+   "title": "Bootstrap · waves [1, 6]"
+  },
+  {
+   "x": 24,
+   "y": 225,
+   "w": 912,
+   "h": 165,
+   "title": "Search · need waves"
+  },
+  {
+   "x": 24,
+   "y": 414,
+   "w": 912,
+   "h": 165,
+   "title": "Snippets · two waves"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "wv-bootstrap",
+   "x": 24,
+   "y": 76,
+   "w": 204,
+   "h": 105,
+   "title": "Inline bootstrap",
+   "lines": [
+    "under 4 KiB",
+    "anchors trust"
+   ],
+   "role": "effect"
+  },
+  {
+   "id": "wv-head",
+   "x": 260,
+   "y": 76,
+   "w": 204,
+   "h": 105,
+   "title": "head.json",
+   "lines": [
+    "fetched first",
+    "revalidated, capped"
+   ],
+   "role": "control"
+  },
+  {
+   "id": "wv-assets",
+   "x": 496,
+   "y": 76,
+   "w": 204,
+   "h": 105,
+   "title": "Six assets",
+   "lines": [
+    "entry, worker, shim",
+    "core, manifest, profile"
+   ],
+   "role": "effect"
+  },
+  {
+   "id": "wv-warm",
+   "x": 732,
+   "y": 76,
+   "w": 204,
+   "h": 105,
+   "title": "Warm core",
+   "lines": [
+    "worker ready",
+    "profile in memory"
+   ],
+   "role": "code"
+  },
+  {
+   "id": "wv-core",
+   "x": 24,
+   "y": 265,
+   "w": 204,
+   "h": 105,
+   "title": "Query core",
+   "lines": [
+    "no input or output",
+    "suspends with needs"
+   ],
+   "role": "code"
+  },
+  {
+   "id": "wv-needs",
+   "x": 260,
+   "y": 265,
+   "w": 204,
+   "h": 105,
+   "title": "Need wave",
+   "lines": [
+    "deduplicated needs",
+    "validated on supply"
+   ],
+   "role": "control"
+  },
+  {
+   "id": "wv-host",
+   "x": 496,
+   "y": 265,
+   "w": 204,
+   "h": 105,
+   "title": "Host fetch",
+   "lines": [
+    "fetched in parallel",
+    "16 native, 24 worker"
+   ],
+   "role": "effect"
+  },
+  {
+   "id": "wv-scoring",
+   "x": 732,
+   "y": 265,
+   "w": 204,
+   "h": 105,
+   "title": "Scoring",
+   "lines": [
+    "summary scoring",
+    "chunks: winners only"
+   ],
+   "role": "code"
+  },
+  {
+   "id": "wv-hits",
+   "x": 24,
+   "y": 454,
+   "w": 204,
+   "h": 105,
+   "title": "Winning hits",
+   "lines": [
+    "identifiers, scores",
+    "positions, weights"
+   ],
+   "role": "value"
+  },
+  {
+   "id": "wv-pageleaves",
+   "x": 260,
+   "y": 454,
+   "w": 204,
+   "h": 105,
+   "title": "Page leaves",
+   "lines": [
+    "snippet wave one",
+    "routes to fragments"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "wv-fragments",
+   "x": 496,
+   "y": 454,
+   "w": 204,
+   "h": 105,
+   "title": "Fragments",
+   "lines": [
+    "snippet wave two",
+    "one page per object"
+   ],
+   "role": "value"
+  },
+  {
+   "id": "wv-excerpts",
+   "x": 732,
+   "y": 454,
+   "w": 204,
+   "h": 105,
+   "title": "Excerpts",
+   "lines": [
+    "earliest best window",
+    "highlight ranges"
+   ],
+   "role": "value"
+  }
+ ],
+ "edges": [
+  {
+   "id": "wv-e1",
+   "points": [
+    [
+     228,
+     128
+    ],
+    [
+     260,
+     128
+    ]
+   ],
+   "kind": "flow",
+   "from": "wv-bootstrap",
+   "to": "wv-head"
+  },
+  {
+   "id": "wv-e2",
+   "points": [
+    [
+     464,
+     128
+    ],
+    [
+     496,
+     128
+    ]
+   ],
+   "kind": "flow",
+   "from": "wv-head",
+   "to": "wv-assets"
+  },
+  {
+   "id": "wv-e3",
+   "points": [
+    [
+     700,
+     128
+    ],
+    [
+     732,
+     128
+    ]
+   ],
+   "kind": "flow",
+   "from": "wv-assets",
+   "to": "wv-warm"
+  },
+  {
+   "id": "wv-e4",
+   "points": [
+    [
+     834,
+     181
+    ],
+    [
+     834,
+     265
+    ]
+   ],
+   "kind": "flow",
+   "from": "wv-warm",
+   "to": "wv-scoring"
+  },
+  {
+   "id": "wv-e5",
+   "points": [
+    [
+     228,
+     317
+    ],
+    [
+     260,
+     317
+    ]
+   ],
+   "kind": "flow",
+   "from": "wv-core",
+   "to": "wv-needs"
+  },
+  {
+   "id": "wv-e6",
+   "points": [
+    [
+     464,
+     317
+    ],
+    [
+     496,
+     317
+    ]
+   ],
+   "kind": "flow",
+   "from": "wv-needs",
+   "to": "wv-host"
+  },
+  {
+   "id": "wv-e7",
+   "points": [
+    [
+     700,
+     317
+    ],
+    [
+     732,
+     317
+    ]
+   ],
+   "kind": "data",
+   "from": "wv-host",
+   "to": "wv-scoring"
+  },
+  {
+   "id": "wv-e8",
+   "points": [
+    [
+     598,
+     370
+    ],
+    [
+     598,
+     382
+    ],
+    [
+     126,
+     382
+    ],
+    [
+     126,
+     370
+    ]
+   ],
+   "kind": "data",
+   "from": "wv-host",
+   "to": "wv-core"
+  },
+  {
+   "id": "wv-e9",
+   "points": [
+    [
+     834,
+     370
+    ],
+    [
+     834,
+     402
+    ],
+    [
+     126,
+     402
+    ],
+    [
+     126,
+     454
+    ]
+   ],
+   "kind": "flow",
+   "from": "wv-scoring",
+   "to": "wv-hits"
+  },
+  {
+   "id": "wv-e10",
+   "points": [
+    [
+     228,
+     506
+    ],
+    [
+     260,
+     506
+    ]
+   ],
+   "kind": "flow",
+   "from": "wv-hits",
+   "to": "wv-pageleaves"
+  },
+  {
+   "id": "wv-e11",
+   "points": [
+    [
+     464,
+     506
+    ],
+    [
+     496,
+     506
+    ]
+   ],
+   "kind": "flow",
+   "from": "wv-pageleaves",
+   "to": "wv-fragments"
+  },
+  {
+   "id": "wv-e12",
+   "points": [
+    [
+     700,
+     506
+    ],
+    [
+     732,
+     506
+    ]
+   ],
+   "kind": "flow",
+   "from": "wv-fragments",
+   "to": "wv-excerpts"
+  }
+ ],
+ "labels": [
+  {
+   "x": 24,
+   "y": 615,
+   "text": "What each wave fetches",
+   "caps": true
+  }
+ ],
+ "tables": [
+  {
+   "x": 24,
+   "y": 631,
+   "width": 912,
+   "columns": [
+    {
+     "title": "Phase",
+     "width": 200
+    },
+    {
+     "title": "Fetches",
+     "width": 356
+    },
+    {
+     "title": "Why it stays cheap",
+     "width": 356
+    }
+   ],
+   "rows": [
+    [
+     "Bootstrap",
+     "Head, then six assets in parallel",
+     "First search starts warm"
+    ],
+    [
+     "Search",
+     "Term leaves, then winner chunks",
+     "Summaries score every match"
+    ],
+    [
+     "Snippets",
+     "Page leaves, then fragments",
+     "Displayed hits only"
+    ]
+   ]
+  }
+ ],
+ "notes": [
+  "Prefetch widens waves when the cache is on; a warm bootstrap refetches nothing."
+ ]
+}

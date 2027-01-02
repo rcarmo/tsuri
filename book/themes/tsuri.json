@@ -1,0 +1,175 @@
+{
+ "extends": "catalog",
+ "name": "Tsuri",
+ "_note": "Adapted from the glenda-roam book theme (Plan 9 acme palette) for the Tsuri architecture book; colours are theme tokens only.",
+ "brand": {
+  "mark": "image",
+  "image": "assets/icons/tsuri-icon.png"
+ },
+ "palette": {
+  "light": {
+   "tileBg": "#ffffff",
+   "frame": "#8888cc",
+   "wire": "#000000",
+   "coral": "#aa0000",
+   "blue": "#005dbb",
+   "yellow": "#99994c",
+   "cyan": "#008888",
+   "green": "#448844",
+   "violet": "#8888cc",
+   "claw": "#cc3333"
+  },
+  "dark": {
+   "tileBg": "#1a1a33",
+   "frame": "#555599",
+   "wire": "#eaffff",
+   "coral": "#ff7777",
+   "blue": "#4993dd",
+   "yellow": "#eeee9e",
+   "cyan": "#55aaaa",
+   "green": "#88cc88",
+   "violet": "#aaaaee",
+   "claw": "#ff6666"
+  },
+  "surface": {
+   "bg": "#ffffff",
+   "surface": "#eaffff",
+   "card": "#ffffff",
+   "border": "#c8c8e8",
+   "borderStrong": "#8888cc",
+   "fg": "#000000",
+   "muted": "#4a4a4a",
+   "subtle": "#5e5e5e",
+   "linkRule": "#8888cc",
+   "linkHover": "#005dbb",
+   "peleNode": "#ffffff",
+   "peleCluster": "#eaffff"
+  },
+  "darkSurface": {
+   "bg": "#0e0e1c",
+   "surface": "#16162a",
+   "card": "#1b1b31",
+   "border": "#33335a",
+   "borderStrong": "#8888cc",
+   "fg": "#f0f0f0",
+   "muted": "#dcdcc4",
+   "subtle": "#babaa2",
+   "linkRule": "#5555aa",
+   "linkHover": "#aaffff"
+  },
+  "badge": {
+   "coral": "#aa0000",
+   "blue": "#005dbb",
+   "yellow": "#66662a",
+   "cyan": "#006b6b",
+   "green": "#336633",
+   "violet": "#4d4d99",
+   "claw": "#aa0000"
+  },
+  "tint": {
+   "neutral": "#eaffff",
+   "blue": "#e4eefa",
+   "cyan": "#eaffff",
+   "violet": "#eeeefa",
+   "yellow": "#f6f6dc",
+   "green": "#e4f6e4",
+   "coral": "#ffe8e8"
+  }
+ },
+ "logo": {
+  "light": {
+   "coral": "#aa0000",
+   "blue": "#005dbb",
+   "yellow": "#99994c"
+  },
+  "dark": {
+   "coral": "#ff7777",
+   "blue": "#4993dd",
+   "yellow": "#eeee9e"
+  },
+  "badge": {
+   "coral": "#aa0000",
+   "blue": "#005dbb",
+   "yellow": "#66662a"
+  }
+ },
+ "plate": {
+  "bg": "#ffffea",
+  "surface": "#eaffff",
+  "card": "#ffffff",
+  "border": "#8888cc",
+  "borderStrong": "#8888cc",
+  "fg": "#000000",
+  "muted": "#333333",
+  "subtle": "#4a4a4a",
+  "linkRule": "#8888cc",
+  "linkHover": "#005dbb"
+ },
+ "plateHues": {
+  "tileBg": "#eaffff",
+  "frame": "#8888cc",
+  "wire": "#000000",
+  "coral": "#aa0000",
+  "blue": "#005dbb",
+  "yellow": "#7a7a3a",
+  "cyan": "#008888",
+  "green": "#3a773a",
+  "violet": "#6666aa",
+  "claw": "#cc3333"
+ },
+ "plateLogo": {
+  "coral": "#aa0000",
+  "blue": "#005dbb",
+  "yellow": "#99994c"
+ },
+ "art": {
+  "coverGrid": "#eeeeee",
+  "coverGridMajor": "#e0e0e0",
+  "coverBox": "#8888cc",
+  "coverSkeleton": "#c8c8e8",
+  "nodeFill": "#ffffff",
+  "quietCell": "#eeeeee",
+  "partRule": "#c8c8e8",
+  "vignetteBox": "#8888cc",
+  "vignetteFill": "#ffffff",
+  "vignetteSkel": "#c8c8e8",
+  "vignetteWire": "#55557a"
+ },
+ "cover": {
+  "subtitle": "#222222",
+  "codeBg": "#eaffff",
+  "chipRule": "#c8c8e8"
+ },
+ "darkMode": {
+  "accent": "#4993dd",
+  "logoCoral": "#ff7777",
+  "logoBlue": "#4993dd",
+  "tintCoral": "#331a1a",
+  "tintBlue": "#16223a",
+  "tintYellow": "#2e2e16",
+  "secCoral": "#ff7777",
+  "secGreen": "#88cc88",
+  "secBlue": "#4993dd",
+  "tocNumInk": "#fff",
+  "tocNumPaper": "#000",
+  "backdrop": "rgb(14 14 28 / 82%)"
+ },
+ "scene": {
+  "barTrack": "#ffffff",
+  "barTrackStroke": "#c8c8e8",
+  "dark": {
+   "blue": "#4993dd",
+   "cyan": "#55aaaa",
+   "violet": "#aaaaee",
+   "yellow": "#eeee9e",
+   "green": "#88cc88",
+   "coral": "#ff7777",
+   "tint-blue": "#16223a",
+   "tint-cyan": "#142a2a",
+   "tint-violet": "#22223a",
+   "tint-yellow": "#2e2e16",
+   "tint-green": "#162a16",
+   "tint-coral": "#331a1a"
+  }
+ }
+}

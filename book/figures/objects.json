@@ -1,0 +1,514 @@
+{
+ "id": "fig-tsuri-objects",
+ "title": "Format Major 3 object graph",
+ "description": "The mutable head names a manifest and a verified client entry; the manifest names one profile index per language; each profile embeds four tree roots and the document columns ranking needs, and the trees end in leaves, overflow chunks and one fragment per page.",
+ "width": 960,
+ "height": 940,
+ "nodes": [
+  {
+   "id": "ob-head",
+   "x": 24,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "head.json",
+   "lines": [
+    "only mutable file",
+    "about 620 bytes"
+   ],
+   "role": "control"
+  },
+  {
+   "id": "ob-manifest",
+   "x": 260,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "Manifest",
+   "lines": [
+    "lineage, revision",
+    "profile references"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "ob-profile",
+   "x": 496,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "ProfileIndex",
+   "lines": [
+    "one language",
+    "roots and doc columns"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "ob-client",
+   "x": 732,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "Client entry",
+   "lines": [
+    "digest verified",
+    "before import"
+   ],
+   "role": "effect"
+  },
+  {
+   "id": "ob-terms",
+   "x": 24,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Terms tree",
+   "lines": [
+    "term postings",
+    "summaries if chunked"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "ob-filters",
+   "x": 260,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Filters tree",
+   "lines": [
+    "memberships",
+    "bitsets or deltas"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "ob-sorts",
+   "x": 496,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Sorts tree",
+   "lines": [
+    "typed sort rows",
+    "one type per field"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "ob-pages",
+   "x": 732,
+   "y": 221,
+   "w": 204,
+   "h": 105,
+   "title": "Pages tree",
+   "lines": [
+    "document ranges",
+    "fragment descriptors"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "ob-termleaf",
+   "x": 24,
+   "y": 386,
+   "w": 204,
+   "h": 105,
+   "title": "TermLeaf",
+   "lines": [
+    "sorted terms",
+    "inline \u2264 24 KiB"
+   ],
+   "role": "value"
+  },
+  {
+   "id": "ob-filterleaf",
+   "x": 260,
+   "y": 386,
+   "w": 204,
+   "h": 105,
+   "title": "FilterLeaf",
+   "lines": [
+    "filter values",
+    "membership lists"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "ob-sortleaf",
+   "x": 496,
+   "y": 386,
+   "w": 204,
+   "h": 105,
+   "title": "SortLeaf",
+   "lines": [
+    "numeric or string",
+    "sort keys"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "ob-pageleaf",
+   "x": 732,
+   "y": 386,
+   "w": 204,
+   "h": 105,
+   "title": "PageLeaf",
+   "lines": [
+    "document ranges",
+    "digest and length"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "ob-posting",
+   "x": 24,
+   "y": 551,
+   "w": 204,
+   "h": 105,
+   "title": "PostingChunk",
+   "lines": [
+    "overflow postings",
+    "one frequent term"
+   ],
+   "role": "value"
+  },
+  {
+   "id": "ob-member",
+   "x": 260,
+   "y": 551,
+   "w": 204,
+   "h": 105,
+   "title": "MemberChunk",
+   "lines": [
+    "overflow members",
+    "for one filter"
+   ],
+   "role": "storage"
+  },
+  {
+   "id": "ob-fragment",
+   "x": 732,
+   "y": 551,
+   "w": 204,
+   "h": 105,
+   "title": "Fragment",
+   "lines": [
+    "one page per object",
+    "text, spans, anchors"
+   ],
+   "role": "value"
+  }
+ ],
+ "edges": [
+  {
+   "id": "ob-e1",
+   "points": [
+    [
+     228,
+     108
+    ],
+    [
+     260,
+     108
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-head",
+   "to": "ob-manifest"
+  },
+  {
+   "id": "ob-e2",
+   "points": [
+    [
+     464,
+     108
+    ],
+    [
+     496,
+     108
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-manifest",
+   "to": "ob-profile"
+  },
+  {
+   "id": "ob-e3",
+   "points": [
+    [
+     126,
+     56
+    ],
+    [
+     126,
+     32
+    ],
+    [
+     834,
+     32
+    ],
+    [
+     834,
+     56
+    ]
+   ],
+   "kind": "data",
+   "from": "ob-head",
+   "to": "ob-client"
+  },
+  {
+   "id": "ob-e4",
+   "points": [
+    [
+     530,
+     161
+    ],
+    [
+     530,
+     193
+    ],
+    [
+     126,
+     193
+    ],
+    [
+     126,
+     221
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-profile",
+   "to": "ob-terms"
+  },
+  {
+   "id": "ob-e5",
+   "points": [
+    [
+     570,
+     161
+    ],
+    [
+     570,
+     193
+    ],
+    [
+     362,
+     193
+    ],
+    [
+     362,
+     221
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-profile",
+   "to": "ob-filters"
+  },
+  {
+   "id": "ob-e6",
+   "points": [
+    [
+     610,
+     161
+    ],
+    [
+     610,
+     193
+    ],
+    [
+     598,
+     193
+    ],
+    [
+     598,
+     221
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-profile",
+   "to": "ob-sorts"
+  },
+  {
+   "id": "ob-e7",
+   "points": [
+    [
+     650,
+     161
+    ],
+    [
+     650,
+     193
+    ],
+    [
+     834,
+     193
+    ],
+    [
+     834,
+     221
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-profile",
+   "to": "ob-pages"
+  },
+  {
+   "id": "ob-e8",
+   "points": [
+    [
+     126,
+     326
+    ],
+    [
+     126,
+     386
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-terms",
+   "to": "ob-termleaf"
+  },
+  {
+   "id": "ob-e9",
+   "points": [
+    [
+     362,
+     326
+    ],
+    [
+     362,
+     386
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-filters",
+   "to": "ob-filterleaf"
+  },
+  {
+   "id": "ob-e10",
+   "points": [
+    [
+     598,
+     326
+    ],
+    [
+     598,
+     386
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-sorts",
+   "to": "ob-sortleaf"
+  },
+  {
+   "id": "ob-e11",
+   "points": [
+    [
+     834,
+     326
+    ],
+    [
+     834,
+     386
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-pages",
+   "to": "ob-pageleaf"
+  },
+  {
+   "id": "ob-e12",
+   "points": [
+    [
+     126,
+     491
+    ],
+    [
+     126,
+     551
+    ]
+   ],
+   "kind": "optional",
+   "from": "ob-termleaf",
+   "to": "ob-posting"
+  },
+  {
+   "id": "ob-e13",
+   "points": [
+    [
+     362,
+     491
+    ],
+    [
+     362,
+     551
+    ]
+   ],
+   "kind": "optional",
+   "from": "ob-filterleaf",
+   "to": "ob-member"
+  },
+  {
+   "id": "ob-e14",
+   "points": [
+    [
+     834,
+     491
+    ],
+    [
+     834,
+     551
+    ]
+   ],
+   "kind": "flow",
+   "from": "ob-pageleaf",
+   "to": "ob-fragment"
+  }
+ ],
+ "labels": [
+  {
+   "x": 24,
+   "y": 692,
+   "text": "Embedded in ProfileIndex, so ranking fetches nothing",
+   "caps": true
+  }
+ ],
+ "tables": [
+  {
+   "x": 24,
+   "y": 708,
+   "width": 912,
+   "columns": [
+    {
+     "title": "Column",
+     "width": 280
+    },
+    {
+     "title": "Contents",
+     "width": 360
+    },
+    {
+     "title": "Used for",
+     "width": 272
+    }
+   ],
+   "rows": [
+    [
+     "DocDeltas and URLRanks",
+     "Identifiers and tie-break ranks",
+     "Scoring order, no fetch"
+    ],
+    [
+     "FieldWords",
+     "Field word counts per document",
+     "BM25 lengths in memory"
+    ]
+   ]
+  }
+ ],
+ "notes": [
+  "Every object is one gzip member of deterministic CBOR, named by its SHA-256 digest."
+ ]
+}
