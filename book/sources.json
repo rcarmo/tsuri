@@ -148,37 +148,86 @@
  },
  {
   "id": "chunker",
-  "path": "sources/tsuri/chunker.go",
+  "path": "sources/tsuri/chunker.go.txt",
   "label": "tsuri/tree/chunker.go",
   "origin": "rcarmo/tsuri tree/chunker.go",
   "revision": "tsuri 5fcf62e"
  },
  {
   "id": "ranking",
-  "path": "sources/tsuri/ranking.go",
+  "path": "sources/tsuri/ranking.go.txt",
   "label": "tsuri/search/ranking.go",
   "origin": "rcarmo/tsuri search/ranking.go",
   "revision": "tsuri 5fcf62e"
  },
  {
   "id": "objects",
-  "path": "sources/tsuri/objects.go",
+  "path": "sources/tsuri/objects.go.txt",
   "label": "tsuri/search/objects.go",
   "origin": "rcarmo/tsuri search/objects.go",
   "revision": "tsuri 5fcf62e"
  },
  {
   "id": "query-code",
-  "path": "sources/tsuri/query-code.go",
+  "path": "sources/tsuri/query-code.go.txt",
   "label": "tsuri/search/query.go",
   "origin": "rcarmo/tsuri search/query.go",
   "revision": "tsuri 5fcf62e"
  },
  {
   "id": "multi-code",
-  "path": "sources/tsuri/multi-code.go",
+  "path": "sources/tsuri/multi-code.go.txt",
   "label": "tsuri/search/multi_profile.go",
   "origin": "rcarmo/tsuri search/multi_profile.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "cli-input",
+  "path": "sources/tsuri/cli-input.go.txt",
+  "label": "tsuri/cmd/tsuri/input.go",
+  "origin": "rcarmo/tsuri cmd/tsuri/input.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "cli-deep",
+  "path": "sources/tsuri/cli-deep.go.txt",
+  "label": "tsuri/cmd/tsuri/deep_check.go",
+  "origin": "rcarmo/tsuri cmd/tsuri/deep_check.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "build-deep",
+  "path": "sources/tsuri/build-deep.go.txt",
+  "label": "tsuri/build/deep.go",
+  "origin": "rcarmo/tsuri build/deep.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "selection-code",
+  "path": "sources/tsuri/selection-code.go.txt",
+  "label": "tsuri/search/selection.go",
+  "origin": "rcarmo/tsuri search/selection.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "syntax-code",
+  "path": "sources/tsuri/syntax-code.go.txt",
+  "label": "tsuri/search/syntax.go",
+  "origin": "rcarmo/tsuri search/syntax.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "matching-code",
+  "path": "sources/tsuri/matching-code.go.txt",
+  "label": "tsuri/search/matching.go",
+  "origin": "rcarmo/tsuri search/matching.go",
+  "revision": "tsuri 5fcf62e"
+ },
+ {
+  "id": "r10k-gate",
+  "path": "sources/tsuri/r10k-gate.go.txt",
+  "label": "tsuri/tests/layoutdriver/r65.go",
+  "origin": "rcarmo/tsuri tests/layoutdriver/r65.go",
   "revision": "tsuri 5fcf62e"
  }
 ]
