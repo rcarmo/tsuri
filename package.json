@@ -15,7 +15,8 @@
   },
   "scripts": {
     "build": "bun build.ts",
-    "build:book": "bun scripts/site/book/build-pdf.ts"
+    "build:book": "bun scripts/site/book/build-pdf.ts",
+    "test:book": "bun test scripts/site/book/*.test.ts"
   },
   "devDependencies": {
     "@earendil-works/elanor-fonts": "0.3.0",

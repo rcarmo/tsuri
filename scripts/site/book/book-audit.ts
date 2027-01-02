@@ -94,7 +94,7 @@ export function inspectBook() {
 		for (const f of content.querySelectorAll(".fig"))
 			if (!f.closest("section.sec")) errors.push(`Page ${number}: figure outside a section: ${f.id}`);
 		const density = Math.min(1, Math.max(0, (bottom - area.top) / area.height));
-		if (!hasContent) warnings.push(`Page ${number}: blank (check intentional parity page)`);
+		if (!hasContent) errors.push(`Page ${number}: blank`);
 		else if (density < 0.45 && !content.querySelector(".cover,.part"))
 			warnings.push(`Page ${number}: sparse content (${Math.round(density * 100)}%)`);
 		return {

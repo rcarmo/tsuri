@@ -2,29 +2,171 @@ name: Architecture book
 
 on:
   push:
-    branches: [main]
-    paths: ["book/**", "scripts/**", "build.ts", "package.json", "bun.lock", ".github/workflows/book.yml"]
+    branches: [master]
+    paths: &book-paths
+      - book/**
+      - scripts/**
+      - build.ts
+      - package.json
+      - bun.lock
+      - BUN_VERSION
+      - README.md
+      - docs/icon-256.png
+      - docs/images/architecture.svg
+      - .github/actions/setup-pinned-bun/**
+      - .github/workflows/book.yml
   pull_request:
-    paths: ["book/**", "scripts/**", "build.ts", "package.json", "bun.lock", ".github/workflows/book.yml"]
+    paths: *book-paths
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Same inputs as the event paths above, using Git pathspec syntax.
+env:
+  BOOK_PATHS: |
+    book/
+    scripts/
+    build.ts
+    package.json
+    bun.lock
+    BUN_VERSION
+    README.md
+    docs/icon-256.png
+    docs/images/architecture.svg
+    .github/actions/setup-pinned-bun/
+    .github/workflows/book.yml
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    outputs:
+      artifact_id: ${{ steps.upload.outputs.artifact_id }}
+      artifact_name: ${{ steps.artifact.outputs.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          fetch-depth: 0 # Verify the exact source blobs and date the last change to the book inputs.
           persist-credentials: false
+      - name: Set runner-local build paths
+        run: printf 'PLAYWRIGHT_BROWSERS_PATH=%s\nTMPDIR=%s\n' "$RUNNER_TEMP/book-playwright" "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup-pinned-bun
       - name: Install from the frozen lock
         run: bun install --frozen-lockfile --ignore-scripts
+      - name: Install the pinned Chromium headless shell
+        run: |
+          bun x playwright install --with-deps --only-shell chromium
+          sudo apt-get install -y --no-install-recommends poppler-utils
       - name: Build the book, the PDF and the site
-        # Build-only: no deployment. The book build uses the runner's preinstalled
-        # Chrome when Playwright has no matching browser download.
         run: |
           set -euo pipefail
-          export BOOK_PUBLISHED_AT="$(git log -1 --format=%cI)"
+          mapfile -t watched <<< "${BOOK_PATHS%$'\n'}"
+          export BOOK_PUBLISHED_AT="$(git log -1 --first-parent --full-history --diff-merges=first-parent --no-patch --format=%cI -- "${watched[@]}")"
+          test -n "$BOOK_PUBLISHED_AT"
+          command -v pdftotext >/dev/null
           bun run build
+      - name: Validate the site, evidence and publication workflow
+        run: bun run test:book
+      - name: Name this attempt's artifact
+        id: artifact
+        if: &publish >-
+          github.repository == 'rcarmo/tsuri' && github.ref == 'refs/heads/master' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        run: printf 'name=site-%s-%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Upload the Pages artifact
+        id: upload
+        if: *publish
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: book/site/
+          include-hidden-files: true # Keep .nojekyll in the hosted site and branch mirror.
+          retention-days: 30
+
+  deploy:
+    needs: build
+    if: *publish
+    concurrency:
+      group: tsuri-book-publication
+      queue: max # Keep pending jobs; a queued stale rerun must not replace a newer build.
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write # gh-pages mirror only
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      # No source checkout or source scripts in this job. Read the public master history in
+      # a bare repository. Compare first-parent inputs so an unrelated push does not block publication.
+      - name: Check that the build still represents master
+        id: freshness
+        shell: bash
+        run: |
+          set -euo pipefail
+          history="$RUNNER_TEMP/book-history.git"
+          git init --bare --quiet "$history"
+          git -C "$history" fetch --quiet --no-tags --filter=blob:none \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/master
+          mapfile -t watched <<< "${BOOK_PATHS%$'\n'}"
+          tip=$(git -C "$history" rev-parse --verify FETCH_HEAD)
+          latest=$(git -C "$history" log -1 --first-parent --full-history --diff-merges=first-parent --no-patch --format=%H "$tip" -- "${watched[@]}")
+          test -n "$latest"
+          if git -C "$history" merge-base --is-ancestor "$GITHUB_SHA" "$tip" &&
+             git -C "$history" merge-base --is-ancestor "$latest" "$GITHUB_SHA" &&
+             git -C "$history" diff --quiet "$GITHUB_SHA" "$tip" -- "${watched[@]}"; then
+            printf 'fresh=true\n' >> "$GITHUB_OUTPUT"
+          else
+            echo 'Skip publication: master has a newer book revision or no longer contains this build.'
+          fi
+      - name: Verify the artifact selected by deploy-pages
+        if: steps.freshness.outputs.fresh == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+          ARTIFACT_NAME: ${{ needs.build.outputs.artifact_name }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ && "$ARTIFACT_NAME" =~ ^site-${GITHUB_RUN_ID}-[1-9][0-9]*$ ]]
+          # deploy-pages takes a name and resolves it within this run. The job output carries the
+          # original upload's name and immutable ID even when only the failed deploy job is rerun.
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" -f name="$ARTIFACT_NAME" |
+            jq -e --arg id "$ARTIFACT_ID" --arg name "$ARTIFACT_NAME" \
+              '.total_count == 1 and (.artifacts[0] | (.id | tostring) == $id and .name == $name and .expired == false)' >/dev/null
+      - name: Read the GitHub Pages configuration
+        if: steps.freshness.outputs.fresh == 'true'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Deploy to GitHub Pages
+        id: pages
+        if: steps.freshness.outputs.fresh == 'true'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ needs.build.outputs.artifact_name }}
+      - name: Download the same artifact by ID
+        if: steps.freshness.outputs.fresh == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/book-artifact
+      - name: Unpack the branch mirror
+        if: steps.freshness.outputs.fresh == 'true'
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/book-mirror"
+          tar --extract --file "$RUNNER_TEMP/book-artifact/artifact.tar" \
+            --directory "$RUNNER_TEMP/book-mirror" --no-same-owner --no-same-permissions
+          test -f "$RUNNER_TEMP/book-mirror/.nojekyll"
+          test -f "$RUNNER_TEMP/book-mirror/index.html"
+          test -f "$RUNNER_TEMP/book-mirror/book/tsuri.pdf"
+      - name: Update the gh-pages branch mirror
+        if: steps.freshness.outputs.fresh == 'true'
+        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4
+        with:
+          github_token: ${{ github.token }}
+          publish_dir: ${{ runner.temp }}/book-mirror
+          publish_branch: gh-pages
+          full_commit_message: 'deploy: ${{ github.sha }}'

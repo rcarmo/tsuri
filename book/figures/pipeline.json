@@ -1,7 +1,7 @@
 {
  "id": "fig-tsuri-pipeline",
  "title": "The indexing pipeline",
- "description": "Documents stream in one at a time, unchanged pages skip work by fingerprint, changed pages are extracted and analysed, occurrences are sorted or merge-joined, collections are cut into trees, and one publication step makes the generation live.",
+ "description": "Documents stream through extraction before the fingerprint check. Unchanged pages skip analysis and fragment encoding. The writer sorts or merges occurrences, cuts trees, and publishes the generation.",
  "width": 960,
  "height": 560,
  "nodes": [
@@ -19,21 +19,8 @@
    "role": "value"
   },
   {
-   "id": "pl-fp",
-   "x": 260,
-   "y": 56,
-   "w": 204,
-   "h": 105,
-   "title": "Fingerprint check",
-   "lines": [
-    "against record cache",
-    "unchanged pages skip"
-   ],
-   "role": "control"
-  },
-  {
    "id": "pl-extract",
-   "x": 496,
+   "x": 260,
    "y": 56,
    "w": 204,
    "h": 105,
@@ -43,6 +30,19 @@
     "anchors, typed fields"
    ],
    "role": "code"
+  },
+  {
+   "id": "pl-fp",
+   "x": 496,
+   "y": 56,
+   "w": 204,
+   "h": 105,
+   "title": "Fingerprint check",
+   "lines": [
+    "against record cache",
+    "skip if unchanged"
+   ],
+   "role": "control"
   },
   {
    "id": "pl-analyse",
@@ -125,7 +125,7 @@
    ],
    "kind": "flow",
    "from": "pl-src",
-   "to": "pl-fp"
+   "to": "pl-extract"
   },
   {
    "id": "pl-e2",
@@ -140,13 +140,8 @@
     ]
    ],
    "kind": "flow",
-   "from": "pl-fp",
-   "to": "pl-extract",
-   "label": {
-    "x": 480,
-    "y": 48,
-    "text": "changed"
-   }
+   "from": "pl-extract",
+   "to": "pl-fp"
   },
   {
    "id": "pl-e3",
@@ -161,8 +156,13 @@
     ]
    ],
    "kind": "flow",
-   "from": "pl-extract",
-   "to": "pl-analyse"
+   "from": "pl-fp",
+   "to": "pl-analyse",
+   "label": {
+    "x": 716,
+    "y": 48,
+    "text": "changed"
+   }
   },
   {
    "id": "pl-e4",

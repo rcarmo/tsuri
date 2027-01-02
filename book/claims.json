@@ -21,8 +21,15 @@
    {
     "id": "agents",
     "lines": [
-     24,
-     33
+     36,
+     39
+    ]
+   },
+   {
+    "id": "architecture",
+    "lines": [
+     39,
+     39
     ]
    }
   ]
@@ -63,8 +70,15 @@
    {
     "id": "architecture",
     "lines": [
-     42,
+     45,
      45
+    ]
+   },
+   {
+    "id": "incremental",
+    "lines": [
+     27,
+     34
     ]
    }
   ]
@@ -75,10 +89,10 @@
   "text": "Crash recovery settles to the parent generation or the candidate, never a mixture.",
   "sources": [
    {
-    "id": "architecture",
+    "id": "incremental",
     "lines": [
-     42,
-     45
+     29,
+     34
     ]
    }
   ]
@@ -86,13 +100,20 @@
  {
   "id": "T7",
   "status": "source-stated",
-  "text": "Leaf boundaries are a pure function of the sorted key stream through content-defined cuts.",
+  "text": "Each item’s cut hash depends on the role, level and key, independent of offset. Cut decisions also use accumulated size and the next item’s size.",
   "sources": [
    {
-    "id": "readme",
+    "id": "chunker",
     "lines": [
-     14,
-     21
+     117,
+     169
+    ]
+   },
+   {
+    "id": "chunker",
+    "lines": [
+     171,
+     203
     ]
    }
   ]
@@ -105,8 +126,15 @@
    {
     "id": "architecture",
     "lines": [
-     39,
-     41
+     44,
+     44
+    ]
+   },
+   {
+    "id": "incremental",
+    "lines": [
+     20,
+     24
     ]
    }
   ]
@@ -119,8 +147,15 @@
    {
     "id": "architecture",
     "lines": [
-     29,
+     31,
      31
+    ]
+   },
+   {
+    "id": "index-layout",
+    "lines": [
+     11,
+     12
     ]
    }
   ]
@@ -128,13 +163,41 @@
  {
   "id": "T10",
   "status": "source-stated",
-  "text": "Chunked terms hold exact score summaries, so paged queries score from term leaves and open chunks only for winning hits.",
+  "text": "An eligible paged single-word clause with no prefix and one non-variant exact key scores chunked terms from summaries and opens posting chunks for returned documents.",
   "sources": [
    {
-    "id": "architecture",
+    "id": "matching-code",
     "lines": [
-     31,
-     33
+     260,
+     289
+    ]
+   },
+   {
+    "id": "matching-code",
+    "lines": [
+     454,
+     465
+    ]
+   },
+   {
+    "id": "query-code",
+    "lines": [
+     441,
+     482
+    ]
+   },
+   {
+    "id": "query-code",
+    "lines": [
+     483,
+     518
+    ]
+   },
+   {
+    "id": "query-code",
+    "lines": [
+     574,
+     593
     ]
    }
   ]
@@ -147,8 +210,8 @@
    {
     "id": "readme",
     "lines": [
-     80,
-     88
+     79,
+     85
     ]
    }
   ]
@@ -161,8 +224,8 @@
    {
     "id": "readme",
     "lines": [
-     80,
-     88
+     79,
+     85
     ]
    }
   ]
@@ -173,10 +236,10 @@
   "text": "Bootstrap trust anchors in the inline loader and chosen prefix; the client entry is digest-verified before import.",
   "sources": [
    {
-    "id": "architecture",
+    "id": "browser",
     "lines": [
-     27,
-     29
+     10,
+     13
     ]
    }
   ]
@@ -187,10 +250,10 @@
   "text": "Every supplied object is validated for digest, framing and schema before use.",
   "sources": [
    {
-    "id": "agents",
+    "id": "trust",
     "lines": [
-     29,
-     31
+     9,
+     13
     ]
    }
   ]
@@ -217,8 +280,15 @@
    {
     "id": "readme",
     "lines": [
-     16,
-     21
+     13,
+     17
+    ]
+   },
+   {
+    "id": "budgets",
+    "lines": [
+     9,
+     13
     ]
    }
   ]
@@ -226,13 +296,13 @@
  {
   "id": "T17",
   "status": "source-stated",
-  "text": "Incremental updates remain digest-identical to an uncached full rebuild.",
+  "text": "Incremental output must match an uncached full rebuild from the same live inputs.",
   "sources": [
    {
     "id": "agents",
     "lines": [
-     30,
-     32
+     39,
+     39
     ]
    }
   ]
@@ -245,8 +315,15 @@
    {
     "id": "agents",
     "lines": [
-     30,
-     32
+     39,
+     39
+    ]
+   },
+   {
+    "id": "deletion",
+    "lines": [
+     3,
+     13
     ]
    }
   ]
@@ -271,10 +348,24 @@
   "text": "Extraction produces display text, weighted tokens, anchors and typed fields from one page at a time.",
   "sources": [
    {
-    "id": "architecture",
+    "id": "extraction",
     "lines": [
-     37,
-     39
+     14,
+     16
+    ]
+   },
+   {
+    "id": "extraction",
+    "lines": [
+     22,
+     33
+    ]
+   },
+   {
+    "id": "cli-input",
+    "lines": [
+     140,
+     157
     ]
    }
   ]
@@ -285,10 +376,10 @@
   "text": "Author attributes exist in Tsuri and Pagefind spellings, so Pagefind markup indexes unchanged.",
   "sources": [
    {
-    "id": "readme",
+    "id": "extraction",
     "lines": [
      14,
-     18
+     16
     ]
    }
   ]
@@ -299,10 +390,10 @@
   "text": "Eleven Snowball stemmers, accent variants, compound parts and emoji terms share one position space per field.",
   "sources": [
    {
-    "id": "readme",
+    "id": "analysis",
     "lines": [
-     90,
-     96
+     9,
+     21
     ]
    }
   ]
@@ -313,10 +404,10 @@
   "text": "CJK characters emit positioned per-character tokens, making unspaced text searchable without a dictionary.",
   "sources": [
    {
-    "id": "readme",
+    "id": "analysis",
     "lines": [
-     92,
-     95
+     14,
+     19
     ]
    }
   ]
@@ -366,13 +457,13 @@
  {
   "id": "T27",
   "status": "observed",
-  "text": "Private state on R10k is 13.7 MiB, 9.0 percent of public index bytes.",
+  "text": "Private state on R10k is 13.68 MiB, 9.0 percent of public index bytes.",
   "sources": [
    {
     "id": "budgets",
     "lines": [
-     24,
-     30
+     23,
+     26
     ]
    }
   ]
@@ -380,13 +471,41 @@
  {
   "id": "T28",
   "status": "source-stated",
-  "text": "The record cache holds fingerprints and field keys; unchanged documents skip parsing, analysis and fragment encoding.",
+  "text": "The CLI parses and extracts input before fingerprinting. An unchanged fingerprint and URL skip term analysis and fragment encoding.",
   "sources": [
    {
-    "id": "architecture",
+    "id": "cli-input",
     "lines": [
-     37,
-     39
+     140,
+     157
+    ]
+   },
+   {
+    "id": "cli-input",
+    "lines": [
+     203,
+     228
+    ]
+   },
+   {
+    "id": "cli-input",
+    "lines": [
+     432,
+     463
+    ]
+   },
+   {
+    "id": "incremental",
+    "lines": [
+     11,
+     13
+    ]
+   },
+   {
+    "id": "incremental",
+    "lines": [
+     20,
+     23
     ]
    }
   ]
@@ -397,10 +516,10 @@
   "text": "A no-op update finishes in 0.82 seconds and writes zero bytes.",
   "sources": [
    {
-    "id": "readme",
+    "id": "budgets",
     "lines": [
-     82,
-     86
+     15,
+     19
     ]
    }
   ]
@@ -411,10 +530,10 @@
   "text": "Incremental merge dirties old and new keys of touched documents and splices clean parent leaves.",
   "sources": [
    {
-    "id": "architecture",
+    "id": "incremental",
     "lines": [
-     39,
-     41
+     20,
+     24
     ]
    }
   ]
@@ -425,10 +544,10 @@
   "text": "Garbage collection retains the newest generations and deletes unreferenced objects.",
   "sources": [
    {
-    "id": "architecture",
+    "id": "deletion",
     "lines": [
-     42,
-     45
+     8,
+     13
     ]
    }
   ]
@@ -439,10 +558,24 @@
   "text": "Clauses combine with AND, phrases require adjacency inside one field, and filters apply after matching.",
   "sources": [
    {
-    "id": "readme",
+    "id": "query",
     "lines": [
-     20,
-     26
+     24,
+     27
+    ]
+   },
+   {
+    "id": "query",
+    "lines": [
+     41,
+     42
+    ]
+   },
+   {
+    "id": "query",
+    "lines": [
+     89,
+     94
     ]
    }
   ]
@@ -455,7 +588,7 @@
    {
     "id": "compact",
     "lines": [
-     3,
+     5,
      8
     ]
    }
@@ -467,10 +600,17 @@
   "text": "Ranking is per-field BM25 summed over clauses, with occurrence weights acting as term frequency.",
   "sources": [
    {
-    "id": "readme",
+    "id": "trees",
     "lines": [
-     94,
-     96
+     21,
+     24
+    ]
+   },
+   {
+    "id": "ranking",
+    "lines": [
+     273,
+     292
     ]
    }
   ]
@@ -483,8 +623,22 @@
    {
     "id": "architecture",
     "lines": [
-     49,
-     51
+     51,
+     52
+    ]
+   },
+   {
+    "id": "matching-code",
+    "lines": [
+     460,
+     469
+    ]
+   },
+   {
+    "id": "matching-code",
+    "lines": [
+     625,
+     658
     ]
    }
   ]
@@ -492,13 +646,27 @@
  {
   "id": "T36",
   "status": "source-stated",
-  "text": "Prefix modes include explicit asterisks, trailing word, automatic fallback and every word.",
+  "text": "Under auto prefix mode, an eligible trailing unterminated word expands immediately. Other eligible words expand only if exact matching finds no document across all fields of the profile.",
   "sources": [
    {
-    "id": "readme",
+    "id": "syntax-code",
     "lines": [
-     94,
-     96
+     78,
+     98
+    ]
+   },
+   {
+    "id": "syntax-code",
+    "lines": [
+     109,
+     142
+    ]
+   },
+   {
+    "id": "query-code",
+    "lines": [
+     402,
+     438
     ]
    }
   ]
@@ -518,8 +686,8 @@
    {
     "id": "browser-runtime",
     "lines": [
-     20,
-     22
+     12,
+     14
     ]
    }
   ]
@@ -558,10 +726,17 @@
   "text": "The worker fetches only the head and digest-shaped object paths, with per-need byte limits.",
   "sources": [
    {
-    "id": "browser-runtime",
+    "id": "trust",
     "lines": [
-     18,
-     22
+     9,
+     13
+    ]
+   },
+   {
+    "id": "browser",
+    "lines": [
+     12,
+     13
     ]
    }
   ]
@@ -588,8 +763,8 @@
    {
     "id": "browser-runtime",
     "lines": [
-     26,
-     28
+     20,
+     20
     ]
    }
   ]
@@ -602,8 +777,22 @@
    {
     "id": "readme",
     "lines": [
-     80,
-     88
+     79,
+     86
+    ]
+   },
+   {
+    "id": "query",
+    "lines": [
+     24,
+     27
+    ]
+   },
+   {
+    "id": "query",
+    "lines": [
+     41,
+     42
     ]
    }
   ]
@@ -616,22 +805,43 @@
    {
     "id": "browser-perf",
     "lines": [
-     9,
-     13
+     30,
+     35
     ]
    }
   ]
  },
  {
   "id": "T45",
-  "status": "observed",
-  "text": "The deep check rebuilds without clean-leaf reuse and compares byte identity, proving canonical assembly.",
+  "status": "source-stated",
+  "text": "The deep check rebuilds trees from cached records and the live terms tree without leaf reuse and compares the rebuilt bytes. With source inputs, it checks document counts, URLs and fingerprints against the record cache.",
   "sources": [
    {
-    "id": "architecture",
+    "id": "build-deep",
     "lines": [
-     39,
-     41
+     60,
+     98
+    ]
+   },
+   {
+    "id": "build-deep",
+    "lines": [
+     113,
+     158
+    ]
+   },
+   {
+    "id": "cli-deep",
+    "lines": [
+     10,
+     22
+    ]
+   },
+   {
+    "id": "cli-deep",
+    "lines": [
+     25,
+     63
     ]
    }
   ]
@@ -653,13 +863,20 @@
  {
   "id": "T47",
   "status": "source-stated",
-  "text": "Storage, transfer and browser ceilings are ratified budgets with measured values recorded beside them.",
+  "text": "The documented R10k transfer targets vary by query class. The SC-072 gate enforces at most 7 dependent stages, 45 cold requests and 700 KiB for each class, plus zero warm requests and bytes.",
   "sources": [
    {
     "id": "budgets",
     "lines": [
-     24,
-     51
+     30,
+     42
+    ]
+   },
+   {
+    "id": "r10k-gate",
+    "lines": [
+     122,
+     128
     ]
    }
   ]
@@ -667,15 +884,8 @@
  {
   "id": "T48",
   "status": "observed",
-  "text": "Browser query latency on R10k with ten snippets measures 308 to 508 milliseconds cold and 7 to 49 milliseconds warm in Chromium loopback.",
+  "text": "R10k browser query latency with up to ten snippets measures 308 to 508 milliseconds cold and 7.4 to 48.7 milliseconds warm in Chromium on loopback.",
   "sources": [
-   {
-    "id": "readme",
-    "lines": [
-     86,
-     89
-    ]
-   },
    {
     "id": "browser-runtime",
     "lines": [
@@ -707,15 +917,15 @@
    {
     "id": "architecture",
     "lines": [
-     27,
+     29,
      29
     ]
    },
    {
     "id": "browser-perf",
     "lines": [
-     51,
-     52
+     48,
+     50
     ]
    }
   ]
@@ -756,8 +966,8 @@
    {
     "id": "browser-runtime",
     "lines": [
-     28,
-     32
+     20,
+     24
     ]
    }
   ]
@@ -784,8 +994,8 @@
    {
     "id": "browser-perf",
     "lines": [
-     11,
-     13
+     30,
+     35
     ]
    }
   ]
@@ -793,13 +1003,20 @@
  {
   "id": "T56",
   "status": "observed",
-  "text": "Pagefind initialises faster through a lazy stub and fetches ten cold snippets in one wave against two.",
+  "text": "Pagefind initialises its lazy stub faster and fetches cold snippets in one wave. On the R1k WAN it retrieves snippets faster on five of six classes; the common-word class takes 246.8 ms in Pagefind and 177.1 ms in Tsuri.",
   "sources": [
    {
     "id": "browser-perf",
     "lines": [
-     11,
-     13
+     28,
+     35
+    ]
+   },
+   {
+    "id": "browser-perf",
+    "lines": [
+     39,
+     51
     ]
    }
   ]
@@ -814,6 +1031,608 @@
     "lines": [
      9,
      11
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T58",
+  "status": "observed",
+  "text": "Pagefind peaked at 806.0 MiB on R1k against 106.6 MiB for Tsuri, and R5k builds in a measured 73.5 seconds at 79.4 MiB.",
+  "sources": [
+   {
+    "id": "browser-perf",
+    "lines": [
+     15,
+     18
+    ]
+   },
+   {
+    "id": "budgets",
+    "lines": [
+     9,
+     17
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T59",
+  "status": "source-stated",
+  "text": "The CLI separates prepare from publish, verifies and exports the live closure, and prints one JSON object per command. With source inputs, a deep check compares counts, URLs and fingerprints against the record cache without deriving postings from source tokens.",
+  "sources": [
+   {
+    "id": "cli",
+    "lines": [
+     7,
+     13
+    ]
+   },
+   {
+    "id": "cli",
+    "lines": [
+     15,
+     17
+    ]
+   },
+   {
+    "id": "cli-deep",
+    "lines": [
+     10,
+     16
+    ]
+   },
+   {
+    "id": "cli-deep",
+    "lines": [
+     25,
+     63
+    ]
+   },
+   {
+    "id": "build-deep",
+    "lines": [
+     113,
+     158
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T60",
+  "status": "source-stated",
+  "text": "Extraction caps input at 8 MiB, resolves content roots past excluded subtrees, and lets the Tsuri attribute spelling win over the Pagefind spelling.",
+  "sources": [
+   {
+    "id": "extraction",
+    "lines": [
+     16,
+     33
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T61",
+  "status": "source-stated",
+  "text": "Weight factors clamp to 0 to 10 with an unparseable fallback of 24, punctuation-only runs take no position, and sort numbers follow a strict decimal grammar.",
+  "sources": [
+   {
+    "id": "extraction",
+    "lines": [
+     26,
+     29
+    ]
+   },
+   {
+    "id": "extraction",
+    "lines": [
+     33,
+     35
+    ]
+   },
+   {
+    "id": "extraction",
+    "lines": [
+     44,
+     48
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T62",
+  "status": "source-stated",
+  "text": "Language profiles derive keys by profile: English folds then stems, Portuguese restores endings, other stemmed profiles emit variant keys, unknown folds final sigma.",
+  "sources": [
+   {
+    "id": "analysis",
+    "lines": [
+     5,
+     15
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T63",
+  "status": "source-stated",
+  "text": "Body, title and metadata fields hold independent positions in one shared terms tree keyed by retrieval key plus field index.",
+  "sources": [
+   {
+    "id": "fields",
+    "lines": [
+     3,
+     7
+    ]
+   },
+   {
+    "id": "analysis",
+    "lines": [
+     17,
+     22
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T64",
+  "status": "source-stated",
+  "text": "Records cap at 8 MiB stored and 16 MiB decoded, and decoding validates descriptor, limits, digest, framing, envelope and schema in fixed order.",
+  "sources": [
+   {
+    "id": "format",
+    "lines": [
+     5,
+     10
+    ]
+   },
+   {
+    "id": "budgets",
+    "lines": [
+     21,
+     28
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T65",
+  "status": "observed",
+  "text": "Ten object kinds span six tree roles; profile indexes measure 54.1 KiB English and 23.4 KiB Portuguese on R10k, page leaves 3.0 KiB at the median.",
+  "sources": [
+   {
+    "id": "format",
+    "lines": [
+     11,
+     26
+    ]
+   },
+   {
+    "id": "index-layout",
+    "lines": [
+     9,
+     12
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T66",
+  "status": "source-stated",
+  "text": "The CDC hash covers domain, role, level and canonical CBOR key. The probabilistic cut starts at the minimum size and uses an item-size threshold; the maximum-size lookahead or the end of the stream can force an earlier cut.",
+  "sources": [
+   {
+    "id": "chunker",
+    "lines": [
+     117,
+     169
+    ]
+   },
+   {
+    "id": "chunker",
+    "lines": [
+     171,
+     203
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T67",
+  "status": "source-stated",
+  "text": "Private state holds pointer, registry, record cache, candidate files, staging and journal, and quarantined identifiers expire by release revision.",
+  "sources": [
+   {
+    "id": "incremental",
+    "lines": [
+     5,
+     18
+    ]
+   },
+   {
+    "id": "deletion",
+    "lines": [
+     3,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T68",
+  "status": "source-stated",
+  "text": "Scans reject symlinks and abort on unreadable entries before mutation, and a second sort type for a live field fails the update building nothing.",
+  "sources": [
+   {
+    "id": "cli",
+    "lines": [
+     23,
+     26
+    ]
+   },
+   {
+    "id": "query",
+    "lines": [
+     78,
+     85
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T69",
+  "status": "source-stated",
+  "text": "Journal states prepared, objects-written and head-replaced settle by head tag, and garbage collection keeps at least one generation plus pinned manifests.",
+  "sources": [
+   {
+    "id": "incremental",
+    "lines": [
+     27,
+     34
+    ]
+   },
+   {
+    "id": "deletion",
+    "lines": [
+     8,
+     13
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T70",
+  "status": "source-stated",
+  "text": "Query parsing toggles phrase mode on quotes, drops termless words, and intersects identifiers before allocating per-document storage.",
+  "sources": [
+   {
+    "id": "syntax-code",
+    "lines": [
+     102,
+     133
+    ]
+   },
+   {
+    "id": "query",
+    "lines": [
+     5,
+     18
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T71",
+  "status": "source-stated",
+  "text": "Negation alone selects nothing. Facets count all filtered matches, including zero counts. Missing and equal sort values tie by profile request order, canonical URL rank and document ID; unknown sort fields put every match in that tie.",
+  "sources": [
+   {
+    "id": "selection-code",
+    "lines": [
+     198,
+     251
+    ]
+   },
+   {
+    "id": "selection-code",
+    "lines": [
+     259,
+     284
+    ]
+   },
+   {
+    "id": "selection-code",
+    "lines": [
+     432,
+     447
+    ]
+   },
+   {
+    "id": "query",
+    "lines": [
+     89,
+     94
+    ]
+   },
+   {
+    "id": "ranking",
+    "lines": [
+     24,
+     32
+    ]
+   },
+   {
+    "id": "multi-code",
+    "lines": [
+     285,
+     320
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T72",
+  "status": "source-stated",
+  "text": "Ranking uses log1p inverse document frequency with K1 1.2 and B 0.75, and page limits run 1 to 1000 with 0 meaning 20.",
+  "sources": [
+   {
+    "id": "ranking",
+    "lines": [
+     12,
+     12
+    ]
+   },
+   {
+    "id": "ranking",
+    "lines": [
+     273,
+     292
+    ]
+   },
+   {
+    "id": "query",
+    "lines": [
+     120,
+     122
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T73",
+  "status": "source-stated",
+  "text": "Compound parts cannot satisfy two phrase words, asterisks inside phrases do nothing, and prefix matching includes inverse proper-prefix keys.",
+  "sources": [
+   {
+    "id": "query",
+    "lines": [
+     22,
+     42
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T74",
+  "status": "source-stated",
+  "text": "The first single-profile matcher wave may prefetch level-one FilterLeafs. SortLeaf routing waits for selection. Sibling prefetch caps at 15 extra leaves per single-profile route and 7 per multi-profile route.",
+  "sources": [
+   {
+    "id": "query-code",
+    "lines": [
+     362,
+     399
+    ]
+   },
+   {
+    "id": "query-code",
+    "lines": [
+     670,
+     700
+    ]
+   },
+   {
+    "id": "multi-code",
+    "lines": [
+     180,
+     190
+    ]
+   },
+   {
+    "id": "selection-code",
+    "lines": [
+     432,
+     447
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T75",
+  "status": "source-stated",
+  "text": "The default decoded-object LRU is 32 MiB and charges 512 bytes plus digest length per object in addition to the record. An abort discards pending entries without restoring earlier resident evictions.",
+  "sources": [
+   {
+    "id": "objects",
+    "lines": [
+     1,
+     16
+    ]
+   },
+   {
+    "id": "objects",
+    "lines": [
+     104,
+     134
+    ]
+   },
+   {
+    "id": "objects",
+    "lines": [
+     166,
+     195
+    ]
+   },
+   {
+    "id": "objects",
+    "lines": [
+     227,
+     235
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T76",
+  "status": "observed",
+  "text": "Recorded R1k wave shapes run from bootstrap [1, 6] plus search [1] single-term to [2, 1, 3] filtered and sorted on the simulated wide-area link.",
+  "sources": [
+   {
+    "id": "browser-perf",
+    "lines": [
+     24,
+     35
+    ]
+   },
+   {
+    "id": "budgets",
+    "lines": [
+     30,
+     42
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T77",
+  "status": "source-stated",
+  "text": "Excerpts pick the earliest 30-token window by summed distinct-position weight, highlight emoji spans whole, and reject invalid weights.",
+  "sources": [
+   {
+    "id": "query",
+    "lines": [
+     57,
+     69
+    ]
+   },
+   {
+    "id": "query",
+    "lines": [
+     150,
+     160
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T78",
+  "status": "source-stated",
+  "text": "Bootstrap caps at 4096 bytes, imports the verified entry from a blob URL, and local fetchers and publication reject symlinks and overlapping trees.",
+  "sources": [
+   {
+    "id": "browser",
+    "lines": [
+     5,
+     14
+    ]
+   },
+   {
+    "id": "trust",
+    "lines": [
+     11,
+     17
+    ]
+   },
+   {
+    "id": "fs-trust",
+    "lines": [
+     5,
+     11
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T79",
+  "status": "observed",
+  "text": "The bundle splits 351.3 KiB core, 4.8 KiB entry, 4.5 KiB worker and 1.5 KiB shim, importing only synchronous WASI functions with zero poll_oneoff.",
+  "sources": [
+   {
+    "id": "browser-runtime",
+    "lines": [
+     9,
+     20
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T80",
+  "status": "observed",
+  "text": "R10k cold classes span 4 phrase hits to 7,062 common-word hits, with Firefox at 449 to 700 milliseconds and WebKit at 300 to 626.",
+  "sources": [
+   {
+    "id": "browser-runtime",
+    "lines": [
+     22,
+     39
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T81",
+  "status": "observed",
+  "text": "R1k comparison method: 70 percent English, fresh context per cold query, 15 warm iterations, warm phrase medians 29.5, 33 and 26 milliseconds by engine.",
+  "sources": [
+   {
+    "id": "browser-perf",
+    "lines": [
+     15,
+     22
+    ]
+   },
+   {
+    "id": "browser-perf",
+    "lines": [
+     30,
+     35
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T82",
+  "status": "inferred",
+  "text": "Derived per-object write sizes are about 14.1 KB for a typo edit and 12.4 KB for a three-word insert, so the insert writes more objects at similar size.",
+  "sources": [
+   {
+    "id": "readme",
+    "lines": [
+     83,
+     86
+    ]
+   }
+  ]
+ },
+ {
+  "id": "T83",
+  "status": "observed",
+  "text": "R5k and R10k build and update measurements use two cores in a 1 GiB cgroup. Separate limits apply to storage, browser transfer and the browser runtime.",
+  "sources": [
+   {
+    "id": "budgets",
+    "lines": [
+     7,
+     28
+    ]
+   },
+   {
+    "id": "budgets",
+    "lines": [
+     30,
+     51
     ]
    }
   ]

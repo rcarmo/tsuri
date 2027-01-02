@@ -1,7 +1,7 @@
 {
  "extends": "catalog",
  "name": "Tsuri",
- "_note": "Adapted from the glenda-roam book theme (Plan 9 acme palette) for the Tsuri architecture book; colours are theme tokens only.",
+ "_note": "Go blue accents, slate chrome and white reading paper.",
  "brand": {
   "mark": "image",
   "image": "assets/icons/tsuri-icon.png"
@@ -9,167 +9,169 @@
  "palette": {
   "light": {
    "tileBg": "#ffffff",
-   "frame": "#8888cc",
-   "wire": "#000000",
-   "coral": "#aa0000",
-   "blue": "#005dbb",
-   "yellow": "#99994c",
-   "cyan": "#008888",
-   "green": "#448844",
-   "violet": "#8888cc",
-   "claw": "#cc3333"
+   "frame": "#68798a",
+   "wire": "#405467",
+   "coral": "#006d8a",
+   "blue": "#00add8",
+   "yellow": "#14776d",
+   "cyan": "#007784",
+   "green": "#266354",
+   "violet": "#516377",
+   "claw": "#a0372d"
   },
   "dark": {
-   "tileBg": "#1a1a33",
-   "frame": "#555599",
-   "wire": "#eaffff",
-   "coral": "#ff7777",
-   "blue": "#4993dd",
-   "yellow": "#eeee9e",
-   "cyan": "#55aaaa",
-   "green": "#88cc88",
-   "violet": "#aaaaee",
-   "claw": "#ff6666"
+   "tileBg": "#111c2d",
+   "frame": "#8299ae",
+   "wire": "#c7d7e4",
+   "coral": "#84ddf2",
+   "blue": "#00add8",
+   "yellow": "#78d9c9",
+   "cyan": "#7cdae4",
+   "green": "#9ee0cb",
+   "violet": "#b8c8d8",
+   "claw": "#ffb4a9"
   },
   "surface": {
    "bg": "#ffffff",
-   "surface": "#eaffff",
+   "surface": "#f3f7fa",
    "card": "#ffffff",
-   "border": "#c8c8e8",
-   "borderStrong": "#8888cc",
-   "fg": "#000000",
-   "muted": "#4a4a4a",
-   "subtle": "#5e5e5e",
-   "linkRule": "#8888cc",
-   "linkHover": "#005dbb",
+   "border": "#ccd8e2",
+   "borderStrong": "#73859a",
+   "fg": "#171d24",
+   "muted": "#405367",
+   "subtle": "#4c6173",
+   "linkRule": "#006d8a",
+   "linkHover": "#004f66",
    "peleNode": "#ffffff",
-   "peleCluster": "#eaffff"
+   "peleCluster": "#eef7fa"
   },
   "darkSurface": {
-   "bg": "#0e0e1c",
-   "surface": "#16162a",
-   "card": "#1b1b31",
-   "border": "#33335a",
-   "borderStrong": "#8888cc",
-   "fg": "#f0f0f0",
-   "muted": "#dcdcc4",
-   "subtle": "#babaa2",
-   "linkRule": "#5555aa",
-   "linkHover": "#aaffff"
+   "bg": "#0b1220",
+   "surface": "#111c2d",
+   "card": "#172438",
+   "border": "#32455c",
+   "borderStrong": "#8299ae",
+   "fg": "#edf5fa",
+   "muted": "#c7d7e4",
+   "subtle": "#a8bece",
+   "linkRule": "#8cdff2",
+   "linkHover": "#b7efff"
   },
   "badge": {
-   "coral": "#aa0000",
-   "blue": "#005dbb",
-   "yellow": "#66662a",
-   "cyan": "#006b6b",
-   "green": "#336633",
-   "violet": "#4d4d99",
-   "claw": "#aa0000"
+   "coral": "#a0372d",
+   "blue": "#006d8a",
+   "yellow": "#795325",
+   "cyan": "#007680",
+   "green": "#266354",
+   "violet": "#516377",
+   "claw": "#a0372d"
   },
   "tint": {
-   "neutral": "#eaffff",
-   "blue": "#e4eefa",
-   "cyan": "#eaffff",
-   "violet": "#eeeefa",
-   "yellow": "#f6f6dc",
-   "green": "#e4f6e4",
-   "coral": "#ffe8e8"
+   "neutral": "#f3f7fa",
+   "blue": "#e6f4fb",
+   "cyan": "#e7f7fa",
+   "violet": "#eef2f6",
+   "yellow": "#fbf4e7",
+   "green": "#e8f5ee",
+   "coral": "#fbeeea"
   }
  },
  "logo": {
   "light": {
-   "coral": "#aa0000",
-   "blue": "#005dbb",
-   "yellow": "#99994c"
+   "coral": "#006d8a",
+   "blue": "#00add8",
+   "yellow": "#14776d"
   },
   "dark": {
-   "coral": "#ff7777",
-   "blue": "#4993dd",
-   "yellow": "#eeee9e"
+   "coral": "#84ddf2",
+   "blue": "#00add8",
+   "yellow": "#78d9c9"
   },
   "badge": {
-   "coral": "#aa0000",
-   "blue": "#005dbb",
-   "yellow": "#66662a"
+   "coral": "#006d8a",
+   "blue": "#006d8a",
+   "yellow": "#14776d"
   }
  },
  "plate": {
-  "bg": "#ffffea",
-  "surface": "#eaffff",
+  "bg": "#ffffff",
+  "surface": "#f3f7fa",
   "card": "#ffffff",
-  "border": "#8888cc",
-  "borderStrong": "#8888cc",
-  "fg": "#000000",
-  "muted": "#333333",
-  "subtle": "#4a4a4a",
-  "linkRule": "#8888cc",
-  "linkHover": "#005dbb"
+  "border": "#ccd8e2",
+  "borderStrong": "#73859a",
+  "fg": "#171d24",
+  "muted": "#405367",
+  "subtle": "#4c6173",
+  "linkRule": "#006d8a",
+  "linkHover": "#004f66"
  },
  "plateHues": {
-  "tileBg": "#eaffff",
-  "frame": "#8888cc",
-  "wire": "#000000",
-  "coral": "#aa0000",
-  "blue": "#005dbb",
-  "yellow": "#7a7a3a",
-  "cyan": "#008888",
-  "green": "#3a773a",
-  "violet": "#6666aa",
-  "claw": "#cc3333"
+  "tileBg": "#ffffff",
+  "frame": "#68798a",
+  "wire": "#405467",
+  "coral": "#006d8a",
+  "blue": "#006d8a",
+  "yellow": "#516377",
+  "cyan": "#007784",
+  "green": "#266354",
+  "violet": "#516377",
+  "claw": "#a0372d"
  },
  "plateLogo": {
-  "coral": "#aa0000",
-  "blue": "#005dbb",
-  "yellow": "#99994c"
+  "coral": "#006d8a",
+  "blue": "#00add8",
+  "yellow": "#14776d"
  },
  "art": {
-  "coverGrid": "#eeeeee",
-  "coverGridMajor": "#e0e0e0",
-  "coverBox": "#8888cc",
-  "coverSkeleton": "#c8c8e8",
+  "coverGrid": "#e8f1f5",
+  "coverGridMajor": "#dce9ef",
+  "coverBox": "#73859a",
+  "coverSkeleton": "#ccd8e2",
   "nodeFill": "#ffffff",
-  "quietCell": "#eeeeee",
-  "partRule": "#c8c8e8",
-  "vignetteBox": "#8888cc",
+  "quietCell": "#eef3f6",
+  "partRule": "#ccd8e2",
+  "vignetteBox": "#73859a",
   "vignetteFill": "#ffffff",
-  "vignetteSkel": "#c8c8e8",
-  "vignetteWire": "#55557a"
+  "vignetteSkel": "#ccd8e2",
+  "vignetteWire": "#516377"
  },
  "cover": {
-  "subtitle": "#222222",
-  "codeBg": "#eaffff",
-  "chipRule": "#c8c8e8"
+  "subtitle": "#405367",
+  "codeBg": "#f3f7fa",
+  "chipRule": "#ccd8e2"
  },
  "darkMode": {
-  "accent": "#4993dd",
-  "logoCoral": "#ff7777",
-  "logoBlue": "#4993dd",
-  "tintCoral": "#331a1a",
-  "tintBlue": "#16223a",
-  "tintYellow": "#2e2e16",
-  "secCoral": "#ff7777",
-  "secGreen": "#88cc88",
-  "secBlue": "#4993dd",
-  "tocNumInk": "#fff",
-  "tocNumPaper": "#000",
-  "backdrop": "rgb(14 14 28 / 82%)"
+  "accent": "#8cdff2",
+  "logoCoral": "#84ddf2",
+  "logoBlue": "#00add8",
+  "tintCoral": "#472721",
+  "tintBlue": "#132c42",
+  "tintYellow": "#372a19",
+  "secCoral": "#ffb4a9",
+  "secGreen": "#9ee0cb",
+  "secBlue": "#8cdff2",
+  "tocNumInk": "#edf5fa",
+  "tocNumPaper": "#111c2d",
+  "backdrop": "rgb(11 18 32 / 82%)"
  },
  "scene": {
   "barTrack": "#ffffff",
-  "barTrackStroke": "#c8c8e8",
+  "barTrackStroke": "#ccd8e2",
   "dark": {
-   "blue": "#4993dd",
-   "cyan": "#55aaaa",
-   "violet": "#aaaaee",
-   "yellow": "#eeee9e",
-   "green": "#88cc88",
-   "coral": "#ff7777",
-   "tint-blue": "#16223a",
-   "tint-cyan": "#142a2a",
-   "tint-violet": "#22223a",
-   "tint-yellow": "#2e2e16",
-   "tint-green": "#162a16",
-   "tint-coral": "#331a1a"
+   "blue": "#8cdff2",
+   "cyan": "#7cdae4",
+   "violet": "#b8c8d8",
+   "yellow": "#f8cf9b",
+   "green": "#9ee0cb",
+   "coral": "#ffb4a9",
+   "tint-blue": "#132c42",
+   "tint-cyan": "#142f37",
+   "tint-violet": "#263348",
+   "tint-yellow": "#372a19",
+   "tint-green": "#1a302b",
+   "tint-coral": "#472721"
   }
- }
+ },
+ "fixedPaper": true,
+ "brandAccent": "#00ADD8"
 }
