@@ -24,7 +24,7 @@ body {
 }
 
 a {
-  color: inherit;
+  color: var(--link-rule);
   text-decoration: underline;
   text-decoration-color: var(--link-rule);
   text-decoration-thickness: 1px;
@@ -63,6 +63,7 @@ pre {
 /* Full-bleed header & footer bars */
 .topbar {
   width: 100%;
+  border-top: 3px solid var(--brand-accent);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
 }
@@ -77,6 +78,7 @@ pre {
   justify-content: space-between;
 }
 .brand-link {
+  color: var(--fg);
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
@@ -299,3 +301,7 @@ main {
 .brand-link img { display: block; }
 .hero { margin-bottom: 1.5rem; }
 .table-wrap { overflow-x: auto; }
+
+:focus-visible { outline: 2px solid var(--link-hover); outline-offset: 3px; }
+.prose.reading-paper { display: flow-root; padding-block: 1.4rem; }
+.reading-paper img { color-scheme: only light; }

@@ -1,12 +1,6 @@
 {
- "generated": "scripts/autolayout.ts",
- "fingerprint": "afb7b04de4a24f039dd1be6566d2b373ccbd5476d4d6d0a62a7bc83b6d23c717",
- "score": 104.2,
- "pages": 25,
- "sparse": [],
- "short": [
-  23
- ],
- "figures": {},
+ "figures": {
+  "fig-publication-journal": { "after": 2 }
+ },
  "sections": {}
 }

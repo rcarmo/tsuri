@@ -20,6 +20,7 @@ function loadTheme(name: string, seen: string[] = []): any {
 	return parent ? deepMerge(loadTheme(parent, [...seen, name]), own) : own;
 }
 export const THEME = loadTheme(THEME_NAME);
+export const FIXED_PAPER = THEME.fixedPaper === true;
 
 type Hues = Record<
 	"tileBg" | "frame" | "wire" | "coral" | "blue" | "yellow" | "cyan" | "green" | "violet" | "claw",
@@ -833,7 +834,7 @@ function sceneStyle(): string {
 		`${S} [fill="${light}"]{fill:var(--pmw-d-${name})}`,
 		`${S} [stroke="${light}"]{stroke:var(--pmw-d-${name})}`,
 	]).join("");
-	return `<style>${S}{${vars(1)};fill:var(--pmw-d-fg);font-family:'Niphra Sans','Helvetica Neue',Arial,sans-serif;font-kerning:normal;font-variant-ligatures:common-ligatures contextual;font-variant-numeric:lining-nums proportional-nums;text-rendering:geometricPrecision}${S} text[font-family*="Niphra Mono"]{font-variant-ligatures:none;font-variant-numeric:lining-nums tabular-nums}${S} text[font-family*="Niphra Serif"]{font-weight:400}${S} [data-kind=node]>rect:first-child{stroke-width:1.2px}${S} [data-kind=panel]>rect{stroke-width:1px}${S} [data-kind=cell]>rect{stroke-width:1px}${S} [data-kind=edge]>path:first-child{stroke-width:1.7px;stroke-linecap:round;stroke-linejoin:round}${S} [data-kind=arrowhead]{stroke-linejoin:round}${paint}@media screen and (prefers-color-scheme:dark){${S}{${vars(2)}}}</style>`;
+	return `<style>${S}{${vars(1)};fill:var(--pmw-d-fg);font-family:'Niphra Sans','Helvetica Neue',Arial,sans-serif;font-kerning:normal;font-variant-ligatures:common-ligatures contextual;font-variant-numeric:lining-nums proportional-nums;text-rendering:geometricPrecision}${S} text[font-family*="Niphra Mono"]{font-variant-ligatures:none;font-variant-numeric:lining-nums tabular-nums}${S} text[font-family*="Niphra Serif"]{font-weight:400}${S} [data-kind=node]>rect:first-child{stroke-width:1.2px}${S} [data-kind=panel]>rect{stroke-width:1px}${S} [data-kind=cell]>rect{stroke-width:1px}${S} [data-kind=edge]>path:first-child{stroke-width:1.7px;stroke-linecap:round;stroke-linejoin:round}${S} [data-kind=arrowhead]{stroke-linejoin:round}${paint}${FIXED_PAPER ? "" : `@media screen and (prefers-color-scheme:dark){${S}{${vars(2)}}}`}</style>`;
 }
 
 /** Map `skills/technical-manual/scripts/diagram.ts` output to the `rcarmo/pi-roam-plugins` visual system. */
@@ -1002,6 +1003,7 @@ export async function stageBookGraphics(root: string, structure: Structure) {
 			await Bun.write(join(root, "diagrams", `edge-${side}-${variant}.svg`), renderPageEdgeSvg(side, variant));
 	}
 	for (const figure of structure.figures) {
+		if (!figure.src.endsWith(".json")) continue;
 		const scene: Scene = await Bun.file(join(root, figure.src)).json();
 		await Bun.write(
 			join(root, figureOutput(figure.src)),

@@ -2,7 +2,6 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { configureBookBrowserCache } from "./browser-cache.ts";
 import { buildBook } from "./build-book.ts";
 import { stageBookMarkup } from "./md2book.ts";
 import { readStructure } from "./structure.ts";
@@ -11,7 +10,7 @@ import { verifyBookCopy } from "./verify.ts";
 
 const ROOT = resolve(import.meta.dir, "../../..");
 export const BOOK_PDF = "tsuri.pdf";
-export const BOOK_PAGES = 38;
+export const BOOK_PAGES = 39;
 
 /** BOOK_PUBLISHED_AT accepts an ISO 8601 date-time with Z or a numeric UTC offset. */
 function bookPublicationLabel(value = process.env.BOOK_PUBLISHED_AT) {
@@ -29,16 +28,17 @@ function bookPublicationLabel(value = process.env.BOOK_PUBLISHED_AT) {
 /** All transient inputs and PDF checks run outside the canonical source tree. */
 export async function buildBookArtifacts() {
 	const publicationLabel = bookPublicationLabel();
-	const browserOptions = configureBookBrowserCache();
 	const stage = mkdtempSync(join(tmpdir(), "tsuri-book-"));
 	try {
-		cpSync(join(ROOT, "book"), stage, { recursive: true });
+		const source = join(ROOT, "book");
+		cpSync(source, stage, { recursive: true, filter: (path) => path !== join(source, "site") });
 		const memo = await Bun.file(join(stage, "memo.md")).text();
 		const structure = readStructure(memo);
 		const decorations = await stageBookGraphics(stage, structure);
 		await stageBookMarkup(stage, publicationLabel);
-		const result = await buildBook(join(stage, "manual.json"), browserOptions);
+		const result = await buildBook(join(stage, "manual.json"));
 		const { audit, pdfBytes, standaloneHtml, sourcesManifest } = result;
+		const sparse = audit.layout.pages.filter((page) => page.kind === "body" && page.density < 0.33);
 		verifyBookCopy(memo, sourcesManifest.claims, sourcesManifest.sources, standaloneHtml);
 		if (
 			!audit.passed ||
@@ -50,7 +50,7 @@ export async function buildBookArtifacts() {
 			String(audit.summaryPages) !== "2"
 		) {
 			throw new Error(
-				`Book pagination audit failed: ${JSON.stringify({ pages: audit.pages, summary: audit.summaryPages, errors: audit.errors, warnings: audit.warnings })}`,
+				`Book pagination audit failed: ${JSON.stringify({ pages: audit.pages, summary: audit.summaryPages, errors: audit.errors, warnings: [...audit.warnings, ...audit.layout.warnings] })}`,
 			);
 		}
 		if (
@@ -59,7 +59,6 @@ export async function buildBookArtifacts() {
 			audit.layout.fonts.some((f) => f.status !== "loaded")
 		)
 			throw new Error("Book font audit failed");
-		const sparse = audit.layout.pages.filter((page) => page.kind === "body" && page.density < 0.33);
 		if (sparse.length)
 			throw new Error(
 				`Sparse book pages: ${sparse.map((page) => `${page.page} (${page.density})`).join(", ")}; densities: ${audit.layout.pages.map((page) => `${page.page}:${page.kind}:${page.density}`).join(" ")}`,

@@ -6,8 +6,9 @@ import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path"
 import { parseHTML } from "linkedom";
 import type { Browser } from "playwright";
 import { finishPDF, inspectBook } from "./book-audit.ts";
-import type { BookBrowserOptions } from "./browser-cache.ts";
-import { restoreBookStyleCombinators } from "./html.ts";
+import { launchBookChromium } from "./browser-cache.ts";
+import { lightPaperSvgCss, restoreBookStyleCombinators } from "./html.ts";
+import { FIXED_PAPER } from "./theme.ts";
 
 export type Source = { id: string; path: string; sha256: string; origin: string; revision: string; label?: string };
 type Claim = {
@@ -115,7 +116,7 @@ function pointer(value: unknown, path: string) {
 	}
 	return value;
 }
-const zoom = `<style>@media screen{svg{cursor:zoom-in}body{max-width:960px;margin:auto;padding:24px}.part,.cover{padding:40px}.diagram-hint{font:14px sans-serif}}@media print{#book-zoom,.diagram-hint{display:none!important}}#book-zoom{width:94vw;max-width:none;height:90vh;background:#faf8f3;color:#161d27}#book-zoom::backdrop{background:#0e1826dd}#book-zoom .scroll{overflow:auto;height:calc(100% - 48px);touch-action:pan-x pan-y pinch-zoom}#book-zoom button{padding:8px 16px}#book-zoom svg{height:auto;max-width:none;cursor:default}</style><p class="diagram-hint">Select a diagram to enlarge it. Use +/− or touch zoom; Escape closes the view.</p><dialog id="book-zoom" aria-label="Enlarged diagram"><button data-zoom="close">Close</button><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button><div class="scroll"></div></dialog><script>(()=>{const d=document.getElementById('book-zoom'),s=d.querySelector('.scroll');let trigger;function open(svg){trigger=svg;const c=svg.cloneNode(true),ids=new Map;[c,...c.querySelectorAll('[id]')].forEach(e=>{if(e.id){ids.set(e.id,'zoom-'+e.id);e.id='zoom-'+e.id}});[c,...c.querySelectorAll('*')].forEach(e=>{for(const a of [...e.attributes]){let v=a.value.replace(/url\\(#([^)]*)\\)/g,(m,id)=>'url(#'+(ids.get(id)||id)+')');if((a.name==='href'||a.name==='xlink:href')&&v.startsWith('#'))v='#'+(ids.get(v.slice(1))||v.slice(1));if(a.name.startsWith('aria-'))v=v.split(' ').map(id=>ids.get(id)||id).join(' ');e.setAttribute(a.name,v)}});c.removeAttribute('tabindex');c.style.width=Math.max(960,innerWidth-100)+'px';s.replaceChildren(c);d.showModal()}document.querySelectorAll('svg').forEach(svg=>{svg.setAttribute('tabindex','0');svg.setAttribute('role','img');svg.setAttribute('aria-label',(svg.querySelector('title')?.textContent||'Diagram')+'. Select to enlarge');svg.addEventListener('click',()=>open(svg));svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(svg)}})});d.addEventListener('close',()=>trigger?.focus());d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.zoom==='close')d.close();else{const svg=s.querySelector('svg');if(svg)svg.style.width=Math.max(320,parseFloat(svg.style.width)*(b.dataset.zoom==='in'?1.25:.8))+'px'}}))})()</script>`;
+const zoom = `<style>@media screen{.drawing svg{cursor:zoom-in}body{max-width:960px;margin:auto;padding:24px}.part,.cover{padding:40px}.diagram-hint{font:14px sans-serif}}@media print{#book-zoom,.diagram-hint{display:none!important}}#book-zoom{width:94vw;max-width:none;height:90vh;background:var(--card);color:var(--ink)}#book-zoom .scroll{overflow:auto;height:calc(100% - 48px);touch-action:pan-x pan-y pinch-zoom}#book-zoom button{padding:8px 16px}#book-zoom svg{height:auto;max-width:none;cursor:default}</style><p class="diagram-hint">Select a diagram to enlarge it. Use +/− or touch zoom; Escape closes the view.</p><dialog id="book-zoom" aria-label="Enlarged diagram"><button data-zoom="close">Close</button><button data-zoom="in" aria-label="Zoom in">+</button><button data-zoom="out" aria-label="Zoom out">−</button><div class="scroll"></div></dialog><script>(()=>{const d=document.getElementById('book-zoom'),s=d.querySelector('.scroll');let trigger;function open(svg){trigger=svg;const c=svg.cloneNode(true),ids=new Map;[c,...c.querySelectorAll('[id]')].forEach(e=>{if(e.id){ids.set(e.id,'zoom-'+e.id);e.id='zoom-'+e.id}});[c,...c.querySelectorAll('*')].forEach(e=>{for(const a of [...e.attributes]){let v=a.value.replace(/url\\(#([^)]*)\\)/g,(m,id)=>'url(#'+(ids.get(id)||id)+')');if((a.name==='href'||a.name==='xlink:href')&&v.startsWith('#'))v='#'+(ids.get(v.slice(1))||v.slice(1));if(a.name.startsWith('aria-'))v=v.split(' ').map(id=>ids.get(id)||id).join(' ');e.setAttribute(a.name,v)}});c.removeAttribute('tabindex');c.style.width=Math.max(960,innerWidth-100)+'px';s.replaceChildren(c);d.showModal()}document.querySelectorAll('.drawing svg').forEach(svg=>{svg.setAttribute('tabindex','0');svg.setAttribute('role','img');svg.setAttribute('aria-label',(svg.querySelector('title')?.textContent||'Diagram')+'. Select to enlarge');svg.addEventListener('click',()=>open(svg));svg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open(svg)}})});d.addEventListener('close',()=>trigger?.focus());d.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.zoom==='close')d.close();else{const svg=s.querySelector('svg');if(svg)svg.style.width=Math.max(320,parseFloat(svg.style.width)*(b.dataset.zoom==='in'?1.25:.8))+'px'}}))})()</script>`;
 const layout = `@page{size:Letter;margin:54pt 58pt 48pt;@top-left{content:string(section);font-size:7pt}@bottom-right{content:counter(page);font-size:8pt}}body{font-size:10pt;line-height:1.5;color:#161d27;background:var(--paper,#faf8f3)}body[data-theme=warm]{--paper:#faf8f3;--accent:#8a5a18}body[data-theme=cool]{--paper:#f5f8fb;--accent:#2a5f88}.cover,.part{break-before:page;break-after:page}.part{background:#0e1826;color:#eef1f6;padding:24pt}.sec{break-before:page}.sec-open{break-inside:avoid}.sec[data-layout-break]{break-before:page}[data-running]{string-set:section attr(data-running)}h1,h2,h3{break-after:avoid}figure,.fig{break-inside:avoid;margin:16pt 0}svg,img{max-width:100%;height:auto}figcaption,.sources{font-size:8.5pt}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:8pt}thead{display:table-header-group}tr{break-inside:avoid}.toc,.figure-index{break-before:page;break-after:page}.toc a,.figure-index a,.part a{display:block}.page-ref::after{content:target-counter(attr(href url),page)}a.xref::after{content:' (p. ' target-counter(attr(href url),page) ')'}.sec-number,.fig-number{color:var(--accent)}.deck{font-size:11pt}.pagedjs_page{background:var(--paper,#faf8f3)}`;
 
 // The Paged.js polyfill injects these globals into the isolated browser document.
@@ -130,7 +131,7 @@ type PagedWindow = Window & {
 	};
 };
 
-export async function buildBook(input: string, browserOptions: BookBrowserOptions = {}) {
+export async function buildBook(input: string) {
 	const started = new Date().toISOString();
 	const warnings: string[] = [];
 	let layoutFile: { path: string; sha256: string } | undefined;
@@ -152,8 +153,7 @@ export async function buildBook(input: string, browserOptions: BookBrowserOption
 			!Array.isArray(m.claims)
 		)
 			fail("Invalid manifest theme/chapters/sources/claims");
-		// Optional page layout (written by scripts/autolayout.ts): figure positions within their sections and
-		// sections that start a page. Ids that no longer exist only warn, so a stale layout never blocks a build.
+		// Optional print layout: position figures within sections and start selected sections on new pages.
 		let layoutPlan: { figures?: Record<string, { after: number }>; sections?: Record<string, { break?: string }> } =
 			{};
 		if (m.layout !== undefined) {
@@ -326,6 +326,10 @@ export async function buildBook(input: string, browserOptions: BookBrowserOption
 					const svg = d.querySelector("svg");
 					if (!svg) throw new Error(`No SVG: ${file}`);
 					await bind(svg, dirname(file), allowed);
+					if (FIXED_PAPER) {
+						for (const style of svg.querySelectorAll("style"))
+							style.textContent = lightPaperSvgCss(style.textContent ?? "");
+					}
 					el.replaceChildren(doc.importNode(svg, true));
 					el.removeAttribute("data-svg");
 				}
@@ -601,8 +605,7 @@ export async function buildBook(input: string, browserOptions: BookBrowserOption
 		const versions: Record<string, string> = { bun: Bun.version };
 		for (const name of ["playwright", "pagedjs", "linkedom", "pdf-lib"])
 			versions[name] = JSON.parse(await Bun.file(require.resolve(`${name}/package.json`)).text()).version;
-		const pw = await import("playwright");
-		browser = await pw.chromium.launch({ headless: true, timeout: 30000, ...browserOptions });
+		browser = await launchBookChromium();
 		const page = await browser.newPage();
 		page.setDefaultTimeout(30000);
 		page.setDefaultNavigationTimeout(30000);

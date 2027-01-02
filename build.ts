@@ -5,14 +5,14 @@
  * comes from the book theme in book/themes (BOOK_THEME, default "tsuri").
  */
 import { createHash } from "node:crypto";
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFileSync, mkdirSync, readFileSync, realpathSync, statSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve, dirname, relative, sep } from "node:path";
 import { marked, Renderer } from "marked";
 import { CATALOG_FONTS, publishCatalogFonts } from "./scripts/lib/catalog-theme.ts";
 import { OG_HEIGHT, OG_WIDTH, type SocialCard, writeSocialCards } from "./scripts/lib/social-cards.ts";
 import { BOOK_PDF, buildBookArtifacts, publishBookPdf } from "./scripts/site/book/build-pdf.ts";
-import { publishBookDecorations, renderBookBanner, renderBookWeb, verifyBookLinks } from "./scripts/site/book/render-web.ts";
-import { LOGO, PLATE, PMW, THEME } from "./scripts/site/book/theme.ts";
+import { publishBookDecorations, renderBookBanner, renderBookWeb, verifySiteLinks } from "./scripts/site/book/render-web.ts";
+import { FIXED_PAPER, LOGO, PLATE, PMW, THEME } from "./scripts/site/book/theme.ts";
 
 const ROOT = resolve(import.meta.dir);
 const OUT = join(ROOT, "book", "site");
@@ -53,19 +53,7 @@ const vars = (pairs: Record<string, string>) =>
 	Object.entries(pairs)
 		.map(([k, v]) => `  --${k}: ${v};`)
 		.join("\n");
-const CSS = `${publishCatalogFonts(join(OUT, "assets"))}
-
-:root {
-  color-scheme: light dark;
-  --font-serif: ${CATALOG_FONTS.serif};
-  --font-sans: ${CATALOG_FONTS.sans};
-  --font-mono: ${CATALOG_FONTS.mono};
-  --font-pixel: ${CATALOG_FONTS.pixel};
-  --gutter: clamp(1.25rem, 4.5vw, 3rem);
-  --col-prose: 42rem;
-  --col-media: 56rem;
-  --col-wide: 68rem;
-${vars({
+const lightVars = vars({
 	bg: PMW.surface.bg,
 	surface: PMW.surface.surface,
 	card: PMW.surface.card,
@@ -94,7 +82,22 @@ ${vars({
 	"theme-plate-yellow": PLATE.hues.yellow,
 	"theme-plate-code": THEME.cover.codeBg,
 	"theme-plate-hover": PLATE.surface.surface,
-})}
+});
+const CSS = `${publishCatalogFonts(join(OUT, "assets"))}
+
+:root {
+  color-scheme: light dark;
+  --font-serif: ${CATALOG_FONTS.serif};
+  --font-sans: ${CATALOG_FONTS.sans};
+  --font-mono: ${CATALOG_FONTS.mono};
+  --font-pixel: ${CATALOG_FONTS.pixel};
+  --gutter: clamp(1.25rem, 4.5vw, 3rem);
+  --col-prose: 42rem;
+  --col-media: 56rem;
+  --col-wide: 68rem;
+  --brand-accent: ${THEME.brandAccent ?? LOGO.light.blue};
+  --backdrop: ${THEME.darkMode.backdrop};
+${lightVars}
 }
 
 @media (prefers-color-scheme: dark) {
@@ -123,6 +126,12 @@ ${vars({
   }
 }
 
+${FIXED_PAPER ? `.reading-paper {
+  color-scheme: only light;
+  color: var(--fg);
+  background: var(--bg);
+${lightVars}
+}` : ""}
 ${readFileSync(join(ROOT, "scripts/site/shell.css"), "utf8")}
 ${readFileSync(join(ROOT, "scripts/site/book/book-web.css"), "utf8")}
 /* Per-Part plates, separators and tier colours, one rule per Part in book/memo.md. */
@@ -207,11 +216,35 @@ ${opts.body}
 
 // ---- Landing page: README.md, with links to repository files pointing at GitHub ----
 const renderer = new Renderer();
+const base = new URL("https://site.invalid/");
+function readmeAsset(href: string) {
+	const url = new URL(href, base);
+	if (url.origin !== base.origin || url.pathname === "/") return;
+	const path = decodeURIComponent(url.pathname.slice(1));
+	const source = realpathSync(join(ROOT, path));
+	const fromRoot = relative(ROOT, source);
+	if (fromRoot === ".." || fromRoot.startsWith(`..${sep}`)) throw new Error(`README path outside checkout: ${href}`);
+	return { url, path, source };
+}
 const baseLink = renderer.link.bind(renderer);
 renderer.link = (token) => {
-	const href = token.href;
-	if (!/^(?:[a-z]+:|#|\/)/i.test(href)) token.href = `${REPO_URL}/blob/main/${href.replace(/^\.\//, "")}`;
+	const file = readmeAsset(token.href);
+	if (file) {
+		const kind = statSync(file.source).isDirectory() ? "tree" : "blob";
+		token.href = `${REPO_URL}/${kind}/master${file.url.pathname}${file.url.search}${file.url.hash}`;
+	}
 	return baseLink(token);
+};
+const baseImage = renderer.image.bind(renderer);
+renderer.image = (token) => {
+	const file = readmeAsset(token.href);
+	if (file) {
+		const target = join(OUT, file.path);
+		mkdirSync(dirname(target), { recursive: true });
+		copyFileSync(file.source, target);
+		token.href = file.url.href.slice(base.href.length);
+	}
+	return baseImage(token);
 };
 const readme = readFileSync(join(ROOT, "README.md"), "utf8");
 const readmeHtml = (marked.parse(readme, { async: false, renderer }) as string)
@@ -219,7 +252,7 @@ const readmeHtml = (marked.parse(readme, { async: false, renderer }) as string)
 	.replaceAll("</table>", "</table></div>");
 // The book banner follows the README's opening paragraph.
 const firstPara = readmeHtml.indexOf("</p>") + 4;
-const landing = `<div class="prose">${readmeHtml.slice(0, firstPara)}\n${renderBookBanner(book)}\n${readmeHtml.slice(firstPara)}</div>`;
+const landing = `<div class="prose${FIXED_PAPER ? " reading-paper" : ""}">${readmeHtml.slice(0, firstPara)}\n${renderBookBanner(book)}\n${readmeHtml.slice(firstPara)}</div>`;
 const indexDescription = "Tsuri: a static-site search engine compiled into immutable, content-addressed trees, with one synchronous Go query core for native programs and a Web Worker.";
 writeFileSync(
 	join(OUT, "index.html"),
@@ -259,6 +292,7 @@ const bookHtml = renderShell({
 	body: renderBookWeb(book),
 });
 writeFileSync(join(OUT, "book", "index.html"), bookHtml);
-verifyBookLinks(OUT, bookHtml);
+verifySiteLinks(OUT, readFileSync(join(OUT, "index.html"), "utf8"), "/");
+verifySiteLinks(OUT, bookHtml, "/book/");
 await writeSocialCards(OG_DIR, socialCards);
 console.log(`Built book/site/: index, book (${book.audit.pages} pages, ${book.citedSources.length} sources), ${socialCards.size} social cards.`);

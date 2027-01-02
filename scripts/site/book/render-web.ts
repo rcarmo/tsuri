@@ -1,3 +1,4 @@
+import { FIXED_PAPER } from "./theme.ts";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseHTML } from "linkedom";
@@ -124,14 +125,14 @@ export function renderBookWeb(book: BookArtifacts) {
 				<div class="book-rail-foot">${pdfLink(BOOK_PDF, "Download PDF", published)}</div>
 			</nav>
 		</aside>
-		<article class="book-article" id="book-top">${linkedArticle(book)}</article>
+		<article class="book-article${FIXED_PAPER ? " reading-paper" : ""}" id="book-top">${linkedArticle(book)}</article>
 	</div>
 	<aside class="book-end col-prose" aria-label="Download and back to top">
 		${pdfLink(BOOK_PDF, "Download PDF", `${published} (${pageCount} pages · ${size})`)}
 		<a class="guide-link" href="#book-top">Back to top ↑</a>
 	</aside>
 	<p class="book-diagram-hint col-prose" id="book-diagram-hint">Select a diagram to enlarge it. Use + or − to resize it, or Escape to close it.</p>
-	<dialog id="book-zoom" aria-label="Enlarged diagram">
+	<dialog id="book-zoom"${FIXED_PAPER ? ' class="reading-paper"' : ""} aria-label="Enlarged diagram">
 		<div class="book-zoom-bar"><button type="button" data-zoom="close" autofocus>Close</button><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="out" aria-label="Zoom out">−</button></div>
 		<div class="book-zoom-scroll" tabindex="0" role="region" aria-label="Scrollable enlarged diagram"></div>
 	</dialog>
@@ -218,7 +219,7 @@ function bookInteractions() {
 		scroll.scrollLeft = 0;
 		dialog.showModal();
 	}
-	for (const svg of document.querySelectorAll<SVGElement>(".book-article figure.fig svg[data-pmw-scene]")) {
+	for (const svg of document.querySelectorAll<SVGElement>(".book-article figure.fig .drawing svg")) {
 		svg.setAttribute("tabindex", "0");
 		svg.setAttribute("role", "button");
 		svg.removeAttribute("aria-labelledby");
@@ -254,29 +255,29 @@ export function publishBookDecorations(out: string, decorations: BookArtifacts["
 }
 
 /** Validate all local links in the final shell, including links to other generated HTML pages. */
-export function verifyBookLinks(out: string, html: string) {
+export function verifySiteLinks(out: string, html: string, page: "/" | "/book/") {
 	function idsFor(text: string) {
 		const values = [...parseHTML(text).document.querySelectorAll("[id]")].map((el) => el.id);
 		return new Set(values);
 	}
 	const { document } = parseHTML(html);
 	const ids = idsFor(html);
-	if (ids.size !== document.querySelectorAll("[id]").length) throw new Error("Duplicate id in the web book");
-	const base = new URL("https://site.invalid/book/");
-	const fragments = new Map([["/book/", ids]]);
-	for (const link of document.querySelectorAll("a[href]")) {
-		const href = link.getAttribute("href") ?? "";
+	if (ids.size !== document.querySelectorAll("[id]").length) throw new Error(`Duplicate id on ${page}`);
+	const base = new URL(page, "https://site.invalid");
+	const fragments = new Map([[page, ids]]);
+	for (const link of document.querySelectorAll('a[href], img[src], link[rel="icon"][href], link[rel="stylesheet"][href]')) {
+		const href = (link.getAttribute("src") ?? link.getAttribute("href"))!;
 		const url = new URL(href, base);
 		if (url.origin !== base.origin) continue;
 		const path = join(out, decodeURIComponent(url.pathname), url.pathname.endsWith("/") ? "index.html" : "");
 		const hash = decodeURIComponent(url.hash.slice(1));
-		if (!existsSync(path) || !statSync(path).isFile()) throw new Error(`Missing book link: ${href}`);
+		if (!existsSync(path) || !statSync(path).isFile()) throw new Error(`Missing site resource: ${href}`);
 		if (!hash) continue;
 		let targetIds = fragments.get(url.pathname);
 		if (!targetIds) {
 			targetIds = idsFor(readFileSync(path, "utf8"));
 			fragments.set(url.pathname, targetIds);
 		}
-		if (!targetIds.has(hash)) throw new Error(`Missing book fragment: ${href}`);
+		if (!targetIds.has(hash)) throw new Error(`Missing site fragment: ${href}`);
 	}
 }

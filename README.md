@@ -102,7 +102,7 @@ Detailed methodology, reproduction commands and comparisons against Pagefind v1.
 
 ## Architecture book
 
-The architecture book in `book/memo.md` explains the format, indexing pipeline, incremental writer and query engine in depth, with read performance priced in HTTP waves and bytes. It uses the book generator adapted from [rcarmo/glenda-roam](https://github.com/rcarmo/glenda-roam): `bun install && bun run build` renders the web edition and PDF into `book/site/`, and `bun run build:book` builds the PDF alone. Claims in the manuscript cite pinned copies of the documentation under `book/sources/`.
+The architecture book in `book/memo.md` explains the format, indexing pipeline, incremental writer and query engine, with measured HTTP requests and bytes. The [build and publication guide](book/README.md) lists the pinned browser and local commands. Claims cite copies of the documentation and code under `book/sources/`. The generator is adapted from [rcarmo/glenda-roam](https://github.com/rcarmo/glenda-roam).
 
 ## Documentation
 

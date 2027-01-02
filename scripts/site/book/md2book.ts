@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { marked } from "marked";
 import { NIPHRA_ROOT } from "../../lib/catalog-theme.ts";
 import { attrs, dashes, figureOutput, IMAGE_LINE, readStructure, slug } from "./structure.ts";
-import { LOGO, PLATE, PMW, partTheme, renderBrandTileSvg, THEME, THEME_NAME } from "./theme.ts";
+import { FIXED_PAPER, LOGO, PLATE, PMW, partTheme, renderBrandTileSvg, THEME, THEME_NAME } from "./theme.ts";
 
 type Source = { id: string; path: string; label?: string; origin: string; revision: string };
 type Claim = { id: string; status: string; text: string; sources: { id: string; lines: [number, number] }[] };
@@ -266,7 +266,7 @@ ${await niphraFontFaces()}
   --font-sans:'Niphra Sans','Helvetica Neue',Arial,sans-serif;
   --font-mono:'Niphra Mono','SFMono-Regular',ui-monospace,Menlo,Monaco,Consolas,monospace;
   --font-pixel:'DepartureMono','Niphra Mono',ui-monospace,monospace;
-  color-scheme:light dark;
+  color-scheme:${FIXED_PAPER ? "only light" : "light dark"};
 }
 
 *{box-sizing:border-box}
@@ -326,7 +326,7 @@ em,i,dfn{font-style:italic;font-family:var(--font-serif);font-weight:400}
 :is(em,i,dfn) :is(b,strong),:is(b,strong) :is(em,i,dfn){font-weight:400}
 h1 em,h2 em,h3 em,code em{font-family:inherit}
 a{color:inherit;text-decoration:none}
-a.xref{text-decoration:underline;text-decoration-color:var(--link-rule);text-decoration-thickness:.7pt;text-underline-offset:.18em}
+a.xref{color:var(--accent);text-decoration:underline;text-decoration-color:var(--link-rule);text-decoration-thickness:.7pt;text-underline-offset:.18em}
 a.xref::after{font-size:.86em;color:var(--faint);font-variant-numeric:lining-nums tabular-nums}
 
 /* Tracked uppercase sans topicals + Pi Mosaic 2x2 block pips (DESIGN.md §2 rule 4) */
@@ -369,6 +369,7 @@ hr{border:0;height:10pt;margin:14pt 0;background:url('../diagrams/sep-neutral.sv
   margin-top:11pt;
   overflow-wrap:anywhere;
   break-before:avoid;
+  break-inside:avoid;
 }
 .sources-label{font-family:var(--font-sans);font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 cite.source-cite{font:normal 6.7pt var(--font-mono);font-variant-numeric:lining-nums tabular-nums;font-variant-ligatures:none;color:var(--muted);margin-left:.22em}
@@ -387,12 +388,12 @@ cite.source-cite>span{white-space:nowrap}
 @page cover{margin:0;background:${ink.bg};@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
 @page part{margin:0;background:${ink.bg};@top-left{content:none}@top-right{content:none}@bottom-left{content:none}@bottom-right{content:none}}
 .pagedjs_page{background:var(--paper)}
-/* Interior pages: outer-margin Pi Mosaic constellations (right pages: right edge; left pages: left edge) */
+${FIXED_PAPER ? "" : `/* Interior page edge decorations */
 .pagedjs_pages>.pagedjs_page.pagedjs_right_page{${pageEdge("edge-right-0")}}
 .pagedjs_pages>.pagedjs_page.pagedjs_left_page{${pageEdge("edge-left-0")}}
 .pagedjs_pages>.pagedjs_page.pagedjs_right_page[data-page-number$="3"],.pagedjs_pages>.pagedjs_page.pagedjs_right_page[data-page-number$="7"]{${pageEdge("edge-right-1")}}
 .pagedjs_pages>.pagedjs_page.pagedjs_left_page[data-page-number$="4"],.pagedjs_pages>.pagedjs_page.pagedjs_left_page[data-page-number$="8"]{${pageEdge("edge-left-1")}}
-.pagedjs_pages>.pagedjs_page.pagedjs_cover_page,.pagedjs_pages>.pagedjs_page.pagedjs_part_page{background:${ink.bg}}
+.pagedjs_pages>.pagedjs_page.pagedjs_cover_page,.pagedjs_pages>.pagedjs_page.pagedjs_part_page{background:${ink.bg}}`}
 
 /* Cover: full-bleed dark architectural plate (diagrams/cover-plate.svg) with the title block set low */
 .cover{
@@ -693,7 +694,7 @@ ul>li::marker{color:var(--rule-strong)}
 ol>li::marker{color:var(--faint);font-family:var(--font-mono);font-variant-numeric:lining-nums tabular-nums}
 
 /* Reference back matter */
-.reference{break-before:page}
+.reference{margin-top:24pt}
 .reference table{table-layout:fixed}
 .reference th:nth-child(1),.reference td:nth-child(1){width:31%}
 .reference th:nth-child(2),.reference td:nth-child(2){width:22%}
@@ -704,8 +705,8 @@ ol>li::marker{color:var(--faint);font-family:var(--font-mono);font-variant-numer
 .reference td{padding-top:2pt;padding-bottom:2pt}
 .figure-index .figure-entry a{padding-top:3pt}
 .figure-finding{padding-bottom:2pt;font-size:7.4pt}
-.reference td a{text-decoration:underline;text-decoration-color:var(--link-rule);text-decoration-thickness:.6pt;text-underline-offset:.18em}
-.figure-index{break-before:page;break-after:auto}
+.reference td a{color:var(--accent);text-decoration:underline;text-decoration-color:var(--link-rule);text-decoration-thickness:.6pt;text-underline-offset:.18em}
+.figure-index{break-before:auto;break-after:auto;margin-top:24pt}
 .figure-entry{break-inside:avoid}
 .figure-index .figure-entry a{border-bottom:0;padding:4pt 0 0;font-weight:600;font-variant-numeric:lining-nums tabular-nums}
 .figure-finding{font-size:7.8pt;color:var(--muted);margin:0;padding:0 0 4pt;border-bottom:.5pt solid var(--rule)}
@@ -713,6 +714,9 @@ ol>li::marker{color:var(--faint);font-family:var(--font-mono);font-variant-numer
 /* Standalone screen reading & system-adaptive dark scheme (DESIGN.md §1) */
 @media screen{
   body{max-width:920px;margin:auto;padding:28px;font-size:10.5pt}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  ${FIXED_PAPER ? `html{background:${PMW.surface.surface}}
+  @media (prefers-color-scheme:dark){html{background:${PMW.darkSurface.bg}}}` : ""}
   body .cover,body .part{height:auto;width:100%;max-width:612pt;aspect-ratio:612/792;margin:20px auto;border-radius:10px;border:1px solid ${ink.border};background-size:100% auto;overflow:visible}
   body .cover{padding:0}
   body .part{padding:11.1% 11.1% 9.2%}
@@ -741,7 +745,7 @@ ol>li::marker{color:var(--faint);font-family:var(--font-mono);font-variant-numer
   .fig>.drawing{overflow-x:auto}
   .fig svg{min-width:720px}
 }
-@media screen and (prefers-color-scheme:dark){
+${FIXED_PAPER ? "" : `@media screen and (prefers-color-scheme:dark){
   :root,body[data-theme=cool],body[data-theme=warm]{
     --paper:${PMW.darkSurface.bg};
     --panel:${PMW.darkSurface.surface};
@@ -765,7 +769,7 @@ ${perPart((c, t) => `  section.sec[data-part="${c.index}"] .sec-number{color:${d
   .toc a.toc-part .toc-num{color:${THEME.darkMode.tocNumInk};background:${THEME.darkMode.tocNumPaper};border-color:${PMW.dark.frame}}
   .toc a.toc-part .toc-num::after{background:${zoned(LOGO.dark)};mix-blend-mode:multiply}
 ${perPart((c, t) => `  section.sec[data-part="${c.index}"]{--tier:${t.darkPrimary}}`)}
-}
+}`}
 `;
 	await write("book/book.css", `${catalogCss.trim()}\n`);
 
